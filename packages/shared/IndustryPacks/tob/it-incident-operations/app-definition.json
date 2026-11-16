@@ -1,0 +1,1392 @@
+{
+  "name": "IT 事故响应与可靠性中心",
+  "description": "覆盖服务、告警、事故指挥、响应分工、处置记录、恢复验证和复盘闭环的 DevOps 工作台",
+  "category": "it",
+  "archetype": "tob-workspace",
+  "requiredKeywords": [
+    "DevOps",
+    "运维",
+    "告警",
+    "事故响应",
+    "故障定位",
+    "incident response",
+    "on-call"
+  ],
+  "keywords": [
+    "服务恢复",
+    "复盘",
+    "runbook",
+    "incident commander",
+    "postmortem",
+    "reliability"
+  ],
+  "prioritySignals": [
+    "DevOps 事故响应",
+    "IT incident operations",
+    "故障指挥",
+    "服务恢复与复盘"
+  ],
+  "negativeKeywords": [
+    "应急指挥",
+    "自然灾害",
+    "消防",
+    "公共安全"
+  ],
+  "primaryGoals": [
+    "coordinate incident response and service restoration",
+    "preserve responder and action history",
+    "close the loop with post-incident learning"
+  ],
+  "conversionActions": [
+    "declare incident",
+    "assign responder",
+    "record remediation",
+    "verify restoration",
+    "start review"
+  ],
+  "minHits": 1,
+  "schemaVersion": 1,
+  "sourceName": "it-incident-operations",
+  "audience": "tob",
+  "app": {
+    "id": "it_incident_operations",
+    "name": "IT 事故响应与可靠性中心",
+    "layout": "sidebar-left",
+    "theme": "dark",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "service",
+        "label": "服务",
+        "fields": [
+          {
+            "name": "name",
+            "label": "服务名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "owner",
+            "label": "服务负责人",
+            "type": "user"
+          },
+          {
+            "name": "tier",
+            "label": "关键等级",
+            "type": "select",
+            "options": [
+              "tier-0",
+              "tier-1",
+              "tier-2",
+              "tier-3"
+            ]
+          },
+          {
+            "name": "health",
+            "label": "健康状态",
+            "type": "status",
+            "options": [
+              "healthy",
+              "degraded",
+              "outage"
+            ]
+          }
+        ],
+        "primaryField": "name"
+      },
+      {
+        "name": "alert",
+        "label": "告警",
+        "fields": [
+          {
+            "name": "summary",
+            "label": "告警摘要",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "service",
+            "label": "关联服务",
+            "type": "relation",
+            "required": true,
+            "relationEntity": "service"
+          },
+          {
+            "name": "severity",
+            "label": "严重度",
+            "type": "select",
+            "options": [
+              "sev-1",
+              "sev-2",
+              "sev-3",
+              "sev-4"
+            ]
+          },
+          {
+            "name": "observedAt",
+            "label": "触发时间",
+            "type": "datetime"
+          },
+          {
+            "name": "source",
+            "label": "监控来源",
+            "type": "text"
+          }
+        ],
+        "primaryField": "summary"
+      },
+      {
+        "name": "incident",
+        "label": "事故",
+        "fields": [
+          {
+            "name": "title",
+            "label": "事故标题",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "service",
+            "label": "受影响服务",
+            "type": "relation",
+            "required": true,
+            "relationEntity": "service"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "detected",
+                "label": "detected"
+              },
+              {
+                "value": "triaged",
+                "label": "triaged"
+              },
+              {
+                "value": "investigating",
+                "label": "investigating"
+              },
+              {
+                "value": "mitigating",
+                "label": "mitigating"
+              },
+              {
+                "value": "monitoring",
+                "label": "monitoring"
+              },
+              {
+                "value": "resolved",
+                "label": "resolved",
+                "color": "#10b981",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "review-pending",
+                "label": "review-pending",
+                "color": "#94a3b8",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "closed",
+                "label": "closed",
+                "color": "#10b981",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              }
+            ],
+            "transitions": [
+              {
+                "from": "detected",
+                "to": "triaged",
+                "label": "流转到triaged"
+              },
+              {
+                "from": "triaged",
+                "to": "investigating",
+                "label": "流转到investigating"
+              },
+              {
+                "from": "investigating",
+                "to": "mitigating",
+                "label": "流转到mitigating"
+              },
+              {
+                "from": "mitigating",
+                "to": "monitoring",
+                "label": "流转到monitoring"
+              },
+              {
+                "from": "monitoring",
+                "to": "resolved",
+                "label": "确认恢复",
+                "terminalType": "completed"
+              },
+              {
+                "from": "resolved",
+                "to": "review-pending",
+                "label": "流转到review-pending"
+              },
+              {
+                "from": "review-pending",
+                "to": "closed",
+                "label": "确认完成",
+                "terminalType": "completed"
+              }
+            ]
+          },
+          {
+            "name": "severity",
+            "label": "严重度",
+            "type": "select",
+            "options": [
+              "sev-1",
+              "sev-2",
+              "sev-3",
+              "sev-4"
+            ]
+          },
+          {
+            "name": "commander",
+            "label": "事故指挥",
+            "type": "user"
+          },
+          {
+            "name": "impact",
+            "label": "影响范围",
+            "type": "richText"
+          },
+          {
+            "name": "internalEndpoint",
+            "label": "内部端点",
+            "type": "text",
+            "dataClassification": "restricted"
+          },
+          {
+            "name": "credentialRef",
+            "label": "临时凭证引用",
+            "type": "text",
+            "dataClassification": "restricted"
+          },
+          {
+            "name": "declaredAt",
+            "label": "宣告时间",
+            "type": "datetime"
+          }
+        ],
+        "primaryField": "title",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_incident_approval_policy",
+            "label": "事故审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_incident_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "response-assignment",
+        "label": "响应分工",
+        "fields": [
+          {
+            "name": "responder",
+            "label": "响应人",
+            "type": "user",
+            "required": true
+          },
+          {
+            "name": "incident",
+            "label": "事故",
+            "type": "relation",
+            "required": true,
+            "relationEntity": "incident"
+          },
+          {
+            "name": "role",
+            "label": "响应角色",
+            "type": "select",
+            "options": [
+              "commander",
+              "operations",
+              "communications",
+              "scribe",
+              "subject-matter-expert"
+            ]
+          },
+          {
+            "name": "assignedAt",
+            "label": "分配时间",
+            "type": "datetime"
+          }
+        ],
+        "primaryField": "responder"
+      },
+      {
+        "name": "runbook-execution",
+        "label": "处置记录",
+        "fields": [
+          {
+            "name": "action",
+            "label": "处置动作",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "incident",
+            "label": "事故",
+            "type": "relation",
+            "required": true,
+            "relationEntity": "incident"
+          },
+          {
+            "name": "actor",
+            "label": "执行人",
+            "type": "user",
+            "required": true
+          },
+          {
+            "name": "executedAt",
+            "label": "执行时间",
+            "type": "datetime",
+            "required": true
+          },
+          {
+            "name": "result",
+            "label": "执行结果",
+            "type": "richText"
+          }
+        ],
+        "primaryField": "action"
+      },
+      {
+        "name": "service-restoration",
+        "label": "服务恢复验证",
+        "fields": [
+          {
+            "name": "summary",
+            "label": "恢复摘要",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "incident",
+            "label": "事故",
+            "type": "relation",
+            "required": true,
+            "relationEntity": "incident"
+          },
+          {
+            "name": "verifiedBy",
+            "label": "验证人",
+            "type": "user",
+            "required": true
+          },
+          {
+            "name": "verifiedAt",
+            "label": "验证时间",
+            "type": "datetime",
+            "required": true
+          },
+          {
+            "name": "evidence",
+            "label": "验证证据",
+            "type": "richText"
+          }
+        ],
+        "primaryField": "summary"
+      },
+      {
+        "name": "post-incident-review",
+        "label": "事故复盘",
+        "fields": [
+          {
+            "name": "title",
+            "label": "复盘标题",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "incident",
+            "label": "事故",
+            "type": "relation",
+            "required": true,
+            "relationEntity": "incident"
+          },
+          {
+            "name": "owner",
+            "label": "负责人",
+            "type": "user"
+          },
+          {
+            "name": "rootCause",
+            "label": "根因",
+            "type": "richText"
+          },
+          {
+            "name": "actionItems",
+            "label": "改进行动",
+            "type": "richText"
+          },
+          {
+            "name": "dueAt",
+            "label": "截止时间",
+            "type": "datetime"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              "draft",
+              "in-review",
+              "approved",
+              "waived"
+            ]
+          }
+        ],
+        "primaryField": "title",
+        "actions": [
+          {
+            "id": "submit_post_incident_review_approval_policy",
+            "label": "事故复盘审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_post_incident_review_approval_policy"
+          }
+        ]
+      }
+    ],
+    "relationships": [
+      {
+        "sourceEntity": "alert",
+        "sourceField": "service",
+        "targetEntity": "service",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "incident",
+        "sourceField": "service",
+        "targetEntity": "service",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "response-assignment",
+        "sourceField": "incident",
+        "targetEntity": "incident",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "runbook-execution",
+        "sourceField": "incident",
+        "targetEntity": "incident",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "service-restoration",
+        "sourceField": "incident",
+        "targetEntity": "incident",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "post-incident-review",
+        "sourceField": "incident",
+        "targetEntity": "incident",
+        "type": "relation"
+      }
+    ],
+    "actions": [
+      {
+        "entity": "incident",
+        "id": "submit_incident_approval_policy",
+        "label": "事故审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_incident_approval_policy"
+      },
+      {
+        "entity": "post-incident-review",
+        "id": "submit_post_incident_review_approval_policy",
+        "label": "事故复盘审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_post_incident_review_approval_policy"
+      }
+    ],
+    "queries": [],
+    "roles": {
+      "defaultRole": "responder",
+      "roles": {
+        "operations-admin": {
+          "label": "Operations administrator",
+          "access": "*"
+        },
+        "incident-commander": {
+          "label": "Incident commander",
+          "access": "*"
+        },
+        "responder": {
+          "label": "Responder",
+          "access": "*"
+        },
+        "service-owner": {
+          "label": "Service owner",
+          "access": "*"
+        },
+        "viewer": {
+          "label": "Read-only stakeholder",
+          "access": true
+        },
+        "super_admin": {
+          "label": "超级管理员",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "service_owner_scope": {
+          "type": "sharing",
+          "entity": "service",
+          "roles": [
+            "responder"
+          ],
+          "actions": [
+            "read",
+            "update"
+          ],
+          "condition": "record.owner == user.id"
+        },
+        "incident_owner_scope": {
+          "type": "sharing",
+          "entity": "incident",
+          "roles": [
+            "responder"
+          ],
+          "actions": [
+            "read",
+            "update"
+          ],
+          "condition": "record.commander == user.id"
+        },
+        "response-assignment_owner_scope": {
+          "type": "sharing",
+          "entity": "response-assignment",
+          "roles": [
+            "responder"
+          ],
+          "actions": [
+            "read",
+            "update"
+          ],
+          "condition": "record.responder == user.id"
+        },
+        "runbook-execution_owner_scope": {
+          "type": "sharing",
+          "entity": "runbook-execution",
+          "roles": [
+            "responder"
+          ],
+          "actions": [
+            "read",
+            "update"
+          ],
+          "condition": "record.actor == user.id"
+        },
+        "service-restoration_owner_scope": {
+          "type": "sharing",
+          "entity": "service-restoration",
+          "roles": [
+            "responder"
+          ],
+          "actions": [
+            "read",
+            "update"
+          ],
+          "condition": "record.verifiedBy == user.id"
+        },
+        "post-incident-review_owner_scope": {
+          "type": "sharing",
+          "entity": "post-incident-review",
+          "roles": [
+            "responder"
+          ],
+          "actions": [
+            "read",
+            "update"
+          ],
+          "condition": "record.owner == user.id"
+        }
+      },
+      "assignment": {
+        "service_assign_current_user": {
+          "type": "assignment",
+          "label": "服务 owner assignment",
+          "entity": "service",
+          "roles": [
+            "responder"
+          ],
+          "effect": {
+            "set": {
+              "owner": "$user.id"
+            }
+          }
+        },
+        "incident_assign_current_user": {
+          "type": "assignment",
+          "label": "事故 owner assignment",
+          "entity": "incident",
+          "roles": [
+            "responder"
+          ],
+          "effect": {
+            "set": {
+              "commander": "$user.id"
+            }
+          }
+        },
+        "response-assignment_assign_current_user": {
+          "type": "assignment",
+          "label": "响应分工 owner assignment",
+          "entity": "response-assignment",
+          "roles": [
+            "responder"
+          ],
+          "effect": {
+            "set": {
+              "responder": "$user.id"
+            }
+          }
+        },
+        "runbook-execution_assign_current_user": {
+          "type": "assignment",
+          "label": "处置记录 owner assignment",
+          "entity": "runbook-execution",
+          "roles": [
+            "responder"
+          ],
+          "effect": {
+            "set": {
+              "actor": "$user.id"
+            }
+          }
+        },
+        "service-restoration_assign_current_user": {
+          "type": "assignment",
+          "label": "服务恢复验证 owner assignment",
+          "entity": "service-restoration",
+          "roles": [
+            "responder"
+          ],
+          "effect": {
+            "set": {
+              "verifiedBy": "$user.id"
+            }
+          }
+        },
+        "post-incident-review_assign_current_user": {
+          "type": "assignment",
+          "label": "事故复盘 owner assignment",
+          "entity": "post-incident-review",
+          "roles": [
+            "responder"
+          ],
+          "effect": {
+            "set": {
+              "owner": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {},
+      "approval": {
+        "incident_approval_policy": {
+          "type": "approval",
+          "label": "事故审批规则",
+          "entity": "incident",
+          "roles": [
+            "operations-admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "operations-admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "triggerStates": [
+              "review-pending"
+            ],
+            "approvedState": "closed"
+          }
+        },
+        "post-incident-review_approval_policy": {
+          "type": "approval",
+          "label": "事故复盘审批规则",
+          "entity": "post-incident-review",
+          "roles": [
+            "operations-admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "operations-admin"
+            ],
+            "requiredApprovals": 1
+          }
+        }
+      },
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_service_assign_current_user",
+        "label": "服务 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "service",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "owner": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_incident_assign_current_user",
+        "label": "事故 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "incident",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "commander": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_response_assignment_assign_current_user",
+        "label": "响应分工 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "response-assignment",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "responder": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_runbook_execution_assign_current_user",
+        "label": "处置记录 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "runbook-execution",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "actor": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_service_restoration_assign_current_user",
+        "label": "服务恢复验证 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "service-restoration",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "verifiedBy": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_post_incident_review_assign_current_user",
+        "label": "事故复盘 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "post-incident-review",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "owner": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_incident_approval_policy",
+        "label": "事故审批规则",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "incident",
+          "actionId": "submit_incident_approval_policy",
+          "label": "事故审批规则"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_incident_approval_policy",
+            "policyId": "policy_incident_approval_policy",
+            "requiredApprovals": 1
+          },
+          {
+            "id": "mark_approved",
+            "type": "set_state",
+            "field": "status",
+            "to": "closed"
+          }
+        ]
+      },
+      {
+        "id": "rule_post_incident_review_approval_policy",
+        "label": "事故复盘审批规则",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "post-incident-review",
+          "actionId": "submit_post_incident_review_approval_policy",
+          "label": "事故复盘审批规则"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_post_incident_review_approval_policy",
+            "policyId": "policy_post_incident_review_approval_policy",
+            "requiredApprovals": 1
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "incident-command-dashboard",
+        "type": "Dashboard",
+        "semanticRole": "incident-command-center",
+        "title": "事故指挥中心",
+        "metrics": [
+          {
+            "id": "active-incidents",
+            "label": "活跃事故",
+            "entity": "incident",
+            "aggregate": "count"
+          }
+        ]
+      },
+      {
+        "id": "incident-timeline",
+        "type": "Timeline",
+        "semanticRole": "incident-command-center",
+        "title": "响应时间线",
+        "roles": [
+          "operations-admin",
+          "incident-commander",
+          "responder",
+          "service-owner"
+        ],
+        "entity": "runbook-execution",
+        "titleField": "action",
+        "dateField": "executedAt"
+      },
+      {
+        "id": "incident-action-log",
+        "type": "LogView",
+        "semanticRole": "incident-command-center",
+        "title": "处置日志",
+        "roles": [
+          "operations-admin",
+          "incident-commander",
+          "responder",
+          "service-owner"
+        ],
+        "entity": "runbook-execution",
+        "timestampField": "executedAt",
+        "messageField": "action",
+        "userField": "actor",
+        "detailField": "result"
+      },
+      {
+        "id": "incident-workflow",
+        "type": "WorkflowView",
+        "semanticRole": "incident-command-center",
+        "title": "事故状态流",
+        "roles": [
+          "operations-admin",
+          "incident-commander",
+          "responder",
+          "service-owner"
+        ],
+        "entity": "incident",
+        "states": [
+          "detected",
+          "triaged",
+          "investigating",
+          "mitigating",
+          "monitoring",
+          "resolved",
+          "review-pending",
+          "closed"
+        ],
+        "transitions": [
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {}
+        ]
+      },
+      {
+        "id": "incident-detail",
+        "type": "DetailView",
+        "semanticRole": "incident-command-center",
+        "title": "事故详情",
+        "roles": [
+          "operations-admin",
+          "incident-commander",
+          "responder"
+        ],
+        "entity": "incident",
+        "sections": [
+          {
+            "title": "事故信息",
+            "fields": [
+              "title",
+              "service",
+              "status",
+              "severity",
+              "commander",
+              "impact",
+              "internalEndpoint",
+              "credentialRef",
+              "declaredAt"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "operations-queue",
+        "type": "EntityList",
+        "semanticRole": "operations-queue",
+        "title": "事故队列",
+        "entity": "incident",
+        "columns": [
+          "title",
+          "service",
+          "status",
+          "severity",
+          "commander",
+          "declaredAt"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "delete"
+        ]
+      },
+      {
+        "id": "operations-board",
+        "type": "KanbanBoard",
+        "semanticRole": "operations-queue",
+        "title": "事故处置看板",
+        "entity": "incident",
+        "stateField": "status",
+        "cardFields": [
+          "service",
+          "severity",
+          "commander"
+        ]
+      },
+      {
+        "id": "alert-queue",
+        "type": "EntityList",
+        "semanticRole": "operations-queue",
+        "title": "告警队列",
+        "entity": "alert",
+        "columns": [
+          "summary",
+          "service",
+          "severity",
+          "observedAt",
+          "source"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "delete"
+        ]
+      },
+      {
+        "id": "reliability-report",
+        "type": "ReportView",
+        "semanticRole": "reliability-review",
+        "title": "可靠性复盘",
+        "entity": "post-incident-review",
+        "sections": [
+          {
+            "title": "复盘记录",
+            "type": "table",
+            "fields": [
+              "title",
+              "incident",
+              "owner",
+              "status",
+              "dueAt"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "reliability-chart",
+        "type": "ChartView",
+        "semanticRole": "reliability-review",
+        "title": "事故趋势",
+        "entity": "incident",
+        "charts": [
+          {
+            "id": "incident-status",
+            "chartType": "bar",
+            "title": "事故状态",
+            "entity": "incident",
+            "xField": "status",
+            "aggregate": "count"
+          }
+        ]
+      },
+      {
+        "id": "it-incident-operations--enterprise--record-highlights",
+        "type": "RecordHighlightsView",
+        "title": "Record highlights",
+        "entity": "service",
+        "summaryFields": [
+          "name",
+          "owner",
+          "tier",
+          "health"
+        ]
+      },
+      {
+        "id": "it-incident-operations--enterprise--global-search",
+        "type": "GlobalSearchView",
+        "title": "Global search",
+        "entity": "service",
+        "summaryFields": [
+          "name",
+          "owner",
+          "tier",
+          "health"
+        ]
+      },
+      {
+        "id": "it-incident-operations--enterprise--quick-action-bar",
+        "type": "QuickActionBarView",
+        "title": "Quick actions",
+        "entity": "service",
+        "summaryFields": [
+          "name",
+          "owner",
+          "tier",
+          "health"
+        ]
+      },
+      {
+        "id": "it-incident-operations--enterprise--airecord-summary",
+        "type": "AIRecordSummaryView",
+        "title": "AI record summary",
+        "entity": "service",
+        "summaryFields": [
+          "name",
+          "owner",
+          "tier",
+          "health"
+        ]
+      },
+      {
+        "id": "it-incident-operations--enterprise--approval-panel",
+        "type": "ApprovalPanelView",
+        "title": "Approval panel",
+        "entity": "service",
+        "summaryFields": [
+          "name",
+          "owner",
+          "tier",
+          "health"
+        ]
+      },
+      {
+        "id": "it-incident-operations--enterprise--bulk-edit",
+        "type": "BulkEditView",
+        "title": "Bulk edit",
+        "entity": "service",
+        "summaryFields": [
+          "name",
+          "owner",
+          "tier",
+          "health"
+        ]
+      },
+      {
+        "id": "it-incident-operations--enterprise--import-wizard",
+        "type": "ImportWizardView",
+        "title": "Import wizard",
+        "entity": "service",
+        "summaryFields": [
+          "name",
+          "owner",
+          "tier",
+          "health"
+        ]
+      },
+      {
+        "id": "it-incident-operations--enterprise--service-console",
+        "type": "ServiceConsoleView",
+        "title": "Service console",
+        "entity": "service",
+        "summaryFields": [
+          "name",
+          "owner",
+          "tier",
+          "health"
+        ]
+      },
+      {
+        "id": "it-incident-operations--enterprise--exception-center",
+        "type": "ExceptionCenterView",
+        "title": "Exception center",
+        "entity": "service",
+        "summaryFields": [
+          "name",
+          "owner",
+          "tier",
+          "health"
+        ]
+      },
+      {
+        "id": "it-incident-operations--enterprise--retry-console",
+        "type": "RetryConsoleView",
+        "title": "Retry console",
+        "entity": "service",
+        "summaryFields": [
+          "name",
+          "owner",
+          "tier",
+          "health"
+        ]
+      },
+      {
+        "id": "service-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "服务管理",
+        "entity": "service",
+        "columns": [
+          "name",
+          "owner",
+          "tier",
+          "health"
+        ],
+        "search": [
+          "name"
+        ],
+        "filters": [
+          "tier",
+          "health"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "delete"
+        ]
+      },
+      {
+        "id": "response-assignment-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "响应分工管理",
+        "entity": "response-assignment",
+        "columns": [
+          "responder",
+          "incident",
+          "role",
+          "assignedAt"
+        ],
+        "search": [],
+        "filters": [
+          "role"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "delete"
+        ]
+      },
+      {
+        "id": "runbook-execution-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "处置记录管理",
+        "entity": "runbook-execution",
+        "columns": [
+          "action",
+          "incident",
+          "actor",
+          "executedAt",
+          "result"
+        ],
+        "search": [
+          "action"
+        ],
+        "filters": [],
+        "actions": [
+          "create",
+          "update",
+          "delete"
+        ]
+      },
+      {
+        "id": "service-restoration-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "服务恢复验证管理",
+        "entity": "service-restoration",
+        "columns": [
+          "summary",
+          "incident",
+          "verifiedBy",
+          "verifiedAt",
+          "evidence"
+        ],
+        "search": [
+          "summary"
+        ],
+        "filters": [],
+        "actions": [
+          "create",
+          "update",
+          "delete"
+        ]
+      },
+      {
+        "id": "post-incident-review-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "事故复盘管理",
+        "entity": "post-incident-review",
+        "columns": [
+          "title",
+          "incident",
+          "owner",
+          "rootCause",
+          "actionItems",
+          "dueAt"
+        ],
+        "search": [
+          "title"
+        ],
+        "filters": [
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "delete"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "事故指挥",
+        "view": "incident-command-dashboard",
+        "roles": [
+          "operations-admin",
+          "incident-commander",
+          "responder",
+          "service-owner"
+        ]
+      },
+      {
+        "label": "运营队列",
+        "view": "operations-queue",
+        "roles": [
+          "operations-admin",
+          "incident-commander",
+          "responder"
+        ]
+      },
+      {
+        "label": "可靠性复盘",
+        "view": "reliability-report",
+        "roles": [
+          "operations-admin",
+          "incident-commander",
+          "service-owner",
+          "viewer"
+        ]
+      }
+    ]
+  }
+}

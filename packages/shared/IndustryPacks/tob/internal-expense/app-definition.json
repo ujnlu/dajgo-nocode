@@ -1,0 +1,810 @@
+{
+  "name": "费用报销系统",
+  "description": "内部费用报销审批系统，含报销单提交、审批流、统计报表",
+  "category": "finance",
+  "archetype": "tob-dashboard",
+  "requiredKeywords": [
+    "报销",
+    "费用",
+    "expense",
+    "审批",
+    "内部工具",
+    "内部系统"
+  ],
+  "keywords": [
+    "发票",
+    "差旅",
+    "预算",
+    "审核",
+    "打款",
+    "报表",
+    "部门"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "internal-expense",
+  "audience": "tob",
+  "app": {
+    "id": "internal_expense",
+    "name": "费用报销",
+    "subtitle": "票据提交、逐级审批与付款进度",
+    "layout": "sidebar-left",
+    "theme": "minimal",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "Expense",
+        "label": "报销单",
+        "fields": [
+          {
+            "name": "title",
+            "label": "标题",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "submitter",
+            "label": "提交人",
+            "type": "text"
+          },
+          {
+            "name": "department",
+            "label": "部门",
+            "type": "select",
+            "options": [
+              "研发部",
+              "市场部",
+              "销售部",
+              "行政部"
+            ]
+          },
+          {
+            "name": "expenseType",
+            "label": "类型",
+            "type": "select",
+            "options": [
+              "差旅",
+              "招待",
+              "办公用品",
+              "培训",
+              "其他"
+            ]
+          },
+          {
+            "name": "amount",
+            "label": "金额",
+            "type": "currency",
+            "currencySymbol": "¥"
+          },
+          {
+            "name": "merchant",
+            "label": "商户",
+            "type": "text"
+          },
+          {
+            "name": "receiptNo",
+            "label": "票据编号",
+            "type": "text"
+          },
+          {
+            "name": "receiptImage",
+            "label": "票据影像",
+            "type": "image"
+          },
+          {
+            "name": "policyStatus",
+            "label": "政策核验",
+            "type": "select",
+            "options": [
+              "合规",
+              "需复核",
+              "违规"
+            ]
+          },
+          {
+            "name": "policyReason",
+            "label": "核验依据",
+            "type": "text"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "草稿",
+                "label": "草稿",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "待审批",
+                "label": "待审批",
+                "color": "yellow",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "已通过",
+                "label": "已通过",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "已驳回",
+                "label": "已驳回",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              },
+              {
+                "value": "已打款",
+                "label": "已打款",
+                "color": "cyan",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              }
+            ],
+            "transitions": [
+              {
+                "from": "草稿",
+                "to": "待审批",
+                "label": "提交审批",
+                "sideEffects": {
+                  "submittedAt": "$now"
+                }
+              },
+              {
+                "from": "待审批",
+                "to": "已通过",
+                "label": "审批通过",
+                "terminalType": "completed"
+              },
+              {
+                "from": "待审批",
+                "to": "已驳回",
+                "label": "驳回申请",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "已驳回",
+                "to": "草稿",
+                "label": "重新提交"
+              },
+              {
+                "from": "已通过",
+                "to": "已打款",
+                "label": "确认打款",
+                "terminalType": "completed"
+              }
+            ]
+          },
+          {
+            "name": "submittedAt",
+            "label": "提交日期",
+            "type": "date"
+          },
+          {
+            "name": "expenseNo",
+            "label": "编号",
+            "type": "autonumber"
+          }
+        ],
+        "primaryField": "title",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_Expense_approval_policy",
+            "label": "报销单审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_Expense_approval_policy"
+          }
+        ]
+      }
+    ],
+    "relationships": [],
+    "actions": [
+      {
+        "entity": "Expense",
+        "id": "submit_Expense_approval_policy",
+        "label": "报销单审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_Expense_approval_policy"
+      }
+    ],
+    "queries": [],
+    "roles": {
+      "defaultRole": "operator",
+      "roles": {
+        "admin": {
+          "label": "管理员",
+          "access": "*"
+        },
+        "manager": {
+          "label": "经理",
+          "entities": {
+            "Expense": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false,
+              "transitions": [
+                "审批通过",
+                "驳回申请",
+                "确认打款"
+              ]
+            }
+          }
+        },
+        "operator": {
+          "label": "业务人员",
+          "entities": {
+            "Expense": {
+              "read": "record.submitter == user.id",
+              "create": true,
+              "update": "record.submitter == user.id",
+              "delete": false,
+              "transitions": [
+                "提交审批",
+                "重新提交"
+              ]
+            }
+          }
+        },
+        "auditor": {
+          "label": "审计员",
+          "entities": {
+            "Expense": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "super_admin": {
+          "label": "超级管理员",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {},
+      "assignment": {},
+      "visibility": {},
+      "approval": {
+        "Expense_approval_policy": {
+          "type": "approval",
+          "label": "报销单审批规则",
+          "entity": "Expense",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "triggerStates": [
+              "待审批"
+            ],
+            "approvedState": "已通过"
+          }
+        }
+      },
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_Expense_approval_policy",
+        "label": "报销单 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "Expense",
+          "actionId": "submit_Expense_approval_policy",
+          "label": "报销单 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_Expense_approval_policy",
+            "policyId": "policy_Expense_approval_policy",
+            "requiredApprovals": 1
+          },
+          {
+            "id": "mark_approved",
+            "type": "set_state",
+            "field": "status",
+            "to": "已通过"
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "expense-evidence-workspace",
+        "type": "CompositeView",
+        "title": "票据证据与审批工作台",
+        "children": [
+          {
+            "inline": {
+              "id": "expense-receipt-evidence",
+              "type": "FileManagerView",
+              "title": "票据证据条",
+              "entity": "Expense",
+              "layout": "list",
+              "dateField": "submittedAt",
+              "typeField": "expenseType",
+              "nameField": "title"
+            }
+          },
+          {
+            "inline": {
+              "id": "expense-policy-approval",
+              "type": "ApprovalCenterView",
+              "title": "政策核验与审批",
+              "entity": "Expense",
+              "summaryFields": [
+                "merchant",
+                "policyReason"
+              ],
+              "dateField": "submittedAt",
+              "groupField": "department",
+              "categoryField": "policyStatus",
+              "valueField": "amount",
+              "subjectField": "title",
+              "statusField": "status",
+              "ownerField": "submitter"
+            }
+          },
+          {
+            "inline": {
+              "id": "expense-policy-explanation",
+              "type": "AIRiskExplanationView",
+              "title": "政策依据与异常说明",
+              "entity": "Expense",
+              "summaryFields": [
+                "receiptNo",
+                "department"
+              ],
+              "descriptionField": "policyReason",
+              "categoryField": "expenseType",
+              "valueField": "amount",
+              "sourceField": "merchant",
+              "subjectField": "title",
+              "statusField": "policyStatus",
+              "ownerField": "submitter"
+            }
+          },
+          {
+            "inline": {
+              "id": "expense-approval-chain",
+              "type": "ApprovalChainView",
+              "title": "逐级审批与付款链",
+              "entity": "Expense",
+              "summaryFields": [
+                "expenseNo",
+                "policyStatus"
+              ],
+              "dateField": "submittedAt",
+              "categoryField": "department",
+              "valueField": "amount",
+              "sourceField": "expenseType",
+              "subjectField": "title",
+              "statusField": "status",
+              "ownerField": "submitter"
+            }
+          }
+        ],
+        "spacing": "compact"
+      },
+      {
+        "id": "expense-hub",
+        "type": "CompositeView",
+        "title": "报销中心",
+        "children": [
+          {
+            "inline": {
+              "id": "expense-kpi",
+              "type": "StatsGridView",
+              "title": "报销 KPI",
+              "entity": "Expense",
+              "columns": 3,
+              "stats": [
+                {
+                  "label": "报销总额",
+                  "field": "amount",
+                  "aggregation": "sum",
+                  "format": "currency",
+                  "icon": "💰"
+                },
+                {
+                  "label": "报销单数",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "⏳"
+                },
+                {
+                  "label": "平均报销金额",
+                  "field": "amount",
+                  "aggregation": "average",
+                  "format": "currency",
+                  "icon": "✅"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "expense-approval-center",
+              "type": "ApprovalCenterView",
+              "title": "报销审批中心",
+              "entity": "Expense",
+              "summaryFields": [
+                "expenseNo",
+                "department"
+              ],
+              "dateField": "submittedAt",
+              "groupField": "department",
+              "categoryField": "expenseType",
+              "valueField": "amount",
+              "subjectField": "title",
+              "statusField": "status",
+              "ownerField": "submitter"
+            }
+          },
+          {
+            "inline": {
+              "id": "expense-anomaly-detection",
+              "type": "AnomalyDetectionView",
+              "title": "费用异常识别",
+              "entity": "Expense",
+              "summaryFields": [
+                "expenseNo",
+                "department"
+              ],
+              "dateField": "submittedAt",
+              "groupField": "department",
+              "categoryField": "expenseType",
+              "valueField": "amount",
+              "subjectField": "title",
+              "statusField": "status",
+              "ownerField": "submitter"
+            }
+          },
+          {
+            "inline": {
+              "id": "expense-task-triage",
+              "type": "TaskTriageView",
+              "title": "报销处理分流",
+              "entity": "Expense",
+              "summaryFields": [
+                "expenseNo",
+                "department"
+              ],
+              "dateField": "submittedAt",
+              "groupField": "department",
+              "categoryField": "expenseType",
+              "valueField": "amount",
+              "subjectField": "title",
+              "statusField": "status",
+              "ownerField": "submitter"
+            }
+          },
+          {
+            "inline": {
+              "id": "data-tabs",
+              "type": "TabContainerView",
+              "title": "数据管理",
+              "tabs": [
+                {
+                  "label": "报销单",
+                  "icon": "list",
+                  "inline": {
+                    "id": "expense-list",
+                    "type": "EntityList",
+                    "title": "报销单列表",
+                    "entity": "Expense",
+                    "columns": [
+                      "title",
+                      "submitter",
+                      "department",
+                      "expenseType",
+                      "amount",
+                      "status",
+                      "submittedAt"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "export"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "expense-board",
+        "type": "KanbanBoard",
+        "title": "审批看板",
+        "entity": "Expense",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "submitter",
+          "department",
+          "amount"
+        ]
+      },
+      {
+        "id": "expense-analytics",
+        "type": "CompositeView",
+        "title": "费用分析",
+        "children": [
+          {
+            "inline": {
+              "id": "dashboard",
+              "type": "Dashboard",
+              "title": "报销概览",
+              "metrics": [
+                {
+                  "id": "total-amount",
+                  "label": "本月报销总额",
+                  "entity": "Expense",
+                  "field": "amount",
+                  "aggregate": "sum"
+                },
+                {
+                  "id": "pending",
+                  "label": "报销单数",
+                  "entity": "Expense",
+                  "aggregate": "count"
+                },
+                {
+                  "id": "approved",
+                  "label": "平均报销金额",
+                  "entity": "Expense",
+                  "field": "amount",
+                  "aggregate": "average"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "chart",
+              "type": "ChartView",
+              "title": "费用分析",
+              "charts": [
+                {
+                  "id": "dept-dist",
+                  "chartType": "donut",
+                  "title": "部门分布",
+                  "entity": "Expense",
+                  "xField": "department",
+                  "aggregate": "count"
+                },
+                {
+                  "id": "type-dist",
+                  "chartType": "ranking",
+                  "title": "类型统计",
+                  "entity": "Expense",
+                  "xField": "expenseType",
+                  "aggregate": "count"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "agent",
+        "type": "AgentPanel",
+        "title": "报销助手",
+        "suggestions": [
+          {
+            "id": "submit",
+            "title": "提交报销",
+            "description": "快速填写并提交费用报销单",
+            "actionLabel": "提交"
+          },
+          {
+            "id": "check-status",
+            "title": "查看审批状态",
+            "description": "跟踪报销单审批进度",
+            "actionLabel": "查看"
+          }
+        ]
+      },
+      {
+        "id": "internal-expense--enterprise--record-highlights",
+        "type": "RecordHighlightsView",
+        "title": "Record highlights",
+        "entity": "Expense",
+        "summaryFields": [
+          "title",
+          "submitter",
+          "department",
+          "expenseType"
+        ]
+      },
+      {
+        "id": "internal-expense--enterprise--global-search",
+        "type": "GlobalSearchView",
+        "title": "Global search",
+        "entity": "Expense",
+        "summaryFields": [
+          "title",
+          "submitter",
+          "department",
+          "expenseType"
+        ]
+      },
+      {
+        "id": "internal-expense--enterprise--quick-action-bar",
+        "type": "QuickActionBarView",
+        "title": "Quick actions",
+        "entity": "Expense",
+        "summaryFields": [
+          "title",
+          "submitter",
+          "department",
+          "expenseType"
+        ]
+      },
+      {
+        "id": "internal-expense--enterprise--airecord-summary",
+        "type": "AIRecordSummaryView",
+        "title": "AI record summary",
+        "entity": "Expense",
+        "summaryFields": [
+          "title",
+          "submitter",
+          "department",
+          "expenseType"
+        ]
+      },
+      {
+        "id": "internal-expense--enterprise--approval-panel",
+        "type": "ApprovalPanelView",
+        "title": "Approval panel",
+        "entity": "Expense",
+        "summaryFields": [
+          "title",
+          "submitter",
+          "department",
+          "expenseType"
+        ]
+      },
+      {
+        "id": "internal-expense--enterprise--bulk-edit",
+        "type": "BulkEditView",
+        "title": "Bulk edit",
+        "entity": "Expense",
+        "summaryFields": [
+          "title",
+          "submitter",
+          "department",
+          "expenseType"
+        ]
+      },
+      {
+        "id": "internal-expense--enterprise--import-wizard",
+        "type": "ImportWizardView",
+        "title": "Import wizard",
+        "entity": "Expense",
+        "summaryFields": [
+          "title",
+          "submitter",
+          "department",
+          "expenseType"
+        ]
+      },
+      {
+        "id": "internal-expense--enterprise--approval-chain",
+        "type": "ApprovalChainView",
+        "title": "Approval chain",
+        "entity": "Expense",
+        "summaryFields": [
+          "title",
+          "submitter",
+          "department",
+          "expenseType"
+        ]
+      },
+      {
+        "id": "internal-expense--enterprise--decision-table",
+        "type": "DecisionTableView",
+        "title": "Decision table",
+        "entity": "Expense",
+        "summaryFields": [
+          "title",
+          "submitter",
+          "department",
+          "expenseType"
+        ]
+      },
+      {
+        "id": "internal-expense--enterprise--airisk-explanation",
+        "type": "AIRiskExplanationView",
+        "title": "AI risk explanation",
+        "entity": "Expense",
+        "summaryFields": [
+          "title",
+          "submitter",
+          "department",
+          "expenseType"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "报销中心",
+        "view": "expense-hub",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "auditor",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "审批看板",
+        "view": "expense-board",
+        "roles": [
+          "manager",
+          "operator",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "费用分析",
+        "view": "expense-analytics",
+        "roles": [
+          "admin",
+          "manager",
+          "auditor",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "报销助手",
+        "view": "agent",
+        "roles": [
+          "admin",
+          "operator",
+          "super_admin"
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,541 @@
+{
+  "name": "现代诊所官网",
+  "description": "适合口腔、皮肤、康复、家庭医生等诊所的预约咨询官网",
+  "category": "toc-service",
+  "archetype": "toc-brand",
+  "requiredKeywords": [
+    "诊所官网",
+    "口腔官网",
+    "clinic website",
+    "dental website",
+    "医疗服务官网",
+    "医生预约官网"
+  ],
+  "keywords": [
+    "预约",
+    "医生",
+    "科室",
+    "问诊",
+    "体检",
+    "康复",
+    "口腔",
+    "牙科",
+    "医保",
+    "门诊"
+  ],
+  "prioritySignals": [
+    "clinic website",
+    "dental website",
+    "诊所官网",
+    "口腔诊所官网",
+    "医疗服务官网"
+  ],
+  "negativeKeywords": [
+    "管理后台",
+    "患者管理",
+    "病历管理",
+    "排班管理",
+    "库存",
+    "手术排程",
+    "clinic management"
+  ],
+  "primaryGoals": [
+    "Brand storytelling",
+    "Trust building"
+  ],
+  "conversionActions": [],
+  "modulePacks": [
+    "proof",
+    "story"
+  ],
+  "minHits": 1,
+  "schemaVersion": 1,
+  "sourceName": "toc-modern-clinic-site",
+  "audience": "toc",
+  "app": {
+    "id": "toc_modern_clinic_site",
+    "name": "ClearCare Clinic",
+    "subtitle": "家庭健康与口腔护理",
+    "layout": "top-nav",
+    "theme": "default",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": false
+    },
+    "entities": [
+      {
+        "name": "ClinicAppointmentRequest",
+        "label": "门诊预约申请",
+        "fields": [
+          {
+            "name": "customerName",
+            "label": "预约人",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "phone",
+            "label": "手机号",
+            "type": "phone",
+            "required": true
+          },
+          {
+            "name": "serviceName",
+            "label": "预约项目",
+            "type": "text"
+          },
+          {
+            "name": "preferredDate",
+            "label": "预约日期",
+            "type": "date"
+          },
+          {
+            "name": "preferredTime",
+            "label": "预约时段",
+            "type": "text"
+          },
+          {
+            "name": "partySize",
+            "label": "人数",
+            "type": "number"
+          },
+          {
+            "name": "note",
+            "label": "备注",
+            "type": "richText"
+          },
+          {
+            "name": "ownerId",
+            "label": "归属用户",
+            "type": "user",
+            "readOnly": true
+          },
+          {
+            "name": "status",
+            "label": "预约状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "待确认",
+                "label": "待确认",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "已联系",
+                "label": "已联系",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "已预约",
+                "label": "已预约",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "已取消",
+                "label": "已取消",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "待确认",
+                "to": "已联系",
+                "label": "联系客户"
+              },
+              {
+                "from": "已联系",
+                "to": "已预约",
+                "label": "确认预约",
+                "terminalType": "completed"
+              },
+              {
+                "from": "待确认",
+                "to": "已取消",
+                "label": "取消预约",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "已联系",
+                "to": "已取消",
+                "label": "取消预约",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "submittedAt",
+            "label": "提交时间",
+            "type": "createdTime"
+          }
+        ],
+        "primaryField": "customerName",
+        "stateField": "status"
+      }
+    ],
+    "relationships": [],
+    "actions": [],
+    "queries": [],
+    "roles": {
+      "defaultRole": "visitor",
+      "roles": {
+        "visitor": {
+          "label": "Visitor",
+          "entities": {
+            "ClinicAppointmentRequest": {
+              "read": false,
+              "create": true,
+              "update": false,
+              "delete": false
+            }
+          },
+          "views": {
+            "clinic-home": true,
+            "clinic-team": true,
+            "clinic-my-appointments": false
+          }
+        },
+        "member": {
+          "label": "Member",
+          "entities": {
+            "ClinicAppointmentRequest": {
+              "read": "record.ownerId == user.id",
+              "create": true,
+              "update": "record.ownerId == user.id",
+              "delete": false,
+              "transitions": [
+                "取消预约"
+              ],
+              "fields": {
+                "ownerId": "readonly",
+                "status": "readonly",
+                "submittedAt": "readonly"
+              },
+              "scope": "own",
+              "ownerField": "ownerId"
+            }
+          },
+          "views": {
+            "clinic-home": true,
+            "clinic-team": true,
+            "clinic-my-appointments": true
+          }
+        },
+        "content_manager": {
+          "label": "Content Manager",
+          "entities": {
+            "ClinicAppointmentRequest": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          },
+          "views": {
+            "clinic-home": true,
+            "clinic-team": true,
+            "clinic-my-appointments": false
+          }
+        },
+        "admin": {
+          "label": "Administrator",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "ClinicAppointmentRequest_submission_scope": {
+          "type": "sharing",
+          "entity": "ClinicAppointmentRequest",
+          "roles": [
+            "visitor",
+            "member"
+          ],
+          "actions": [
+            "create"
+          ],
+          "condition": "true"
+        },
+        "ClinicAppointmentRequest_member_owner_scope": {
+          "type": "sharing",
+          "entity": "ClinicAppointmentRequest",
+          "roles": [
+            "member"
+          ],
+          "actions": [
+            "read",
+            "update"
+          ],
+          "condition": "record.ownerId == user.id"
+        }
+      },
+      "assignment": {
+        "ClinicAppointmentRequest_assign_current_user": {
+          "type": "assignment",
+          "label": "门诊预约申请 owner assignment",
+          "entity": "ClinicAppointmentRequest",
+          "roles": [
+            "member"
+          ],
+          "effect": {
+            "set": {
+              "ownerId": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {},
+      "approval": {},
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_ClinicAppointmentRequest_assign_current_user",
+        "label": "门诊预约申请 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "ClinicAppointmentRequest",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "ownerId": "$user.id"
+            }
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "clinic-team",
+        "type": "PageSection",
+        "title": "医生与科室",
+        "sections": [
+          {
+            "type": "features",
+            "title": "按科室找到合适的医生",
+            "columns": 3,
+            "items": [
+              {
+                "title": "全科与慢病管理",
+                "description": "高血压、血糖管理与年度体检解读；具体接诊人员由护士确认",
+                "icon": "heart-pulse"
+              },
+              {
+                "title": "口腔护理",
+                "description": "儿童齿科、牙周护理与修复咨询；具体接诊人员由护士确认",
+                "icon": "smile"
+              },
+              {
+                "title": "皮肤门诊",
+                "description": "敏感肌、痤疮与术后皮肤护理；具体接诊人员由护士确认",
+                "icon": "sparkles"
+              }
+            ]
+          },
+          {
+            "type": "gallery",
+            "title": "本周出诊",
+            "columns": 3,
+            "items": [
+              {
+                "title": "全科门诊",
+                "description": "声明服务方向：慢病随访与体检解读；出诊时段以预约确认结果为准",
+                "image": "https://images.unsplash.com/photo-1631217868264-e5b90bb7e133?auto=format&fit=crop&w=1200&q=82"
+              },
+              {
+                "title": "口腔门诊",
+                "description": "声明服务方向：儿童齿科与牙周护理；出诊时段以预约确认结果为准",
+                "image": "https://images.unsplash.com/photo-1588776814546-1ffcf47267a5?auto=format&fit=crop&w=1200&q=82"
+              },
+              {
+                "title": "皮肤门诊",
+                "description": "声明服务方向：敏感肌与痤疮咨询；出诊时段以预约确认结果为准",
+                "image": "https://images.unsplash.com/photo-1666214280557-f1b5022eb634?auto=format&fit=crop&w=1200&q=82"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "clinic-home",
+        "type": "PageSection",
+        "title": "诊所首页",
+        "sections": [
+          {
+            "type": "hero",
+            "title": "ClearCare Clinic",
+            "subtitle": "把就诊体验做得更清楚、更轻松。\n口腔护理、皮肤门诊、家庭医生服务，在线预约后由护士确认时间。",
+            "image": "https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&w=1600&q=84",
+            "actions": [
+              {
+                "label": "预约初诊",
+                "targetView": "clinic-appointment-form"
+              },
+              {
+                "label": "查看医生团队",
+                "targetView": "clinic-team"
+              }
+            ],
+            "style": "light"
+          },
+          {
+            "type": "features",
+            "title": "核心服务",
+            "columns": 3,
+            "items": [
+              {
+                "title": "口腔护理",
+                "description": "洗牙、补牙、牙周护理、儿童齿科和隐形矫正咨询",
+                "icon": "smile"
+              },
+              {
+                "title": "皮肤门诊",
+                "description": "敏感肌、痤疮、色斑、皮肤管理与术后护理",
+                "icon": "sparkles"
+              },
+              {
+                "title": "家庭医生",
+                "description": "慢病随访、体检解读、疫苗咨询和家庭健康计划",
+                "icon": "heart-pulse"
+              }
+            ]
+          },
+          {
+            "type": "gallery",
+            "title": "为什么选择 ClearCare",
+            "columns": 3,
+            "items": [
+              {
+                "title": "价格透明",
+                "description": "常见项目公开价格，就诊前先确认方案和预算。",
+                "image": "https://images.unsplash.com/photo-1588776814546-1ffcf47267a5?auto=format&fit=crop&w=1200&q=82"
+              },
+              {
+                "title": "医生可选",
+                "description": "查看声明的专业方向；具体接诊人员和时段由护士确认。",
+                "image": "https://images.unsplash.com/photo-1631217868264-e5b90bb7e133?auto=format&fit=crop&w=1200&q=82"
+              },
+              {
+                "title": "舒适空间",
+                "description": "独立诊室、儿童友好候诊区和数字化设备。",
+                "image": "https://images.unsplash.com/photo-1629909613654-28e377c37b09?auto=format&fit=crop&w=1200&q=82"
+              }
+            ]
+          },
+          {
+            "type": "booking",
+            "title": "在线预约初诊",
+            "subtitle": "提交仅代表待确认；护士将在营业时段联系确认医生、时间和就诊材料",
+            "actions": [
+              {
+                "label": "预约初诊",
+                "targetView": "clinic-appointment-form"
+              },
+              {
+                "label": "电话咨询",
+                "url": "tel:4008002026"
+              }
+            ],
+            "style": "accent"
+          }
+        ]
+      },
+      {
+        "id": "clinic-appointment-form",
+        "type": "EntityForm",
+        "title": "预约初诊",
+        "description": "提交期望科室和时间后由护士确认；预约信息仅本人和获授权人员可见。",
+        "entity": "ClinicAppointmentRequest",
+        "fields": [
+          "customerName",
+          "phone",
+          "serviceName",
+          "preferredDate",
+          "preferredTime",
+          "partySize",
+          "note"
+        ],
+        "mode": "create",
+        "initialValues": {
+          "status": "待确认"
+        }
+      },
+      {
+        "id": "clinic-my-appointments",
+        "type": "EntityList",
+        "variant": "cards",
+        "title": "我的门诊预约",
+        "authRequired": true,
+        "entity": "ClinicAppointmentRequest",
+        "columns": [
+          "serviceName",
+          "preferredDate",
+          "preferredTime",
+          "status",
+          "submittedAt"
+        ],
+        "search": [
+          "serviceName"
+        ],
+        "filters": [
+          "status"
+        ],
+        "where": "record.ownerId == user.id",
+        "actions": [
+          "update"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "诊所首页",
+        "view": "clinic-home",
+        "roles": [
+          "visitor",
+          "member",
+          "content_manager",
+          "admin"
+        ]
+      },
+      {
+        "label": "我的预约",
+        "view": "clinic-my-appointments",
+        "roles": [
+          "member",
+          "admin"
+        ]
+      },
+      {
+        "label": "医生与科室",
+        "view": "clinic-team",
+        "roles": [
+          "visitor",
+          "member",
+          "content_manager",
+          "admin"
+        ]
+      }
+    ]
+  }
+}

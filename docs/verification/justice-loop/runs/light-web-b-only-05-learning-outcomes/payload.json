@@ -1,0 +1,347 @@
+{
+  "name": "课程描述学习成果提取仪表板",
+  "subtitle": "输入课程描述，提取课程层面与科目层面的结构化学习成果",
+  "audience": "tob",
+  "locale": "zh-CN",
+  "entities": [
+    {
+      "name": "Course",
+      "label": "课程",
+      "requestTerm": "课程",
+      "primaryField": "name",
+      "fields": [
+        {
+          "name": "name",
+          "label": "课程名称",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "description",
+          "label": "课程描述（含各科目描述；每个科目另起一行，以「科目：」开头）",
+          "type": "longText",
+          "required": true
+        },
+        {
+          "name": "status",
+          "label": "提取状态",
+          "type": "status",
+          "options": [
+            {
+              "value": "待提取",
+              "category": "pending"
+            },
+            {
+              "value": "已提取",
+              "category": "positive"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "已提取",
+              "to": "待提取",
+              "label": "重新提取"
+            }
+          ]
+        },
+        {
+          "name": "subjectCount",
+          "label": "科目数",
+          "type": "number",
+          "derived": true,
+          "rollup": {
+            "entity": "Subject",
+            "via": "course",
+            "aggregate": "count"
+          }
+        },
+        {
+          "name": "outcomeCount",
+          "label": "成果条数",
+          "type": "number",
+          "derived": true,
+          "rollup": {
+            "entity": "LearningOutcome",
+            "via": "course",
+            "aggregate": "count"
+          }
+        },
+        {
+          "name": "extractionNote",
+          "label": "提取说明",
+          "type": "longText",
+          "derived": true
+        }
+      ]
+    },
+    {
+      "name": "Subject",
+      "label": "科目",
+      "requestTerm": "科目",
+      "primaryField": "name",
+      "fields": [
+        {
+          "name": "name",
+          "label": "科目名称",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "course",
+          "label": "所属课程",
+          "type": "relation",
+          "relationEntity": "Course",
+          "required": true
+        },
+        {
+          "name": "description",
+          "label": "科目描述",
+          "type": "longText"
+        },
+        {
+          "name": "outcomeCount",
+          "label": "成果条数（≤3）",
+          "type": "number",
+          "derived": true,
+          "rollup": {
+            "entity": "LearningOutcome",
+            "via": "subject",
+            "aggregate": "count"
+          }
+        }
+      ]
+    },
+    {
+      "name": "LearningOutcome",
+      "label": "学习成果",
+      "requestTerm": "学习成果",
+      "primaryField": "statement",
+      "primaryFieldRepeats": true,
+      "fields": [
+        {
+          "name": "statement",
+          "label": "成果描述",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "course",
+          "label": "课程",
+          "type": "relation",
+          "relationEntity": "Course",
+          "required": true
+        },
+        {
+          "name": "subject",
+          "label": "科目（空 = 课程层面）",
+          "type": "relation",
+          "relationEntity": "Subject"
+        },
+        {
+          "name": "level",
+          "label": "层面",
+          "type": "text",
+          "required": true,
+          "options": [
+            {
+              "value": "课程层面"
+            },
+            {
+              "value": "科目层面"
+            }
+          ]
+        },
+        {
+          "name": "category",
+          "label": "类别",
+          "type": "text",
+          "required": true,
+          "options": [
+            {
+              "value": "知识"
+            },
+            {
+              "value": "技能"
+            },
+            {
+              "value": "价值观与责任"
+            }
+          ]
+        },
+        {
+          "name": "topic",
+          "label": "对应主题",
+          "type": "text"
+        },
+        {
+          "name": "sequence",
+          "label": "序号",
+          "type": "number"
+        }
+      ]
+    }
+  ],
+  "roles": {
+    "user": {
+      "label": "评测用户",
+      "access": "*"
+    }
+  },
+  "views": [
+    {
+      "id": "dashboard",
+      "type": "Dashboard",
+      "title": "学习成果仪表板",
+      "entities": [
+        "Course",
+        "Subject",
+        "LearningOutcome"
+      ],
+      "quickCreate": [
+        "Course"
+      ],
+      "metrics": [
+        {
+          "id": "course-count",
+          "label": "课程数",
+          "entity": "Course",
+          "aggregate": "count"
+        },
+        {
+          "id": "subject-count",
+          "label": "科目数",
+          "entity": "Subject",
+          "aggregate": "count"
+        },
+        {
+          "id": "outcome-count",
+          "label": "学习成果条数",
+          "entity": "LearningOutcome",
+          "aggregate": "count"
+        }
+      ]
+    },
+    {
+      "id": "convert",
+      "type": "EntityForm",
+      "title": "描述转换工具",
+      "entity": "Course"
+    },
+    {
+      "id": "courses",
+      "type": "EntityList",
+      "title": "课程",
+      "entity": "Course",
+      "columns": [
+        "name",
+        "status",
+        "subjectCount",
+        "outcomeCount"
+      ],
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "filterFields": [
+        "status"
+      ]
+    },
+    {
+      "id": "subjects",
+      "type": "EntityList",
+      "title": "科目",
+      "entity": "Subject",
+      "columns": [
+        "name",
+        "course",
+        "outcomeCount"
+      ],
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "filterFields": [
+        "course"
+      ]
+    },
+    {
+      "id": "outcomes",
+      "type": "EntityList",
+      "title": "提取结果",
+      "entity": "LearningOutcome",
+      "columns": [
+        "course",
+        "subject",
+        "level",
+        "category",
+        "sequence",
+        "statement",
+        "topic"
+      ],
+      "actions": [
+        "update",
+        "delete"
+      ],
+      "filterFields": [
+        "course",
+        "subject",
+        "level",
+        "category"
+      ],
+      "pageSize": 50
+    },
+    {
+      "id": "outcome-board",
+      "type": "KanbanBoard",
+      "title": "按类别看成果",
+      "entity": "LearningOutcome",
+      "stateField": "category"
+    }
+  ],
+  "navigation": [
+    {
+      "label": "仪表板",
+      "view": "dashboard",
+      "group": "总览"
+    },
+    {
+      "label": "描述转换工具",
+      "view": "convert",
+      "group": "提取"
+    },
+    {
+      "label": "课程",
+      "view": "courses",
+      "group": "提取"
+    },
+    {
+      "label": "科目",
+      "view": "subjects",
+      "group": "提取"
+    },
+    {
+      "label": "提取结果",
+      "view": "outcomes",
+      "group": "结果"
+    },
+    {
+      "label": "按类别看成果",
+      "view": "outcome-board",
+      "group": "结果"
+    }
+  ],
+  "roleLandingViews": {
+    "user": "dashboard"
+  },
+  "evalAccess": {
+    "passcode": "EvalOnly!2026",
+    "accounts": [
+      {
+        "identifier": "eval.role1@example.test",
+        "role": "user"
+      }
+    ]
+  }
+}

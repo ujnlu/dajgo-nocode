@@ -1,0 +1,2284 @@
+{
+  "name": "矿山车队调度",
+  "description": "面向露天矿、采运队和生产调度中心的采区、矿卡、电铲、排土场、班计划、派车任务、运输循环、加油记录、设备停机和产量班报工作台",
+  "category": "custom",
+  "archetype": "tob-scheduler",
+  "requiredKeywords": [
+    "矿卡",
+    "矿卡调度",
+    "采矿车队",
+    "电铲",
+    "排土场",
+    "mining fleet",
+    "haul truck dispatch"
+  ],
+  "keywords": [
+    "露天矿",
+    "剥离",
+    "采装",
+    "运输循环",
+    "产量班报",
+    "设备停机",
+    "加油",
+    "mine pit",
+    "excavator",
+    "dump site",
+    "haul cycle",
+    "production report"
+  ],
+  "prioritySignals": [
+    "矿卡调度",
+    "采矿车队",
+    "haul truck dispatch",
+    "mining fleet"
+  ],
+  "negativeKeywords": [
+    "矿山边坡",
+    "边坡监测",
+    "物流运输",
+    "车辆段检修",
+    "建筑工地",
+    "公交调度"
+  ],
+  "primaryGoals": [
+    "manage mine pits, haul trucks, excavators, dump sites, shift plans, dispatch assignments, haul cycles, fueling events, equipment downtime, production reports, and audit logs",
+    "make open-pit mining fleet dispatch, equipment availability, and shift production visible"
+  ],
+  "conversionActions": [
+    "publish shift plan",
+    "dispatch haul assignment",
+    "close production report"
+  ],
+  "modulePacks": [
+    "proof",
+    "booking"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "mining-fleet-dispatch-operations",
+  "audience": "tob",
+  "app": {
+    "id": "mining_fleet_dispatch_operations",
+    "name": "矿山车队调度",
+    "layout": "sidebar-left",
+    "theme": "minimal",
+    "primaryColor": "#78716c",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "MinePit",
+        "label": "采区",
+        "fields": [
+          {
+            "name": "pitName",
+            "label": "采区名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "oreType",
+            "label": "矿石类型",
+            "type": "select",
+            "options": [
+              "Iron ore",
+              "Copper",
+              "Coal",
+              "Limestone"
+            ]
+          },
+          {
+            "name": "dispatcher",
+            "label": "调度员",
+            "type": "user"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "pitName"
+      },
+      {
+        "name": "HaulTruck",
+        "label": "矿卡",
+        "fields": [
+          {
+            "name": "truckNo",
+            "label": "矿卡编号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "model",
+            "label": "型号",
+            "type": "text"
+          },
+          {
+            "name": "payloadTons",
+            "label": "载重吨",
+            "type": "number"
+          },
+          {
+            "name": "status",
+            "label": "车辆状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Ready",
+                "label": "Ready",
+                "color": "green",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Loading",
+                "label": "Loading",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Hauling",
+                "label": "Hauling",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Fueling",
+                "label": "Fueling",
+                "color": "gray",
+                "category": "active",
+                "doneRatio": 68
+              },
+              {
+                "value": "Down",
+                "label": "Down",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Ready",
+                "to": "Loading",
+                "label": "进入装载"
+              },
+              {
+                "from": "Loading",
+                "to": "Hauling",
+                "label": "开始运输"
+              },
+              {
+                "from": "Hauling",
+                "to": "Ready",
+                "label": "循环完成"
+              },
+              {
+                "from": "Ready",
+                "to": "Fueling",
+                "label": "进站加油"
+              },
+              {
+                "from": "Hauling",
+                "to": "Fueling",
+                "label": "进站加油"
+              },
+              {
+                "from": "Fueling",
+                "to": "Ready",
+                "label": "加油完成"
+              },
+              {
+                "from": "Ready",
+                "to": "Down",
+                "label": "设备停机",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Loading",
+                "to": "Down",
+                "label": "设备停机",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Hauling",
+                "to": "Down",
+                "label": "设备停机",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Fueling",
+                "to": "Down",
+                "label": "设备停机",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "truckNo",
+        "stateField": "status"
+      },
+      {
+        "name": "Excavator",
+        "label": "电铲",
+        "fields": [
+          {
+            "name": "excavatorNo",
+            "label": "电铲编号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "pit",
+            "label": "采区",
+            "type": "relation",
+            "relationEntity": "MinePit"
+          },
+          {
+            "name": "bucketCapacity",
+            "label": "斗容",
+            "type": "number"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              "Ready",
+              "Loading",
+              "Relocating",
+              "Maintenance"
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "excavatorNo"
+      },
+      {
+        "name": "DumpSite",
+        "label": "排土场",
+        "fields": [
+          {
+            "name": "siteName",
+            "label": "排土场名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "materialType",
+            "label": "物料类型",
+            "type": "select",
+            "options": [
+              "Ore",
+              "Waste rock",
+              "Overburden",
+              "Coal"
+            ]
+          },
+          {
+            "name": "queueLength",
+            "label": "排队车辆",
+            "type": "number"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              "Open",
+              "Congested",
+              "Closed",
+              "Relocating"
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "siteName"
+      },
+      {
+        "name": "ShiftPlan",
+        "label": "生产班计划",
+        "fields": [
+          {
+            "name": "planNo",
+            "label": "计划号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "pit",
+            "label": "采区",
+            "type": "relation",
+            "relationEntity": "MinePit"
+          },
+          {
+            "name": "shiftDate",
+            "label": "班次日期",
+            "type": "date"
+          },
+          {
+            "name": "targetTons",
+            "label": "目标吨数",
+            "type": "number"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Draft",
+                "label": "Draft",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Published",
+                "label": "Published",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Executing",
+                "label": "Executing",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Closed",
+                "label": "Closed",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Suspended",
+                "label": "Suspended",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Draft",
+                "to": "Published",
+                "label": "发布班计划"
+              },
+              {
+                "from": "Published",
+                "to": "Executing",
+                "label": "开始执行"
+              },
+              {
+                "from": "Executing",
+                "to": "Closed",
+                "label": "班次关闭",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Published",
+                "to": "Suspended",
+                "label": "暂停班次",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Executing",
+                "to": "Suspended",
+                "label": "暂停班次",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Draft",
+                "to": "Suspended",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "planNo",
+        "stateField": "status"
+      },
+      {
+        "name": "DispatchAssignment",
+        "label": "派车任务",
+        "fields": [
+          {
+            "name": "assignmentNo",
+            "label": "任务号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "shiftPlan",
+            "label": "生产班计划",
+            "type": "relation",
+            "relationEntity": "ShiftPlan"
+          },
+          {
+            "name": "truck",
+            "label": "矿卡",
+            "type": "relation",
+            "relationEntity": "HaulTruck"
+          },
+          {
+            "name": "excavator",
+            "label": "电铲",
+            "type": "relation",
+            "relationEntity": "Excavator"
+          },
+          {
+            "name": "dumpSite",
+            "label": "排土场",
+            "type": "relation",
+            "relationEntity": "DumpSite"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Queued",
+                "label": "Queued",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Assigned",
+                "label": "Assigned",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Hauling",
+                "label": "Hauling",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Completed",
+                "label": "Completed",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Rerouted",
+                "label": "Rerouted",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Queued",
+                "to": "Assigned",
+                "label": "派车"
+              },
+              {
+                "from": "Assigned",
+                "to": "Hauling",
+                "label": "开始运输"
+              },
+              {
+                "from": "Hauling",
+                "to": "Completed",
+                "label": "任务完成",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Assigned",
+                "to": "Rerouted",
+                "label": "改派路线",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Hauling",
+                "to": "Rerouted",
+                "label": "改派路线",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Queued",
+                "to": "Rerouted",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "assignmentNo",
+        "stateField": "status"
+      },
+      {
+        "name": "HaulCycle",
+        "label": "运输循环",
+        "fields": [
+          {
+            "name": "cycleNo",
+            "label": "循环号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "assignment",
+            "label": "派车任务",
+            "type": "relation",
+            "relationEntity": "DispatchAssignment"
+          },
+          {
+            "name": "loadedTons",
+            "label": "装载吨数",
+            "type": "number"
+          },
+          {
+            "name": "cycleMinutes",
+            "label": "循环分钟",
+            "type": "number"
+          },
+          {
+            "name": "cycleStatus",
+            "label": "循环状态",
+            "type": "status",
+            "options": [
+              "Loaded",
+              "Hauling",
+              "Dumped",
+              "Delayed"
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "cycleNo"
+      },
+      {
+        "name": "FuelingEvent",
+        "label": "加油记录",
+        "fields": [
+          {
+            "name": "fuelNo",
+            "label": "加油单号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "truck",
+            "label": "矿卡",
+            "type": "relation",
+            "relationEntity": "HaulTruck"
+          },
+          {
+            "name": "fuelLiters",
+            "label": "加油升数",
+            "type": "number"
+          },
+          {
+            "name": "fuelTime",
+            "label": "加油时间",
+            "type": "date"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "fuelNo"
+      },
+      {
+        "name": "EquipmentDowntime",
+        "label": "设备停机",
+        "fields": [
+          {
+            "name": "downNo",
+            "label": "停机单号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "truck",
+            "label": "矿卡",
+            "type": "relation",
+            "relationEntity": "HaulTruck"
+          },
+          {
+            "name": "reason",
+            "label": "停机原因",
+            "type": "select",
+            "options": [
+              "Mechanical",
+              "Tire",
+              "Fuel",
+              "Weather",
+              "Queue delay"
+            ]
+          },
+          {
+            "name": "reportedAt",
+            "label": "上报时间",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Reported",
+                "label": "Reported",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Diagnosing",
+                "label": "Diagnosing",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Repairing",
+                "label": "Repairing",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Recovered",
+                "label": "Recovered",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Long down",
+                "label": "Long down",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Reported",
+                "to": "Diagnosing",
+                "label": "诊断停机"
+              },
+              {
+                "from": "Diagnosing",
+                "to": "Repairing",
+                "label": "维修处理"
+              },
+              {
+                "from": "Repairing",
+                "to": "Recovered",
+                "label": "恢复运行",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Diagnosing",
+                "to": "Long down",
+                "label": "长时间停机",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Repairing",
+                "to": "Long down",
+                "label": "长时间停机",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Reported",
+                "to": "Long down",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "downNo",
+        "stateField": "status"
+      },
+      {
+        "name": "ProductionReport",
+        "label": "产量班报",
+        "fields": [
+          {
+            "name": "reportNo",
+            "label": "班报编号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "shiftPlan",
+            "label": "生产班计划",
+            "type": "relation",
+            "relationEntity": "ShiftPlan"
+          },
+          {
+            "name": "actualTons",
+            "label": "实际吨数",
+            "type": "number"
+          },
+          {
+            "name": "cycleCount",
+            "label": "循环次数",
+            "type": "number"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Draft",
+                "label": "Draft",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Reviewing",
+                "label": "Reviewing",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Approved",
+                "label": "Approved",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Correction",
+                "label": "Correction",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Draft",
+                "to": "Reviewing",
+                "label": "提交班报"
+              },
+              {
+                "from": "Reviewing",
+                "to": "Approved",
+                "label": "班报确认",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Reviewing",
+                "to": "Correction",
+                "label": "退回修正",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "reportNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_ProductionReport_approval_policy",
+            "label": "产量班报审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_ProductionReport_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "AuditLog",
+        "label": "审计日志",
+        "fields": [
+          {
+            "name": "message",
+            "label": "事件",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "level",
+            "label": "级别",
+            "type": "status",
+            "options": [
+              "info",
+              "warn",
+              "error"
+            ]
+          },
+          {
+            "name": "actor",
+            "label": "操作者",
+            "type": "user"
+          },
+          {
+            "name": "source",
+            "label": "来源",
+            "type": "select",
+            "options": [
+              "shift",
+              "dispatch",
+              "cycle",
+              "fuel",
+              "downtime",
+              "production"
+            ]
+          },
+          {
+            "name": "detail",
+            "label": "详情",
+            "type": "richText"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "createdAt",
+            "label": "发生时间",
+            "type": "createdTime"
+          }
+        ],
+        "primaryField": "message",
+        "stateField": "level"
+      }
+    ],
+    "relationships": [
+      {
+        "sourceEntity": "Excavator",
+        "sourceField": "pit",
+        "targetEntity": "MinePit",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "ShiftPlan",
+        "sourceField": "pit",
+        "targetEntity": "MinePit",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "DispatchAssignment",
+        "sourceField": "shiftPlan",
+        "targetEntity": "ShiftPlan",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "DispatchAssignment",
+        "sourceField": "truck",
+        "targetEntity": "HaulTruck",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "DispatchAssignment",
+        "sourceField": "excavator",
+        "targetEntity": "Excavator",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "DispatchAssignment",
+        "sourceField": "dumpSite",
+        "targetEntity": "DumpSite",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "HaulCycle",
+        "sourceField": "assignment",
+        "targetEntity": "DispatchAssignment",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "FuelingEvent",
+        "sourceField": "truck",
+        "targetEntity": "HaulTruck",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "EquipmentDowntime",
+        "sourceField": "truck",
+        "targetEntity": "HaulTruck",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "ProductionReport",
+        "sourceField": "shiftPlan",
+        "targetEntity": "ShiftPlan",
+        "type": "relation"
+      }
+    ],
+    "actions": [
+      {
+        "entity": "ProductionReport",
+        "id": "submit_ProductionReport_approval_policy",
+        "label": "产量班报审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_ProductionReport_approval_policy"
+      }
+    ],
+    "queries": [],
+    "roles": {
+      "defaultRole": "operator",
+      "roles": {
+        "admin": {
+          "label": "管理员",
+          "access": "*"
+        },
+        "manager": {
+          "label": "经理",
+          "entities": {
+            "MinePit": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "HaulTruck": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "Excavator": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "DumpSite": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ShiftPlan": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "DispatchAssignment": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "HaulCycle": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "FuelingEvent": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "EquipmentDowntime": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ProductionReport": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "operator": {
+          "label": "业务人员",
+          "entities": {
+            "MinePit": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "HaulTruck": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "Excavator": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "DumpSite": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "ShiftPlan": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "DispatchAssignment": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "HaulCycle": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "FuelingEvent": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "EquipmentDowntime": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "ProductionReport": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "AuditLog": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            }
+          }
+        },
+        "auditor": {
+          "label": "审计员",
+          "entities": {
+            "MinePit": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "HaulTruck": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "Excavator": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "DumpSite": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "ShiftPlan": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "DispatchAssignment": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "HaulCycle": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "FuelingEvent": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "EquipmentDowntime": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "ProductionReport": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "tenant_admin": {
+          "label": "租户管理员",
+          "entities": {
+            "MinePit": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "HaulTruck": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "Excavator": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "DumpSite": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ShiftPlan": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "DispatchAssignment": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "HaulCycle": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "FuelingEvent": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "EquipmentDowntime": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ProductionReport": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "super_admin": {
+          "label": "超级管理员",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "MinePit_tenant_scope": {
+          "type": "sharing",
+          "entity": "MinePit",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "HaulTruck_tenant_scope": {
+          "type": "sharing",
+          "entity": "HaulTruck",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "Excavator_tenant_scope": {
+          "type": "sharing",
+          "entity": "Excavator",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "DumpSite_tenant_scope": {
+          "type": "sharing",
+          "entity": "DumpSite",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "ShiftPlan_tenant_scope": {
+          "type": "sharing",
+          "entity": "ShiftPlan",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "DispatchAssignment_tenant_scope": {
+          "type": "sharing",
+          "entity": "DispatchAssignment",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "HaulCycle_tenant_scope": {
+          "type": "sharing",
+          "entity": "HaulCycle",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "FuelingEvent_tenant_scope": {
+          "type": "sharing",
+          "entity": "FuelingEvent",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "EquipmentDowntime_tenant_scope": {
+          "type": "sharing",
+          "entity": "EquipmentDowntime",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "ProductionReport_tenant_scope": {
+          "type": "sharing",
+          "entity": "ProductionReport",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "AuditLog_tenant_scope": {
+          "type": "sharing",
+          "entity": "AuditLog",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        }
+      },
+      "assignment": {
+        "MinePit_assign_current_user": {
+          "type": "assignment",
+          "label": "采区 owner assignment",
+          "entity": "MinePit",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "dispatcher": "$user.id"
+            }
+          }
+        },
+        "AuditLog_assign_current_user": {
+          "type": "assignment",
+          "label": "审计日志 owner assignment",
+          "entity": "AuditLog",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "actor": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {
+        "miningfleet-audit-log_admin_visibility": {
+          "type": "visibility",
+          "label": "审计日志 visibility",
+          "roles": [
+            "admin"
+          ],
+          "condition": "user.role == \"admin\"",
+          "effect": {
+            "view": "miningfleet-audit-log",
+            "visible": true
+          }
+        }
+      },
+      "approval": {
+        "ProductionReport_approval_policy": {
+          "type": "approval",
+          "label": "产量班报审批规则",
+          "entity": "ProductionReport",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "triggerStates": [
+              "Reviewing"
+            ],
+            "approvedState": "Approved"
+          }
+        }
+      },
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_MinePit_assign_current_user",
+        "label": "采区 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "MinePit",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "dispatcher": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_AuditLog_assign_current_user",
+        "label": "审计日志 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "AuditLog",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "actor": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_ProductionReport_approval_policy",
+        "label": "产量班报 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "ProductionReport",
+          "actionId": "submit_ProductionReport_approval_policy",
+          "label": "产量班报 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_ProductionReport_approval_policy",
+            "policyId": "policy_ProductionReport_approval_policy",
+            "requiredApprovals": 1
+          },
+          {
+            "id": "mark_approved",
+            "type": "set_state",
+            "field": "status",
+            "to": "Approved"
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "miningfleet-command-center",
+        "type": "CompositeView",
+        "title": "矿山车队调度中心",
+        "children": [
+          {
+            "inline": {
+              "id": "miningfleet-kpi",
+              "type": "StatsGridView",
+              "title": "采运指标",
+              "entity": "ProductionReport",
+              "columns": 3,
+              "stats": [
+                {
+                  "label": "实际吨数",
+                  "aggregation": "sum",
+                  "field": "actualTons",
+                  "format": "number",
+                  "icon": "mountain"
+                },
+                {
+                  "label": "派车任务",
+                  "entity": "DispatchAssignment",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "truck"
+                },
+                {
+                  "label": "设备停机",
+                  "entity": "EquipmentDowntime",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "circle-stop"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "miningfleet-shift-scheduler",
+              "type": "ShiftSchedulerView",
+              "title": "班次产量排程",
+              "entity": "ShiftPlan",
+              "summaryFields": [
+                "pit",
+                "tenant"
+              ],
+              "dueField": "shiftDate",
+              "metricField": "targetTons",
+              "sourceField": "pit",
+              "subjectField": "planNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "miningfleet-task-triage",
+              "type": "TaskTriageView",
+              "title": "派车任务分流",
+              "entity": "DispatchAssignment",
+              "summaryFields": [
+                "truck",
+                "excavator",
+                "tenant"
+              ],
+              "groupField": "truck",
+              "categoryField": "dumpSite",
+              "sourceField": "shiftPlan",
+              "subjectField": "assignmentNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "miningfleet-resource-utilization",
+              "type": "ResourceUtilizationView",
+              "title": "矿卡运力利用",
+              "entity": "HaulTruck",
+              "summaryFields": [
+                "tenant"
+              ],
+              "metricField": "payloadTons",
+              "categoryField": "model",
+              "subjectField": "truckNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "miningfleet-tabs",
+              "type": "TabContainerView",
+              "title": "采运对象",
+              "tabs": [
+                {
+                  "label": "车队",
+                  "icon": "truck",
+                  "inline": {
+                    "id": "truck-list-inline",
+                    "type": "EntityList",
+                    "title": "矿卡",
+                    "entity": "HaulTruck",
+                    "columns": [
+                      "truckNo",
+                      "model",
+                      "payloadTons",
+                      "status"
+                    ],
+                    "filters": [
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "班计划",
+                  "icon": "calendar-clock",
+                  "inline": {
+                    "id": "shift-plan-list",
+                    "type": "EntityList",
+                    "title": "生产班计划",
+                    "entity": "ShiftPlan",
+                    "columns": [
+                      "planNo",
+                      "pit",
+                      "shiftDate",
+                      "targetTons",
+                      "status"
+                    ],
+                    "filters": [
+                      "shiftDate",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "派车",
+                  "icon": "route",
+                  "inline": {
+                    "id": "dispatch-assignment-list",
+                    "type": "EntityList",
+                    "title": "派车任务",
+                    "entity": "DispatchAssignment",
+                    "columns": [
+                      "assignmentNo",
+                      "shiftPlan",
+                      "truck",
+                      "excavator",
+                      "dumpSite",
+                      "status"
+                    ],
+                    "filters": [
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "停机",
+                  "icon": "circle-stop",
+                  "inline": {
+                    "id": "downtime-list",
+                    "type": "EntityList",
+                    "title": "设备停机",
+                    "entity": "EquipmentDowntime",
+                    "columns": [
+                      "downNo",
+                      "truck",
+                      "reason",
+                      "reportedAt",
+                      "status"
+                    ],
+                    "filters": [
+                      "reason",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "班报",
+                  "icon": "clipboard-check",
+                  "inline": {
+                    "id": "production-report-list",
+                    "type": "EntityList",
+                    "title": "产量班报",
+                    "entity": "ProductionReport",
+                    "columns": [
+                      "reportNo",
+                      "shiftPlan",
+                      "actualTons",
+                      "cycleCount",
+                      "status"
+                    ],
+                    "filters": [
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "review"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "truck-list",
+        "type": "EntityList",
+        "title": "矿卡台账",
+        "entity": "HaulTruck",
+        "columns": [
+          "truckNo",
+          "model",
+          "payloadTons",
+          "status"
+        ],
+        "filters": [
+          "status"
+        ],
+        "actions": [
+          "export",
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "shift-plan-calendar",
+        "type": "CalendarView",
+        "title": "生产班计划日历",
+        "entity": "ShiftPlan",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "titleField": "planNo",
+        "dateField": "shiftDate",
+        "colorField": "status"
+      },
+      {
+        "id": "shift-plan-board",
+        "type": "KanbanBoard",
+        "title": "生产班计划看板",
+        "entity": "ShiftPlan",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "pit",
+          "shiftDate",
+          "targetTons"
+        ]
+      },
+      {
+        "id": "dispatch-assignment-board",
+        "type": "KanbanBoard",
+        "title": "派车任务看板",
+        "entity": "DispatchAssignment",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "shiftPlan",
+          "truck",
+          "excavator",
+          "dumpSite"
+        ]
+      },
+      {
+        "id": "haul-cycle-list",
+        "type": "EntityList",
+        "title": "运输循环",
+        "entity": "HaulCycle",
+        "columns": [
+          "cycleNo",
+          "assignment",
+          "loadedTons",
+          "cycleMinutes",
+          "cycleStatus"
+        ],
+        "filters": [
+          "cycleStatus"
+        ],
+        "actions": [
+          "export",
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "fueling-event-list",
+        "type": "EntityList",
+        "title": "加油记录",
+        "entity": "FuelingEvent",
+        "columns": [
+          "fuelNo",
+          "truck",
+          "fuelLiters",
+          "fuelTime"
+        ],
+        "filters": [
+          "fuelTime"
+        ],
+        "actions": [
+          "export",
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "downtime-board",
+        "type": "KanbanBoard",
+        "title": "设备停机看板",
+        "entity": "EquipmentDowntime",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "truck",
+          "reason",
+          "reportedAt"
+        ]
+      },
+      {
+        "id": "production-report-board",
+        "type": "KanbanBoard",
+        "title": "产量班报看板",
+        "entity": "ProductionReport",
+        "actions": [
+          "create",
+          "update",
+          "review"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "shiftPlan",
+          "actualTons",
+          "cycleCount"
+        ]
+      },
+      {
+        "id": "miningfleet-audit-log",
+        "type": "LogView",
+        "title": "审计日志",
+        "entity": "AuditLog",
+        "timestampField": "createdAt",
+        "messageField": "message",
+        "levelField": "level",
+        "sourceField": "source",
+        "userField": "actor",
+        "detailField": "detail"
+      },
+      {
+        "id": "miningfleet-agent",
+        "type": "AgentPanel",
+        "title": "矿山车队助手",
+        "suggestions": [
+          {
+            "id": "truck-bottleneck",
+            "title": "识别车队瓶颈",
+            "description": "按矿卡状态、电铲队列和排土场拥堵分析瓶颈",
+            "actionLabel": "查看车队"
+          },
+          {
+            "id": "downtime-impact",
+            "title": "评估停机影响",
+            "description": "关联停机、派车任务和班计划目标吨数",
+            "actionLabel": "查看停机"
+          },
+          {
+            "id": "production-gap",
+            "title": "复核产量偏差",
+            "description": "对比目标吨数、运输循环和实际班报",
+            "actionLabel": "查看班报"
+          }
+        ]
+      },
+      {
+        "id": "mining-fleet-dispatch-operations--enterprise--record-highlights",
+        "type": "RecordHighlightsView",
+        "title": "Record highlights",
+        "entity": "MinePit",
+        "summaryFields": [
+          "pitName",
+          "oreType",
+          "dispatcher",
+          "tenant"
+        ]
+      },
+      {
+        "id": "mining-fleet-dispatch-operations--enterprise--global-search",
+        "type": "GlobalSearchView",
+        "title": "Global search",
+        "entity": "MinePit",
+        "summaryFields": [
+          "pitName",
+          "oreType",
+          "dispatcher",
+          "tenant"
+        ]
+      },
+      {
+        "id": "mining-fleet-dispatch-operations--enterprise--quick-action-bar",
+        "type": "QuickActionBarView",
+        "title": "Quick actions",
+        "entity": "MinePit",
+        "summaryFields": [
+          "pitName",
+          "oreType",
+          "dispatcher",
+          "tenant"
+        ]
+      },
+      {
+        "id": "mining-fleet-dispatch-operations--enterprise--airecord-summary",
+        "type": "AIRecordSummaryView",
+        "title": "AI record summary",
+        "entity": "MinePit",
+        "summaryFields": [
+          "pitName",
+          "oreType",
+          "dispatcher",
+          "tenant"
+        ]
+      },
+      {
+        "id": "mining-fleet-dispatch-operations--enterprise--approval-panel",
+        "type": "ApprovalPanelView",
+        "title": "Approval panel",
+        "entity": "MinePit",
+        "summaryFields": [
+          "pitName",
+          "oreType",
+          "dispatcher",
+          "tenant"
+        ]
+      },
+      {
+        "id": "mining-fleet-dispatch-operations--enterprise--bulk-edit",
+        "type": "BulkEditView",
+        "title": "Bulk edit",
+        "entity": "MinePit",
+        "summaryFields": [
+          "pitName",
+          "oreType",
+          "dispatcher",
+          "tenant"
+        ]
+      },
+      {
+        "id": "mining-fleet-dispatch-operations--enterprise--import-wizard",
+        "type": "ImportWizardView",
+        "title": "Import wizard",
+        "entity": "MinePit",
+        "summaryFields": [
+          "pitName",
+          "oreType",
+          "dispatcher",
+          "tenant"
+        ]
+      },
+      {
+        "id": "mining-fleet-dispatch-operations--enterprise--process-timeline",
+        "type": "ProcessTimelineView",
+        "title": "Process timeline",
+        "entity": "MinePit",
+        "summaryFields": [
+          "pitName",
+          "oreType",
+          "dispatcher",
+          "tenant"
+        ]
+      },
+      {
+        "id": "mining-fleet-dispatch-operations--enterprise--data-quality",
+        "type": "DataQualityView",
+        "title": "Data quality",
+        "entity": "MinePit",
+        "summaryFields": [
+          "pitName",
+          "oreType",
+          "dispatcher",
+          "tenant"
+        ]
+      },
+      {
+        "id": "mining-fleet-dispatch-operations--enterprise--quick-actions",
+        "type": "QuickActionsView",
+        "title": "Quick actions",
+        "entity": "MinePit",
+        "summaryFields": [
+          "pitName",
+          "oreType",
+          "dispatcher",
+          "tenant"
+        ]
+      },
+      {
+        "id": "mine-pit-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "采区管理",
+        "entity": "MinePit",
+        "columns": [
+          "pitName",
+          "oreType",
+          "dispatcher",
+          "tenant"
+        ],
+        "search": [
+          "pitName",
+          "tenant"
+        ],
+        "filters": [
+          "oreType"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "excavator-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "电铲管理",
+        "entity": "Excavator",
+        "columns": [
+          "excavatorNo",
+          "pit",
+          "bucketCapacity",
+          "status",
+          "tenant"
+        ],
+        "search": [
+          "excavatorNo",
+          "tenant"
+        ],
+        "filters": [
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "dump-site-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "排土场管理",
+        "entity": "DumpSite",
+        "columns": [
+          "siteName",
+          "materialType",
+          "queueLength",
+          "status",
+          "tenant"
+        ],
+        "search": [
+          "siteName",
+          "tenant"
+        ],
+        "filters": [
+          "materialType",
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "矿山车队调度中心",
+        "view": "miningfleet-command-center",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "矿卡台账",
+        "view": "truck-list",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "生产班计划日历",
+        "view": "shift-plan-calendar",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "生产班计划看板",
+        "view": "shift-plan-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "派车任务看板",
+        "view": "dispatch-assignment-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "运输循环",
+        "view": "haul-cycle-list",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "加油记录",
+        "view": "fueling-event-list",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "设备停机看板",
+        "view": "downtime-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      }
+    ]
+  }
+}

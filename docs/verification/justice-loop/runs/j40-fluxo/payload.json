@@ -1,0 +1,66 @@
+{
+ "name": "Fluxo TaskerPage",
+ "subtitle": "Troque de IP com modo aviao, verifique o IP e inicie o ciclo de 50 diagnosticos. Historico de conexoes sempre visivel.",
+ "audience": "tob", "locale": "pt-BR",
+ "entities": [
+  {"name": "ConnectionAttempt", "label": "Tentativa de conexao", "primaryField": "codigo", "fields": [
+   {"name": "codigo", "label": "Codigo da tentativa", "type": "text", "required": true},
+   {"name": "fase", "label": "Fase", "type": "status", "required": true, "options": [
+     {"value": "idle", "label": "Idle", "category": "neutral"}, {"value": "airplane_mode", "label": "Modo aviao (15 s)", "category": "warning"}, {"value": "verify_ip", "label": "Verificar IP", "category": "pending"}, {"value": "ready", "label": "Pronto (IP alterado)", "category": "positive"}, {"value": "running", "label": "Ciclo em execucao", "category": "active"}, {"value": "complete", "label": "Ciclo completo", "category": "positive"}],
+    "transitions": [
+     {"from": "idle", "to": "airplane_mode", "label": "Ativar Modo Aviao", "roles": ["operador"]},
+     {"from": "airplane_mode", "to": "verify_ip", "label": "Feito! Ja desativei o Modo Aviao", "roles": ["operador"]},
+     {"from": "verify_ip", "to": "ready", "label": "Verificar IP — IP alterado com sucesso!", "roles": ["operador"]},
+     {"from": "verify_ip", "to": "airplane_mode", "label": "IP ainda nao mudou — voltar ao modo aviao", "roles": ["operador"]},
+     {"from": "ready", "to": "running", "label": "Iniciar Ciclo", "roles": ["operador"]},
+     {"from": "running", "to": "complete", "label": "50 diagnosticos concluidos", "roles": ["operador"]}]},
+   {"name": "ipAnterior", "label": "IP anterior (lastIp)", "type": "text"},
+   {"name": "ipAtual", "label": "IP atual (/tasks/my-ip)", "type": "text"},
+   {"name": "conexao", "label": "Tipo de conexao", "type": "select", "required": true, "options": [{"value": "dados_moveis", "label": "Dados moveis", "category": "positive"}, {"value": "wifi", "label": "Wi-Fi (bloqueado)", "category": "negative"}, {"value": "desconhecido", "label": "Desconhecido (API indisponivel)", "category": "neutral"}]},
+   {"name": "iniciadoEm", "label": "Iniciado em", "type": "datetime", "generatedOnCreate": true},
+   {"name": "diagnosticos", "label": "Diagnosticos concluidos (de 50)", "type": "integer", "validation": {"min": 0, "max": 50}},
+   {"name": "resultado", "label": "Resultado / observacao", "type": "longText"}
+  ]}
+ ],
+ "roles": {"defaultRole": "operador", "roles": {"operador": {"label": "Operador", "entities": {"ConnectionAttempt": {"read": true, "create": true, "update": true, "delete": true, "transitions": true, "actions": true}}}}},
+ "actions": [
+  {"id": "concluir-diagnosticos", "label": "Concluir os 50 diagnosticos", "entity": "ConnectionAttempt", "type": "run_workflow", "workflowId": "wf-concluir"}
+ ],
+ "workflows": [
+  {"id": "wf-concluir", "label": "Ciclo completo: 50 diagnosticos", "enabled": true,
+   "trigger": {"type": "record_command", "entity": "ConnectionAttempt", "actionId": "concluir-diagnosticos", "label": "Concluir os 50 diagnosticos"},
+   "steps": [{"id": "done", "type": "set_state", "field": "fase", "to": "complete"}, {"id": "count", "type": "update_record", "values": {"diagnosticos": 50}}]}
+ ],
+ "views": [
+  {"id": "dashboard", "type": "Dashboard", "title": "TaskerPage", "route": "/dashboard", "timeScope": "all", "entities": ["ConnectionAttempt"],
+   "metrics": [
+    {"id": "total", "label": "Tentativas", "entity": "ConnectionAttempt", "aggregate": "count"},
+    {"id": "diag", "label": "Diagnosticos concluidos", "entity": "ConnectionAttempt", "field": "diagnosticos", "aggregate": "sum"}],
+   "charts": [{"id": "por-fase", "title": "Tentativas por fase", "entity": "ConnectionAttempt", "xField": "fase", "chartType": "bar", "aggregate": "count"}, {"id": "por-conexao", "title": "Tipo de conexao", "entity": "ConnectionAttempt", "xField": "conexao", "chartType": "donut", "aggregate": "count"}],
+   "quickCreate": ["ConnectionAttempt"]},
+  {"id": "fluxo", "type": "KanbanBoard", "title": "Fluxo da tarefa (idle → aviao → verificar IP → pronto → ciclo)", "entity": "ConnectionAttempt", "actions": ["create", "update"], "columns": ["codigo", "fase", "ipAnterior", "ipAtual", "conexao", "diagnosticos"], "stateField": "fase", "colorField": "fase"},
+  {"id": "tentativa", "type": "EntityDetail", "title": "Tentativa de conexao", "entity": "ConnectionAttempt", "route": "/tentativa", "actions": ["concluir-diagnosticos"]},
+  {"id": "historico", "type": "EntityList", "title": "Historico de conexoes", "entity": "ConnectionAttempt", "actions": ["create", "update", "delete"], "columns": ["codigo", "iniciadoEm", "fase", "ipAnterior", "ipAtual", "conexao", "diagnosticos", "resultado"], "filterFields": ["fase", "conexao"], "stateField": "fase", "colorField": "fase"}
+ ],
+ "navigation": [
+  {"label": "TaskerPage", "view": "dashboard"}, {"label": "Fluxo da tarefa", "view": "fluxo"}, {"label": "Historico de conexoes", "view": "historico"}
+ ],
+ "roleLandingViews": {"operador": "dashboard"},
+ "evalAccess": {"passcode": "EvalOnly!2026", "loginPath": "/login", "accounts": [{"identifier": "eval.role1@example.test", "role": "operador"}]},
+ "support": {
+  "notice": "Voce esta conectado via Wi-Fi? Desconecte o Wi-Fi e use dados moveis para continuar. Verificar IP e Iniciar Ciclo so funcionam com dados moveis.",
+  "guide": {"label": "Como funciona?", "roles": ["operador"], "items": [
+   {"id": "s1", "label": "1. Verifique o historico de conexoes abaixo (ultimo IP)", "entity": "ConnectionAttempt", "view": "historico"},
+   {"id": "s2", "label": "2. Ative o Modo Aviao por 15 segundos", "entity": "ConnectionAttempt", "view": "fluxo", "where": {"fase": ["airplane_mode", "verify_ip", "ready", "running", "complete"]}},
+   {"id": "s3", "label": "3. Desative o Modo Aviao e clique em Feito", "entity": "ConnectionAttempt", "view": "fluxo", "where": {"fase": ["verify_ip", "ready", "running", "complete"]}},
+   {"id": "s4", "label": "4. Clique em Verificar IP (compara com o lastIp)", "entity": "ConnectionAttempt", "view": "fluxo", "requiredFields": ["ipAtual"], "where": {"fase": ["ready", "running", "complete"]}},
+   {"id": "s5", "label": "5. Clique em Iniciar Ciclo", "entity": "ConnectionAttempt", "view": "fluxo", "where": {"fase": ["running", "complete"]}},
+   {"id": "s6", "label": "6. Aguarde os 50 diagnosticos. Mesma conexao detectada? Tente mais tempo em modo aviao ou troque de rede. Erro 500? Clique em Recarregar Conexao.", "entity": "ConnectionAttempt", "view": "tentativa", "where": {"fase": ["complete"]}}]}
+ },
+ "entityPresentation": [{"entityName": "ConnectionAttempt", "preferredPattern": "Kanban by phase with big transition buttons; history table underneath", "rationale": "a tarefa e uma sequencia de fases com um botao por passo"}],
+ "visualSystem": {
+  "colorTokens": [{"token": "canvas", "value": "#0f1115"}, {"token": "surface", "value": "#171a21"}, {"token": "text", "value": "#e6e8ee"}, {"token": "accent", "value": "#f5b301"}, {"token": "border", "value": "#2a2f3a"}],
+  "typography": [{"role": "display", "family": "\"Inter\", \"Noto Sans SC\", ui-sans-serif, system-ui, sans-serif"}, {"role": "body", "family": "\"Inter\", \"Noto Sans SC\", ui-sans-serif, system-ui, sans-serif"}, {"role": "utility", "family": "ui-monospace, SFMono-Regular, Menlo, monospace"}],
+  "density": "compact", "radius": "medium"
+ }
+}

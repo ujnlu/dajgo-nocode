@@ -1,0 +1,1009 @@
+{
+ "name": "Ja Era 二手商品市场",
+ "subtitle": "把用过的好东西交到下一个人手里：浏览、收藏、报价，黑白灰之间成交",
+ "audience": "toc",
+ "locale": "zh-CN",
+ "currency": "BRL",
+ "entities": [
+  {
+   "name": "Category",
+   "label": "分类",
+   "requestTerm": [
+    "分类",
+    "Category"
+   ],
+   "primaryField": "name",
+   "fields": [
+    {
+     "name": "name",
+     "label": "分类名称",
+     "type": "text",
+     "required": true
+    },
+    {
+     "name": "slug",
+     "label": "标识",
+     "type": "text"
+    },
+    {
+     "name": "description",
+     "label": "说明",
+     "type": "longText"
+    },
+    {
+     "name": "productCount",
+     "label": "商品数",
+     "type": "number",
+     "derived": true,
+     "rollup": {
+      "entity": "Product",
+      "via": "category",
+      "aggregate": "count"
+     }
+    }
+   ]
+  },
+  {
+   "name": "User",
+   "label": "用户",
+   "requestTerm": [
+    "用户",
+    "User",
+    "卖家",
+    "买家"
+   ],
+   "primaryField": "name",
+   "fields": [
+    {
+     "name": "name",
+     "label": "昵称",
+     "type": "text",
+     "required": true
+    },
+    {
+     "name": "email",
+     "label": "邮箱",
+     "type": "text"
+    },
+    {
+     "name": "role",
+     "label": "角色",
+     "type": "select",
+     "required": true,
+     "options": [
+      {
+       "value": "user",
+       "label": "登录用户"
+      },
+      {
+       "value": "admin",
+       "label": "管理员"
+      }
+     ]
+    },
+    {
+     "name": "city",
+     "label": "所在城市",
+     "type": "text"
+    },
+    {
+     "name": "bio",
+     "label": "简介",
+     "type": "longText"
+    },
+    {
+     "name": "avatar",
+     "label": "头像",
+     "type": "image"
+    },
+    {
+     "name": "joinedOn",
+     "label": "加入日期",
+     "type": "date"
+    },
+    {
+     "name": "productCount",
+     "label": "在售商品数",
+     "type": "number",
+     "derived": true,
+     "rollup": {
+      "entity": "Product",
+      "via": "seller",
+      "aggregate": "count",
+      "where": {
+       "field": "status",
+       "notIn": [
+        "已下架",
+        "已售出"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "Product",
+   "label": "商品",
+   "requestTerm": [
+    "商品",
+    "Product"
+   ],
+   "primaryField": "title",
+   "fields": [
+    {
+     "name": "title",
+     "label": "标题",
+     "type": "text",
+     "required": true
+    },
+    {
+     "name": "description",
+     "label": "描述",
+     "type": "longText",
+     "required": true
+    },
+    {
+     "name": "price",
+     "label": "价格",
+     "type": "currency",
+     "required": true,
+     "validation": {
+      "min": 1
+     }
+    },
+    {
+     "name": "category",
+     "label": "分类",
+     "type": "relation",
+     "relationEntity": "Category",
+     "required": true
+    },
+    {
+     "name": "condition",
+     "label": "新旧状况",
+     "type": "select",
+     "required": true,
+     "options": [
+      "全新",
+      "几乎全新",
+      "使用痕迹轻微",
+      "使用痕迹明显"
+     ]
+    },
+    {
+     "name": "seller",
+     "label": "卖家",
+     "type": "relation",
+     "relationEntity": "User",
+     "required": true
+    },
+    {
+     "name": "photo",
+     "label": "主图",
+     "type": "image",
+     "required": true
+    },
+    {
+     "name": "listedOn",
+     "label": "发布日期",
+     "type": "date",
+     "required": true
+    },
+    {
+     "name": "status",
+     "label": "状态",
+     "type": "status",
+     "options": [
+      {
+       "value": "在售",
+       "category": "positive"
+      },
+      {
+       "value": "已售出",
+       "category": "neutral"
+      },
+      {
+       "value": "已下架",
+       "category": "negative"
+      }
+     ],
+     "transitions": [
+      {
+       "from": "在售",
+       "to": "已售出",
+       "label": "标记已售出",
+       "sideEffects": {
+        "soldOn": "{{ $now }}"
+       }
+      },
+      {
+       "from": "在售",
+       "to": "已下架",
+       "label": "下架"
+      },
+      {
+       "from": "已下架",
+       "to": "在售",
+       "label": "重新上架"
+      }
+     ]
+    },
+    {
+     "name": "soldOn",
+     "label": "售出时间",
+     "type": "datetime"
+    },
+    {
+     "name": "favoriteCount",
+     "label": "收藏数",
+     "type": "number",
+     "derived": true,
+     "rollup": {
+      "entity": "Favorite",
+      "via": "product",
+      "aggregate": "count"
+     }
+    },
+    {
+     "name": "offerCount",
+     "label": "报价数",
+     "type": "number",
+     "derived": true,
+     "rollup": {
+      "entity": "Offer",
+      "via": "product",
+      "aggregate": "count"
+     }
+    }
+   ]
+  },
+  {
+   "name": "ProductImage",
+   "label": "商品图片",
+   "requestTerm": [
+    "商品图片",
+    "ProductImage",
+    "照片"
+   ],
+   "primaryField": "caption",
+   "fields": [
+    {
+     "name": "caption",
+     "label": "图片说明",
+     "type": "text",
+     "required": true
+    },
+    {
+     "name": "product",
+     "label": "所属商品",
+     "type": "relation",
+     "relationEntity": "Product",
+     "required": true
+    },
+    {
+     "name": "image",
+     "label": "照片",
+     "type": "image",
+     "required": true
+    },
+    {
+     "name": "sortOrder",
+     "label": "顺序",
+     "type": "number",
+     "validation": {
+      "min": 1,
+      "max": 20
+     }
+    }
+   ]
+  },
+  {
+   "name": "Favorite",
+   "label": "收藏",
+   "requestTerm": [
+    "收藏",
+    "Favorite"
+   ],
+   "primaryField": "title",
+   "fields": [
+    {
+     "name": "title",
+     "label": "收藏",
+     "type": "text",
+     "required": true
+    },
+    {
+     "name": "user",
+     "label": "收藏者",
+     "type": "relation",
+     "relationEntity": "User",
+     "required": true
+    },
+    {
+     "name": "product",
+     "label": "商品",
+     "type": "relation",
+     "relationEntity": "Product",
+     "required": true
+    },
+    {
+     "name": "savedOn",
+     "label": "收藏日期",
+     "type": "date",
+     "required": true
+    },
+    {
+     "name": "status",
+     "label": "状态",
+     "type": "status",
+     "options": [
+      {
+       "value": "已收藏",
+       "category": "positive"
+      },
+      {
+       "value": "已取消",
+       "category": "neutral"
+      }
+     ],
+     "transitions": [
+      {
+       "from": "已收藏",
+       "to": "已取消",
+       "label": "取消收藏"
+      },
+      {
+       "from": "已取消",
+       "to": "已收藏",
+       "label": "重新收藏"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Offer",
+   "label": "报价",
+   "requestTerm": [
+    "报价",
+    "Offer"
+   ],
+   "primaryField": "title",
+   "fields": [
+    {
+     "name": "title",
+     "label": "报价摘要",
+     "type": "text",
+     "required": true
+    },
+    {
+     "name": "product",
+     "label": "商品",
+     "type": "relation",
+     "relationEntity": "Product",
+     "required": true
+    },
+    {
+     "name": "buyer",
+     "label": "买家",
+     "type": "relation",
+     "relationEntity": "User",
+     "required": true
+    },
+    {
+     "name": "seller",
+     "label": "卖家",
+     "type": "relation",
+     "relationEntity": "User",
+     "required": true
+    },
+    {
+     "name": "amount",
+     "label": "报价金额",
+     "type": "currency",
+     "required": true,
+     "validation": {
+      "min": 1
+     }
+    },
+    {
+     "name": "message",
+     "label": "留言",
+     "type": "longText"
+    },
+    {
+     "name": "offeredOn",
+     "label": "报价日期",
+     "type": "date",
+     "required": true
+    },
+    {
+     "name": "status",
+     "label": "状态",
+     "type": "status",
+     "options": [
+      {
+       "value": "待处理",
+       "category": "pending"
+      },
+      {
+       "value": "已接受",
+       "category": "positive"
+      },
+      {
+       "value": "已拒绝",
+       "category": "negative"
+      },
+      {
+       "value": "已撤回",
+       "category": "neutral"
+      }
+     ],
+     "transitions": [
+      {
+       "from": "待处理",
+       "to": "已接受",
+       "label": "接受报价",
+       "sideEffects": {
+        "decidedAt": "{{ $now }}"
+       }
+      },
+      {
+       "from": "待处理",
+       "to": "已拒绝",
+       "label": "拒绝报价",
+       "sideEffects": {
+        "decidedAt": "{{ $now }}"
+       }
+      },
+      {
+       "from": "待处理",
+       "to": "已撤回",
+       "label": "撤回报价"
+      }
+     ]
+    },
+    {
+     "name": "decidedAt",
+     "label": "处理时间",
+     "type": "datetime"
+    }
+   ]
+  }
+ ],
+ "roles": {
+  "defaultRole": "visitor",
+  "roles": {
+   "admin": {
+    "label": "管理员",
+    "subject": {
+     "entity": "User",
+     "roleField": "role",
+     "bindRelations": false
+    },
+    "entities": {
+     "Category": {
+      "read": true,
+      "create": true,
+      "update": true,
+      "delete": true,
+      "transitions": true,
+      "actions": true
+     },
+     "User": {
+      "read": true,
+      "create": true,
+      "update": true,
+      "delete": true,
+      "transitions": true,
+      "actions": true
+     },
+     "Product": {
+      "read": true,
+      "create": true,
+      "update": true,
+      "delete": true,
+      "transitions": true,
+      "actions": true
+     },
+     "ProductImage": {
+      "read": true,
+      "create": true,
+      "update": true,
+      "delete": true,
+      "transitions": true,
+      "actions": true
+     },
+     "Favorite": {
+      "read": true,
+      "create": true,
+      "update": true,
+      "delete": true,
+      "transitions": true,
+      "actions": true
+     },
+     "Offer": {
+      "read": true,
+      "create": true,
+      "update": true,
+      "delete": true,
+      "transitions": true,
+      "actions": true
+     }
+    }
+   },
+   "user": {
+    "label": "登录用户",
+    "subject": {
+     "entity": "User",
+     "roleField": "role",
+     "bindRelations": false
+    },
+    "entities": {
+     "Category": [
+      "read"
+     ],
+     "User": [
+      "read"
+     ],
+     "Product": [
+      "read",
+      "create",
+      "update",
+      "delete",
+      "transitions"
+     ],
+     "ProductImage": [
+      "read",
+      "create",
+      "update",
+      "delete"
+     ],
+     "Favorite": {
+      "read": "record.user == user.id",
+      "create": true,
+      "delete": true,
+      "transitions": true
+     },
+     "Offer": [
+      "read",
+      "create",
+      "transitions"
+     ]
+    }
+   },
+   "visitor": {
+    "label": "访客",
+    "entities": {
+     "Category": [
+      "read"
+     ],
+     "Product": [
+      "read"
+     ],
+     "ProductImage": [
+      "read"
+     ],
+     "User": [
+      "read"
+     ]
+    }
+   }
+  }
+ },
+ "queries": [
+  {
+   "id": "on-sale",
+   "label": "在售商品",
+   "source": "Product",
+   "where": "record.status == \"在售\""
+  },
+  {
+   "id": "pending-offers",
+   "label": "待处理报价",
+   "source": "Offer",
+   "where": "record.status == \"待处理\""
+  },
+  {
+   "id": "saved-favorites",
+   "label": "已收藏",
+   "source": "Favorite",
+   "where": "record.status == \"已收藏\""
+  }
+ ],
+ "actions": [
+  {
+   "id": "withdraw-offer",
+   "label": "撤回报价",
+   "entity": "Offer",
+   "type": "run_workflow",
+   "workflowId": "withdraw-offer"
+  }
+ ],
+ "workflows": [
+  {
+   "id": "withdraw-offer",
+   "label": "撤回报价",
+   "enabled": true,
+   "trigger": {
+    "type": "record_command",
+    "entity": "Offer",
+    "actionId": "withdraw-offer",
+    "label": "撤回报价"
+   },
+   "steps": [
+    {
+     "id": "withdraw",
+     "type": "set_state",
+     "field": "status",
+     "to": "已撤回"
+    }
+   ]
+  }
+ ],
+ "views": [
+  {
+   "id": "dashboard",
+   "title": "我的市场",
+   "type": "Dashboard",
+   "entities": [
+    "Product",
+    "Offer",
+    "Favorite"
+   ],
+   "metrics": [
+    {
+     "id": "on-sale-count",
+     "label": "在售商品",
+     "entity": "Product",
+     "aggregate": "count",
+     "query": "on-sale"
+    },
+    {
+     "id": "pending-offer-count",
+     "label": "待处理报价",
+     "entity": "Offer",
+     "aggregate": "count",
+     "query": "pending-offers"
+    },
+    {
+     "id": "favorite-count",
+     "label": "收藏",
+     "entity": "Favorite",
+     "aggregate": "count",
+     "query": "saved-favorites"
+    }
+   ]
+  },
+  {
+   "id": "home",
+   "title": "首页",
+   "type": "GalleryView",
+   "entity": "Product",
+   "query": "on-sale",
+   "columns": [
+    "photo",
+    "title",
+    "price",
+    "category",
+    "condition",
+    "seller"
+   ],
+   "filterFields": [
+    "category",
+    "condition",
+    "price"
+   ],
+   "colorField": "status"
+  },
+  {
+   "id": "products",
+   "title": "搜索结果",
+   "type": "EntityList",
+   "entity": "Product",
+   "actions": [
+    "create",
+    "update",
+    "delete"
+   ],
+   "columns": [
+    "photo",
+    "title",
+    "price",
+    "category",
+    "condition",
+    "seller",
+    "listedOn",
+    "status",
+    "favoriteCount",
+    "offerCount"
+   ],
+   "filterFields": [
+    "category",
+    "condition",
+    "price",
+    "status",
+    "seller"
+   ],
+   "colorField": "status"
+  },
+  {
+   "id": "product-detail",
+   "title": "商品详情",
+   "type": "EntityDetail",
+   "entity": "Product"
+  },
+  {
+   "id": "sell",
+   "title": "发布商品",
+   "type": "EntityForm",
+   "entity": "Product"
+  },
+  {
+   "id": "product-images",
+   "title": "商品图片",
+   "type": "EntityList",
+   "entity": "ProductImage",
+   "actions": [
+    "create",
+    "update",
+    "delete"
+   ],
+   "columns": [
+    "image",
+    "caption",
+    "product",
+    "sortOrder"
+   ],
+   "filterFields": [
+    "product"
+   ]
+  },
+  {
+   "id": "favorites",
+   "title": "我的收藏",
+   "type": "EntityList",
+   "entity": "Favorite",
+   "actions": [
+    "create",
+    "delete"
+   ],
+   "columns": [
+    "product",
+    "savedOn",
+    "status"
+   ],
+   "filterFields": [
+    "product",
+    "status"
+   ],
+   "colorField": "status"
+  },
+  {
+   "id": "offers",
+   "title": "报价",
+   "type": "EntityList",
+   "entity": "Offer",
+   "actions": [
+    "create"
+   ],
+   "columns": [
+    "offeredOn",
+    "product",
+    "buyer",
+    "seller",
+    "amount",
+    "status"
+   ],
+   "filterFields": [
+    "status",
+    "product"
+   ],
+   "colorField": "status"
+  },
+  {
+   "id": "offers-board",
+   "title": "报价看板",
+   "type": "KanbanBoard",
+   "entity": "Offer",
+   "stateField": "status",
+   "colorField": "status"
+  },
+  {
+   "id": "sellers",
+   "title": "卖家",
+   "type": "EntityList",
+   "entity": "User",
+   "columns": [
+    "avatar",
+    "name",
+    "city",
+    "joinedOn",
+    "productCount"
+   ],
+   "filterFields": [
+    "city"
+   ],
+   "readOnly": true
+  },
+  {
+   "id": "seller-profile",
+   "title": "卖家资料",
+   "type": "EntityDetail",
+   "entity": "User"
+  },
+  {
+   "id": "categories",
+   "title": "分类",
+   "type": "EntityList",
+   "entity": "Category",
+   "columns": [
+    "name",
+    "slug",
+    "productCount"
+   ],
+   "readOnly": true
+  }
+ ],
+ "navigation": [
+  {
+   "label": "首页",
+   "view": "home"
+  },
+  {
+   "label": "我的市场",
+   "view": "dashboard"
+  },
+  {
+   "label": "搜索",
+   "view": "products"
+  },
+  {
+   "label": "Anunciar · 发布商品",
+   "view": "sell"
+  },
+  {
+   "label": "Favoritos · 我的收藏",
+   "view": "favorites"
+  },
+  {
+   "label": "报价",
+   "view": "offers"
+  },
+  {
+   "label": "报价看板",
+   "view": "offers-board"
+  },
+  {
+   "label": "卖家",
+   "view": "sellers"
+  },
+  {
+   "label": "分类",
+   "view": "categories"
+  },
+  {
+   "label": "商品图片",
+   "view": "product-images"
+  }
+ ],
+ "roleLandingViews": {
+  "visitor": "home",
+  "user": "dashboard",
+  "admin": "dashboard"
+ },
+ "visualSystem": {
+  "colorTokens": [
+   {
+    "token": "canvas",
+    "value": "#f4f4f4"
+   },
+   {
+    "token": "surface",
+    "value": "#ffffff"
+   },
+   {
+    "token": "text",
+    "value": "#111111"
+   },
+   {
+    "token": "accent",
+    "value": "#111111"
+   },
+   {
+    "token": "border",
+    "value": "#d4d4d4"
+   }
+  ],
+  "typography": [
+   {
+    "role": "display",
+    "family": "\"Inter\", \"Noto Sans SC\", ui-sans-serif, system-ui, sans-serif"
+   },
+   {
+    "role": "body",
+    "family": "\"Inter\", \"Noto Sans SC\", ui-sans-serif, system-ui, sans-serif"
+   },
+   {
+    "role": "utility",
+    "family": "ui-monospace, SFMono-Regular, Menlo, monospace"
+   }
+  ],
+  "density": "spacious",
+  "radius": "small"
+ },
+ "imagery": {
+  "subject": "second-hand goods photographed on plain backgrounds: clothes, shoes, accessories, home items, electronics, books",
+  "tone": "monochrome, clean, product-first"
+ },
+ "entityPresentation": [
+  {
+   "entityName": "Product",
+   "preferredPattern": "Photo-first listing grid with price and condition",
+   "rationale": "二手市场首页是商品网格"
+  },
+  {
+   "entityName": "Offer",
+   "preferredPattern": "Offer queue with pending/accepted/rejected state",
+   "rationale": "报价按状态推进"
+  },
+  {
+   "entityName": "Favorite",
+   "preferredPattern": "Saved items list",
+   "rationale": "收藏是个人清单"
+  },
+  {
+   "entityName": "User",
+   "preferredPattern": "Seller profile with listings",
+   "rationale": "卖家资料页展示其商品"
+  },
+  {
+   "entityName": "Category",
+   "preferredPattern": "Fixed category list",
+   "rationale": "六个预置分类"
+  },
+  {
+   "entityName": "ProductImage",
+   "preferredPattern": "Gallery of photos per product",
+   "rationale": "多图挂在商品下"
+  }
+ ],
+ "evalAccess": {
+  "passcode": "EvalOnly!2026",
+  "loginPath": "/login",
+  "accounts": [
+   {
+    "identifier": "eval.role1@example.test",
+    "role": "user",
+    "subject": {
+     "entity": "User",
+     "id": "initial-user-1"
+    }
+   },
+   {
+    "identifier": "comprador@test.com",
+    "role": "user",
+    "subject": {
+     "entity": "User",
+     "id": "initial-user-1"
+    }
+   },
+   {
+    "identifier": "vendedor@test.com",
+    "role": "user",
+    "subject": {
+     "entity": "User",
+     "id": "initial-user-2"
+    }
+   },
+   {
+    "identifier": "eval.admin@example.test",
+    "role": "admin",
+    "subject": {
+     "entity": "User",
+     "id": "initial-user-6"
+    }
+   }
+  ]
+ }
+}

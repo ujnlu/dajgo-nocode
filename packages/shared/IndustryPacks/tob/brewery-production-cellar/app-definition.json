@@ -1,0 +1,2028 @@
+{
+  "name": "啤酒厂发酵罐区",
+  "description": "面向精酿酒厂、啤酒工厂和生产品控团队的酿造批次、发酵罐区、CIP 清洗、质量检测、包装运行和批次放行工作台",
+  "category": "custom",
+  "archetype": "tob-dashboard",
+  "requiredKeywords": [
+    "啤酒厂",
+    "发酵",
+    "罐区",
+    "CIP",
+    "批次",
+    "放行",
+    "brewery",
+    "fermentation",
+    "cellar",
+    "batch release"
+  ],
+  "keywords": [
+    "麦汁",
+    "酵母",
+    "糖度",
+    "罐压",
+    "冷却",
+    "灌装",
+    "品控",
+    "清洗",
+    "brite tank",
+    "yeast",
+    "gravity",
+    "quality hold"
+  ],
+  "prioritySignals": [
+    "啤酒厂发酵",
+    "罐区 CIP",
+    "批次放行",
+    "brewery fermentation",
+    "cellar operations"
+  ],
+  "negativeKeywords": [
+    "社区食堂",
+    "水质巡检",
+    "垃圾焚烧",
+    "矿山",
+    "渔港"
+  ],
+  "primaryGoals": [
+    "track brew lines, fermentation batches, cellar tanks, CIP runs, quality checks, packaging runs, and release approvals",
+    "coordinate batch release decisions, QA holds, and audit trails"
+  ],
+  "conversionActions": [
+    "review fermentation batch",
+    "schedule CIP run",
+    "approve batch release"
+  ],
+  "modulePacks": [
+    "proof"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "brewery-production-cellar",
+  "audience": "tob",
+  "app": {
+    "id": "brewery_production_cellar",
+    "name": "啤酒厂发酵罐区",
+    "layout": "sidebar-left",
+    "theme": "minimal",
+    "primaryColor": "#d97706",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "BreweryLine",
+        "label": "生产线",
+        "fields": [
+          {
+            "name": "name",
+            "label": "生产线名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "lineCode",
+            "label": "产线编码",
+            "type": "text"
+          },
+          {
+            "name": "lineType",
+            "label": "产线类型",
+            "type": "select",
+            "options": [
+              "糖化区",
+              "发酵罐区",
+              "包装区",
+              "CIP 清洗站"
+            ]
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              "运行中",
+              "待机",
+              "维护中",
+              "已阻塞"
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "酒厂",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "name",
+        "stateField": "status"
+      },
+      {
+        "name": "BrewBatch",
+        "label": "酿造批次",
+        "fields": [
+          {
+            "name": "batchNo",
+            "label": "批次号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "beerStyle",
+            "label": "酒款",
+            "type": "select",
+            "options": [
+              "皮尔森",
+              "印度淡色艾尔",
+              "世涛",
+              "小麦啤酒",
+              "季节限定"
+            ]
+          },
+          {
+            "name": "brewDate",
+            "label": "酿造日期",
+            "type": "date"
+          },
+          {
+            "name": "line",
+            "label": "生产线",
+            "type": "relation",
+            "relationEntity": "BreweryLine"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Brewed",
+                "label": "Brewed",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Fermenting",
+                "label": "Fermenting",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Conditioning",
+                "label": "Conditioning",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 36
+              },
+              {
+                "value": "QA hold",
+                "label": "QA hold",
+                "color": "red",
+                "category": "active",
+                "doneRatio": 54
+              },
+              {
+                "value": "Released",
+                "label": "Released",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Dumped",
+                "label": "Dumped",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Brewed",
+                "to": "Fermenting",
+                "label": "入罐发酵"
+              },
+              {
+                "from": "Fermenting",
+                "to": "Conditioning",
+                "label": "转入熟成"
+              },
+              {
+                "from": "Fermenting",
+                "to": "QA hold",
+                "label": "品控扣留"
+              },
+              {
+                "from": "Conditioning",
+                "to": "QA hold",
+                "label": "品控扣留"
+              },
+              {
+                "from": "Conditioning",
+                "to": "Released",
+                "label": "批次放行",
+                "terminalType": "completed"
+              },
+              {
+                "from": "QA hold",
+                "to": "Released",
+                "label": "批次放行",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Fermenting",
+                "to": "Dumped",
+                "label": "报废批次",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Conditioning",
+                "to": "Dumped",
+                "label": "报废批次",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "QA hold",
+                "to": "Dumped",
+                "label": "报废批次",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Brewed",
+                "to": "Dumped",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "酒厂",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "batchNo",
+        "stateField": "status"
+      },
+      {
+        "name": "FermentationTank",
+        "label": "发酵罐",
+        "fields": [
+          {
+            "name": "tankNo",
+            "label": "罐号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "batch",
+            "label": "当前批次",
+            "type": "relation",
+            "relationEntity": "BrewBatch"
+          },
+          {
+            "name": "tankArea",
+            "label": "罐区",
+            "type": "select",
+            "options": [
+              "北发酵区",
+              "南发酵区",
+              "熟成区",
+              "待清洗区"
+            ]
+          },
+          {
+            "name": "photo",
+            "label": "罐区照片",
+            "type": "image"
+          },
+          {
+            "name": "capacityHl",
+            "label": "容量 hl",
+            "type": "number"
+          },
+          {
+            "name": "temperatureC",
+            "label": "温度 C",
+            "type": "number"
+          },
+          {
+            "name": "pressureBar",
+            "label": "罐压 bar",
+            "type": "number"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              "可用",
+              "发酵中",
+              "熟成中",
+              "待 CIP",
+              "离线"
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "酒厂",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "tankNo",
+        "stateField": "status"
+      },
+      {
+        "name": "CIPRun",
+        "label": "CIP 清洗",
+        "fields": [
+          {
+            "name": "runNo",
+            "label": "清洗号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "tank",
+            "label": "发酵罐",
+            "type": "relation",
+            "relationEntity": "FermentationTank"
+          },
+          {
+            "name": "runDate",
+            "label": "清洗日期",
+            "type": "date"
+          },
+          {
+            "name": "chemicalSet",
+            "label": "清洗方案",
+            "type": "select",
+            "options": [
+              "碱洗",
+              "酸洗",
+              "消毒",
+              "完整循环"
+            ]
+          },
+          {
+            "name": "operator",
+            "label": "操作员",
+            "type": "user"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Planned",
+                "label": "Planned",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Running",
+                "label": "Running",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Verified",
+                "label": "Verified",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Failed",
+                "label": "Failed",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Planned",
+                "to": "Running",
+                "label": "开始清洗"
+              },
+              {
+                "from": "Running",
+                "to": "Verified",
+                "label": "验证通过",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Running",
+                "to": "Failed",
+                "label": "清洗失败",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Failed",
+                "to": "Planned",
+                "label": "重新排程"
+              },
+              {
+                "from": "Planned",
+                "to": "Failed",
+                "label": "标记失败",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "酒厂",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "runNo",
+        "stateField": "status"
+      },
+      {
+        "name": "QualityCheck",
+        "label": "质量检测",
+        "fields": [
+          {
+            "name": "checkNo",
+            "label": "检测号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "batch",
+            "label": "酿造批次",
+            "type": "relation",
+            "relationEntity": "BrewBatch"
+          },
+          {
+            "name": "checkDate",
+            "label": "检测日期",
+            "type": "date"
+          },
+          {
+            "name": "originalGravity",
+            "label": "原麦汁浓度",
+            "type": "number"
+          },
+          {
+            "name": "ph",
+            "label": "pH",
+            "type": "number"
+          },
+          {
+            "name": "microStatus",
+            "label": "微生物",
+            "type": "status",
+            "options": [
+              "待检测",
+              "通过",
+              "不合格"
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "酒厂",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "checkNo",
+        "stateField": "microStatus"
+      },
+      {
+        "name": "PackagingRun",
+        "label": "包装运行",
+        "fields": [
+          {
+            "name": "runNo",
+            "label": "包装号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "batch",
+            "label": "酿造批次",
+            "type": "relation",
+            "relationEntity": "BrewBatch"
+          },
+          {
+            "name": "line",
+            "label": "包装线",
+            "type": "relation",
+            "relationEntity": "BreweryLine"
+          },
+          {
+            "name": "runDate",
+            "label": "包装日期",
+            "type": "date"
+          },
+          {
+            "name": "plannedCases",
+            "label": "计划箱数",
+            "type": "number"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Planned",
+                "label": "Planned",
+                "color": "#94a3b8",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Running",
+                "label": "Running",
+                "color": "#d97706",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Paused",
+                "label": "Paused",
+                "color": "#d97706",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Completed",
+                "label": "Completed",
+                "color": "#10b981",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Cancelled",
+                "label": "Cancelled",
+                "color": "#e11d48",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Planned",
+                "to": "Running",
+                "label": "开始处理"
+              },
+              {
+                "from": "Running",
+                "to": "Paused",
+                "label": "暂停"
+              },
+              {
+                "from": "Paused",
+                "to": "Completed",
+                "label": "确认完成",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Paused",
+                "to": "Running",
+                "label": "恢复"
+              },
+              {
+                "from": "Planned",
+                "to": "Cancelled",
+                "label": "取消",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Running",
+                "to": "Cancelled",
+                "label": "取消",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Paused",
+                "to": "Cancelled",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "酒厂",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "runNo",
+        "stateField": "status"
+      },
+      {
+        "name": "ReleaseApproval",
+        "label": "放行审批",
+        "fields": [
+          {
+            "name": "approvalNo",
+            "label": "审批号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "batch",
+            "label": "酿造批次",
+            "type": "relation",
+            "relationEntity": "BrewBatch"
+          },
+          {
+            "name": "requestedDate",
+            "label": "申请日期",
+            "type": "date"
+          },
+          {
+            "name": "approver",
+            "label": "审批人",
+            "type": "user"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Draft",
+                "label": "Draft",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Reviewing",
+                "label": "Reviewing",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Released",
+                "label": "Released",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Rejected",
+                "label": "Rejected",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Draft",
+                "to": "Reviewing",
+                "label": "提交复核"
+              },
+              {
+                "from": "Reviewing",
+                "to": "Released",
+                "label": "批准放行",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Reviewing",
+                "to": "Rejected",
+                "label": "拒绝放行",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Rejected",
+                "to": "Draft",
+                "label": "重新打开到Draft"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "酒厂",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "approvalNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_ReleaseApproval_approval_policy",
+            "label": "放行审批审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_ReleaseApproval_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "AuditLog",
+        "label": "审计日志",
+        "fields": [
+          {
+            "name": "message",
+            "label": "事件",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "level",
+            "label": "级别",
+            "type": "status",
+            "options": [
+              "info",
+              "warn",
+              "error"
+            ]
+          },
+          {
+            "name": "actor",
+            "label": "操作者",
+            "type": "user"
+          },
+          {
+            "name": "source",
+            "label": "来源",
+            "type": "select",
+            "options": [
+              "batch",
+              "tank",
+              "cip",
+              "quality",
+              "release"
+            ]
+          },
+          {
+            "name": "detail",
+            "label": "详情",
+            "type": "richText"
+          },
+          {
+            "name": "tenant",
+            "label": "酒厂",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "createdAt",
+            "label": "发生时间",
+            "type": "createdTime"
+          }
+        ],
+        "primaryField": "message",
+        "stateField": "level"
+      }
+    ],
+    "relationships": [
+      {
+        "sourceEntity": "BrewBatch",
+        "sourceField": "line",
+        "targetEntity": "BreweryLine",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "FermentationTank",
+        "sourceField": "batch",
+        "targetEntity": "BrewBatch",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "CIPRun",
+        "sourceField": "tank",
+        "targetEntity": "FermentationTank",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "QualityCheck",
+        "sourceField": "batch",
+        "targetEntity": "BrewBatch",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "PackagingRun",
+        "sourceField": "batch",
+        "targetEntity": "BrewBatch",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "PackagingRun",
+        "sourceField": "line",
+        "targetEntity": "BreweryLine",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "ReleaseApproval",
+        "sourceField": "batch",
+        "targetEntity": "BrewBatch",
+        "type": "relation"
+      }
+    ],
+    "actions": [
+      {
+        "entity": "ReleaseApproval",
+        "id": "submit_ReleaseApproval_approval_policy",
+        "label": "放行审批审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_ReleaseApproval_approval_policy"
+      }
+    ],
+    "queries": [],
+    "roles": {
+      "defaultRole": "operator",
+      "roles": {
+        "admin": {
+          "label": "管理员",
+          "access": "*"
+        },
+        "manager": {
+          "label": "经理",
+          "entities": {
+            "BreweryLine": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "BrewBatch": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "FermentationTank": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "CIPRun": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "QualityCheck": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "PackagingRun": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ReleaseApproval": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "operator": {
+          "label": "业务人员",
+          "entities": {
+            "BreweryLine": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "BrewBatch": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "FermentationTank": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "CIPRun": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "QualityCheck": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "PackagingRun": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "ReleaseApproval": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "AuditLog": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            }
+          }
+        },
+        "auditor": {
+          "label": "审计员",
+          "entities": {
+            "BreweryLine": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "BrewBatch": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "FermentationTank": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "CIPRun": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "QualityCheck": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "PackagingRun": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "ReleaseApproval": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "tenant_admin": {
+          "label": "租户管理员",
+          "entities": {
+            "BreweryLine": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "BrewBatch": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "FermentationTank": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "CIPRun": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "QualityCheck": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "PackagingRun": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ReleaseApproval": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "super_admin": {
+          "label": "超级管理员",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "BreweryLine_tenant_scope": {
+          "type": "sharing",
+          "entity": "BreweryLine",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "BrewBatch_tenant_scope": {
+          "type": "sharing",
+          "entity": "BrewBatch",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "FermentationTank_tenant_scope": {
+          "type": "sharing",
+          "entity": "FermentationTank",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "CIPRun_tenant_scope": {
+          "type": "sharing",
+          "entity": "CIPRun",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "QualityCheck_tenant_scope": {
+          "type": "sharing",
+          "entity": "QualityCheck",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "PackagingRun_tenant_scope": {
+          "type": "sharing",
+          "entity": "PackagingRun",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "ReleaseApproval_tenant_scope": {
+          "type": "sharing",
+          "entity": "ReleaseApproval",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "AuditLog_tenant_scope": {
+          "type": "sharing",
+          "entity": "AuditLog",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        }
+      },
+      "assignment": {
+        "CIPRun_assign_current_user": {
+          "type": "assignment",
+          "label": "CIP 清洗 owner assignment",
+          "entity": "CIPRun",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "operator": "$user.id"
+            }
+          }
+        },
+        "ReleaseApproval_assign_current_user": {
+          "type": "assignment",
+          "label": "放行审批 owner assignment",
+          "entity": "ReleaseApproval",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "approver": "$user.id"
+            }
+          }
+        },
+        "AuditLog_assign_current_user": {
+          "type": "assignment",
+          "label": "审计日志 owner assignment",
+          "entity": "AuditLog",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "actor": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {
+        "brewery-audit-log_admin_visibility": {
+          "type": "visibility",
+          "label": "审计日志 visibility",
+          "roles": [
+            "admin"
+          ],
+          "condition": "user.role == \"admin\"",
+          "effect": {
+            "view": "brewery-audit-log",
+            "visible": true
+          }
+        }
+      },
+      "approval": {
+        "ReleaseApproval_approval_policy": {
+          "type": "approval",
+          "label": "放行审批审批规则",
+          "entity": "ReleaseApproval",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "triggerStates": [
+              "Reviewing"
+            ]
+          }
+        }
+      },
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_CIPRun_assign_current_user",
+        "label": "CIP 清洗 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "CIPRun",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "operator": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_ReleaseApproval_assign_current_user",
+        "label": "放行审批 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "ReleaseApproval",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "approver": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_AuditLog_assign_current_user",
+        "label": "审计日志 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "AuditLog",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "actor": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_ReleaseApproval_approval_policy",
+        "label": "放行审批 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "ReleaseApproval",
+          "actionId": "submit_ReleaseApproval_approval_policy",
+          "label": "放行审批 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_ReleaseApproval_approval_policy",
+            "policyId": "policy_ReleaseApproval_approval_policy",
+            "requiredApprovals": 1
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "brewery-command-center",
+        "type": "CompositeView",
+        "title": "发酵罐区指挥台",
+        "children": [
+          {
+            "inline": {
+              "id": "fermentation-tank-gallery",
+              "type": "GalleryView",
+              "title": "发酵罐区现场",
+              "entity": "FermentationTank",
+              "columns": 2,
+              "badgeField": "status",
+              "titleField": "tankNo",
+              "coverField": "photo",
+              "subtitleField": "tankArea",
+              "visibleFields": [
+                "batch",
+                "temperatureC",
+                "pressureBar"
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "fermentation-temperature-panel",
+              "type": "AnomalyDetectionView",
+              "title": "发酵温度与罐压",
+              "entity": "FermentationTank",
+              "summaryFields": [
+                "capacityHl",
+                "tenant"
+              ],
+              "scoreField": "pressureBar",
+              "metricField": "temperatureC",
+              "categoryField": "tankArea",
+              "sourceField": "batch",
+              "subjectField": "tankNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "brewery-release-tracker",
+              "type": "ReleaseTrackerView",
+              "title": "酿造批次放行追踪",
+              "entity": "BrewBatch",
+              "summaryFields": [
+                "line",
+                "tenant"
+              ],
+              "dateField": "brewDate",
+              "categoryField": "beerStyle",
+              "sourceField": "line",
+              "subjectField": "batchNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "brewery-kpi",
+              "type": "StatsGridView",
+              "title": "批次与罐区指标",
+              "entity": "BrewBatch",
+              "columns": 3,
+              "stats": [
+                {
+                  "label": "发酵批次",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "beaker"
+                },
+                {
+                  "label": "可用发酵罐",
+                  "entity": "FermentationTank",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "database"
+                },
+                {
+                  "label": "待放行",
+                  "entity": "ReleaseApproval",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "check-circle"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "brewery-anomaly-detection",
+              "type": "AnomalyDetectionView",
+              "title": "发酵质检异常",
+              "entity": "QualityCheck",
+              "summaryFields": [
+                "batch",
+                "tenant"
+              ],
+              "dateField": "checkDate",
+              "scoreField": "originalGravity",
+              "metricField": "ph",
+              "sourceField": "batch",
+              "subjectField": "checkNo",
+              "statusField": "microStatus"
+            }
+          },
+          {
+            "inline": {
+              "id": "brewery-approval-center",
+              "type": "ApprovalCenterView",
+              "title": "成品放行审批",
+              "entity": "ReleaseApproval",
+              "summaryFields": [
+                "batch",
+                "tenant"
+              ],
+              "dateField": "requestedDate",
+              "sourceField": "batch",
+              "subjectField": "approvalNo",
+              "statusField": "status",
+              "ownerField": "approver"
+            }
+          },
+          {
+            "inline": {
+              "id": "brewery-tabs",
+              "type": "TabContainerView",
+              "title": "酒厂对象",
+              "tabs": [
+                {
+                  "label": "批次",
+                  "icon": "clipboard-list",
+                  "inline": {
+                    "id": "brew-batch-list",
+                    "type": "EntityList",
+                    "title": "酿造批次",
+                    "entity": "BrewBatch",
+                    "columns": [
+                      "batchNo",
+                      "beerStyle",
+                      "brewDate",
+                      "line",
+                      "status"
+                    ],
+                    "filters": [
+                      "beerStyle",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "export"
+                    ]
+                  }
+                },
+                {
+                  "label": "罐区",
+                  "icon": "database",
+                  "inline": {
+                    "id": "tank-list",
+                    "type": "EntityList",
+                    "title": "发酵罐",
+                    "entity": "FermentationTank",
+                    "columns": [
+                      "tankNo",
+                      "batch",
+                      "capacityHl",
+                      "temperatureC",
+                      "pressureBar",
+                      "status"
+                    ],
+                    "filters": [
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "CIP",
+                  "icon": "droplets",
+                  "inline": {
+                    "id": "cip-list",
+                    "type": "EntityList",
+                    "title": "CIP 清洗",
+                    "entity": "CIPRun",
+                    "columns": [
+                      "runNo",
+                      "tank",
+                      "runDate",
+                      "chemicalSet",
+                      "status"
+                    ],
+                    "filters": [
+                      "status",
+                      "chemicalSet"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "放行",
+                  "icon": "badge-check",
+                  "inline": {
+                    "id": "release-list",
+                    "type": "EntityList",
+                    "title": "放行审批",
+                    "entity": "ReleaseApproval",
+                    "columns": [
+                      "approvalNo",
+                      "batch",
+                      "requestedDate",
+                      "approver",
+                      "status"
+                    ],
+                    "filters": [
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "review"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "fermentation-dashboard",
+        "type": "ChartView",
+        "title": "发酵趋势分析",
+        "charts": [
+          {
+            "id": "tank-temp",
+            "chartType": "line",
+            "title": "罐温趋势",
+            "entity": "FermentationTank",
+            "xField": "tankNo",
+            "yField": "temperatureC",
+            "aggregate": "average"
+          },
+          {
+            "id": "tank-pressure",
+            "chartType": "bar",
+            "title": "罐压分布",
+            "entity": "FermentationTank",
+            "xField": "tankNo",
+            "yField": "pressureBar",
+            "aggregate": "average"
+          },
+          {
+            "id": "gravity-qc",
+            "chartType": "line",
+            "title": "糖度检测",
+            "entity": "QualityCheck",
+            "xField": "checkDate",
+            "yField": "originalGravity",
+            "aggregate": "average"
+          }
+        ]
+      },
+      {
+        "id": "tank-inventory",
+        "type": "InventoryView",
+        "title": "发酵罐状态",
+        "entity": "FermentationTank",
+        "categoryField": "status",
+        "nameField": "tankNo",
+        "quantityField": "status",
+        "skuField": "tankNo",
+        "locationField": "batch"
+      },
+      {
+        "id": "cip-calendar",
+        "type": "CalendarView",
+        "title": "CIP 清洗日历",
+        "entity": "CIPRun",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "titleField": "runNo",
+        "dateField": "runDate",
+        "colorField": "status"
+      },
+      {
+        "id": "cip-board",
+        "type": "KanbanBoard",
+        "title": "CIP 清洗看板",
+        "entity": "CIPRun",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "tank",
+          "chemicalSet",
+          "operator"
+        ]
+      },
+      {
+        "id": "quality-board",
+        "type": "KanbanBoard",
+        "title": "品控复核看板",
+        "entity": "QualityCheck",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "microStatus",
+        "cardFields": [
+          "batch",
+          "checkDate",
+          "ph"
+        ]
+      },
+      {
+        "id": "release-board",
+        "type": "KanbanBoard",
+        "title": "批次放行看板",
+        "entity": "ReleaseApproval",
+        "actions": [
+          "create",
+          "update",
+          "review"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "batch",
+          "requestedDate",
+          "approver"
+        ]
+      },
+      {
+        "id": "packaging-run-list",
+        "type": "EntityList",
+        "title": "包装运行",
+        "entity": "PackagingRun",
+        "columns": [
+          "runNo",
+          "batch",
+          "line",
+          "runDate",
+          "plannedCases",
+          "status"
+        ],
+        "filters": [
+          "status",
+          "line"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "brewery-audit-log",
+        "type": "LogView",
+        "title": "审计日志",
+        "entity": "AuditLog",
+        "timestampField": "createdAt",
+        "messageField": "message",
+        "levelField": "level",
+        "sourceField": "source",
+        "userField": "actor",
+        "detailField": "detail"
+      },
+      {
+        "id": "brewery-agent",
+        "type": "AgentPanel",
+        "title": "酒厂生产助手",
+        "suggestions": [
+          {
+            "id": "fermentation-risk",
+            "title": "检查发酵异常",
+            "description": "汇总罐温、罐压和糖度异常批次",
+            "actionLabel": "查看发酵"
+          },
+          {
+            "id": "cip-gap",
+            "title": "安排 CIP 清洗",
+            "description": "找出到期罐、失败清洗和待验证记录",
+            "actionLabel": "查看 CIP"
+          },
+          {
+            "id": "release-readiness",
+            "title": "准备批次放行",
+            "description": "核对 QA hold、微生物结果和包装计划",
+            "actionLabel": "查看放行"
+          }
+        ]
+      },
+      {
+        "id": "brewery-production-cellar--enterprise--record-highlights",
+        "type": "RecordHighlightsView",
+        "title": "Record highlights",
+        "entity": "BreweryLine",
+        "summaryFields": [
+          "name",
+          "lineCode",
+          "lineType",
+          "status"
+        ]
+      },
+      {
+        "id": "brewery-production-cellar--enterprise--global-search",
+        "type": "GlobalSearchView",
+        "title": "Global search",
+        "entity": "BreweryLine",
+        "summaryFields": [
+          "name",
+          "lineCode",
+          "lineType",
+          "status"
+        ]
+      },
+      {
+        "id": "brewery-production-cellar--enterprise--quick-action-bar",
+        "type": "QuickActionBarView",
+        "title": "Quick actions",
+        "entity": "BreweryLine",
+        "summaryFields": [
+          "name",
+          "lineCode",
+          "lineType",
+          "status"
+        ]
+      },
+      {
+        "id": "brewery-production-cellar--enterprise--airecord-summary",
+        "type": "AIRecordSummaryView",
+        "title": "AI record summary",
+        "entity": "BreweryLine",
+        "summaryFields": [
+          "name",
+          "lineCode",
+          "lineType",
+          "status"
+        ]
+      },
+      {
+        "id": "brewery-production-cellar--enterprise--approval-panel",
+        "type": "ApprovalPanelView",
+        "title": "Approval panel",
+        "entity": "BreweryLine",
+        "summaryFields": [
+          "name",
+          "lineCode",
+          "lineType",
+          "status"
+        ]
+      },
+      {
+        "id": "brewery-production-cellar--enterprise--bulk-edit",
+        "type": "BulkEditView",
+        "title": "Bulk edit",
+        "entity": "BreweryLine",
+        "summaryFields": [
+          "name",
+          "lineCode",
+          "lineType",
+          "status"
+        ]
+      },
+      {
+        "id": "brewery-production-cellar--enterprise--import-wizard",
+        "type": "ImportWizardView",
+        "title": "Import wizard",
+        "entity": "BreweryLine",
+        "summaryFields": [
+          "name",
+          "lineCode",
+          "lineType",
+          "status"
+        ]
+      },
+      {
+        "id": "brewery-production-cellar--enterprise--process-timeline",
+        "type": "ProcessTimelineView",
+        "title": "Process timeline",
+        "entity": "BreweryLine",
+        "summaryFields": [
+          "name",
+          "lineCode",
+          "lineType",
+          "status"
+        ]
+      },
+      {
+        "id": "brewery-production-cellar--enterprise--data-quality",
+        "type": "DataQualityView",
+        "title": "Data quality",
+        "entity": "BreweryLine",
+        "summaryFields": [
+          "name",
+          "lineCode",
+          "lineType",
+          "status"
+        ]
+      },
+      {
+        "id": "brewery-production-cellar--enterprise--quick-actions",
+        "type": "QuickActionsView",
+        "title": "Quick actions",
+        "entity": "BreweryLine",
+        "summaryFields": [
+          "name",
+          "lineCode",
+          "lineType",
+          "status"
+        ]
+      },
+      {
+        "id": "brewery-line-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "生产线管理",
+        "entity": "BreweryLine",
+        "columns": [
+          "name",
+          "lineCode",
+          "lineType",
+          "status",
+          "tenant"
+        ],
+        "search": [
+          "name",
+          "lineCode",
+          "tenant"
+        ],
+        "filters": [
+          "lineType",
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "quality-check-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "质量检测管理",
+        "entity": "QualityCheck",
+        "columns": [
+          "checkNo",
+          "batch",
+          "checkDate",
+          "originalGravity",
+          "ph",
+          "microStatus"
+        ],
+        "search": [
+          "checkNo",
+          "tenant"
+        ],
+        "filters": [
+          "microStatus"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "发酵罐区指挥台",
+        "view": "brewery-command-center",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "发酵趋势分析",
+        "view": "fermentation-dashboard",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "发酵罐状态",
+        "view": "tank-inventory",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "CIP 清洗日历",
+        "view": "cip-calendar",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "CIP 清洗看板",
+        "view": "cip-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "品控复核看板",
+        "view": "quality-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "批次放行看板",
+        "view": "release-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "包装运行",
+        "view": "packaging-run-list",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      }
+    ]
+  }
+}

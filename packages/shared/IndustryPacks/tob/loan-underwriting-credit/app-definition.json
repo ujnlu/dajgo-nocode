@@ -1,0 +1,3779 @@
+{
+  "name": "贷款审批授信风控",
+  "description": "面向信贷审批、授信风控和贷后管理团队的贷款产品、借款人、进件申请、征信复核、反欺诈、押品审查、审批任务、放款和贷后预警工作台",
+  "category": "custom",
+  "archetype": "tob-pipeline",
+  "requiredKeywords": [
+    "贷款审批",
+    "授信",
+    "信贷",
+    "进件",
+    "放款",
+    "loan underwriting",
+    "credit risk",
+    "loan application"
+  ],
+  "keywords": [
+    "征信",
+    "反欺诈",
+    "押品",
+    "审批",
+    "贷后",
+    "额度",
+    "借款人",
+    "credit report",
+    "fraud signal",
+    "collateral",
+    "disbursement",
+    "post loan alert",
+    "进件主档侧挂征信、反欺诈、押品与授信决定证据轨"
+  ],
+  "prioritySignals": [
+    "贷款审批",
+    "授信风控",
+    "信贷进件",
+    "loan underwriting",
+    "credit risk"
+  ],
+  "negativeKeywords": [
+    "银行网点",
+    "柜员",
+    "现金箱",
+    "保险理赔",
+    "财务报销",
+    "支付结算"
+  ],
+  "primaryGoals": [
+    "manage loan products, applicants, loan applications, credit reports, fraud signals, collateral reviews, underwriting tasks, disbursements, and post-loan alerts",
+    "make credit approval and risk decisions traceable"
+  ],
+  "conversionActions": [
+    "submit application",
+    "review credit risk",
+    "approve disbursement"
+  ],
+  "modulePacks": [
+    "proof"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "loan-underwriting-credit",
+  "audience": "tob",
+  "app": {
+    "id": "loan_underwriting_credit",
+    "name": "贷款审批授信风控",
+    "layout": "sidebar-right",
+    "theme": "minimal",
+    "primaryColor": "#1d4ed8",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "borrower",
+        "label": "借款人",
+        "fields": [
+          {
+            "name": "name",
+            "label": "名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "email",
+            "label": "邮箱",
+            "type": "email",
+            "dataClassification": "pii"
+          },
+          {
+            "name": "customerType",
+            "label": "客户类型",
+            "type": "select",
+            "options": [
+              "individual",
+              "business"
+            ]
+          }
+        ],
+        "primaryField": "name"
+      },
+      {
+        "name": "loan-product",
+        "label": "贷款产品",
+        "fields": [
+          {
+            "name": "name",
+            "label": "产品名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "productCode",
+            "label": "产品编码",
+            "type": "text"
+          },
+          {
+            "name": "maximumAmount",
+            "label": "最高额度",
+            "type": "currency"
+          }
+        ],
+        "primaryField": "name"
+      },
+      {
+        "name": "loan-application",
+        "label": "贷款申请",
+        "fields": [
+          {
+            "name": "applicationNo",
+            "label": "申请编号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "borrower",
+            "label": "借款人",
+            "type": "relation",
+            "required": true,
+            "relationEntity": "borrower"
+          },
+          {
+            "name": "product",
+            "label": "贷款产品",
+            "type": "relation",
+            "required": true,
+            "relationEntity": "loan-product"
+          },
+          {
+            "name": "amount",
+            "label": "申请金额",
+            "type": "currency",
+            "required": true
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "draft",
+                "label": "draft",
+                "color": "#94a3b8",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "submitted",
+                "label": "submitted"
+              },
+              {
+                "value": "verification",
+                "label": "verification"
+              },
+              {
+                "value": "underwriting",
+                "label": "underwriting"
+              },
+              {
+                "value": "approval-pending",
+                "label": "approval-pending",
+                "color": "#94a3b8",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "approved",
+                "label": "approved",
+                "color": "#10b981",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "declined",
+                "label": "declined"
+              },
+              {
+                "value": "accepted",
+                "label": "accepted"
+              },
+              {
+                "value": "disbursed",
+                "label": "disbursed"
+              },
+              {
+                "value": "withdrawn",
+                "label": "withdrawn"
+              }
+            ],
+            "transitions": [
+              {
+                "from": "draft",
+                "to": "submitted",
+                "label": "流转到submitted"
+              },
+              {
+                "from": "submitted",
+                "to": "verification",
+                "label": "流转到verification"
+              },
+              {
+                "from": "verification",
+                "to": "underwriting",
+                "label": "流转到underwriting"
+              },
+              {
+                "from": "underwriting",
+                "to": "approval-pending",
+                "label": "流转到approval-pending"
+              },
+              {
+                "from": "approval-pending",
+                "to": "approved",
+                "label": "审批通过",
+                "terminalType": "completed"
+              },
+              {
+                "from": "approved",
+                "to": "declined",
+                "label": "流转到declined"
+              },
+              {
+                "from": "declined",
+                "to": "accepted",
+                "label": "流转到accepted"
+              },
+              {
+                "from": "accepted",
+                "to": "disbursed",
+                "label": "流转到disbursed"
+              },
+              {
+                "from": "disbursed",
+                "to": "withdrawn",
+                "label": "流转到withdrawn"
+              }
+            ]
+          },
+          {
+            "name": "owner",
+            "label": "客户经理",
+            "type": "user"
+          }
+        ],
+        "primaryField": "applicationNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_loan_application_approval_policy",
+            "label": "贷款申请审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_loan_application_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "financial-evidence",
+        "label": "财务证据",
+        "fields": [
+          {
+            "name": "title",
+            "label": "材料名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "application",
+            "label": "贷款申请",
+            "type": "relation",
+            "required": true,
+            "relationEntity": "loan-application"
+          },
+          {
+            "name": "income",
+            "label": "收入",
+            "type": "currency",
+            "dataClassification": "restricted"
+          },
+          {
+            "name": "accountNumber",
+            "label": "账户号码",
+            "type": "text",
+            "dataClassification": "restricted"
+          },
+          {
+            "name": "taxId",
+            "label": "税务识别号",
+            "type": "text",
+            "dataClassification": "restricted"
+          },
+          {
+            "name": "creditScore",
+            "label": "信用评分",
+            "type": "number",
+            "dataClassification": "restricted"
+          }
+        ],
+        "primaryField": "title"
+      },
+      {
+        "name": "underwriting-assessment",
+        "label": "承保评估",
+        "fields": [
+          {
+            "name": "summary",
+            "label": "评估摘要",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "application",
+            "label": "贷款申请",
+            "type": "relation",
+            "required": true,
+            "relationEntity": "loan-application"
+          },
+          {
+            "name": "assessor",
+            "label": "评估人",
+            "type": "user",
+            "required": true
+          },
+          {
+            "name": "riskLevel",
+            "label": "风险等级",
+            "type": "select",
+            "options": [
+              "low",
+              "medium",
+              "high"
+            ]
+          },
+          {
+            "name": "completedAt",
+            "label": "完成时间",
+            "type": "datetime"
+          }
+        ],
+        "primaryField": "summary"
+      },
+      {
+        "name": "credit-decision",
+        "label": "授信决定",
+        "fields": [
+          {
+            "name": "decisionNo",
+            "label": "决定编号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "application",
+            "label": "贷款申请",
+            "type": "relation",
+            "required": true,
+            "relationEntity": "loan-application"
+          },
+          {
+            "name": "outcome",
+            "label": "决定",
+            "type": "select",
+            "options": [
+              "approved",
+              "declined",
+              "conditional"
+            ]
+          },
+          {
+            "name": "approver",
+            "label": "审批人",
+            "type": "user",
+            "required": true
+          },
+          {
+            "name": "approvedAmount",
+            "label": "批准金额",
+            "type": "currency"
+          }
+        ],
+        "primaryField": "decisionNo",
+        "actions": [
+          {
+            "id": "submit_credit_decision_approval_policy",
+            "label": "授信决定审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_credit_decision_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "loan-account",
+        "label": "贷款账户",
+        "fields": [
+          {
+            "name": "accountNo",
+            "label": "账户编号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "decision",
+            "label": "授信决定",
+            "type": "relation",
+            "required": true,
+            "relationEntity": "credit-decision"
+          },
+          {
+            "name": "principal",
+            "label": "贷款本金",
+            "type": "currency"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              "pending",
+              "active",
+              "delinquent",
+              "closed"
+            ]
+          }
+        ],
+        "primaryField": "accountNo"
+      },
+      {
+        "name": "repayment-schedule",
+        "label": "还款计划",
+        "fields": [
+          {
+            "name": "installmentNo",
+            "label": "期次",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "loanAccount",
+            "label": "贷款账户",
+            "type": "relation",
+            "required": true,
+            "relationEntity": "loan-account"
+          },
+          {
+            "name": "dueAt",
+            "label": "到期时间",
+            "type": "datetime"
+          },
+          {
+            "name": "amount",
+            "label": "应还金额",
+            "type": "currency"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              "scheduled",
+              "paid",
+              "overdue",
+              "waived"
+            ]
+          }
+        ],
+        "primaryField": "installmentNo"
+      },
+      {
+        "name": "LoanProduct",
+        "label": "贷款产品",
+        "fields": [
+          {
+            "name": "productName",
+            "label": "产品名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "productCode",
+            "label": "产品编码",
+            "type": "text"
+          },
+          {
+            "name": "productType",
+            "label": "产品类型",
+            "type": "select",
+            "options": [
+              "SME",
+              "Mortgage",
+              "Auto",
+              "Consumer",
+              "Supply chain"
+            ]
+          },
+          {
+            "name": "maxAmount",
+            "label": "最高额度",
+            "type": "number"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "productName"
+      },
+      {
+        "name": "Applicant",
+        "label": "借款人",
+        "fields": [
+          {
+            "name": "applicantName",
+            "label": "借款人名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "applicantType",
+            "label": "主体类型",
+            "type": "select",
+            "options": [
+              "Individual",
+              "SME",
+              "Enterprise"
+            ]
+          },
+          {
+            "name": "riskSegment",
+            "label": "风险分层",
+            "type": "status",
+            "options": [
+              "Prime",
+              "Standard",
+              "Watch",
+              "Restricted"
+            ]
+          },
+          {
+            "name": "owner",
+            "label": "客户经理",
+            "type": "user"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "applicantName"
+      },
+      {
+        "name": "LoanApplication",
+        "label": "贷款申请",
+        "fields": [
+          {
+            "name": "applicationNo",
+            "label": "申请号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "product",
+            "label": "贷款产品",
+            "type": "relation",
+            "relationEntity": "LoanProduct"
+          },
+          {
+            "name": "applicant",
+            "label": "借款人",
+            "type": "relation",
+            "relationEntity": "Applicant"
+          },
+          {
+            "name": "amount",
+            "label": "申请金额",
+            "type": "number"
+          },
+          {
+            "name": "submittedDate",
+            "label": "提交日期",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Submitted",
+                "label": "Submitted",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Risk review",
+                "label": "Risk review",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Committee",
+                "label": "Committee",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Approved",
+                "label": "Approved",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Rejected",
+                "label": "Rejected",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Submitted",
+                "to": "Risk review",
+                "label": "进入风控"
+              },
+              {
+                "from": "Risk review",
+                "to": "Committee",
+                "label": "提交审委会"
+              },
+              {
+                "from": "Committee",
+                "to": "Approved",
+                "label": "审批通过",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Risk review",
+                "to": "Rejected",
+                "label": "审批拒绝",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Committee",
+                "to": "Rejected",
+                "label": "审批拒绝",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Risk review",
+                "to": "Approved",
+                "label": "审批通过",
+                "terminalType": "completed"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "applicationNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_LoanApplication_approval_policy",
+            "label": "贷款申请审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_LoanApplication_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "CreditReport",
+        "label": "征信复核",
+        "fields": [
+          {
+            "name": "reportNo",
+            "label": "报告号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "application",
+            "label": "贷款申请",
+            "type": "relation",
+            "relationEntity": "LoanApplication"
+          },
+          {
+            "name": "bureauScore",
+            "label": "征信分",
+            "type": "number"
+          },
+          {
+            "name": "debtRatio",
+            "label": "负债率",
+            "type": "number"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Pulled",
+                "label": "Pulled",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Reviewing",
+                "label": "Reviewing",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Clear",
+                "label": "Clear",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Adverse",
+                "label": "Adverse",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Pulled",
+                "to": "Reviewing",
+                "label": "开始复核"
+              },
+              {
+                "from": "Reviewing",
+                "to": "Clear",
+                "label": "征信通过",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Reviewing",
+                "to": "Adverse",
+                "label": "负面记录",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Pulled",
+                "to": "Adverse",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "reportNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_CreditReport_approval_policy",
+            "label": "征信复核审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_CreditReport_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "FraudSignal",
+        "label": "反欺诈信号",
+        "fields": [
+          {
+            "name": "signalNo",
+            "label": "信号号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "application",
+            "label": "贷款申请",
+            "type": "relation",
+            "relationEntity": "LoanApplication"
+          },
+          {
+            "name": "signalType",
+            "label": "信号类型",
+            "type": "select",
+            "options": [
+              "Device",
+              "Identity",
+              "Blacklist",
+              "Income anomaly",
+              "Network"
+            ]
+          },
+          {
+            "name": "severity",
+            "label": "严重度",
+            "type": "status",
+            "options": [
+              "Low",
+              "Medium",
+              "High",
+              "Critical"
+            ]
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "New",
+                "label": "New",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Investigating",
+                "label": "Investigating",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Cleared",
+                "label": "Cleared",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Confirmed",
+                "label": "Confirmed",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "New",
+                "to": "Investigating",
+                "label": "进入调查"
+              },
+              {
+                "from": "Investigating",
+                "to": "Cleared",
+                "label": "排除风险",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Investigating",
+                "to": "Confirmed",
+                "label": "确认欺诈",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "New",
+                "to": "Confirmed",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "signalNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_FraudSignal_approval_policy",
+            "label": "反欺诈信号审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_FraudSignal_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "CollateralReview",
+        "label": "押品审查",
+        "fields": [
+          {
+            "name": "collateralNo",
+            "label": "押品号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "application",
+            "label": "贷款申请",
+            "type": "relation",
+            "relationEntity": "LoanApplication"
+          },
+          {
+            "name": "collateralType",
+            "label": "押品类型",
+            "type": "select",
+            "options": [
+              "Real estate",
+              "Vehicle",
+              "Inventory",
+              "Receivable",
+              "Guarantee"
+            ]
+          },
+          {
+            "name": "valuation",
+            "label": "估值",
+            "type": "number"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Pending",
+                "label": "Pending",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Valuating",
+                "label": "Valuating",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Accepted",
+                "label": "Accepted",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Rejected",
+                "label": "Rejected",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Pending",
+                "to": "Valuating",
+                "label": "开始估值"
+              },
+              {
+                "from": "Valuating",
+                "to": "Accepted",
+                "label": "押品接受",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Valuating",
+                "to": "Rejected",
+                "label": "押品拒绝",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Pending",
+                "to": "Rejected",
+                "label": "拒绝",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "collateralNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_CollateralReview_approval_policy",
+            "label": "押品审查审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_CollateralReview_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "UnderwritingTask",
+        "label": "审批任务",
+        "fields": [
+          {
+            "name": "taskNo",
+            "label": "任务号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "application",
+            "label": "贷款申请",
+            "type": "relation",
+            "relationEntity": "LoanApplication"
+          },
+          {
+            "name": "taskType",
+            "label": "任务类型",
+            "type": "select",
+            "options": [
+              "Document check",
+              "Risk memo",
+              "Committee vote",
+              "Condition review"
+            ]
+          },
+          {
+            "name": "owner",
+            "label": "审批人",
+            "type": "user"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Open",
+                "label": "Open",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "In review",
+                "label": "In review",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Approved",
+                "label": "Approved",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Returned",
+                "label": "Returned",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Open",
+                "to": "In review",
+                "label": "开始审批"
+              },
+              {
+                "from": "In review",
+                "to": "Approved",
+                "label": "任务通过",
+                "terminalType": "completed"
+              },
+              {
+                "from": "In review",
+                "to": "Returned",
+                "label": "退回补件",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "taskNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_UnderwritingTask_approval_policy",
+            "label": "审批任务审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_UnderwritingTask_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "Disbursement",
+        "label": "放款",
+        "fields": [
+          {
+            "name": "disbursementNo",
+            "label": "放款号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "application",
+            "label": "贷款申请",
+            "type": "relation",
+            "relationEntity": "LoanApplication"
+          },
+          {
+            "name": "amount",
+            "label": "放款金额",
+            "type": "number"
+          },
+          {
+            "name": "scheduledDate",
+            "label": "计划日期",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Scheduled",
+                "label": "Scheduled",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Compliance check",
+                "label": "Compliance check",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Released",
+                "label": "Released",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Held",
+                "label": "Held",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Scheduled",
+                "to": "Compliance check",
+                "label": "放款前核验"
+              },
+              {
+                "from": "Compliance check",
+                "to": "Released",
+                "label": "放款完成",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Compliance check",
+                "to": "Held",
+                "label": "暂停放款",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Scheduled",
+                "to": "Held",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "disbursementNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_Disbursement_approval_policy",
+            "label": "放款审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_Disbursement_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "PostLoanAlert",
+        "label": "贷后预警",
+        "fields": [
+          {
+            "name": "alertNo",
+            "label": "预警号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "application",
+            "label": "贷款申请",
+            "type": "relation",
+            "relationEntity": "LoanApplication"
+          },
+          {
+            "name": "alertType",
+            "label": "预警类型",
+            "type": "select",
+            "options": [
+              "Overdue",
+              "Covenant breach",
+              "Collateral drop",
+              "Fraud watch"
+            ]
+          },
+          {
+            "name": "owner",
+            "label": "负责人",
+            "type": "user"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Open",
+                "label": "Open",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Working",
+                "label": "Working",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Closed",
+                "label": "Closed",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Escalated",
+                "label": "Escalated",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Open",
+                "to": "Working",
+                "label": "开始跟进"
+              },
+              {
+                "from": "Working",
+                "to": "Closed",
+                "label": "预警关闭",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Working",
+                "to": "Escalated",
+                "label": "升级催收",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Open",
+                "to": "Escalated",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "alertNo",
+        "stateField": "status"
+      },
+      {
+        "name": "AuditLog",
+        "label": "审计日志",
+        "fields": [
+          {
+            "name": "message",
+            "label": "事件",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "level",
+            "label": "级别",
+            "type": "status",
+            "options": [
+              "info",
+              "warn",
+              "error"
+            ]
+          },
+          {
+            "name": "actor",
+            "label": "操作者",
+            "type": "user"
+          },
+          {
+            "name": "source",
+            "label": "来源",
+            "type": "select",
+            "options": [
+              "application",
+              "credit",
+              "fraud",
+              "collateral",
+              "underwriting",
+              "disbursement",
+              "post-loan"
+            ]
+          },
+          {
+            "name": "detail",
+            "label": "详情",
+            "type": "richText"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "createdAt",
+            "label": "发生时间",
+            "type": "createdTime"
+          }
+        ],
+        "primaryField": "message",
+        "stateField": "level"
+      }
+    ],
+    "relationships": [
+      {
+        "sourceEntity": "loan-application",
+        "sourceField": "borrower",
+        "targetEntity": "borrower",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "loan-application",
+        "sourceField": "product",
+        "targetEntity": "loan-product",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "financial-evidence",
+        "sourceField": "application",
+        "targetEntity": "loan-application",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "underwriting-assessment",
+        "sourceField": "application",
+        "targetEntity": "loan-application",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "credit-decision",
+        "sourceField": "application",
+        "targetEntity": "loan-application",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "loan-account",
+        "sourceField": "decision",
+        "targetEntity": "credit-decision",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "repayment-schedule",
+        "sourceField": "loanAccount",
+        "targetEntity": "loan-account",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "LoanApplication",
+        "sourceField": "product",
+        "targetEntity": "LoanProduct",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "LoanApplication",
+        "sourceField": "applicant",
+        "targetEntity": "Applicant",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "CreditReport",
+        "sourceField": "application",
+        "targetEntity": "LoanApplication",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "FraudSignal",
+        "sourceField": "application",
+        "targetEntity": "LoanApplication",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "CollateralReview",
+        "sourceField": "application",
+        "targetEntity": "LoanApplication",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "UnderwritingTask",
+        "sourceField": "application",
+        "targetEntity": "LoanApplication",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "Disbursement",
+        "sourceField": "application",
+        "targetEntity": "LoanApplication",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "PostLoanAlert",
+        "sourceField": "application",
+        "targetEntity": "LoanApplication",
+        "type": "relation"
+      }
+    ],
+    "actions": [
+      {
+        "entity": "loan-application",
+        "id": "submit_loan_application_approval_policy",
+        "label": "贷款申请审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_loan_application_approval_policy"
+      },
+      {
+        "entity": "credit-decision",
+        "id": "submit_credit_decision_approval_policy",
+        "label": "授信决定审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_credit_decision_approval_policy"
+      },
+      {
+        "entity": "LoanApplication",
+        "id": "submit_LoanApplication_approval_policy",
+        "label": "贷款申请审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_LoanApplication_approval_policy"
+      },
+      {
+        "entity": "CreditReport",
+        "id": "submit_CreditReport_approval_policy",
+        "label": "征信复核审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_CreditReport_approval_policy"
+      },
+      {
+        "entity": "FraudSignal",
+        "id": "submit_FraudSignal_approval_policy",
+        "label": "反欺诈信号审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_FraudSignal_approval_policy"
+      },
+      {
+        "entity": "CollateralReview",
+        "id": "submit_CollateralReview_approval_policy",
+        "label": "押品审查审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_CollateralReview_approval_policy"
+      },
+      {
+        "entity": "UnderwritingTask",
+        "id": "submit_UnderwritingTask_approval_policy",
+        "label": "审批任务审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_UnderwritingTask_approval_policy"
+      },
+      {
+        "entity": "Disbursement",
+        "id": "submit_Disbursement_approval_policy",
+        "label": "放款审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_Disbursement_approval_policy"
+      }
+    ],
+    "queries": [],
+    "roles": {
+      "defaultRole": "relationship-manager",
+      "roles": {
+        "lending-admin": {
+          "label": "Lending administrator",
+          "access": "*"
+        },
+        "relationship-manager": {
+          "label": "Relationship manager",
+          "access": "*"
+        },
+        "underwriter": {
+          "label": "Underwriter",
+          "access": "*"
+        },
+        "approver": {
+          "label": "Credit approver",
+          "access": "*"
+        },
+        "servicing-agent": {
+          "label": "Servicing agent",
+          "access": "*"
+        },
+        "borrower": {
+          "label": "Borrower",
+          "access": true
+        },
+        "admin": {
+          "label": "管理员",
+          "access": "*"
+        },
+        "manager": {
+          "label": "经理",
+          "entities": {
+            "LoanProduct": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "Applicant": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "LoanApplication": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "CreditReport": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "FraudSignal": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "CollateralReview": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "UnderwritingTask": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "Disbursement": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "PostLoanAlert": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "operator": {
+          "label": "业务人员",
+          "entities": {
+            "LoanProduct": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "Applicant": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "LoanApplication": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "CreditReport": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "FraudSignal": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "CollateralReview": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "UnderwritingTask": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "Disbursement": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "PostLoanAlert": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "AuditLog": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            }
+          }
+        },
+        "auditor": {
+          "label": "审计员",
+          "entities": {
+            "LoanProduct": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "Applicant": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "LoanApplication": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "CreditReport": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "FraudSignal": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "CollateralReview": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "UnderwritingTask": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "Disbursement": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "PostLoanAlert": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "tenant_admin": {
+          "label": "租户管理员",
+          "entities": {
+            "LoanProduct": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "Applicant": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "LoanApplication": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "CreditReport": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "FraudSignal": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "CollateralReview": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "UnderwritingTask": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "Disbursement": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "PostLoanAlert": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "super_admin": {
+          "label": "超级管理员",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "LoanProduct_tenant_scope": {
+          "type": "sharing",
+          "entity": "LoanProduct",
+          "roles": [
+            "relationship-manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "Applicant_tenant_scope": {
+          "type": "sharing",
+          "entity": "Applicant",
+          "roles": [
+            "relationship-manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "LoanApplication_tenant_scope": {
+          "type": "sharing",
+          "entity": "LoanApplication",
+          "roles": [
+            "relationship-manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "CreditReport_tenant_scope": {
+          "type": "sharing",
+          "entity": "CreditReport",
+          "roles": [
+            "relationship-manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "FraudSignal_tenant_scope": {
+          "type": "sharing",
+          "entity": "FraudSignal",
+          "roles": [
+            "relationship-manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "CollateralReview_tenant_scope": {
+          "type": "sharing",
+          "entity": "CollateralReview",
+          "roles": [
+            "relationship-manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "UnderwritingTask_tenant_scope": {
+          "type": "sharing",
+          "entity": "UnderwritingTask",
+          "roles": [
+            "relationship-manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "Disbursement_tenant_scope": {
+          "type": "sharing",
+          "entity": "Disbursement",
+          "roles": [
+            "relationship-manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "PostLoanAlert_tenant_scope": {
+          "type": "sharing",
+          "entity": "PostLoanAlert",
+          "roles": [
+            "relationship-manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "AuditLog_tenant_scope": {
+          "type": "sharing",
+          "entity": "AuditLog",
+          "roles": [
+            "relationship-manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "loan-application_owner_scope": {
+          "type": "sharing",
+          "entity": "loan-application",
+          "roles": [
+            "relationship-manager"
+          ],
+          "actions": [
+            "read",
+            "update"
+          ],
+          "condition": "record.owner == user.id"
+        },
+        "underwriting-assessment_owner_scope": {
+          "type": "sharing",
+          "entity": "underwriting-assessment",
+          "roles": [
+            "relationship-manager"
+          ],
+          "actions": [
+            "read",
+            "update"
+          ],
+          "condition": "record.assessor == user.id"
+        },
+        "credit-decision_owner_scope": {
+          "type": "sharing",
+          "entity": "credit-decision",
+          "roles": [
+            "relationship-manager"
+          ],
+          "actions": [
+            "read",
+            "update"
+          ],
+          "condition": "record.approver == user.id"
+        }
+      },
+      "assignment": {
+        "Applicant_assign_current_user": {
+          "type": "assignment",
+          "label": "借款人 owner assignment",
+          "entity": "Applicant",
+          "roles": [
+            "relationship-manager"
+          ],
+          "effect": {
+            "set": {
+              "owner": "$user.id"
+            }
+          }
+        },
+        "UnderwritingTask_assign_current_user": {
+          "type": "assignment",
+          "label": "审批任务 owner assignment",
+          "entity": "UnderwritingTask",
+          "roles": [
+            "relationship-manager"
+          ],
+          "effect": {
+            "set": {
+              "owner": "$user.id"
+            }
+          }
+        },
+        "PostLoanAlert_assign_current_user": {
+          "type": "assignment",
+          "label": "贷后预警 owner assignment",
+          "entity": "PostLoanAlert",
+          "roles": [
+            "relationship-manager"
+          ],
+          "effect": {
+            "set": {
+              "owner": "$user.id"
+            }
+          }
+        },
+        "AuditLog_assign_current_user": {
+          "type": "assignment",
+          "label": "审计日志 owner assignment",
+          "entity": "AuditLog",
+          "roles": [
+            "relationship-manager"
+          ],
+          "effect": {
+            "set": {
+              "actor": "$user.id"
+            }
+          }
+        },
+        "loan-application_assign_current_user": {
+          "type": "assignment",
+          "label": "贷款申请 owner assignment",
+          "entity": "loan-application",
+          "roles": [
+            "relationship-manager"
+          ],
+          "effect": {
+            "set": {
+              "owner": "$user.id"
+            }
+          }
+        },
+        "underwriting-assessment_assign_current_user": {
+          "type": "assignment",
+          "label": "承保评估 owner assignment",
+          "entity": "underwriting-assessment",
+          "roles": [
+            "relationship-manager"
+          ],
+          "effect": {
+            "set": {
+              "assessor": "$user.id"
+            }
+          }
+        },
+        "credit-decision_assign_current_user": {
+          "type": "assignment",
+          "label": "授信决定 owner assignment",
+          "entity": "credit-decision",
+          "roles": [
+            "relationship-manager"
+          ],
+          "effect": {
+            "set": {
+              "approver": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {
+        "loan-audit-log_admin_visibility": {
+          "type": "visibility",
+          "label": "审计日志 visibility",
+          "roles": [
+            "admin"
+          ],
+          "condition": "user.role == \"admin\"",
+          "effect": {
+            "view": "loan-audit-log",
+            "visible": true
+          }
+        }
+      },
+      "approval": {
+        "LoanApplication_approval_policy": {
+          "type": "approval",
+          "label": "贷款申请审批规则",
+          "entity": "LoanApplication",
+          "roles": [
+            "relationship-manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "relationship-manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "triggerStates": [
+              "Submitted"
+            ],
+            "approvedState": "Approved"
+          }
+        },
+        "CreditReport_approval_policy": {
+          "type": "approval",
+          "label": "征信复核审批规则",
+          "entity": "CreditReport",
+          "roles": [
+            "relationship-manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "relationship-manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "triggerStates": [
+              "Reviewing"
+            ]
+          }
+        },
+        "FraudSignal_approval_policy": {
+          "type": "approval",
+          "label": "反欺诈信号审批规则",
+          "entity": "FraudSignal",
+          "roles": [
+            "relationship-manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "relationship-manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status"
+          }
+        },
+        "CollateralReview_approval_policy": {
+          "type": "approval",
+          "label": "押品审查审批规则",
+          "entity": "CollateralReview",
+          "roles": [
+            "relationship-manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "relationship-manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "triggerStates": [
+              "Pending"
+            ],
+            "approvedState": "Accepted"
+          }
+        },
+        "UnderwritingTask_approval_policy": {
+          "type": "approval",
+          "label": "审批任务审批规则",
+          "entity": "UnderwritingTask",
+          "roles": [
+            "relationship-manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "relationship-manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "triggerStates": [
+              "In review"
+            ],
+            "approvedState": "Approved"
+          }
+        },
+        "Disbursement_approval_policy": {
+          "type": "approval",
+          "label": "放款审批规则",
+          "entity": "Disbursement",
+          "roles": [
+            "relationship-manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "relationship-manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status"
+          }
+        },
+        "loan-application_approval_policy": {
+          "type": "approval",
+          "label": "贷款申请审批规则",
+          "entity": "loan-application",
+          "roles": [
+            "relationship-manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "relationship-manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "triggerStates": [
+              "submitted"
+            ],
+            "approvedState": "approved"
+          }
+        },
+        "credit-decision_approval_policy": {
+          "type": "approval",
+          "label": "授信决定审批规则",
+          "entity": "credit-decision",
+          "roles": [
+            "relationship-manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "relationship-manager",
+              "admin"
+            ],
+            "requiredApprovals": 1
+          }
+        }
+      },
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_Applicant_assign_current_user",
+        "label": "借款人 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "Applicant",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "owner": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_UnderwritingTask_assign_current_user",
+        "label": "审批任务 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "UnderwritingTask",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "owner": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_PostLoanAlert_assign_current_user",
+        "label": "贷后预警 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "PostLoanAlert",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "owner": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_AuditLog_assign_current_user",
+        "label": "审计日志 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "AuditLog",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "actor": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_LoanApplication_approval_policy",
+        "label": "贷款申请 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "LoanApplication",
+          "actionId": "submit_LoanApplication_approval_policy",
+          "label": "贷款申请 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_LoanApplication_approval_policy",
+            "policyId": "policy_LoanApplication_approval_policy",
+            "requiredApprovals": 1
+          },
+          {
+            "id": "mark_approved",
+            "type": "set_state",
+            "field": "status",
+            "to": "Approved"
+          }
+        ]
+      },
+      {
+        "id": "rule_CreditReport_approval_policy",
+        "label": "征信复核 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "CreditReport",
+          "actionId": "submit_CreditReport_approval_policy",
+          "label": "征信复核 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_CreditReport_approval_policy",
+            "policyId": "policy_CreditReport_approval_policy",
+            "requiredApprovals": 1
+          }
+        ]
+      },
+      {
+        "id": "rule_FraudSignal_approval_policy",
+        "label": "反欺诈信号 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "FraudSignal",
+          "actionId": "submit_FraudSignal_approval_policy",
+          "label": "反欺诈信号 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_FraudSignal_approval_policy",
+            "policyId": "policy_FraudSignal_approval_policy",
+            "requiredApprovals": 1
+          }
+        ]
+      },
+      {
+        "id": "rule_CollateralReview_approval_policy",
+        "label": "押品审查 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "CollateralReview",
+          "actionId": "submit_CollateralReview_approval_policy",
+          "label": "押品审查 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_CollateralReview_approval_policy",
+            "policyId": "policy_CollateralReview_approval_policy",
+            "requiredApprovals": 1
+          },
+          {
+            "id": "mark_approved",
+            "type": "set_state",
+            "field": "status",
+            "to": "Accepted"
+          }
+        ]
+      },
+      {
+        "id": "rule_UnderwritingTask_approval_policy",
+        "label": "审批任务 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "UnderwritingTask",
+          "actionId": "submit_UnderwritingTask_approval_policy",
+          "label": "审批任务 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_UnderwritingTask_approval_policy",
+            "policyId": "policy_UnderwritingTask_approval_policy",
+            "requiredApprovals": 1
+          },
+          {
+            "id": "mark_approved",
+            "type": "set_state",
+            "field": "status",
+            "to": "Approved"
+          }
+        ]
+      },
+      {
+        "id": "rule_Disbursement_approval_policy",
+        "label": "放款 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "Disbursement",
+          "actionId": "submit_Disbursement_approval_policy",
+          "label": "放款 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_Disbursement_approval_policy",
+            "policyId": "policy_Disbursement_approval_policy",
+            "requiredApprovals": 1
+          }
+        ]
+      },
+      {
+        "id": "rule_loan_application_assign_current_user",
+        "label": "贷款申请 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "loan-application",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "owner": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_underwriting_assessment_assign_current_user",
+        "label": "承保评估 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "underwriting-assessment",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "assessor": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_credit_decision_assign_current_user",
+        "label": "授信决定 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "credit-decision",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "approver": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_loan_application_approval_policy",
+        "label": "贷款申请审批规则",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "loan-application",
+          "actionId": "submit_loan_application_approval_policy",
+          "label": "贷款申请审批规则"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_loan_application_approval_policy",
+            "policyId": "policy_loan_application_approval_policy",
+            "requiredApprovals": 1
+          },
+          {
+            "id": "mark_approved",
+            "type": "set_state",
+            "field": "status",
+            "to": "approved"
+          }
+        ]
+      },
+      {
+        "id": "rule_credit_decision_approval_policy",
+        "label": "授信决定审批规则",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "credit-decision",
+          "actionId": "submit_credit_decision_approval_policy",
+          "label": "授信决定审批规则"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_credit_decision_approval_policy",
+            "policyId": "policy_credit_decision_approval_policy",
+            "requiredApprovals": 1
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "origination-queue",
+        "type": "EntityList",
+        "semanticRole": "loan-origination-workbench",
+        "title": "信贷进件队列",
+        "entity": "loan-application",
+        "columns": [
+          "applicationNo",
+          "borrower",
+          "product",
+          "amount",
+          "status",
+          "owner"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "delete"
+        ]
+      },
+      {
+        "id": "application-detail",
+        "type": "DetailView",
+        "semanticRole": "loan-origination-workbench",
+        "title": "申请详情",
+        "entity": "loan-application",
+        "sections": [
+          {
+            "title": "申请信息",
+            "fields": [
+              "applicationNo",
+              "borrower",
+              "product",
+              "amount",
+              "status",
+              "owner"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "application-workflow",
+        "type": "WorkflowView",
+        "semanticRole": "loan-origination-workbench",
+        "title": "审批状态流",
+        "entity": "loan-application",
+        "states": [
+          "draft",
+          "submitted",
+          "verification",
+          "underwriting",
+          "approval-pending",
+          "approved",
+          "declined",
+          "accepted",
+          "disbursed",
+          "withdrawn"
+        ]
+      },
+      {
+        "id": "borrower-form",
+        "type": "EntityForm",
+        "semanticRole": "borrower-portal",
+        "title": "提交贷款申请",
+        "roles": [
+          "borrower"
+        ],
+        "entity": "loan-application",
+        "fields": [
+          "applicationNo",
+          "borrower",
+          "product",
+          "amount"
+        ]
+      },
+      {
+        "id": "borrower-progress",
+        "type": "ProgressView",
+        "semanticRole": "borrower-portal",
+        "title": "申请进度",
+        "roles": [
+          "borrower"
+        ],
+        "entity": "loan-application",
+        "statusField": "status",
+        "stepField": "status"
+      },
+      {
+        "id": "portfolio-dashboard",
+        "type": "Dashboard",
+        "semanticRole": "portfolio-operations",
+        "title": "信贷组合运营",
+        "metrics": [
+          {
+            "id": "applications",
+            "label": "贷款申请",
+            "entity": "loan-application",
+            "aggregate": "count"
+          }
+        ]
+      },
+      {
+        "id": "portfolio-chart",
+        "type": "ChartView",
+        "semanticRole": "portfolio-operations",
+        "title": "申请状态分布",
+        "entity": "loan-application",
+        "charts": [
+          {
+            "id": "status",
+            "chartType": "bar",
+            "title": "状态",
+            "entity": "loan-application",
+            "xField": "status",
+            "aggregate": "count"
+          }
+        ]
+      },
+      {
+        "id": "portfolio-report",
+        "type": "ReportView",
+        "semanticRole": "portfolio-operations",
+        "title": "信贷运营报告",
+        "entity": "loan-application",
+        "sections": [
+          {
+            "title": "申请明细",
+            "type": "table",
+            "fields": [
+              "applicationNo",
+              "borrower",
+              "amount",
+              "status",
+              "owner"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "credit-assistant",
+        "type": "AgentPanel",
+        "title": "信贷助手",
+        "suggestions": [
+          {
+            "id": "review-evidence",
+            "title": "复核财务证据",
+            "description": "检查申请材料完整性与受限字段",
+            "actionLabel": "开始复核"
+          },
+          {
+            "id": "prepare-decision",
+            "title": "准备授信决定",
+            "description": "汇总风险评估与审批条件",
+            "actionLabel": "准备决定"
+          }
+        ]
+      },
+      {
+        "id": "loan-command-center",
+        "type": "CompositeView",
+        "title": "授信风控中心",
+        "children": [
+          {
+            "inline": {
+              "id": "loan-kpi",
+              "type": "StatsGridView",
+              "title": "信贷指标",
+              "entity": "LoanApplication",
+              "columns": 3,
+              "stats": [
+                {
+                  "label": "申请金额",
+                  "aggregation": "sum",
+                  "field": "amount",
+                  "format": "currency",
+                  "icon": "landmark"
+                },
+                {
+                  "label": "反欺诈信号",
+                  "entity": "FraudSignal",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "shield-alert"
+                },
+                {
+                  "label": "贷后预警",
+                  "entity": "PostLoanAlert",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "bell-ring"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "loan-approval-center",
+              "type": "ApprovalCenterView",
+              "title": "授信审批中心",
+              "entity": "UnderwritingTask",
+              "summaryFields": [
+                "tenant"
+              ],
+              "titleField": "taskNo",
+              "categoryField": "taskType",
+              "sourceField": "application",
+              "statusField": "status",
+              "ownerField": "owner"
+            }
+          },
+          {
+            "inline": {
+              "id": "loan-risk-radar",
+              "type": "RiskRadarView",
+              "title": "欺诈风险雷达",
+              "entity": "FraudSignal",
+              "summaryFields": [
+                "tenant"
+              ],
+              "titleField": "signalNo",
+              "priorityField": "severity",
+              "categoryField": "signalType",
+              "sourceField": "application",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "loan-scenario-planner",
+              "type": "ScenarioPlannerView",
+              "title": "授信情景规划",
+              "entity": "LoanApplication",
+              "summaryFields": [
+                "tenant"
+              ],
+              "titleField": "applicationNo",
+              "dateField": "submittedDate",
+              "categoryField": "product",
+              "valueField": "amount",
+              "sourceField": "applicant",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "loan-tabs",
+              "type": "TabContainerView",
+              "title": "信贷对象",
+              "tabs": [
+                {
+                  "label": "进件",
+                  "icon": "file-input",
+                  "inline": {
+                    "id": "application-list",
+                    "type": "EntityList",
+                    "title": "贷款申请",
+                    "entity": "LoanApplication",
+                    "columns": [
+                      "applicationNo",
+                      "product",
+                      "applicant",
+                      "amount",
+                      "submittedDate",
+                      "status"
+                    ],
+                    "filters": [
+                      "status",
+                      "submittedDate"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "review"
+                    ]
+                  }
+                },
+                {
+                  "label": "征信",
+                  "icon": "badge-check",
+                  "inline": {
+                    "id": "credit-report-list",
+                    "type": "EntityList",
+                    "title": "征信复核",
+                    "entity": "CreditReport",
+                    "columns": [
+                      "reportNo",
+                      "application",
+                      "bureauScore",
+                      "debtRatio",
+                      "status"
+                    ],
+                    "filters": [
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "review"
+                    ]
+                  }
+                },
+                {
+                  "label": "反欺诈",
+                  "icon": "shield-alert",
+                  "inline": {
+                    "id": "fraud-signal-list",
+                    "type": "EntityList",
+                    "title": "反欺诈信号",
+                    "entity": "FraudSignal",
+                    "columns": [
+                      "signalNo",
+                      "application",
+                      "signalType",
+                      "severity",
+                      "status"
+                    ],
+                    "filters": [
+                      "signalType",
+                      "severity",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "review"
+                    ]
+                  }
+                },
+                {
+                  "label": "审批",
+                  "icon": "scale",
+                  "inline": {
+                    "id": "underwriting-task-list",
+                    "type": "EntityList",
+                    "title": "审批任务",
+                    "entity": "UnderwritingTask",
+                    "columns": [
+                      "taskNo",
+                      "application",
+                      "taskType",
+                      "owner",
+                      "status"
+                    ],
+                    "filters": [
+                      "taskType",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "review"
+                    ]
+                  }
+                },
+                {
+                  "label": "贷后",
+                  "icon": "bell-ring",
+                  "inline": {
+                    "id": "post-loan-alert-list",
+                    "type": "EntityList",
+                    "title": "贷后预警",
+                    "entity": "PostLoanAlert",
+                    "columns": [
+                      "alertNo",
+                      "application",
+                      "alertType",
+                      "owner",
+                      "status"
+                    ],
+                    "filters": [
+                      "alertType",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "loan-customer-workspace",
+        "type": "CompositeView",
+        "title": "借款人与授信经营工作台",
+        "children": [
+          {
+            "inline": {
+              "id": "loan-customer-360",
+              "type": "Customer360View",
+              "title": "借款人 360",
+              "entity": "Applicant",
+              "summaryFields": [
+                "tenant"
+              ],
+              "categoryField": "applicantType",
+              "subjectField": "applicantName",
+              "statusField": "riskSegment",
+              "ownerField": "owner"
+            }
+          },
+          {
+            "inline": {
+              "id": "loan-account-plan",
+              "type": "AccountPlanView",
+              "title": "借款人授信计划",
+              "entity": "Applicant",
+              "summaryFields": [
+                "tenant"
+              ],
+              "categoryField": "applicantType",
+              "subjectField": "applicantName",
+              "statusField": "riskSegment",
+              "ownerField": "owner"
+            }
+          },
+          {
+            "inline": {
+              "id": "loan-lead-routing",
+              "type": "LeadRoutingView",
+              "title": "信贷进件分流",
+              "entity": "LoanApplication",
+              "summaryFields": [
+                "applicant",
+                "tenant"
+              ],
+              "dateField": "submittedDate",
+              "categoryField": "product",
+              "valueField": "amount",
+              "sourceField": "applicant",
+              "subjectField": "applicationNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "loan-opportunity-stage",
+              "type": "OpportunityStageView",
+              "title": "授信申请阶段",
+              "entity": "LoanApplication",
+              "summaryFields": [
+                "applicant",
+                "tenant"
+              ],
+              "dateField": "submittedDate",
+              "categoryField": "product",
+              "stageField": "status",
+              "valueField": "amount",
+              "sourceField": "applicant",
+              "subjectField": "applicationNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "loan-service-console",
+              "type": "ServiceConsoleView",
+              "title": "贷后预警服务台",
+              "entity": "PostLoanAlert",
+              "summaryFields": [
+                "application",
+                "tenant"
+              ],
+              "categoryField": "alertType",
+              "sourceField": "application",
+              "subjectField": "alertNo",
+              "statusField": "status",
+              "ownerField": "owner"
+            }
+          },
+          {
+            "inline": {
+              "id": "loan-activity-timeline",
+              "type": "ActivityTimelineView",
+              "title": "授信审计时间线",
+              "entity": "AuditLog",
+              "summaryFields": [
+                "tenant"
+              ],
+              "descriptionField": "detail",
+              "dateField": "createdAt",
+              "categoryField": "source",
+              "subjectField": "message",
+              "statusField": "level",
+              "ownerField": "actor"
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "applicant-list",
+        "type": "EntityList",
+        "title": "借款人",
+        "entity": "Applicant",
+        "columns": [
+          "applicantName",
+          "applicantType",
+          "riskSegment",
+          "owner"
+        ],
+        "filters": [
+          "applicantType",
+          "riskSegment"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "application-board",
+        "type": "KanbanBoard",
+        "title": "贷款申请看板",
+        "entity": "LoanApplication",
+        "actions": [
+          "create",
+          "update",
+          "review"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "product",
+          "applicant",
+          "amount",
+          "submittedDate"
+        ]
+      },
+      {
+        "id": "credit-review-board",
+        "type": "KanbanBoard",
+        "title": "征信复核看板",
+        "entity": "CreditReport",
+        "actions": [
+          "create",
+          "update",
+          "review"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "application",
+          "bureauScore",
+          "debtRatio"
+        ]
+      },
+      {
+        "id": "fraud-signal-board",
+        "type": "KanbanBoard",
+        "title": "反欺诈信号看板",
+        "entity": "FraudSignal",
+        "actions": [
+          "create",
+          "update",
+          "review"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "application",
+          "signalType",
+          "severity"
+        ]
+      },
+      {
+        "id": "collateral-review-board",
+        "type": "KanbanBoard",
+        "title": "押品审查看板",
+        "entity": "CollateralReview",
+        "actions": [
+          "create",
+          "update",
+          "review"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "application",
+          "collateralType",
+          "valuation"
+        ]
+      },
+      {
+        "id": "underwriting-board",
+        "type": "KanbanBoard",
+        "title": "审批任务看板",
+        "entity": "UnderwritingTask",
+        "actions": [
+          "create",
+          "update",
+          "review"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "application",
+          "taskType",
+          "owner"
+        ]
+      },
+      {
+        "id": "disbursement-board",
+        "type": "KanbanBoard",
+        "title": "放款看板",
+        "entity": "Disbursement",
+        "actions": [
+          "create",
+          "update",
+          "review"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "application",
+          "amount",
+          "scheduledDate"
+        ]
+      },
+      {
+        "id": "post-loan-alert-board",
+        "type": "KanbanBoard",
+        "title": "贷后预警看板",
+        "entity": "PostLoanAlert",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "application",
+          "alertType",
+          "owner"
+        ]
+      },
+      {
+        "id": "loan-audit-log",
+        "type": "LogView",
+        "title": "审计日志",
+        "entity": "AuditLog",
+        "timestampField": "createdAt",
+        "messageField": "message",
+        "levelField": "level",
+        "sourceField": "source",
+        "userField": "actor",
+        "detailField": "detail"
+      },
+      {
+        "id": "loan-agent",
+        "type": "AgentPanel",
+        "title": "授信风控助手",
+        "suggestions": [
+          {
+            "id": "risk-stack",
+            "title": "汇总风险证据",
+            "description": "关联征信复核、反欺诈信号和押品审查",
+            "actionLabel": "查看风控"
+          },
+          {
+            "id": "committee-pack",
+            "title": "准备审委会材料",
+            "description": "整理申请、审批任务和风险说明",
+            "actionLabel": "查看审批"
+          },
+          {
+            "id": "disbursement-gate",
+            "title": "检查放款条件",
+            "description": "核对审批结果、合同条件和合规核验",
+            "actionLabel": "查看放款"
+          }
+        ]
+      },
+      {
+        "id": "loan-underwriting-credit--enterprise--record-highlights",
+        "type": "RecordHighlightsView",
+        "title": "Record highlights",
+        "entity": "borrower",
+        "summaryFields": [
+          "name",
+          "email",
+          "customerType"
+        ]
+      },
+      {
+        "id": "loan-underwriting-credit--enterprise--global-search",
+        "type": "GlobalSearchView",
+        "title": "Global search",
+        "entity": "borrower",
+        "summaryFields": [
+          "name",
+          "email",
+          "customerType"
+        ]
+      },
+      {
+        "id": "loan-underwriting-credit--enterprise--quick-action-bar",
+        "type": "QuickActionBarView",
+        "title": "Quick actions",
+        "entity": "borrower",
+        "summaryFields": [
+          "name",
+          "email",
+          "customerType"
+        ]
+      },
+      {
+        "id": "loan-underwriting-credit--enterprise--airecord-summary",
+        "type": "AIRecordSummaryView",
+        "title": "AI record summary",
+        "entity": "borrower",
+        "summaryFields": [
+          "name",
+          "email",
+          "customerType"
+        ]
+      },
+      {
+        "id": "loan-underwriting-credit--enterprise--approval-panel",
+        "type": "ApprovalPanelView",
+        "title": "Approval panel",
+        "entity": "borrower",
+        "summaryFields": [
+          "name",
+          "email",
+          "customerType"
+        ]
+      },
+      {
+        "id": "loan-underwriting-credit--enterprise--bulk-edit",
+        "type": "BulkEditView",
+        "title": "Bulk edit",
+        "entity": "borrower",
+        "summaryFields": [
+          "name",
+          "email",
+          "customerType"
+        ]
+      },
+      {
+        "id": "loan-underwriting-credit--enterprise--import-wizard",
+        "type": "ImportWizardView",
+        "title": "Import wizard",
+        "entity": "borrower",
+        "summaryFields": [
+          "name",
+          "email",
+          "customerType"
+        ]
+      },
+      {
+        "id": "loan-underwriting-credit--enterprise--process-timeline",
+        "type": "ProcessTimelineView",
+        "title": "Process timeline",
+        "entity": "borrower",
+        "summaryFields": [
+          "name",
+          "email",
+          "customerType"
+        ]
+      },
+      {
+        "id": "loan-underwriting-credit--enterprise--data-quality",
+        "type": "DataQualityView",
+        "title": "Data quality",
+        "entity": "borrower",
+        "summaryFields": [
+          "name",
+          "email",
+          "customerType"
+        ]
+      },
+      {
+        "id": "loan-underwriting-credit--enterprise--quick-actions",
+        "type": "QuickActionsView",
+        "title": "Quick actions",
+        "entity": "borrower",
+        "summaryFields": [
+          "name",
+          "email",
+          "customerType"
+        ]
+      },
+      {
+        "id": "borrower-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "借款人管理",
+        "entity": "borrower",
+        "columns": [
+          "name",
+          "email",
+          "customerType"
+        ],
+        "search": [
+          "name",
+          "email"
+        ],
+        "filters": [
+          "customerType"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "delete"
+        ]
+      },
+      {
+        "id": "loan-product-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "贷款产品管理",
+        "entity": "loan-product",
+        "columns": [
+          "name",
+          "productCode",
+          "maximumAmount"
+        ],
+        "search": [
+          "name",
+          "productCode"
+        ],
+        "filters": [],
+        "actions": [
+          "create",
+          "update",
+          "delete"
+        ]
+      },
+      {
+        "id": "financial-evidence-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "财务证据管理",
+        "entity": "financial-evidence",
+        "columns": [
+          "title",
+          "application",
+          "income",
+          "accountNumber",
+          "taxId",
+          "creditScore"
+        ],
+        "search": [
+          "title",
+          "accountNumber",
+          "taxId"
+        ],
+        "filters": [],
+        "actions": [
+          "create",
+          "update",
+          "delete"
+        ]
+      },
+      {
+        "id": "underwriting-assessment-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "承保评估管理",
+        "entity": "underwriting-assessment",
+        "columns": [
+          "summary",
+          "application",
+          "assessor",
+          "riskLevel",
+          "completedAt"
+        ],
+        "search": [
+          "summary"
+        ],
+        "filters": [
+          "riskLevel"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "delete"
+        ]
+      },
+      {
+        "id": "credit-decision-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "授信决定管理",
+        "entity": "credit-decision",
+        "columns": [
+          "decisionNo",
+          "application",
+          "outcome",
+          "approver",
+          "approvedAmount"
+        ],
+        "search": [
+          "decisionNo"
+        ],
+        "filters": [
+          "outcome"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "delete"
+        ]
+      },
+      {
+        "id": "loan-account-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "贷款账户管理",
+        "entity": "loan-account",
+        "columns": [
+          "accountNo",
+          "decision",
+          "principal",
+          "status"
+        ],
+        "search": [
+          "accountNo"
+        ],
+        "filters": [
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "delete"
+        ]
+      },
+      {
+        "id": "repayment-schedule-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "还款计划管理",
+        "entity": "repayment-schedule",
+        "columns": [
+          "installmentNo",
+          "loanAccount",
+          "dueAt",
+          "amount",
+          "status"
+        ],
+        "search": [
+          "installmentNo"
+        ],
+        "filters": [
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "delete"
+        ]
+      },
+      {
+        "id": "loan-product-management-2",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "贷款产品管理",
+        "entity": "LoanProduct",
+        "columns": [
+          "productName",
+          "productCode",
+          "productType",
+          "maxAmount",
+          "tenant"
+        ],
+        "search": [
+          "productName",
+          "productCode",
+          "tenant"
+        ],
+        "filters": [
+          "productType"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "collateral-review-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "押品审查管理",
+        "entity": "CollateralReview",
+        "columns": [
+          "collateralNo",
+          "application",
+          "collateralType",
+          "valuation",
+          "status",
+          "tenant"
+        ],
+        "search": [
+          "collateralNo",
+          "tenant"
+        ],
+        "filters": [
+          "collateralType",
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "disbursement-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "放款管理",
+        "entity": "Disbursement",
+        "columns": [
+          "disbursementNo",
+          "application",
+          "amount",
+          "scheduledDate",
+          "status",
+          "tenant"
+        ],
+        "search": [
+          "disbursementNo",
+          "tenant"
+        ],
+        "filters": [
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "授信风控中心",
+        "view": "loan-command-center",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "借款人与授信经营工作台",
+        "view": "loan-customer-workspace",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "借款人",
+        "view": "applicant-list",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "贷款申请看板",
+        "view": "application-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "征信复核看板",
+        "view": "credit-review-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "反欺诈信号看板",
+        "view": "fraud-signal-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "押品审查看板",
+        "view": "collateral-review-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "审批任务看板",
+        "view": "underwriting-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      }
+    ]
+  }
+}

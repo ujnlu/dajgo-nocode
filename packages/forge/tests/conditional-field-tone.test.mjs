@@ -1,0 +1,8 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {projectContract} from '../scripts/open-shell.mjs';
+const path=new URL('../../nocode/template-fragment/structures/field-alert.ts',import.meta.url);
+test('declared thresholds survive projection across unrelated models',()=>{for(const [entity,name,rule] of [['Wallet','balance',{operator:'lt',value:17.35}],['Reservoir','liters',{operator:'lt',value:62.8}],['License','until',{operator:'beforeToday'}]]){const result=projectContract({app:{name:'test',entities:[{name:entity,fields:[{name,type:'number',highlightWhen:rule}]}]}});assert.deepEqual(result.entities[0].fields[0].highlightWhen,rule)}});
+// Node strips the type annotations itself (`process.features.typescript`, 22.18+), which is
+// how every other source test here loads a `.ts` -- no toolchain to install or to resolve.
+test('numeric thresholds, dates and unrelated fields remain distinct',async()=>{const m=await import(path);assert.equal(m.fieldAlert({highlightWhen:{operator:'lt',value:17.35}},17.34),true);assert.equal(m.fieldAlert({highlightWhen:{operator:'lt',value:17.35}},17.35),false);assert.equal(m.fieldAlert({highlightWhen:{operator:'lt',value:62.8}},'62,79'),true);assert.equal(m.fieldAlert({highlightWhen:{operator:'lt',value:62.8}},''),false);assert.equal(m.fieldAlert({},-1),false);const now=new Date(2026,8,3,12);assert.equal(m.fieldAlert({highlightWhen:{operator:'beforeToday'}},'2026-09-02',now),true);assert.equal(m.fieldAlert({highlightWhen:{operator:'beforeToday'}},'2026-09-03',now),false);assert.equal(m.fieldAlert({highlightWhen:{operator:'beforeToday'}},'invalid',now),false)});

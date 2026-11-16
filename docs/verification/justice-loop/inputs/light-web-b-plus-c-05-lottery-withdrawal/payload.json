@@ -1,0 +1,101 @@
+{
+  "name": "抽奖网站奖金提现系统",
+  "subtitle": "中奖现金累积到奖金余额，满 10,000 韩元即可申请提现，管理员审核后转账",
+  "audience": "tob",
+  "locale": "zh-CN",
+  "currency": "KRW",
+  "entities": [
+    { "name": "Member", "label": "用户", "primaryField": "name",
+      "fields": [
+        { "name": "name", "label": "用户名", "type": "text", "required": true },
+        { "name": "email", "label": "登录邮箱", "type": "email", "required": true },
+        { "name": "password", "label": "登录密码", "type": "text" },
+        { "name": "role", "label": "角色", "type": "text", "required": true, "options": [ { "value": "member", "label": "普通用户", "category": "neutral" } ] },
+        { "name": "prizeBalance", "label": "现金奖金余额 prize_balance", "type": "currency", "required": true, "validation": { "min": 0 } },
+        { "name": "ticketBalance", "label": "票券余额 ticket_balance", "type": "number", "required": true, "validation": { "min": 0 } },
+        { "name": "status", "label": "账户状态", "type": "status", "options": [ { "value": "活跃", "category": "positive" }, { "value": "停用", "category": "negative" } ],
+          "transitions": [ { "from": "活跃", "to": "停用", "label": "停用", "allowedRoles": ["admin"] }, { "from": "停用", "to": "活跃", "label": "恢复", "allowedRoles": ["admin"] } ] },
+        { "name": "joinedOn", "label": "注册日期", "type": "date", "required": true },
+        { "name": "pendingCount", "label": "待处理提现", "type": "number", "derived": true, "rollup": { "entity": "WithdrawalRequest", "via": "member", "aggregate": "count", "where": { "field": "status", "equals": "pending" } } },
+        { "name": "withdrawnTotal", "label": "已提现合计", "type": "currency", "derived": true, "rollup": { "entity": "WithdrawalRequest", "via": "member", "aggregate": "sum", "field": "amount", "where": { "field": "status", "equals": "approved" } } }
+      ] },
+    { "name": "Prize", "label": "中奖记录", "primaryField": "title",
+      "fields": [
+        { "name": "title", "label": "中奖标题", "type": "text", "required": true },
+        { "name": "member", "label": "用户", "type": "relation", "relationEntity": "Member", "required": true },
+        { "name": "tier", "label": "奖项", "type": "text", "required": true, "options": [ { "value": "一等奖", "category": "positive" }, { "value": "二等奖", "category": "positive" }, { "value": "三等奖", "category": "info" }, { "value": "四等奖", "category": "neutral" } ] },
+        { "name": "cashAmount", "label": "现金奖金（韩元）", "type": "currency", "required": true, "validation": { "min": 0 } },
+        { "name": "tickets", "label": "奖励票券（张）", "type": "number", "required": true, "validation": { "min": 0 } },
+        { "name": "drawNo", "label": "期号", "type": "text", "required": true },
+        { "name": "wonOn", "label": "中奖日期", "type": "date", "required": true }
+      ] },
+    { "name": "WithdrawalRequest", "label": "提现申请", "primaryField": "requestNo",
+      "fields": [
+        { "name": "requestNo", "label": "申请编号", "type": "text", "required": true, "sourceType": "autonumber", "autonumberFormat": { "prefix": "WD", "date": "YYYYMM", "padding": 4, "separator": "-" } },
+        { "name": "member", "label": "用户", "type": "relation", "relationEntity": "Member", "required": true },
+        { "name": "amount", "label": "提现金额（韩元）", "type": "currency", "required": true, "validation": { "min": 10000 } },
+        { "name": "bank", "label": "银行", "type": "text", "required": true, "options": [
+          { "value": "国民银行", "category": "neutral" }, { "value": "新韩银行", "category": "neutral" }, { "value": "韩亚银行", "category": "neutral" }, { "value": "友利银行", "category": "neutral" }, { "value": "NH农协", "category": "neutral" }, { "value": "Kakao银行", "category": "neutral" }, { "value": "Toss银行", "category": "neutral" }, { "value": "IBK企业银行", "category": "neutral" }, { "value": "SC第一银行", "category": "neutral" }, { "value": "大邱银行", "category": "neutral" }, { "value": "釜山银行", "category": "neutral" }, { "value": "光州银行", "category": "neutral" }, { "value": "全北银行", "category": "neutral" }, { "value": "庆南银行", "category": "neutral" }, { "value": "新村镇金库", "category": "neutral" }, { "value": "信用合作社", "category": "neutral" }, { "value": "邮政局", "category": "neutral" } ] },
+        { "name": "accountNumber", "label": "银行账号", "type": "text", "required": true },
+        { "name": "accountHolder", "label": "账户持有人名", "type": "text", "required": true },
+        { "name": "status", "label": "状态", "type": "status", "options": [ { "value": "pending", "label": "待处理", "category": "pending" }, { "value": "approved", "label": "已批准", "category": "positive" }, { "value": "rejected", "label": "已拒绝", "category": "negative" } ],
+          "transitions": [
+            { "from": "pending", "to": "approved", "label": "批准", "allowedRoles": ["admin"], "sideEffects": { "processedAt": "{{ $now }}" } },
+            { "from": "pending", "to": "rejected", "label": "拒绝", "allowedRoles": ["admin"], "sideEffects": { "processedAt": "{{ $now }}" } } ] },
+        { "name": "requestedOn", "label": "申请日期", "type": "date" },
+        { "name": "processedAt", "label": "处理时间", "type": "datetime" },
+        { "name": "adminNote", "label": "管理员备注", "type": "longText", "filledBy": "admin" }
+      ] }
+  ],
+  "queries": [
+    { "id": "pending-withdrawals", "label": "待处理的提现申请", "source": "WithdrawalRequest", "where": "record.status == \"pending\"", "sort": [ { "field": "requestedOn", "dir": "desc" } ] },
+    { "id": "approved-withdrawals", "label": "已批准的提现申请", "source": "WithdrawalRequest", "where": "record.status == \"approved\"" }
+  ],
+  "roles": {
+    "defaultRole": "member",
+    "roles": {
+      "admin": { "label": "管理员", "access": "*" },
+      "member": { "label": "普通用户", "subject": { "entity": "Member", "roleField": "role", "activeWhen": { "field": "status", "values": ["活跃"] } },
+        "entities": { "Member": { "read": "record.name == user.subjectId" }, "Prize": { "read": true }, "WithdrawalRequest": { "read": true, "create": true } } }
+    }
+  },
+  "views": [
+    { "id": "dashboard", "title": "仪表盘", "type": "Dashboard", "route": "/dashboard", "entities": ["Member", "Prize", "WithdrawalRequest"],
+      "metrics": [
+        { "id": "prize-balance", "label": "现金奖金余额 prize_balance", "entity": "Member", "field": "prizeBalance", "aggregate": "sum" },
+        { "id": "ticket-balance", "label": "票券余额 ticket_balance", "entity": "Member", "field": "ticketBalance", "aggregate": "sum" },
+        { "id": "pending-count", "label": "待处理提现", "entity": "WithdrawalRequest", "aggregate": "count", "query": "pending-withdrawals" },
+        { "id": "unpaid-total", "label": "总未支付奖金", "entity": "WithdrawalRequest", "field": "amount", "aggregate": "sum", "query": "pending-withdrawals" } ] },
+    { "id": "wallet", "title": "我的钱包", "type": "Dashboard", "route": "/wallet", "entities": ["Member", "WithdrawalRequest"],
+      "metrics": [
+        { "id": "wallet-prize", "label": "现金奖金余额 prize_balance", "entity": "Member", "field": "prizeBalance", "aggregate": "sum" },
+        { "id": "wallet-ticket", "label": "票券余额 ticket_balance", "entity": "Member", "field": "ticketBalance", "aggregate": "sum" },
+        { "id": "wallet-pending", "label": "待处理提现", "entity": "WithdrawalRequest", "aggregate": "count", "query": "pending-withdrawals" },
+        { "id": "wallet-withdrawn", "label": "已批准提现合计", "entity": "WithdrawalRequest", "field": "amount", "aggregate": "sum", "query": "approved-withdrawals" } ] },
+    { "id": "my-withdrawals", "title": "提现申请与历史", "type": "EntityList", "entity": "WithdrawalRequest", "actions": ["create"],
+      "columns": ["requestNo", "requestedOn", "amount", "bank", "accountHolder", "status", "adminNote"], "filterFields": ["status", "requestedOn"], "colorField": "status" },
+    { "id": "prizes", "title": "中奖记录", "type": "EntityList", "entity": "Prize", "actions": ["create", "update", "delete"],
+      "columns": ["title", "member", "tier", "cashAmount", "tickets", "drawNo", "wonOn"], "filterFields": ["member", "tier", "wonOn"], "colorField": "tier" },
+    { "id": "admin-withdrawals", "title": "提现管理", "type": "EntityList", "entity": "WithdrawalRequest", "route": "/admin/withdrawals", "actions": ["update"],
+      "columns": ["requestNo", "member", "amount", "bank", "accountNumber", "accountHolder", "status", "requestedOn", "adminNote"], "filterFields": ["status", "member", "bank", "requestedOn"], "colorField": "status", "stateField": "status" },
+    { "id": "members", "title": "用户管理", "type": "EntityList", "entity": "Member", "actions": ["create", "update", "delete"],
+      "columns": ["name", "email", "prizeBalance", "ticketBalance", "status", "pendingCount", "withdrawnTotal", "joinedOn"], "filterFields": ["name", "status"], "colorField": "status" }
+  ],
+  "navigation": [
+    { "label": "仪表盘", "view": "dashboard", "group": "概览" },
+    { "label": "我的钱包", "view": "wallet", "group": "我的", "roles": ["member", "admin"] },
+    { "label": "提现申请与历史", "view": "my-withdrawals", "group": "我的", "roles": ["member"] },
+    { "label": "中奖记录", "view": "prizes", "group": "我的" },
+    { "label": "提现管理", "view": "admin-withdrawals", "group": "管理", "roles": ["admin"] },
+    { "label": "用户管理", "view": "members", "group": "管理", "roles": ["admin"] }
+  ],
+  "roleLandingViews": { "member": "dashboard", "admin": "dashboard" },
+  "support": { "notice": "最低提现金额 10,000 韩元；申请提交后立即从奖金余额扣除，被拒绝时自动退回。" },
+  "evalAccess": {
+    "passcode": "EvalOnly!2026", "loginPath": "/login",
+    "accounts": [
+      { "identifier": "eval.role1@example.test", "role": "member", "subject": { "entity": "Member", "id": "initial-member-1" } },
+      { "identifier": "eval.role2@example.test", "role": "admin" }
+    ]
+  }
+}

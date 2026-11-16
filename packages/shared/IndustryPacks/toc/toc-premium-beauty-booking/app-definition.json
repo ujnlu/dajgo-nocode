@@ -1,0 +1,521 @@
+{
+  "name": "Richiesta privata di consulenza beauty",
+  "description": "Una richiesta milanese di consulenza senza affermare saloni, professionisti, trattamenti, prezzi o risultati reali.",
+  "category": "toc-service",
+  "archetype": "toc-brand",
+  "requiredKeywords": [
+    "beauty",
+    "bellezza",
+    "trattamento",
+    "salone",
+    "cura",
+    "consulenza"
+  ],
+  "keywords": [
+    "consulenza beauty",
+    "preferenze di cura",
+    "richiesta privata",
+    "Milano"
+  ],
+  "primaryGoals": [
+    "Descrivere esigenze e domande",
+    "Raccogliere elementi da verificare",
+    "Registrare un riscontro autorizzato"
+  ],
+  "conversionActions": [
+    "Richiedere una consulenza"
+  ],
+  "modulePacks": [
+    "editorial",
+    "story"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "toc-premium-beauty-booking",
+  "audience": "toc",
+  "app": {
+    "id": "toc_premium_beauty_booking",
+    "name": "CARTA DI CURA",
+    "subtitle": "Consulenza beauty privata · dimostrazione fittizia a Milano",
+    "locale": "it-IT",
+    "layout": "top-nav",
+    "theme": "default",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": false
+    },
+    "entities": [
+      {
+        "name": "BeautyConsultationRequest",
+        "label": "Richiesta di consulenza",
+        "primaryField": "customerName",
+        "stateField": "status",
+        "fields": [
+          {
+            "name": "customerName",
+            "label": "Persona di contatto",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "phone",
+            "label": "Telefono",
+            "type": "phone",
+            "required": true
+          },
+          {
+            "name": "serviceName",
+            "label": "Area di interesse",
+            "type": "select",
+            "required": true,
+            "options": [
+              "Routine viso",
+              "Cura mani",
+              "Capelli e cuoio capelluto",
+              "Benessere generale",
+              "Domanda aperta"
+            ]
+          },
+          {
+            "name": "preferredDate",
+            "label": "Data preferita per il riscontro",
+            "type": "date"
+          },
+          {
+            "name": "preferredTime",
+            "label": "Fascia preferita",
+            "type": "select",
+            "options": [
+              "Mattina",
+              "Pomeriggio",
+              "Sera",
+              "Da concordare"
+            ]
+          },
+          {
+            "name": "partySize",
+            "label": "Persone interessate",
+            "type": "number",
+            "min": 1,
+            "max": 6
+          },
+          {
+            "name": "note",
+            "label": "Contesto, sensibilità, accessibilità e domande",
+            "type": "richText"
+          },
+          {
+            "name": "ownerId",
+            "label": "Titolare",
+            "type": "user",
+            "readOnly": true
+          },
+          {
+            "name": "status",
+            "label": "Stato",
+            "type": "status",
+            "options": [
+              {
+                "value": "Da esaminare",
+                "label": "Da esaminare",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Contatto avviato",
+                "label": "Contatto avviato",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 40
+              },
+              {
+                "value": "Riscontro registrato",
+                "label": "Riscontro registrato",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Richiesta ritirata",
+                "label": "Richiesta ritirata",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Da esaminare",
+                "to": "Contatto avviato",
+                "label": "Avviare il contatto"
+              },
+              {
+                "from": "Contatto avviato",
+                "to": "Riscontro registrato",
+                "label": "Registrare il riscontro",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Da esaminare",
+                "to": "Richiesta ritirata",
+                "label": "Ritirare la richiesta",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Contatto avviato",
+                "to": "Richiesta ritirata",
+                "label": "Ritirare la richiesta",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "submittedAt",
+            "label": "Inviata",
+            "type": "createdTime"
+          }
+        ]
+      }
+    ],
+    "relationships": [],
+    "actions": [],
+    "queries": [],
+    "roles": {
+      "defaultRole": "visitor",
+      "roles": {
+        "visitor": {
+          "label": "Visitatore",
+          "entities": {
+            "BeautyConsultationRequest": {
+              "read": false,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "member": {
+          "label": "Cliente",
+          "entities": {
+            "BeautyConsultationRequest": {
+              "read": "record.ownerId == user.id",
+              "create": true,
+              "update": "record.ownerId == user.id",
+              "delete": false,
+              "transitions": [
+                "Ritirare la richiesta"
+              ],
+              "fields": {
+                "ownerId": "readonly",
+                "status": "readonly",
+                "submittedAt": "readonly"
+              },
+              "scope": "own",
+              "ownerField": "ownerId"
+            }
+          }
+        },
+        "content_manager": {
+          "label": "Desk consulenze",
+          "entities": {
+            "BeautyConsultationRequest": {
+              "read": true,
+              "create": false,
+              "update": true,
+              "delete": false,
+              "transitions": [
+                "Avviare il contatto",
+                "Registrare il riscontro",
+                "Ritirare la richiesta"
+              ]
+            }
+          }
+        },
+        "admin": {
+          "label": "Amministrazione",
+          "entities": {
+            "BeautyConsultationRequest": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false,
+              "transitions": [
+                "Avviare il contatto",
+                "Registrare il riscontro",
+                "Ritirare la richiesta"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "BeautyConsultationRequest_member_submission": {
+          "type": "sharing",
+          "entity": "BeautyConsultationRequest",
+          "roles": [
+            "member"
+          ],
+          "actions": [
+            "create"
+          ],
+          "condition": "true"
+        },
+        "BeautyConsultationRequest_member_owner_scope": {
+          "type": "sharing",
+          "entity": "BeautyConsultationRequest",
+          "roles": [
+            "member"
+          ],
+          "actions": [
+            "read",
+            "update"
+          ],
+          "condition": "record.ownerId == user.id"
+        }
+      },
+      "assignment": {
+        "BeautyConsultationRequest_assign_current_user": {
+          "type": "assignment",
+          "label": "Assegna al cliente connesso",
+          "entity": "BeautyConsultationRequest",
+          "roles": [
+            "member"
+          ],
+          "effect": {
+            "set": {
+              "ownerId": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {},
+      "approval": {},
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_BeautyConsultationRequest_assign_current_user",
+        "label": "Assegna al cliente connesso",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "BeautyConsultationRequest",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "ownerId": "$user.id"
+            }
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "beauty-booking-home",
+        "type": "PageSection",
+        "title": "Carta di cura",
+        "sections": [
+          {
+            "type": "hero",
+            "badge": "DIMOSTRAZIONE FITTIZIA · VERIFICA PRIMA",
+            "title": "Componi le domande di cura prima di scegliere un trattamento",
+            "subtitle": "CARTA DI CURA è un'identità fittizia milanese che dimostra una richiesta privata. Nessun salone, professionista, trattamento, disponibilità, prezzo, risultato, recensione, indirizzo o metodo di pagamento è verificato.",
+            "actions": [
+              {
+                "label": "Preparare una richiesta",
+                "targetView": "beauty-consultation-request"
+              }
+            ],
+            "style": "light"
+          },
+          {
+            "type": "features",
+            "title": "Quattro campioni per una conversazione utile",
+            "subtitle": "La carta organizza domande e sensibilità senza prescrivere un trattamento o promettere un risultato.",
+            "columns": 2,
+            "items": [
+              {
+                "title": "Contesto",
+                "description": "Descrivi routine, preferenze ed esperienze con parole tue.",
+                "icon": "notes"
+              },
+              {
+                "title": "Sensibilità",
+                "description": "Annota allergie dichiarate, comfort e domande da discutere con un professionista qualificato.",
+                "icon": "leaf"
+              },
+              {
+                "title": "Accesso",
+                "description": "Raccogli esigenze di mobilità, comunicazione e ambiente.",
+                "icon": "accessibility"
+              },
+              {
+                "title": "Verifica",
+                "description": "Controlla professionista, trattamento, idoneità, disponibilità, prezzo e condizioni separatamente.",
+                "icon": "shield"
+              }
+            ]
+          },
+          {
+            "type": "process",
+            "title": "Cosa fa davvero la richiesta",
+            "items": [
+              {
+                "title": "1 · Comporre",
+                "description": "Il modulo salva privatamente il contesto e la preferenza di contatto.",
+                "icon": "edit"
+              },
+              {
+                "title": "2 · Esaminare",
+                "description": "Un desk autorizzato può registrare contatto e riscontro.",
+                "icon": "message"
+              },
+              {
+                "title": "3 · Verificare",
+                "description": "Servizio, qualifiche, idoneità, disponibilità, prezzo e condizioni reali restano da confermare.",
+                "icon": "check"
+              }
+            ]
+          },
+          {
+            "type": "cta",
+            "title": "Crea la tua carta privata",
+            "subtitle": "L'invio non prenota un trattamento, non assegna un professionista e non avvia un pagamento.",
+            "actions": [
+              {
+                "label": "Aprire la carta privata",
+                "targetView": "beauty-consultation-request"
+              }
+            ],
+            "style": "accent"
+          }
+        ]
+      },
+      {
+        "id": "beauty-consultation-request",
+        "type": "EntityForm",
+        "title": "Preparare una richiesta beauty",
+        "description": "La richiesta inizia come Da esaminare.",
+        "entity": "BeautyConsultationRequest",
+        "mode": "create",
+        "fields": [
+          "customerName",
+          "phone",
+          "serviceName",
+          "preferredDate",
+          "preferredTime",
+          "partySize",
+          "note"
+        ],
+        "actions": [
+          "create"
+        ],
+        "roles": [
+          "member"
+        ]
+      },
+      {
+        "id": "my-beauty-consultation-requests",
+        "type": "EntityList",
+        "variant": "cards",
+        "title": "Le mie richieste",
+        "authRequired": true,
+        "entity": "BeautyConsultationRequest",
+        "columns": [
+          "serviceName",
+          "preferredDate",
+          "preferredTime",
+          "partySize",
+          "status",
+          "submittedAt"
+        ],
+        "search": [
+          "serviceName",
+          "note"
+        ],
+        "filters": [
+          "status"
+        ],
+        "where": "record.ownerId == user.id",
+        "actions": []
+      },
+      {
+        "id": "beauty-consultation-queue",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "Coda consulenze",
+        "authRequired": true,
+        "entity": "BeautyConsultationRequest",
+        "columns": [
+          "customerName",
+          "phone",
+          "serviceName",
+          "preferredDate",
+          "preferredTime",
+          "partySize",
+          "status",
+          "submittedAt"
+        ],
+        "search": [
+          "customerName",
+          "phone",
+          "serviceName"
+        ],
+        "filters": [
+          "status"
+        ],
+        "actions": []
+      }
+    ],
+    "navigation": [
+      {
+        "label": "Carta di cura",
+        "view": "beauty-booking-home",
+        "roles": [
+          "visitor",
+          "member",
+          "content_manager",
+          "admin"
+        ]
+      },
+      {
+        "label": "Nuova richiesta",
+        "view": "beauty-consultation-request",
+        "roles": [
+          "member"
+        ]
+      },
+      {
+        "label": "Le mie richieste",
+        "view": "my-beauty-consultation-requests",
+        "roles": [
+          "member",
+          "admin"
+        ]
+      },
+      {
+        "label": "Coda consulenze",
+        "view": "beauty-consultation-queue",
+        "roles": [
+          "content_manager",
+          "admin"
+        ]
+      }
+    ]
+  }
+}

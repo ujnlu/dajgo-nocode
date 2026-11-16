@@ -1,0 +1,54 @@
+/* Business intent stays visible independently of a product's brand accent. */
+:root { --action-edit: #1d4ed8; --action-delete: #b91c1c; }
+:root.dark { --action-edit: #93c5fd; --action-delete: #fca5a5; }
+/* 这条规则不在任何 @layer 里,而 Tailwind 的工具类在 `@layer utilities` 里 —— 无层规则
+   永远压过有层规则,与选择器权重无关。于是一个被提升为页面主操作、类名里确实带着
+   `bg-primary text-primary-foreground` 的按钮,画出来仍是这条淡蓝色意图底色。
+
+   实测(产品管理系统 /product-detail):编辑按钮 class 里 `bg-primary` 在场,
+   `--primary` 是 #ac5332,而计算出来的背景是 color(srgb 0.909 0.915 0.953)、
+   文字 rgb(29,78,216) —— 全是这条规则的。`judge --url` 因此在四个视口上各报一条
+   `cta/major`「no control on the page reads as the primary action」,而上游为了修这条
+   已经把编辑提升成了 PRIMARY_ACTION:声明做了,渲染没跟上。
+
+   `:not(.bg-primary)` 把两件事分开:意图底色是给**次要**控件的语义提示,一个已经拿到
+   主操作分量的控件保留它的实心主色。次要位置上的编辑按钮照旧是淡蓝,行为不变。 */
+/* 静态时只给字色,不给底色和边框:一张七行的列表里,每行一块淡蓝的实心块和一块红字,
+   眼睛先落在按钮上再落在记录上(用户截图原话「看起来这么丑」)。业界的数据表(Linear、
+   GitHub、Notion)行内动作都是幽灵按钮 —— 意图靠字色与图标说,底色在悬浮时才出现。
+   删除同理:`QUIET_DESTRUCTIVE` 在 design-system.ts 里早就写明「红色在悬浮时到来,不在
+   静态时」,而这里那条无层规则把它又涂回了静态红;现在两处说同一句话。 */
+button[data-business-action="update"]:not([type="submit"]):not(.bg-primary) { color: var(--action-edit); }
+button[data-business-action="update"]:not([type="submit"]):not(.bg-primary):hover,
+button[data-business-action="update"]:not([type="submit"]):not(.bg-primary):focus-visible { background-color: color-mix(in srgb, var(--action-edit) 8%, var(--background)); }
+button[data-business-action="delete"]:hover,
+button[data-business-action="delete"]:focus-visible { color: var(--action-delete); background-color: color-mix(in srgb, var(--action-delete) 8%, var(--background)); }
+/* 保存不是「成功」,也不是「危险」—— 它是这张表单的主操作,而主操作的颜色是产品自己的。
+   此前这条规则写死 #15803d,于是一份橄榄色餐饮控制台里,全站每一个主操作(新建、接单、
+   进入)都是品牌色,唯独对话框底栏的「保存」是一块绿 —— 同一个分量的两种颜色,而那块绿
+   不表达任何这个按钮特有的含义。三条意图仍然各说各的:取消是中性、删除是红、保存是主色。
+   注意这条规则**必须**保留而不是删掉:它不在任何 @layer 里,而按钮上的 `bg-primary` 在
+   `@layer utilities` 里,无层永远压过有层(见文件上方那段)。删掉它固然也能让 PRIMARY_ACTION
+   露出来,但那样一个没有 PRIMARY_ACTION 的保存键就什么意图都不说了。读 token 而不是写死
+   颜色,同一条规则在暗色主题下也跟着 pack 走。 */
+button[data-action-intent="save"] {
+  color: var(--primary-foreground);
+  background-color: var(--primary);
+  border-color: var(--primary);
+}
+/* 取消是同一条规则的另一半,同一趟改。此前写死 #374151 / #f3f4f6 / #9ca3af —— 三个浅色
+   常量,而这条规则不在任何 @layer 里,于是暗色主题下的对话框底栏上,「取消」是一块几乎纯白
+   的方块,比它旁边的主操作还亮。实测(4312,暗色):bg rgb(243,244,246)、字 rgb(55,65,81),
+   画在 rgb(38,38,38) 的对话框上。意图不变 —— 取消仍然是中性、退让的那一个 —— 换的是让
+   「中性」跟着画布走。删除那一条留着写死:一个饱和红在两种画布上都成立。 */
+button[data-action-intent="cancel"] {
+  color: var(--foreground);
+  background-color: var(--muted);
+  border-color: var(--border);
+}
+button[data-action-intent="delete"] {
+  color: #ffffff;
+  background-color: #b91c1c;
+  border-color: #b91c1c;
+}
+button[data-action-intent]:hover:not(:disabled) { filter: brightness(.94); }

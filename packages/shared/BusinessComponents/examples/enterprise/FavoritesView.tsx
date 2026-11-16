@@ -1,0 +1,1 @@
+export { FavoritesViewExample } from "./analyticsScenarios";

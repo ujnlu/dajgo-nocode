@@ -1,0 +1,2621 @@
+{
+  "name": "法院庭审排期",
+  "description": "面向法院审判管理、书记员和法官团队的案件台账、合议庭、庭审排期、法庭资源、送达通知、证据提交、延期申请、裁判文书任务和审计日志工作台",
+  "category": "custom",
+  "archetype": "tob-scheduler",
+  "requiredKeywords": [
+    "法院",
+    "庭审",
+    "排期",
+    "案件",
+    "法庭",
+    "court docket",
+    "hearing schedule"
+  ],
+  "keywords": [
+    "合议庭",
+    "书记员",
+    "送达",
+    "证据交换",
+    "开庭公告",
+    "延期申请",
+    "裁判文书",
+    "case file",
+    "judge panel",
+    "courtroom",
+    "service notice",
+    "judgment task"
+  ],
+  "prioritySignals": [
+    "法院庭审",
+    "庭审排期",
+    "合议庭",
+    "庭审证据",
+    "court docket",
+    "hearing schedule",
+    "evidence submission"
+  ],
+  "negativeKeywords": [
+    "律所案件",
+    "政务材料",
+    "考试排课",
+    "招聘面试",
+    "活动策划"
+  ],
+  "primaryGoals": [
+    "manage court divisions, case files, judge panels, courtrooms, hearing sessions, service notices, evidence submissions, adjournment requests, judgment tasks, and audit logs",
+    "make court hearing scheduling, notice service, evidence readiness, adjournments, and judgment drafting visible"
+  ],
+  "conversionActions": [
+    "schedule hearing",
+    "serve notice",
+    "assign judgment task"
+  ],
+  "modulePacks": [
+    "proof",
+    "booking"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "court-hearing-docket",
+  "audience": "tob",
+  "app": {
+    "id": "court_hearing_docket",
+    "name": "法院庭审排期",
+    "layout": "sidebar-left",
+    "theme": "default",
+    "primaryColor": "#1d4ed8",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "CourtDivision",
+        "label": "审判庭",
+        "fields": [
+          {
+            "name": "divisionName",
+            "label": "审判庭名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "chiefJudge",
+            "label": "庭长",
+            "type": "user"
+          },
+          {
+            "name": "caseType",
+            "label": "案件类型",
+            "type": "select",
+            "options": [
+              "Civil",
+              "Commercial",
+              "Criminal",
+              "Administrative"
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "divisionName"
+      },
+      {
+        "name": "Courtroom",
+        "label": "法庭资源",
+        "fields": [
+          {
+            "name": "roomName",
+            "label": "法庭名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "capacity",
+            "label": "席位数",
+            "type": "number"
+          },
+          {
+            "name": "videoEnabled",
+            "label": "远程庭审",
+            "type": "boolean"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "roomName"
+      },
+      {
+        "name": "CaseFile",
+        "label": "案件台账",
+        "fields": [
+          {
+            "name": "caseNo",
+            "label": "案号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "division",
+            "label": "审判庭",
+            "type": "relation",
+            "relationEntity": "CourtDivision"
+          },
+          {
+            "name": "caseTitle",
+            "label": "案由",
+            "type": "text"
+          },
+          {
+            "name": "filingDate",
+            "label": "立案日期",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Filed",
+                "label": "Filed",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Pretrial",
+                "label": "Pretrial",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Hearing scheduled",
+                "label": "Hearing scheduled",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Judged",
+                "label": "Judged",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Suspended",
+                "label": "Suspended",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Filed",
+                "to": "Pretrial",
+                "label": "进入庭前"
+              },
+              {
+                "from": "Pretrial",
+                "to": "Hearing scheduled",
+                "label": "安排开庭"
+              },
+              {
+                "from": "Hearing scheduled",
+                "to": "Judged",
+                "label": "裁判完成",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Filed",
+                "to": "Suspended",
+                "label": "中止审理",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Pretrial",
+                "to": "Suspended",
+                "label": "中止审理",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Hearing scheduled",
+                "to": "Suspended",
+                "label": "中止审理",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "caseNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_CaseFile_approval_policy",
+            "label": "案件台账审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_CaseFile_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "JudgePanel",
+        "label": "合议庭",
+        "fields": [
+          {
+            "name": "panelNo",
+            "label": "合议庭编号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "caseFile",
+            "label": "案件台账",
+            "type": "relation",
+            "relationEntity": "CaseFile"
+          },
+          {
+            "name": "presidingJudge",
+            "label": "审判长",
+            "type": "user"
+          },
+          {
+            "name": "clerk",
+            "label": "书记员",
+            "type": "user"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Draft",
+                "label": "Draft",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Assigned",
+                "label": "Assigned",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Confirmed",
+                "label": "Confirmed",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Conflict",
+                "label": "Conflict",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Draft",
+                "to": "Assigned",
+                "label": "分配成员"
+              },
+              {
+                "from": "Assigned",
+                "to": "Confirmed",
+                "label": "确认合议庭",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Assigned",
+                "to": "Conflict",
+                "label": "回避冲突",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Draft",
+                "to": "Conflict",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "panelNo",
+        "stateField": "status"
+      },
+      {
+        "name": "HearingSession",
+        "label": "庭审排期",
+        "fields": [
+          {
+            "name": "sessionNo",
+            "label": "庭审编号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "caseFile",
+            "label": "案件台账",
+            "type": "relation",
+            "relationEntity": "CaseFile"
+          },
+          {
+            "name": "courtroom",
+            "label": "法庭资源",
+            "type": "relation",
+            "relationEntity": "Courtroom"
+          },
+          {
+            "name": "scheduledAt",
+            "label": "开庭时间",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Draft",
+                "label": "Draft",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Noticed",
+                "label": "Noticed",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "In hearing",
+                "label": "In hearing",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Completed",
+                "label": "Completed",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Adjourned",
+                "label": "Adjourned",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Draft",
+                "to": "Noticed",
+                "label": "发布开庭通知"
+              },
+              {
+                "from": "Noticed",
+                "to": "In hearing",
+                "label": "开庭中"
+              },
+              {
+                "from": "In hearing",
+                "to": "Completed",
+                "label": "庭审结束",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Noticed",
+                "to": "Adjourned",
+                "label": "休庭延期",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "In hearing",
+                "to": "Adjourned",
+                "label": "休庭延期",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Draft",
+                "to": "Adjourned",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "sessionNo",
+        "stateField": "status"
+      },
+      {
+        "name": "ServiceNotice",
+        "label": "送达通知",
+        "fields": [
+          {
+            "name": "noticeNo",
+            "label": "送达编号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "hearingSession",
+            "label": "庭审排期",
+            "type": "relation",
+            "relationEntity": "HearingSession"
+          },
+          {
+            "name": "recipient",
+            "label": "送达人",
+            "type": "text"
+          },
+          {
+            "name": "method",
+            "label": "送达方式",
+            "type": "select",
+            "options": [
+              "Electronic",
+              "Mail",
+              "In person",
+              "Announcement"
+            ]
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Prepared",
+                "label": "Prepared",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Sent",
+                "label": "Sent",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Served",
+                "label": "Served",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Failed",
+                "label": "Failed",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Prepared",
+                "to": "Sent",
+                "label": "发出通知"
+              },
+              {
+                "from": "Sent",
+                "to": "Served",
+                "label": "确认送达",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Sent",
+                "to": "Failed",
+                "label": "送达失败",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Prepared",
+                "to": "Failed",
+                "label": "标记失败",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "noticeNo",
+        "stateField": "status"
+      },
+      {
+        "name": "EvidenceSubmission",
+        "label": "证据提交",
+        "fields": [
+          {
+            "name": "evidenceNo",
+            "label": "证据编号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "caseFile",
+            "label": "案件台账",
+            "type": "relation",
+            "relationEntity": "CaseFile"
+          },
+          {
+            "name": "party",
+            "label": "提交方",
+            "type": "text"
+          },
+          {
+            "name": "evidenceType",
+            "label": "证据类型",
+            "type": "select",
+            "options": [
+              "Document",
+              "Audio/video",
+              "Witness",
+              "Expert opinion"
+            ]
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Submitted",
+                "label": "Submitted",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Exchanged",
+                "label": "Exchanged",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Accepted",
+                "label": "Accepted",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Challenged",
+                "label": "Challenged",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Submitted",
+                "to": "Exchanged",
+                "label": "证据交换"
+              },
+              {
+                "from": "Exchanged",
+                "to": "Accepted",
+                "label": "采信证据",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Exchanged",
+                "to": "Challenged",
+                "label": "质证异议",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Submitted",
+                "to": "Challenged",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "evidenceNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_EvidenceSubmission_approval_policy",
+            "label": "证据提交审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_EvidenceSubmission_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "AdjournmentRequest",
+        "label": "延期申请",
+        "fields": [
+          {
+            "name": "requestNo",
+            "label": "申请编号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "hearingSession",
+            "label": "庭审排期",
+            "type": "relation",
+            "relationEntity": "HearingSession"
+          },
+          {
+            "name": "requester",
+            "label": "申请人",
+            "type": "text"
+          },
+          {
+            "name": "reason",
+            "label": "延期原因",
+            "type": "select",
+            "options": [
+              "Illness",
+              "Evidence",
+              "Service failed",
+              "Settlement",
+              "Other"
+            ]
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Filed",
+                "label": "Filed",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Reviewing",
+                "label": "Reviewing",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Approved",
+                "label": "Approved",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Denied",
+                "label": "Denied",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Filed",
+                "to": "Reviewing",
+                "label": "审查申请"
+              },
+              {
+                "from": "Reviewing",
+                "to": "Approved",
+                "label": "批准延期",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Reviewing",
+                "to": "Denied",
+                "label": "驳回延期",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "requestNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_AdjournmentRequest_approval_policy",
+            "label": "延期申请审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_AdjournmentRequest_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "JudgmentTask",
+        "label": "裁判文书",
+        "fields": [
+          {
+            "name": "taskNo",
+            "label": "任务编号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "caseFile",
+            "label": "案件台账",
+            "type": "relation",
+            "relationEntity": "CaseFile"
+          },
+          {
+            "name": "drafter",
+            "label": "承办人",
+            "type": "user"
+          },
+          {
+            "name": "dueDate",
+            "label": "截止日期",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Drafting",
+                "label": "Drafting",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Reviewing",
+                "label": "Reviewing",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Signed",
+                "label": "Signed",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Returned",
+                "label": "Returned",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Drafting",
+                "to": "Reviewing",
+                "label": "提交签核"
+              },
+              {
+                "from": "Reviewing",
+                "to": "Signed",
+                "label": "签发文书",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Reviewing",
+                "to": "Returned",
+                "label": "退回修改",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Drafting",
+                "to": "Returned",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "taskNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_JudgmentTask_approval_policy",
+            "label": "裁判文书审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_JudgmentTask_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "AuditLog",
+        "label": "审计日志",
+        "fields": [
+          {
+            "name": "message",
+            "label": "事件",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "level",
+            "label": "级别",
+            "type": "status",
+            "options": [
+              "info",
+              "warn",
+              "error"
+            ]
+          },
+          {
+            "name": "actor",
+            "label": "操作者",
+            "type": "user"
+          },
+          {
+            "name": "source",
+            "label": "来源",
+            "type": "select",
+            "options": [
+              "case",
+              "panel",
+              "hearing",
+              "notice",
+              "evidence",
+              "adjournment",
+              "judgment"
+            ]
+          },
+          {
+            "name": "detail",
+            "label": "详情",
+            "type": "richText"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "createdAt",
+            "label": "发生时间",
+            "type": "createdTime"
+          }
+        ],
+        "primaryField": "message",
+        "stateField": "level"
+      }
+    ],
+    "relationships": [
+      {
+        "sourceEntity": "CaseFile",
+        "sourceField": "division",
+        "targetEntity": "CourtDivision",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "JudgePanel",
+        "sourceField": "caseFile",
+        "targetEntity": "CaseFile",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "HearingSession",
+        "sourceField": "caseFile",
+        "targetEntity": "CaseFile",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "HearingSession",
+        "sourceField": "courtroom",
+        "targetEntity": "Courtroom",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "ServiceNotice",
+        "sourceField": "hearingSession",
+        "targetEntity": "HearingSession",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "EvidenceSubmission",
+        "sourceField": "caseFile",
+        "targetEntity": "CaseFile",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "AdjournmentRequest",
+        "sourceField": "hearingSession",
+        "targetEntity": "HearingSession",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "JudgmentTask",
+        "sourceField": "caseFile",
+        "targetEntity": "CaseFile",
+        "type": "relation"
+      }
+    ],
+    "actions": [
+      {
+        "entity": "CaseFile",
+        "id": "submit_CaseFile_approval_policy",
+        "label": "案件台账审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_CaseFile_approval_policy"
+      },
+      {
+        "entity": "EvidenceSubmission",
+        "id": "submit_EvidenceSubmission_approval_policy",
+        "label": "证据提交审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_EvidenceSubmission_approval_policy"
+      },
+      {
+        "entity": "AdjournmentRequest",
+        "id": "submit_AdjournmentRequest_approval_policy",
+        "label": "延期申请审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_AdjournmentRequest_approval_policy"
+      },
+      {
+        "entity": "JudgmentTask",
+        "id": "submit_JudgmentTask_approval_policy",
+        "label": "裁判文书审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_JudgmentTask_approval_policy"
+      }
+    ],
+    "queries": [],
+    "roles": {
+      "defaultRole": "operator",
+      "roles": {
+        "admin": {
+          "label": "管理员",
+          "access": "*"
+        },
+        "manager": {
+          "label": "经理",
+          "entities": {
+            "CourtDivision": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "Courtroom": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "CaseFile": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "JudgePanel": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "HearingSession": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ServiceNotice": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "EvidenceSubmission": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AdjournmentRequest": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "JudgmentTask": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "operator": {
+          "label": "业务人员",
+          "entities": {
+            "CourtDivision": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "Courtroom": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "CaseFile": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "JudgePanel": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "HearingSession": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "ServiceNotice": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "EvidenceSubmission": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "AdjournmentRequest": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "JudgmentTask": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "AuditLog": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            }
+          }
+        },
+        "auditor": {
+          "label": "审计员",
+          "entities": {
+            "CourtDivision": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "Courtroom": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "CaseFile": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "JudgePanel": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "HearingSession": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "ServiceNotice": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "EvidenceSubmission": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "AdjournmentRequest": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "JudgmentTask": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "tenant_admin": {
+          "label": "租户管理员",
+          "entities": {
+            "CourtDivision": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "Courtroom": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "CaseFile": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "JudgePanel": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "HearingSession": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ServiceNotice": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "EvidenceSubmission": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AdjournmentRequest": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "JudgmentTask": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "super_admin": {
+          "label": "超级管理员",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "CourtDivision_tenant_scope": {
+          "type": "sharing",
+          "entity": "CourtDivision",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "Courtroom_tenant_scope": {
+          "type": "sharing",
+          "entity": "Courtroom",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "CaseFile_tenant_scope": {
+          "type": "sharing",
+          "entity": "CaseFile",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "JudgePanel_tenant_scope": {
+          "type": "sharing",
+          "entity": "JudgePanel",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "HearingSession_tenant_scope": {
+          "type": "sharing",
+          "entity": "HearingSession",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "ServiceNotice_tenant_scope": {
+          "type": "sharing",
+          "entity": "ServiceNotice",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "EvidenceSubmission_tenant_scope": {
+          "type": "sharing",
+          "entity": "EvidenceSubmission",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "AdjournmentRequest_tenant_scope": {
+          "type": "sharing",
+          "entity": "AdjournmentRequest",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "JudgmentTask_tenant_scope": {
+          "type": "sharing",
+          "entity": "JudgmentTask",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "AuditLog_tenant_scope": {
+          "type": "sharing",
+          "entity": "AuditLog",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        }
+      },
+      "assignment": {
+        "CourtDivision_assign_current_user": {
+          "type": "assignment",
+          "label": "审判庭 owner assignment",
+          "entity": "CourtDivision",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "chiefJudge": "$user.id"
+            }
+          }
+        },
+        "JudgePanel_assign_current_user": {
+          "type": "assignment",
+          "label": "合议庭 owner assignment",
+          "entity": "JudgePanel",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "presidingJudge": "$user.id"
+            }
+          }
+        },
+        "JudgmentTask_assign_current_user": {
+          "type": "assignment",
+          "label": "裁判文书 owner assignment",
+          "entity": "JudgmentTask",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "drafter": "$user.id"
+            }
+          }
+        },
+        "AuditLog_assign_current_user": {
+          "type": "assignment",
+          "label": "审计日志 owner assignment",
+          "entity": "AuditLog",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "actor": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {
+        "court-audit-log_admin_visibility": {
+          "type": "visibility",
+          "label": "审计日志 visibility",
+          "roles": [
+            "admin"
+          ],
+          "condition": "user.role == \"admin\"",
+          "effect": {
+            "view": "court-audit-log",
+            "visible": true
+          }
+        }
+      },
+      "approval": {
+        "CaseFile_approval_policy": {
+          "type": "approval",
+          "label": "案件台账审批规则",
+          "entity": "CaseFile",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status"
+          }
+        },
+        "EvidenceSubmission_approval_policy": {
+          "type": "approval",
+          "label": "证据提交审批规则",
+          "entity": "EvidenceSubmission",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "triggerStates": [
+              "Submitted"
+            ],
+            "approvedState": "Accepted"
+          }
+        },
+        "AdjournmentRequest_approval_policy": {
+          "type": "approval",
+          "label": "延期申请审批规则",
+          "entity": "AdjournmentRequest",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "triggerStates": [
+              "Reviewing"
+            ],
+            "approvedState": "Approved"
+          }
+        },
+        "JudgmentTask_approval_policy": {
+          "type": "approval",
+          "label": "裁判文书审批规则",
+          "entity": "JudgmentTask",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "triggerStates": [
+              "Reviewing"
+            ]
+          }
+        }
+      },
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_CourtDivision_assign_current_user",
+        "label": "审判庭 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "CourtDivision",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "chiefJudge": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_JudgePanel_assign_current_user",
+        "label": "合议庭 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "JudgePanel",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "presidingJudge": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_JudgmentTask_assign_current_user",
+        "label": "裁判文书 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "JudgmentTask",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "drafter": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_AuditLog_assign_current_user",
+        "label": "审计日志 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "AuditLog",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "actor": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_CaseFile_approval_policy",
+        "label": "案件台账 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "CaseFile",
+          "actionId": "submit_CaseFile_approval_policy",
+          "label": "案件台账 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_CaseFile_approval_policy",
+            "policyId": "policy_CaseFile_approval_policy",
+            "requiredApprovals": 1
+          }
+        ]
+      },
+      {
+        "id": "rule_EvidenceSubmission_approval_policy",
+        "label": "证据提交 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "EvidenceSubmission",
+          "actionId": "submit_EvidenceSubmission_approval_policy",
+          "label": "证据提交 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_EvidenceSubmission_approval_policy",
+            "policyId": "policy_EvidenceSubmission_approval_policy",
+            "requiredApprovals": 1
+          },
+          {
+            "id": "mark_approved",
+            "type": "set_state",
+            "field": "status",
+            "to": "Accepted"
+          }
+        ]
+      },
+      {
+        "id": "rule_AdjournmentRequest_approval_policy",
+        "label": "延期申请 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "AdjournmentRequest",
+          "actionId": "submit_AdjournmentRequest_approval_policy",
+          "label": "延期申请 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_AdjournmentRequest_approval_policy",
+            "policyId": "policy_AdjournmentRequest_approval_policy",
+            "requiredApprovals": 1
+          },
+          {
+            "id": "mark_approved",
+            "type": "set_state",
+            "field": "status",
+            "to": "Approved"
+          }
+        ]
+      },
+      {
+        "id": "rule_JudgmentTask_approval_policy",
+        "label": "裁判文书 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "JudgmentTask",
+          "actionId": "submit_JudgmentTask_approval_policy",
+          "label": "裁判文书 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_JudgmentTask_approval_policy",
+            "policyId": "policy_JudgmentTask_approval_policy",
+            "requiredApprovals": 1
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "court-command-center",
+        "type": "CompositeView",
+        "title": "庭审排期中心",
+        "children": [
+          {
+            "inline": {
+              "id": "court-kpi",
+              "type": "StatsGridView",
+              "title": "庭审指标",
+              "entity": "HearingSession",
+              "columns": 3,
+              "stats": [
+                {
+                  "label": "庭审",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "scale"
+                },
+                {
+                  "label": "送达",
+                  "entity": "ServiceNotice",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "mail-check"
+                },
+                {
+                  "label": "延期",
+                  "entity": "AdjournmentRequest",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "calendar-x"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "court-sla-monitor",
+              "type": "SLAMonitorView",
+              "title": "庭审 SLA 监控",
+              "entity": "HearingSession",
+              "summaryFields": [
+                "tenant"
+              ],
+              "titleField": "sessionNo",
+              "targetField": "courtroom",
+              "dueField": "scheduledAt",
+              "sourceField": "caseFile",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "court-approval-center",
+              "type": "ApprovalCenterView",
+              "title": "延期申请审批",
+              "entity": "AdjournmentRequest",
+              "summaryFields": [
+                "tenant"
+              ],
+              "titleField": "requestNo",
+              "targetField": "requester",
+              "categoryField": "reason",
+              "sourceField": "hearingSession",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "court-audit-trail",
+              "type": "AuditTrailView",
+              "title": "证据提交轨迹",
+              "entity": "EvidenceSubmission",
+              "summaryFields": [
+                "tenant"
+              ],
+              "titleField": "evidenceNo",
+              "targetField": "party",
+              "categoryField": "evidenceType",
+              "sourceField": "caseFile",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "court-tabs",
+              "type": "TabContainerView",
+              "title": "审判对象",
+              "tabs": [
+                {
+                  "label": "案件",
+                  "icon": "folder-open",
+                  "inline": {
+                    "id": "case-list",
+                    "type": "EntityList",
+                    "title": "案件台账",
+                    "entity": "CaseFile",
+                    "columns": [
+                      "caseNo",
+                      "division",
+                      "caseTitle",
+                      "filingDate",
+                      "status"
+                    ],
+                    "filters": [
+                      "division",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "review"
+                    ]
+                  }
+                },
+                {
+                  "label": "庭审",
+                  "icon": "scale",
+                  "inline": {
+                    "id": "hearing-list",
+                    "type": "EntityList",
+                    "title": "庭审排期",
+                    "entity": "HearingSession",
+                    "columns": [
+                      "sessionNo",
+                      "caseFile",
+                      "courtroom",
+                      "scheduledAt",
+                      "status"
+                    ],
+                    "filters": [
+                      "courtroom",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "送达",
+                  "icon": "mail-check",
+                  "inline": {
+                    "id": "notice-list",
+                    "type": "EntityList",
+                    "title": "送达通知",
+                    "entity": "ServiceNotice",
+                    "columns": [
+                      "noticeNo",
+                      "hearingSession",
+                      "recipient",
+                      "method",
+                      "status"
+                    ],
+                    "filters": [
+                      "method",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "证据",
+                  "icon": "file-check-2",
+                  "inline": {
+                    "id": "evidence-list",
+                    "type": "EntityList",
+                    "title": "证据提交",
+                    "entity": "EvidenceSubmission",
+                    "columns": [
+                      "evidenceNo",
+                      "caseFile",
+                      "party",
+                      "evidenceType",
+                      "status"
+                    ],
+                    "filters": [
+                      "evidenceType",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "review"
+                    ]
+                  }
+                },
+                {
+                  "label": "延期",
+                  "icon": "calendar-x",
+                  "inline": {
+                    "id": "adjournment-list",
+                    "type": "EntityList",
+                    "title": "延期申请",
+                    "entity": "AdjournmentRequest",
+                    "columns": [
+                      "requestNo",
+                      "hearingSession",
+                      "requester",
+                      "reason",
+                      "status"
+                    ],
+                    "filters": [
+                      "reason",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "review"
+                    ]
+                  }
+                },
+                {
+                  "label": "文书",
+                  "icon": "file-signature",
+                  "inline": {
+                    "id": "judgment-list",
+                    "type": "EntityList",
+                    "title": "裁判文书",
+                    "entity": "JudgmentTask",
+                    "columns": [
+                      "taskNo",
+                      "caseFile",
+                      "drafter",
+                      "dueDate",
+                      "status"
+                    ],
+                    "filters": [
+                      "drafter",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "court-case-workspace",
+        "type": "CompositeView",
+        "title": "案件关系与司法服务工作台",
+        "children": [
+          {
+            "inline": {
+              "id": "court-customer-360",
+              "type": "Customer360View",
+              "title": "案件 360",
+              "entity": "CaseFile",
+              "summaryFields": [
+                "caseNo",
+                "tenant"
+              ],
+              "dateField": "filingDate",
+              "sourceField": "division",
+              "subjectField": "caseTitle",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "court-account-plan",
+              "type": "AccountPlanView",
+              "title": "案件审理计划",
+              "entity": "CaseFile",
+              "summaryFields": [
+                "caseNo",
+                "tenant"
+              ],
+              "dateField": "filingDate",
+              "sourceField": "division",
+              "subjectField": "caseTitle",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "court-opportunity-stage",
+              "type": "OpportunityStageView",
+              "title": "案件审理阶段",
+              "entity": "CaseFile",
+              "summaryFields": [
+                "caseNo",
+                "tenant"
+              ],
+              "dateField": "filingDate",
+              "stageField": "status",
+              "sourceField": "division",
+              "subjectField": "caseTitle",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "court-sales-cadence",
+              "type": "SalesCadenceView",
+              "title": "裁判文书办理节奏",
+              "entity": "JudgmentTask",
+              "summaryFields": [
+                "tenant"
+              ],
+              "dueField": "dueDate",
+              "sourceField": "caseFile",
+              "subjectField": "taskNo",
+              "statusField": "status",
+              "ownerField": "drafter"
+            }
+          },
+          {
+            "inline": {
+              "id": "court-contact-relationship",
+              "type": "ContactRelationshipView",
+              "title": "案件合议庭关系",
+              "entity": "JudgePanel",
+              "summaryFields": [
+                "tenant"
+              ],
+              "targetField": "clerk",
+              "sourceField": "caseFile",
+              "subjectField": "panelNo",
+              "statusField": "status",
+              "ownerField": "presidingJudge"
+            }
+          },
+          {
+            "inline": {
+              "id": "court-service-console",
+              "type": "ServiceConsoleView",
+              "title": "延期申请服务台",
+              "entity": "AdjournmentRequest",
+              "summaryFields": [
+                "tenant"
+              ],
+              "targetField": "requester",
+              "categoryField": "reason",
+              "sourceField": "hearingSession",
+              "subjectField": "requestNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "court-territory-board",
+              "type": "TerritoryBoardView",
+              "title": "法院审判庭版图",
+              "entity": "CourtDivision",
+              "summaryFields": [
+                "tenant"
+              ],
+              "categoryField": "caseType",
+              "subjectField": "divisionName",
+              "ownerField": "chiefJudge"
+            }
+          },
+          {
+            "inline": {
+              "id": "court-activity-timeline",
+              "type": "ActivityTimelineView",
+              "title": "司法案件审计时间线",
+              "entity": "AuditLog",
+              "summaryFields": [
+                "tenant"
+              ],
+              "descriptionField": "detail",
+              "dateField": "createdAt",
+              "categoryField": "source",
+              "subjectField": "message",
+              "statusField": "level",
+              "ownerField": "actor"
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "case-file-board",
+        "type": "KanbanBoard",
+        "title": "案件台账看板",
+        "entity": "CaseFile",
+        "actions": [
+          "create",
+          "update",
+          "review"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "division",
+          "caseTitle",
+          "filingDate"
+        ]
+      },
+      {
+        "id": "judge-panel-board",
+        "type": "KanbanBoard",
+        "title": "合议庭看板",
+        "entity": "JudgePanel",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "caseFile",
+          "presidingJudge",
+          "clerk"
+        ]
+      },
+      {
+        "id": "hearing-calendar",
+        "type": "CalendarView",
+        "title": "庭审日历",
+        "entity": "HearingSession",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "titleField": "sessionNo",
+        "dateField": "scheduledAt",
+        "colorField": "status"
+      },
+      {
+        "id": "service-notice-board",
+        "type": "KanbanBoard",
+        "title": "送达通知看板",
+        "entity": "ServiceNotice",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "hearingSession",
+          "recipient",
+          "method"
+        ]
+      },
+      {
+        "id": "evidence-submission-board",
+        "type": "KanbanBoard",
+        "title": "证据提交看板",
+        "entity": "EvidenceSubmission",
+        "actions": [
+          "create",
+          "update",
+          "review"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "caseFile",
+          "party",
+          "evidenceType"
+        ]
+      },
+      {
+        "id": "adjournment-request-board",
+        "type": "KanbanBoard",
+        "title": "延期申请看板",
+        "entity": "AdjournmentRequest",
+        "actions": [
+          "create",
+          "update",
+          "review"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "hearingSession",
+          "requester",
+          "reason"
+        ]
+      },
+      {
+        "id": "judgment-task-board",
+        "type": "KanbanBoard",
+        "title": "裁判文书看板",
+        "entity": "JudgmentTask",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "caseFile",
+          "drafter",
+          "dueDate"
+        ]
+      },
+      {
+        "id": "court-audit-log",
+        "type": "LogView",
+        "title": "审计日志",
+        "entity": "AuditLog",
+        "timestampField": "createdAt",
+        "messageField": "message",
+        "levelField": "level",
+        "sourceField": "source",
+        "userField": "actor",
+        "detailField": "detail"
+      },
+      {
+        "id": "court-agent",
+        "type": "AgentPanel",
+        "title": "庭审助手",
+        "suggestions": [
+          {
+            "id": "schedule-conflict",
+            "title": "检查排期冲突",
+            "description": "扫描法庭、法官和书记员时间冲突",
+            "actionLabel": "查看排期"
+          },
+          {
+            "id": "service-risk",
+            "title": "识别送达风险",
+            "description": "汇总开庭前未送达、送达失败和公告送达案件",
+            "actionLabel": "查看送达"
+          }
+        ]
+      },
+      {
+        "id": "court-hearing-docket--enterprise--record-highlights",
+        "type": "RecordHighlightsView",
+        "title": "Record highlights",
+        "entity": "CourtDivision",
+        "summaryFields": [
+          "divisionName",
+          "chiefJudge",
+          "caseType",
+          "tenant"
+        ]
+      },
+      {
+        "id": "court-hearing-docket--enterprise--global-search",
+        "type": "GlobalSearchView",
+        "title": "Global search",
+        "entity": "CourtDivision",
+        "summaryFields": [
+          "divisionName",
+          "chiefJudge",
+          "caseType",
+          "tenant"
+        ]
+      },
+      {
+        "id": "court-hearing-docket--enterprise--quick-action-bar",
+        "type": "QuickActionBarView",
+        "title": "Quick actions",
+        "entity": "CourtDivision",
+        "summaryFields": [
+          "divisionName",
+          "chiefJudge",
+          "caseType",
+          "tenant"
+        ]
+      },
+      {
+        "id": "court-hearing-docket--enterprise--airecord-summary",
+        "type": "AIRecordSummaryView",
+        "title": "AI record summary",
+        "entity": "CourtDivision",
+        "summaryFields": [
+          "divisionName",
+          "chiefJudge",
+          "caseType",
+          "tenant"
+        ]
+      },
+      {
+        "id": "court-hearing-docket--enterprise--approval-panel",
+        "type": "ApprovalPanelView",
+        "title": "Approval panel",
+        "entity": "CourtDivision",
+        "summaryFields": [
+          "divisionName",
+          "chiefJudge",
+          "caseType",
+          "tenant"
+        ]
+      },
+      {
+        "id": "court-hearing-docket--enterprise--bulk-edit",
+        "type": "BulkEditView",
+        "title": "Bulk edit",
+        "entity": "CourtDivision",
+        "summaryFields": [
+          "divisionName",
+          "chiefJudge",
+          "caseType",
+          "tenant"
+        ]
+      },
+      {
+        "id": "court-hearing-docket--enterprise--import-wizard",
+        "type": "ImportWizardView",
+        "title": "Import wizard",
+        "entity": "CourtDivision",
+        "summaryFields": [
+          "divisionName",
+          "chiefJudge",
+          "caseType",
+          "tenant"
+        ]
+      },
+      {
+        "id": "court-hearing-docket--enterprise--process-timeline",
+        "type": "ProcessTimelineView",
+        "title": "Process timeline",
+        "entity": "CourtDivision",
+        "summaryFields": [
+          "divisionName",
+          "chiefJudge",
+          "caseType",
+          "tenant"
+        ]
+      },
+      {
+        "id": "court-hearing-docket--enterprise--data-quality",
+        "type": "DataQualityView",
+        "title": "Data quality",
+        "entity": "CourtDivision",
+        "summaryFields": [
+          "divisionName",
+          "chiefJudge",
+          "caseType",
+          "tenant"
+        ]
+      },
+      {
+        "id": "court-hearing-docket--enterprise--quick-actions",
+        "type": "QuickActionsView",
+        "title": "Quick actions",
+        "entity": "CourtDivision",
+        "summaryFields": [
+          "divisionName",
+          "chiefJudge",
+          "caseType",
+          "tenant"
+        ]
+      },
+      {
+        "id": "court-division-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "审判庭管理",
+        "entity": "CourtDivision",
+        "columns": [
+          "divisionName",
+          "chiefJudge",
+          "caseType",
+          "tenant"
+        ],
+        "search": [
+          "divisionName",
+          "tenant"
+        ],
+        "filters": [
+          "caseType"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "courtroom-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "法庭资源管理",
+        "entity": "Courtroom",
+        "columns": [
+          "roomName",
+          "capacity",
+          "videoEnabled",
+          "tenant"
+        ],
+        "search": [
+          "roomName",
+          "tenant"
+        ],
+        "filters": [
+          "videoEnabled"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "judge-panel-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "合议庭管理",
+        "entity": "JudgePanel",
+        "columns": [
+          "panelNo",
+          "caseFile",
+          "presidingJudge",
+          "clerk",
+          "status",
+          "tenant"
+        ],
+        "search": [
+          "panelNo",
+          "tenant"
+        ],
+        "filters": [
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "庭审排期中心",
+        "view": "court-command-center",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "案件关系与司法服务工作台",
+        "view": "court-case-workspace",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "案件台账看板",
+        "view": "case-file-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "合议庭看板",
+        "view": "judge-panel-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "庭审日历",
+        "view": "hearing-calendar",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "送达通知看板",
+        "view": "service-notice-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "证据提交看板",
+        "view": "evidence-submission-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "延期申请看板",
+        "view": "adjournment-request-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      }
+    ]
+  }
+}

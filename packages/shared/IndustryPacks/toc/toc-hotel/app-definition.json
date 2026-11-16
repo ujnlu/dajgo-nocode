@@ -1,0 +1,522 @@
+{
+  "name": "Privat vistelseförfrågan",
+  "description": "En Stockholm-anpassad vistelseförfrågan utan påståenden om hotell, rum, pris, tillgänglighet eller bokningsbekräftelse.",
+  "category": "toc-service",
+  "archetype": "toc-brand",
+  "requiredKeywords": [
+    "hotel",
+    "boende",
+    "vistelse",
+    "rum",
+    "bokning",
+    "semester",
+    "weekend"
+  ],
+  "keywords": [
+    "vistelseförfrågan",
+    "resepreferenser",
+    "privat uppföljning",
+    "Stockholm"
+  ],
+  "primaryGoals": [
+    "Samla en privat vistelseförfrågan",
+    "Förklara vad som behöver verifieras",
+    "Följa upp med tydlig behörighet"
+  ],
+  "conversionActions": [
+    "Skicka en vistelseförfrågan"
+  ],
+  "modulePacks": [
+    "editorial",
+    "story"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "toc-hotel",
+  "audience": "toc",
+  "app": {
+    "id": "toc_hotel",
+    "name": "NORDLJUS JOURNAL",
+    "subtitle": "Privat vistelseförfrågan · fiktiv Stockholm-demonstration",
+    "locale": "sv-SE",
+    "layout": "top-nav",
+    "theme": "default",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": false
+    },
+    "entities": [
+      {
+        "name": "StayInquiry",
+        "label": "Vistelseförfrågan",
+        "primaryField": "customerName",
+        "stateField": "status",
+        "fields": [
+          {
+            "name": "customerName",
+            "label": "Kontaktperson",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "phone",
+            "label": "Telefon",
+            "type": "phone",
+            "required": true
+          },
+          {
+            "name": "serviceName",
+            "label": "Vistelsens karaktär",
+            "type": "select",
+            "required": true,
+            "options": [
+              "Lugn weekend",
+              "Kultur och stad",
+              "Natur och skärgård",
+              "Familjevistelse",
+              "Öppen fråga"
+            ]
+          },
+          {
+            "name": "preferredDate",
+            "label": "Önskat ankomstdatum",
+            "type": "date"
+          },
+          {
+            "name": "preferredTime",
+            "label": "Flexibilitet",
+            "type": "select",
+            "options": [
+              "Exakta datum",
+              "± 2 dagar",
+              "Flexibel månad",
+              "Att diskutera"
+            ]
+          },
+          {
+            "name": "partySize",
+            "label": "Antal resenärer",
+            "type": "number",
+            "min": 1,
+            "max": 12
+          },
+          {
+            "name": "note",
+            "label": "Behov, tillgänglighet och frågor",
+            "type": "richText"
+          },
+          {
+            "name": "ownerId",
+            "label": "Ägare",
+            "type": "user",
+            "readOnly": true
+          },
+          {
+            "name": "status",
+            "label": "Status",
+            "type": "status",
+            "options": [
+              {
+                "value": "För granskning",
+                "label": "För granskning",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Kontakt påbörjad",
+                "label": "Kontakt påbörjad",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 40
+              },
+              {
+                "value": "Uppföljning registrerad",
+                "label": "Uppföljning registrerad",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Förfrågan återkallad",
+                "label": "Förfrågan återkallad",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "För granskning",
+                "to": "Kontakt påbörjad",
+                "label": "Påbörja kontakt"
+              },
+              {
+                "from": "Kontakt påbörjad",
+                "to": "Uppföljning registrerad",
+                "label": "Registrera uppföljning",
+                "terminalType": "completed"
+              },
+              {
+                "from": "För granskning",
+                "to": "Förfrågan återkallad",
+                "label": "Återkalla förfrågan",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Kontakt påbörjad",
+                "to": "Förfrågan återkallad",
+                "label": "Återkalla förfrågan",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "submittedAt",
+            "label": "Skickad",
+            "type": "createdTime"
+          }
+        ]
+      }
+    ],
+    "relationships": [],
+    "actions": [],
+    "queries": [],
+    "roles": {
+      "defaultRole": "visitor",
+      "roles": {
+        "visitor": {
+          "label": "Besökare",
+          "entities": {
+            "StayInquiry": {
+              "read": false,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "member": {
+          "label": "Medlem",
+          "entities": {
+            "StayInquiry": {
+              "read": "record.ownerId == user.id",
+              "create": true,
+              "update": "record.ownerId == user.id",
+              "delete": false,
+              "transitions": [
+                "Återkalla förfrågan"
+              ],
+              "fields": {
+                "ownerId": "readonly",
+                "status": "readonly",
+                "submittedAt": "readonly"
+              },
+              "scope": "own",
+              "ownerField": "ownerId"
+            }
+          }
+        },
+        "content_manager": {
+          "label": "Vistelsedesk",
+          "entities": {
+            "StayInquiry": {
+              "read": true,
+              "create": false,
+              "update": true,
+              "delete": false,
+              "transitions": [
+                "Påbörja kontakt",
+                "Registrera uppföljning",
+                "Återkalla förfrågan"
+              ]
+            }
+          }
+        },
+        "admin": {
+          "label": "Administratör",
+          "entities": {
+            "StayInquiry": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false,
+              "transitions": [
+                "Påbörja kontakt",
+                "Registrera uppföljning",
+                "Återkalla förfrågan"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "StayInquiry_member_submission": {
+          "type": "sharing",
+          "entity": "StayInquiry",
+          "roles": [
+            "member"
+          ],
+          "actions": [
+            "create"
+          ],
+          "condition": "true"
+        },
+        "StayInquiry_member_owner_scope": {
+          "type": "sharing",
+          "entity": "StayInquiry",
+          "roles": [
+            "member"
+          ],
+          "actions": [
+            "read",
+            "update"
+          ],
+          "condition": "record.ownerId == user.id"
+        }
+      },
+      "assignment": {
+        "StayInquiry_assign_current_user": {
+          "type": "assignment",
+          "label": "Koppla till inloggad medlem",
+          "entity": "StayInquiry",
+          "roles": [
+            "member"
+          ],
+          "effect": {
+            "set": {
+              "ownerId": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {},
+      "approval": {},
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_StayInquiry_assign_current_user",
+        "label": "Koppla till inloggad medlem",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "StayInquiry",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "ownerId": "$user.id"
+            }
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "hotel-home",
+        "type": "PageSection",
+        "title": "Vistelsejournal",
+        "sections": [
+          {
+            "type": "hero",
+            "badge": "FIKTIV DEMONSTRATION · VERIFIERA FÖRST",
+            "title": "Börja med rytmen för resan, inte ett rumsval",
+            "subtitle": "NORDLJUS JOURNAL är en fiktiv Stockholm-identitet som visar hur en privat vistelseförfrågan kan samlas in. Inget hotell, rum, pris, tillgänglighet, adress, omdöme, bokningsbekräftelse eller betalningssätt är verifierat.",
+            "actions": [
+              {
+                "label": "Formulera en vistelseförfrågan",
+                "targetView": "stay-inquiry"
+              }
+            ],
+            "style": "light"
+          },
+          {
+            "type": "features",
+            "title": "En nordisk nyckel till rätt frågor",
+            "subtitle": "Säsongsljus och vistelserytm används som redaktionella frågekort, inte som tillgänglighet eller rekommendationer.",
+            "columns": 2,
+            "items": [
+              {
+                "title": "Vinterljus",
+                "description": "Fråga om dagsljus, inomhusmiljö, transport och ändrade öppettider.",
+                "icon": "moon"
+              },
+              {
+                "title": "Vårens skiften",
+                "description": "Samla flexibilitet, klädbehov och tillgänglighetsfrågor innan något väljs.",
+                "icon": "sunrise"
+              },
+              {
+                "title": "Sommarnatt",
+                "description": "Verifiera buller, mörkläggning, lokaltrafik och verkliga villkor.",
+                "icon": "sun"
+              },
+              {
+                "title": "Höstens tempo",
+                "description": "Beskriv om resan ska vara stilla, social, kulturell eller naturnära.",
+                "icon": "leaf"
+              }
+            ]
+          },
+          {
+            "type": "process",
+            "title": "Vad förfrågan faktiskt gör",
+            "items": [
+              {
+                "title": "1 · Beskriv",
+                "description": "Du sparar önskemål, antal resenärer och frågor privat på ditt konto.",
+                "icon": "edit"
+              },
+              {
+                "title": "2 · Följ upp",
+                "description": "En behörig deskroll kan registrera att kontakt och uppföljning har skett.",
+                "icon": "message"
+              },
+              {
+                "title": "3 · Verifiera",
+                "description": "Verkligt boende, pris, tillgänglighet, villkor och lämplighet måste kontrolleras separat.",
+                "icon": "shield"
+              }
+            ]
+          },
+          {
+            "type": "cta",
+            "title": "Spara din privata resebrief",
+            "subtitle": "Att skicka formuläret skapar varken reservation, betalning, tillgänglighet eller bokningsbekräftelse.",
+            "actions": [
+              {
+                "label": "Öppna förfrågan",
+                "targetView": "stay-inquiry"
+              }
+            ],
+            "style": "accent"
+          }
+        ]
+      },
+      {
+        "id": "stay-inquiry",
+        "type": "EntityForm",
+        "title": "Formulera en vistelseförfrågan",
+        "description": "Din privata förfrågan börjar som För granskning.",
+        "entity": "StayInquiry",
+        "mode": "create",
+        "fields": [
+          "customerName",
+          "phone",
+          "serviceName",
+          "preferredDate",
+          "preferredTime",
+          "partySize",
+          "note"
+        ],
+        "actions": [
+          "create"
+        ],
+        "roles": [
+          "member"
+        ]
+      },
+      {
+        "id": "my-stay-inquiries",
+        "type": "EntityList",
+        "variant": "cards",
+        "title": "Mina vistelseförfrågningar",
+        "authRequired": true,
+        "entity": "StayInquiry",
+        "columns": [
+          "serviceName",
+          "preferredDate",
+          "preferredTime",
+          "partySize",
+          "status",
+          "submittedAt"
+        ],
+        "search": [
+          "serviceName",
+          "note"
+        ],
+        "filters": [
+          "status"
+        ],
+        "where": "record.ownerId == user.id",
+        "actions": []
+      },
+      {
+        "id": "stay-inquiry-queue",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "Kö för uppföljning",
+        "authRequired": true,
+        "entity": "StayInquiry",
+        "columns": [
+          "customerName",
+          "phone",
+          "serviceName",
+          "preferredDate",
+          "preferredTime",
+          "partySize",
+          "status",
+          "submittedAt"
+        ],
+        "search": [
+          "customerName",
+          "phone",
+          "serviceName"
+        ],
+        "filters": [
+          "status"
+        ],
+        "actions": []
+      }
+    ],
+    "navigation": [
+      {
+        "label": "Vistelsejournal",
+        "view": "hotel-home",
+        "roles": [
+          "visitor",
+          "member",
+          "content_manager",
+          "admin"
+        ]
+      },
+      {
+        "label": "Ny förfrågan",
+        "view": "stay-inquiry",
+        "roles": [
+          "member"
+        ]
+      },
+      {
+        "label": "Mina förfrågningar",
+        "view": "my-stay-inquiries",
+        "roles": [
+          "member",
+          "admin"
+        ]
+      },
+      {
+        "label": "Uppföljningskö",
+        "view": "stay-inquiry-queue",
+        "roles": [
+          "content_manager",
+          "admin"
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,2778 @@
+{
+  "name": "园区招商租赁",
+  "description": "面向产业园、科技园和写字楼园区运营团队的楼宇单元、招商线索、企业入驻、租赁合同、租金账单、企业服务、能耗抄表和退租交割工作台",
+  "category": "custom",
+  "archetype": "tob-workspace",
+  "requiredKeywords": [
+    "园区招商",
+    "租赁运营",
+    "楼宇",
+    "企业入驻",
+    "租金账单",
+    "退租",
+    "park leasing",
+    "tenant leasing"
+  ],
+  "keywords": [
+    "产业园",
+    "单元",
+    "空置",
+    "招商线索",
+    "看房",
+    "租约",
+    "欠费",
+    "能耗",
+    "企业服务",
+    "rentable unit",
+    "leasing lead",
+    "lease contract",
+    "rent bill",
+    "move out",
+    "园区楼宇空置地图联动招商漏斗、租约账单与能耗服务"
+  ],
+  "prioritySignals": [
+    "园区招商",
+    "租赁运营",
+    "企业入驻",
+    "park leasing",
+    "tenant leasing"
+  ],
+  "negativeKeywords": [
+    "物业设施",
+    "房产销售",
+    "酒店",
+    "园区充电桩",
+    "工业生产"
+  ],
+  "primaryGoals": [
+    "manage park buildings, rentable units, tenant companies, leasing leads, lease contracts, rent bills, service requests, energy meter readings, and move-out cases",
+    "connect leasing pipeline, contract operations, billing, and tenant service from one park desk"
+  ],
+  "conversionActions": [
+    "create leasing lead",
+    "sign lease contract",
+    "issue rent bill"
+  ],
+  "modulePacks": [
+    "proof",
+    "booking"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "industrial-park-leasing-operations",
+  "audience": "tob",
+  "app": {
+    "id": "industrial_park_leasing_operations",
+    "name": "园区招商租赁",
+    "layout": "mixed",
+    "theme": "minimal",
+    "primaryColor": "#0369a1",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "ParkBuilding",
+        "label": "园区楼宇",
+        "fields": [
+          {
+            "name": "buildingName",
+            "label": "楼宇名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "zone",
+            "label": "园区分区",
+            "type": "select",
+            "options": [
+              "East campus",
+              "West campus",
+              "Innovation zone",
+              "Manufacturing zone"
+            ]
+          },
+          {
+            "name": "status",
+            "label": "招商状态",
+            "type": "status",
+            "options": [
+              "Active",
+              "Expansion",
+              "Near full",
+              "Full"
+            ]
+          },
+          {
+            "name": "occupancyScore",
+            "label": "出租率评分",
+            "type": "number"
+          },
+          {
+            "name": "pipelineValue",
+            "label": "在谈年租金",
+            "type": "currency",
+            "currencySymbol": "¥"
+          },
+          {
+            "name": "assetManager",
+            "label": "资产负责人",
+            "type": "user"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "buildingName"
+      },
+      {
+        "name": "RentableUnit",
+        "label": "可租单元",
+        "fields": [
+          {
+            "name": "unitNo",
+            "label": "单元号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "building",
+            "label": "楼宇",
+            "type": "relation",
+            "relationEntity": "ParkBuilding"
+          },
+          {
+            "name": "areaSqm",
+            "label": "面积",
+            "type": "number"
+          },
+          {
+            "name": "unitType",
+            "label": "单元类型",
+            "type": "select",
+            "options": [
+              "Office",
+              "Lab",
+              "Workshop",
+              "Warehouse",
+              "Showroom"
+            ]
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Vacant",
+                "label": "Vacant",
+                "color": "green",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Reserved",
+                "label": "Reserved",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Occupied",
+                "label": "Occupied",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Renovating",
+                "label": "Renovating",
+                "color": "gray",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Blocked",
+                "label": "Blocked",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Vacant",
+                "to": "Reserved",
+                "label": "预留单元"
+              },
+              {
+                "from": "Reserved",
+                "to": "Occupied",
+                "label": "企业入驻"
+              },
+              {
+                "from": "Occupied",
+                "to": "Renovating",
+                "label": "退租翻新",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Vacant",
+                "to": "Blocked",
+                "label": "暂停出租",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Reserved",
+                "to": "Blocked",
+                "label": "暂停出租",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Occupied",
+                "to": "Blocked",
+                "label": "搁置",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "unitNo",
+        "stateField": "status"
+      },
+      {
+        "name": "TenantCompany",
+        "label": "入驻企业",
+        "fields": [
+          {
+            "name": "companyName",
+            "label": "企业名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "industry",
+            "label": "行业",
+            "type": "select",
+            "options": [
+              "Biotech",
+              "AI",
+              "Electronics",
+              "E-commerce",
+              "Advanced manufacturing"
+            ]
+          },
+          {
+            "name": "contact",
+            "label": "联系人",
+            "type": "text"
+          },
+          {
+            "name": "status",
+            "label": "客户状态",
+            "type": "status",
+            "options": [
+              "Onboarding",
+              "Healthy",
+              "Watch",
+              "At risk"
+            ]
+          },
+          {
+            "name": "healthScore",
+            "label": "健康分",
+            "type": "number"
+          },
+          {
+            "name": "annualValue",
+            "label": "年度价值",
+            "type": "currency",
+            "currencySymbol": "¥"
+          },
+          {
+            "name": "nextReview",
+            "label": "下次业务回顾",
+            "type": "date"
+          },
+          {
+            "name": "successPlan",
+            "label": "企业成功计划",
+            "type": "richText"
+          },
+          {
+            "name": "accountManager",
+            "label": "客户经理",
+            "type": "user"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "companyName",
+        "actions": [
+          {
+            "id": "submit_TenantCompany_approval_policy",
+            "label": "入驻企业审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_TenantCompany_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "LeasingLead",
+        "label": "招商线索",
+        "fields": [
+          {
+            "name": "leadNo",
+            "label": "线索号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "companyName",
+            "label": "意向企业",
+            "type": "text"
+          },
+          {
+            "name": "preferredUnitType",
+            "label": "意向单元",
+            "type": "select",
+            "options": [
+              "Office",
+              "Lab",
+              "Workshop",
+              "Warehouse"
+            ]
+          },
+          {
+            "name": "source",
+            "label": "线索来源",
+            "type": "select",
+            "options": [
+              "Park website",
+              "Broker",
+              "Referral",
+              "Government program",
+              "Event"
+            ]
+          },
+          {
+            "name": "fitScore",
+            "label": "招商匹配分",
+            "type": "number"
+          },
+          {
+            "name": "estimatedAnnualRent",
+            "label": "预估年租金",
+            "type": "currency",
+            "currencySymbol": "¥"
+          },
+          {
+            "name": "closeDate",
+            "label": "预计签约日",
+            "type": "date"
+          },
+          {
+            "name": "nextAction",
+            "label": "下一步动作",
+            "type": "text"
+          },
+          {
+            "name": "owner",
+            "label": "招商负责人",
+            "type": "user"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "New",
+                "label": "New",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Tour scheduled",
+                "label": "Tour scheduled",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Negotiating",
+                "label": "Negotiating",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Converted",
+                "label": "Converted",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Lost",
+                "label": "Lost",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "New",
+                "to": "Tour scheduled",
+                "label": "安排看房"
+              },
+              {
+                "from": "Tour scheduled",
+                "to": "Negotiating",
+                "label": "进入谈判"
+              },
+              {
+                "from": "Negotiating",
+                "to": "Converted",
+                "label": "转为合同",
+                "terminalType": "completed"
+              },
+              {
+                "from": "New",
+                "to": "Lost",
+                "label": "线索丢失",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Tour scheduled",
+                "to": "Lost",
+                "label": "线索丢失",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Negotiating",
+                "to": "Lost",
+                "label": "线索丢失",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "leadNo",
+        "stateField": "status"
+      },
+      {
+        "name": "LeaseContract",
+        "label": "租赁合同",
+        "fields": [
+          {
+            "name": "contractNo",
+            "label": "合同号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "tenantCompany",
+            "label": "入驻企业",
+            "type": "relation",
+            "relationEntity": "TenantCompany"
+          },
+          {
+            "name": "unit",
+            "label": "可租单元",
+            "type": "relation",
+            "relationEntity": "RentableUnit"
+          },
+          {
+            "name": "startDate",
+            "label": "起租日",
+            "type": "date"
+          },
+          {
+            "name": "endDate",
+            "label": "到期日",
+            "type": "date"
+          },
+          {
+            "name": "monthlyRent",
+            "label": "月租金",
+            "type": "currency"
+          },
+          {
+            "name": "renewalValue",
+            "label": "续租年价值",
+            "type": "currency",
+            "currencySymbol": "¥"
+          },
+          {
+            "name": "renewalRisk",
+            "label": "续租风险",
+            "type": "select",
+            "options": [
+              "Low",
+              "Medium",
+              "High"
+            ]
+          },
+          {
+            "name": "noticeDate",
+            "label": "续租通知日",
+            "type": "date"
+          },
+          {
+            "name": "owner",
+            "label": "续租负责人",
+            "type": "user"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Draft",
+                "label": "Draft",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Reviewing",
+                "label": "Reviewing",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Active",
+                "label": "Active",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Renewing",
+                "label": "Renewing",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 68
+              },
+              {
+                "value": "Terminated",
+                "label": "Terminated",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Draft",
+                "to": "Reviewing",
+                "label": "提交法务"
+              },
+              {
+                "from": "Reviewing",
+                "to": "Active",
+                "label": "合同生效",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Active",
+                "to": "Renewing",
+                "label": "续租谈判"
+              },
+              {
+                "from": "Reviewing",
+                "to": "Terminated",
+                "label": "合同终止",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Active",
+                "to": "Terminated",
+                "label": "合同终止",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Renewing",
+                "to": "Terminated",
+                "label": "合同终止",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Draft",
+                "to": "Terminated",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "contractNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_LeaseContract_approval_policy",
+            "label": "租赁合同审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_LeaseContract_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "RentBill",
+        "label": "租金账单",
+        "fields": [
+          {
+            "name": "billNo",
+            "label": "账单号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "contract",
+            "label": "合同",
+            "type": "relation",
+            "relationEntity": "LeaseContract"
+          },
+          {
+            "name": "billMonth",
+            "label": "账期",
+            "type": "date"
+          },
+          {
+            "name": "amount",
+            "label": "应收金额",
+            "type": "currency"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Draft",
+                "label": "Draft",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Issued",
+                "label": "Issued",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Partially paid",
+                "label": "Partially paid",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Paid",
+                "label": "Paid",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Overdue",
+                "label": "Overdue",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Draft",
+                "to": "Issued",
+                "label": "发出账单"
+              },
+              {
+                "from": "Issued",
+                "to": "Partially paid",
+                "label": "部分收款"
+              },
+              {
+                "from": "Issued",
+                "to": "Paid",
+                "label": "账单结清",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Partially paid",
+                "to": "Paid",
+                "label": "账单结清",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Issued",
+                "to": "Overdue",
+                "label": "逾期催缴",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Partially paid",
+                "to": "Overdue",
+                "label": "逾期催缴",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Draft",
+                "to": "Overdue",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "billNo",
+        "stateField": "status"
+      },
+      {
+        "name": "ServiceRequest",
+        "label": "企业服务",
+        "fields": [
+          {
+            "name": "requestNo",
+            "label": "服务单号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "tenantCompany",
+            "label": "入驻企业",
+            "type": "relation",
+            "relationEntity": "TenantCompany"
+          },
+          {
+            "name": "category",
+            "label": "类别",
+            "type": "select",
+            "options": [
+              "Policy support",
+              "Fit-out",
+              "Access card",
+              "Repair coordination",
+              "Meeting room"
+            ]
+          },
+          {
+            "name": "description",
+            "label": "服务说明",
+            "type": "richText"
+          },
+          {
+            "name": "priority",
+            "label": "优先级",
+            "type": "select",
+            "options": [
+              "P1",
+              "P2",
+              "P3"
+            ]
+          },
+          {
+            "name": "dueAt",
+            "label": "服务期限",
+            "type": "date"
+          },
+          {
+            "name": "owner",
+            "label": "负责人",
+            "type": "user"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Open",
+                "label": "Open",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Assigned",
+                "label": "Assigned",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Resolved",
+                "label": "Resolved",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Escalated",
+                "label": "Escalated",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Open",
+                "to": "Assigned",
+                "label": "分配服务"
+              },
+              {
+                "from": "Assigned",
+                "to": "Resolved",
+                "label": "服务完成",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Assigned",
+                "to": "Escalated",
+                "label": "升级处理",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Open",
+                "to": "Escalated",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "requestNo",
+        "stateField": "status"
+      },
+      {
+        "name": "EnergyMeterReading",
+        "label": "能耗抄表",
+        "fields": [
+          {
+            "name": "readingNo",
+            "label": "抄表号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "unit",
+            "label": "单元",
+            "type": "relation",
+            "relationEntity": "RentableUnit"
+          },
+          {
+            "name": "meterType",
+            "label": "表计类型",
+            "type": "select",
+            "options": [
+              "Electricity",
+              "Water",
+              "Gas",
+              "Heating"
+            ]
+          },
+          {
+            "name": "readingDate",
+            "label": "抄表日期",
+            "type": "date"
+          },
+          {
+            "name": "usage",
+            "label": "用量",
+            "type": "number"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "readingNo"
+      },
+      {
+        "name": "MoveOutCase",
+        "label": "退租交割",
+        "fields": [
+          {
+            "name": "caseNo",
+            "label": "退租单号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "contract",
+            "label": "合同",
+            "type": "relation",
+            "relationEntity": "LeaseContract"
+          },
+          {
+            "name": "handoverDate",
+            "label": "交割日期",
+            "type": "date"
+          },
+          {
+            "name": "depositAmount",
+            "label": "押金",
+            "type": "currency"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Notice received",
+                "label": "Notice received",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Inspection",
+                "label": "Inspection",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Settlement",
+                "label": "Settlement",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Closed",
+                "label": "Closed",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Dispute",
+                "label": "Dispute",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Notice received",
+                "to": "Inspection",
+                "label": "预约验房"
+              },
+              {
+                "from": "Inspection",
+                "to": "Settlement",
+                "label": "费用清算"
+              },
+              {
+                "from": "Settlement",
+                "to": "Closed",
+                "label": "退租关闭",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Inspection",
+                "to": "Dispute",
+                "label": "进入争议",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Settlement",
+                "to": "Dispute",
+                "label": "进入争议",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Notice received",
+                "to": "Dispute",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "caseNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_MoveOutCase_approval_policy",
+            "label": "退租交割审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_MoveOutCase_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "AuditLog",
+        "label": "审计日志",
+        "fields": [
+          {
+            "name": "message",
+            "label": "事件",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "level",
+            "label": "级别",
+            "type": "status",
+            "options": [
+              "info",
+              "warn",
+              "error"
+            ]
+          },
+          {
+            "name": "actor",
+            "label": "操作者",
+            "type": "user"
+          },
+          {
+            "name": "source",
+            "label": "来源",
+            "type": "select",
+            "options": [
+              "unit",
+              "lead",
+              "contract",
+              "billing",
+              "service",
+              "energy",
+              "move-out"
+            ]
+          },
+          {
+            "name": "detail",
+            "label": "详情",
+            "type": "richText"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "createdAt",
+            "label": "发生时间",
+            "type": "createdTime"
+          }
+        ],
+        "primaryField": "message",
+        "stateField": "level"
+      }
+    ],
+    "relationships": [
+      {
+        "sourceEntity": "RentableUnit",
+        "sourceField": "building",
+        "targetEntity": "ParkBuilding",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "LeaseContract",
+        "sourceField": "tenantCompany",
+        "targetEntity": "TenantCompany",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "LeaseContract",
+        "sourceField": "unit",
+        "targetEntity": "RentableUnit",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "RentBill",
+        "sourceField": "contract",
+        "targetEntity": "LeaseContract",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "ServiceRequest",
+        "sourceField": "tenantCompany",
+        "targetEntity": "TenantCompany",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "EnergyMeterReading",
+        "sourceField": "unit",
+        "targetEntity": "RentableUnit",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "MoveOutCase",
+        "sourceField": "contract",
+        "targetEntity": "LeaseContract",
+        "type": "relation"
+      }
+    ],
+    "actions": [
+      {
+        "entity": "TenantCompany",
+        "id": "submit_TenantCompany_approval_policy",
+        "label": "入驻企业审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_TenantCompany_approval_policy"
+      },
+      {
+        "entity": "LeaseContract",
+        "id": "submit_LeaseContract_approval_policy",
+        "label": "租赁合同审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_LeaseContract_approval_policy"
+      },
+      {
+        "entity": "MoveOutCase",
+        "id": "submit_MoveOutCase_approval_policy",
+        "label": "退租交割审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_MoveOutCase_approval_policy"
+      }
+    ],
+    "queries": [],
+    "roles": {
+      "defaultRole": "operator",
+      "roles": {
+        "admin": {
+          "label": "管理员",
+          "access": "*"
+        },
+        "manager": {
+          "label": "经理",
+          "entities": {
+            "ParkBuilding": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "RentableUnit": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "TenantCompany": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "LeasingLead": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "LeaseContract": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "RentBill": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ServiceRequest": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "EnergyMeterReading": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "MoveOutCase": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "operator": {
+          "label": "业务人员",
+          "entities": {
+            "ParkBuilding": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "RentableUnit": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "TenantCompany": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "LeasingLead": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "LeaseContract": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "RentBill": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "ServiceRequest": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "EnergyMeterReading": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "MoveOutCase": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "AuditLog": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            }
+          }
+        },
+        "auditor": {
+          "label": "审计员",
+          "entities": {
+            "ParkBuilding": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "RentableUnit": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "TenantCompany": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "LeasingLead": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "LeaseContract": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "RentBill": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "ServiceRequest": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "EnergyMeterReading": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "MoveOutCase": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "tenant_admin": {
+          "label": "租户管理员",
+          "entities": {
+            "ParkBuilding": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "RentableUnit": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "TenantCompany": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "LeasingLead": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "LeaseContract": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "RentBill": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ServiceRequest": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "EnergyMeterReading": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "MoveOutCase": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "super_admin": {
+          "label": "超级管理员",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "ParkBuilding_tenant_scope": {
+          "type": "sharing",
+          "entity": "ParkBuilding",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "RentableUnit_tenant_scope": {
+          "type": "sharing",
+          "entity": "RentableUnit",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "TenantCompany_tenant_scope": {
+          "type": "sharing",
+          "entity": "TenantCompany",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "LeasingLead_tenant_scope": {
+          "type": "sharing",
+          "entity": "LeasingLead",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "LeaseContract_tenant_scope": {
+          "type": "sharing",
+          "entity": "LeaseContract",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "RentBill_tenant_scope": {
+          "type": "sharing",
+          "entity": "RentBill",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "ServiceRequest_tenant_scope": {
+          "type": "sharing",
+          "entity": "ServiceRequest",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "EnergyMeterReading_tenant_scope": {
+          "type": "sharing",
+          "entity": "EnergyMeterReading",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "MoveOutCase_tenant_scope": {
+          "type": "sharing",
+          "entity": "MoveOutCase",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "AuditLog_tenant_scope": {
+          "type": "sharing",
+          "entity": "AuditLog",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        }
+      },
+      "assignment": {
+        "ParkBuilding_assign_current_user": {
+          "type": "assignment",
+          "label": "园区楼宇 owner assignment",
+          "entity": "ParkBuilding",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "assetManager": "$user.id"
+            }
+          }
+        },
+        "TenantCompany_assign_current_user": {
+          "type": "assignment",
+          "label": "入驻企业 owner assignment",
+          "entity": "TenantCompany",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "accountManager": "$user.id"
+            }
+          }
+        },
+        "LeasingLead_assign_current_user": {
+          "type": "assignment",
+          "label": "招商线索 owner assignment",
+          "entity": "LeasingLead",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "owner": "$user.id"
+            }
+          }
+        },
+        "LeaseContract_assign_current_user": {
+          "type": "assignment",
+          "label": "租赁合同 owner assignment",
+          "entity": "LeaseContract",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "owner": "$user.id"
+            }
+          }
+        },
+        "ServiceRequest_assign_current_user": {
+          "type": "assignment",
+          "label": "企业服务 owner assignment",
+          "entity": "ServiceRequest",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "owner": "$user.id"
+            }
+          }
+        },
+        "AuditLog_assign_current_user": {
+          "type": "assignment",
+          "label": "审计日志 owner assignment",
+          "entity": "AuditLog",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "actor": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {
+        "parkleasing-audit-log_admin_visibility": {
+          "type": "visibility",
+          "label": "审计日志 visibility",
+          "roles": [
+            "admin"
+          ],
+          "condition": "user.role == \"admin\"",
+          "effect": {
+            "view": "parkleasing-audit-log",
+            "visible": true
+          }
+        }
+      },
+      "approval": {
+        "TenantCompany_approval_policy": {
+          "type": "approval",
+          "label": "入驻企业审批规则",
+          "entity": "TenantCompany",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1
+          }
+        },
+        "LeaseContract_approval_policy": {
+          "type": "approval",
+          "label": "租赁合同审批规则",
+          "entity": "LeaseContract",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "triggerStates": [
+              "Reviewing"
+            ]
+          }
+        },
+        "MoveOutCase_approval_policy": {
+          "type": "approval",
+          "label": "退租交割审批规则",
+          "entity": "MoveOutCase",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "approvedState": "Closed"
+          }
+        }
+      },
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_ParkBuilding_assign_current_user",
+        "label": "园区楼宇 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "ParkBuilding",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "assetManager": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_TenantCompany_assign_current_user",
+        "label": "入驻企业 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "TenantCompany",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "accountManager": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_LeasingLead_assign_current_user",
+        "label": "招商线索 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "LeasingLead",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "owner": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_LeaseContract_assign_current_user",
+        "label": "租赁合同 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "LeaseContract",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "owner": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_ServiceRequest_assign_current_user",
+        "label": "企业服务 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "ServiceRequest",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "owner": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_AuditLog_assign_current_user",
+        "label": "审计日志 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "AuditLog",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "actor": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_TenantCompany_approval_policy",
+        "label": "入驻企业 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "TenantCompany",
+          "actionId": "submit_TenantCompany_approval_policy",
+          "label": "入驻企业 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_TenantCompany_approval_policy",
+            "policyId": "policy_TenantCompany_approval_policy",
+            "requiredApprovals": 1
+          }
+        ]
+      },
+      {
+        "id": "rule_LeaseContract_approval_policy",
+        "label": "租赁合同 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "LeaseContract",
+          "actionId": "submit_LeaseContract_approval_policy",
+          "label": "租赁合同 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_LeaseContract_approval_policy",
+            "policyId": "policy_LeaseContract_approval_policy",
+            "requiredApprovals": 1
+          }
+        ]
+      },
+      {
+        "id": "rule_MoveOutCase_approval_policy",
+        "label": "退租交割 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "MoveOutCase",
+          "actionId": "submit_MoveOutCase_approval_policy",
+          "label": "退租交割 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_MoveOutCase_approval_policy",
+            "policyId": "policy_MoveOutCase_approval_policy",
+            "requiredApprovals": 1
+          },
+          {
+            "id": "mark_approved",
+            "type": "set_state",
+            "field": "status",
+            "to": "Closed"
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "parkleasing-command-center",
+        "type": "CompositeView",
+        "title": "园区招商租赁中心",
+        "children": [
+          {
+            "inline": {
+              "id": "parkleasing-kpi",
+              "type": "StatsGridView",
+              "title": "招商租赁指标",
+              "entity": "RentableUnit",
+              "columns": 3,
+              "stats": [
+                {
+                  "label": "可租单元",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "building-2"
+                },
+                {
+                  "label": "招商线索",
+                  "entity": "LeasingLead",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "users"
+                },
+                {
+                  "label": "租金账单",
+                  "entity": "RentBill",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "receipt"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "parkleasing-tabs",
+              "type": "TabContainerView",
+              "title": "租赁对象",
+              "tabs": [
+                {
+                  "label": "单元",
+                  "icon": "building",
+                  "inline": {
+                    "id": "unit-list",
+                    "type": "EntityList",
+                    "title": "可租单元",
+                    "entity": "RentableUnit",
+                    "columns": [
+                      "unitNo",
+                      "building",
+                      "areaSqm",
+                      "unitType",
+                      "status"
+                    ],
+                    "filters": [
+                      "building",
+                      "unitType",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "招商",
+                  "icon": "user-plus",
+                  "inline": {
+                    "id": "leasing-lead-list",
+                    "type": "EntityList",
+                    "title": "招商线索",
+                    "entity": "LeasingLead",
+                    "columns": [
+                      "leadNo",
+                      "companyName",
+                      "preferredUnitType",
+                      "owner",
+                      "status"
+                    ],
+                    "filters": [
+                      "preferredUnitType",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "合同",
+                  "icon": "file-check",
+                  "inline": {
+                    "id": "lease-contract-list",
+                    "type": "EntityList",
+                    "title": "租赁合同",
+                    "entity": "LeaseContract",
+                    "columns": [
+                      "contractNo",
+                      "tenantCompany",
+                      "unit",
+                      "startDate",
+                      "endDate",
+                      "monthlyRent",
+                      "status"
+                    ],
+                    "filters": [
+                      "status",
+                      "endDate"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "export"
+                    ]
+                  }
+                },
+                {
+                  "label": "账单",
+                  "icon": "receipt",
+                  "inline": {
+                    "id": "rent-bill-list",
+                    "type": "EntityList",
+                    "title": "租金账单",
+                    "entity": "RentBill",
+                    "columns": [
+                      "billNo",
+                      "contract",
+                      "billMonth",
+                      "amount",
+                      "status"
+                    ],
+                    "filters": [
+                      "billMonth",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "export"
+                    ]
+                  }
+                },
+                {
+                  "label": "服务",
+                  "icon": "message-square",
+                  "inline": {
+                    "id": "service-request-list",
+                    "type": "EntityList",
+                    "title": "企业服务",
+                    "entity": "ServiceRequest",
+                    "columns": [
+                      "requestNo",
+                      "tenantCompany",
+                      "category",
+                      "owner",
+                      "status"
+                    ],
+                    "filters": [
+                      "category",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "退租",
+                  "icon": "log-out",
+                  "inline": {
+                    "id": "move-out-case-list",
+                    "type": "EntityList",
+                    "title": "退租交割",
+                    "entity": "MoveOutCase",
+                    "columns": [
+                      "caseNo",
+                      "contract",
+                      "handoverDate",
+                      "depositAmount",
+                      "status"
+                    ],
+                    "filters": [
+                      "status",
+                      "handoverDate"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "review"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "parkleasing-customer-workspace",
+        "type": "CompositeView",
+        "title": "招商与客户经营工作台",
+        "children": [
+          {
+            "inline": {
+              "id": "park-customer-360",
+              "type": "Customer360View",
+              "title": "入驻企业 360",
+              "entity": "TenantCompany",
+              "summaryFields": [
+                "contact",
+                "annualValue",
+                "nextReview"
+              ],
+              "descriptionField": "successPlan",
+              "dateField": "nextReview",
+              "scoreField": "healthScore",
+              "categoryField": "industry",
+              "valueField": "annualValue",
+              "subjectField": "companyName",
+              "statusField": "status",
+              "ownerField": "accountManager"
+            }
+          },
+          {
+            "inline": {
+              "id": "park-account-plan",
+              "type": "AccountPlanView",
+              "title": "重点企业经营计划",
+              "entity": "TenantCompany",
+              "summaryFields": [
+                "contact",
+                "annualValue"
+              ],
+              "descriptionField": "successPlan",
+              "dateField": "nextReview",
+              "scoreField": "healthScore",
+              "categoryField": "industry",
+              "valueField": "annualValue",
+              "subjectField": "companyName",
+              "statusField": "status",
+              "ownerField": "accountManager"
+            }
+          },
+          {
+            "inline": {
+              "id": "park-customer-success",
+              "type": "CustomerSuccessView",
+              "title": "企业服务健康度",
+              "entity": "TenantCompany",
+              "summaryFields": [
+                "industry",
+                "contact"
+              ],
+              "descriptionField": "successPlan",
+              "dateField": "nextReview",
+              "scoreField": "healthScore",
+              "valueField": "annualValue",
+              "subjectField": "companyName",
+              "statusField": "status",
+              "ownerField": "accountManager"
+            }
+          },
+          {
+            "inline": {
+              "id": "park-lead-routing",
+              "type": "LeadRoutingView",
+              "title": "招商线索分配",
+              "entity": "LeasingLead",
+              "summaryFields": [
+                "leadNo",
+                "estimatedAnnualRent"
+              ],
+              "descriptionField": "nextAction",
+              "scoreField": "fitScore",
+              "dueField": "closeDate",
+              "categoryField": "preferredUnitType",
+              "valueField": "estimatedAnnualRent",
+              "sourceField": "source",
+              "subjectField": "companyName",
+              "statusField": "status",
+              "ownerField": "owner"
+            }
+          },
+          {
+            "inline": {
+              "id": "park-opportunity-stage",
+              "type": "OpportunityStageView",
+              "title": "招商商机阶段",
+              "entity": "LeasingLead",
+              "summaryFields": [
+                "leadNo",
+                "source"
+              ],
+              "descriptionField": "nextAction",
+              "scoreField": "fitScore",
+              "dueField": "closeDate",
+              "categoryField": "preferredUnitType",
+              "stageField": "status",
+              "valueField": "estimatedAnnualRent",
+              "subjectField": "companyName",
+              "statusField": "status",
+              "ownerField": "owner"
+            }
+          },
+          {
+            "inline": {
+              "id": "park-contract-renewal",
+              "type": "ContractRenewalView",
+              "title": "租约续签管理",
+              "entity": "LeaseContract",
+              "summaryFields": [
+                "tenantCompany",
+                "unit",
+                "monthlyRent",
+                "renewalRisk"
+              ],
+              "descriptionField": "renewalRisk",
+              "dateField": "endDate",
+              "dueField": "noticeDate",
+              "valueField": "renewalValue",
+              "subjectField": "contractNo",
+              "statusField": "status",
+              "ownerField": "owner"
+            }
+          },
+          {
+            "inline": {
+              "id": "park-service-console",
+              "type": "ServiceConsoleView",
+              "title": "入驻企业服务台",
+              "entity": "ServiceRequest",
+              "summaryFields": [
+                "tenantCompany"
+              ],
+              "descriptionField": "description",
+              "priorityField": "priority",
+              "dueField": "dueAt",
+              "categoryField": "category",
+              "subjectField": "requestNo",
+              "statusField": "status",
+              "ownerField": "owner"
+            }
+          },
+          {
+            "inline": {
+              "id": "park-territory-board",
+              "type": "TerritoryBoardView",
+              "title": "园区楼宇招商版图",
+              "entity": "ParkBuilding",
+              "summaryFields": [
+                "pipelineValue"
+              ],
+              "scoreField": "occupancyScore",
+              "categoryField": "zone",
+              "valueField": "pipelineValue",
+              "subjectField": "buildingName",
+              "statusField": "status",
+              "ownerField": "assetManager"
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "unit-inventory",
+        "type": "EntityList",
+        "title": "楼宇单元台账",
+        "entity": "RentableUnit",
+        "columns": [
+          "unitNo",
+          "building",
+          "areaSqm",
+          "unitType",
+          "status"
+        ],
+        "filters": [
+          "building",
+          "unitType",
+          "status"
+        ],
+        "actions": [
+          "export",
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "leasing-lead-board",
+        "type": "KanbanBoard",
+        "title": "招商线索看板",
+        "entity": "LeasingLead",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "companyName",
+          "preferredUnitType",
+          "owner"
+        ]
+      },
+      {
+        "id": "lease-contract-board",
+        "type": "KanbanBoard",
+        "title": "租赁合同看板",
+        "entity": "LeaseContract",
+        "actions": [
+          "create",
+          "update",
+          "review"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "tenantCompany",
+          "unit",
+          "endDate",
+          "monthlyRent"
+        ]
+      },
+      {
+        "id": "rent-bill-board",
+        "type": "KanbanBoard",
+        "title": "租金账单看板",
+        "entity": "RentBill",
+        "actions": [
+          "create",
+          "update",
+          "export"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "contract",
+          "billMonth",
+          "amount"
+        ]
+      },
+      {
+        "id": "service-request-board",
+        "type": "KanbanBoard",
+        "title": "企业服务看板",
+        "entity": "ServiceRequest",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "tenantCompany",
+          "category",
+          "owner"
+        ]
+      },
+      {
+        "id": "energy-meter-list",
+        "type": "EntityList",
+        "title": "能耗抄表",
+        "entity": "EnergyMeterReading",
+        "columns": [
+          "readingNo",
+          "unit",
+          "meterType",
+          "readingDate",
+          "usage"
+        ],
+        "filters": [
+          "meterType",
+          "readingDate"
+        ],
+        "actions": [
+          "export",
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "move-out-case-board",
+        "type": "KanbanBoard",
+        "title": "退租交割看板",
+        "entity": "MoveOutCase",
+        "actions": [
+          "create",
+          "update",
+          "review"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "contract",
+          "handoverDate",
+          "depositAmount"
+        ]
+      },
+      {
+        "id": "parkleasing-audit-log",
+        "type": "LogView",
+        "title": "审计日志",
+        "entity": "AuditLog",
+        "timestampField": "createdAt",
+        "messageField": "message",
+        "levelField": "level",
+        "sourceField": "source",
+        "userField": "actor",
+        "detailField": "detail"
+      },
+      {
+        "id": "parkleasing-agent",
+        "type": "AgentPanel",
+        "title": "园区租赁助手",
+        "suggestions": [
+          {
+            "id": "vacancy-match",
+            "title": "匹配招商线索",
+            "description": "按意向面积、单元类型和空置状态推荐可租单元",
+            "actionLabel": "查看单元"
+          },
+          {
+            "id": "billing-risk",
+            "title": "识别租金风险",
+            "description": "汇总逾期账单、续租合同和退租交割",
+            "actionLabel": "查看账单"
+          },
+          {
+            "id": "tenant-service",
+            "title": "跟进企业服务",
+            "description": "检查未处理服务请求和升级事项",
+            "actionLabel": "查看服务"
+          }
+        ]
+      },
+      {
+        "id": "industrial-park-leasing-operations--enterprise--record-highlights",
+        "type": "RecordHighlightsView",
+        "title": "Record highlights",
+        "entity": "ParkBuilding",
+        "summaryFields": [
+          "buildingName",
+          "zone",
+          "status",
+          "occupancyScore"
+        ]
+      },
+      {
+        "id": "industrial-park-leasing-operations--enterprise--global-search",
+        "type": "GlobalSearchView",
+        "title": "Global search",
+        "entity": "ParkBuilding",
+        "summaryFields": [
+          "buildingName",
+          "zone",
+          "status",
+          "occupancyScore"
+        ]
+      },
+      {
+        "id": "industrial-park-leasing-operations--enterprise--quick-action-bar",
+        "type": "QuickActionBarView",
+        "title": "Quick actions",
+        "entity": "ParkBuilding",
+        "summaryFields": [
+          "buildingName",
+          "zone",
+          "status",
+          "occupancyScore"
+        ]
+      },
+      {
+        "id": "industrial-park-leasing-operations--enterprise--airecord-summary",
+        "type": "AIRecordSummaryView",
+        "title": "AI record summary",
+        "entity": "ParkBuilding",
+        "summaryFields": [
+          "buildingName",
+          "zone",
+          "status",
+          "occupancyScore"
+        ]
+      },
+      {
+        "id": "industrial-park-leasing-operations--enterprise--approval-panel",
+        "type": "ApprovalPanelView",
+        "title": "Approval panel",
+        "entity": "ParkBuilding",
+        "summaryFields": [
+          "buildingName",
+          "zone",
+          "status",
+          "occupancyScore"
+        ]
+      },
+      {
+        "id": "industrial-park-leasing-operations--enterprise--bulk-edit",
+        "type": "BulkEditView",
+        "title": "Bulk edit",
+        "entity": "ParkBuilding",
+        "summaryFields": [
+          "buildingName",
+          "zone",
+          "status",
+          "occupancyScore"
+        ]
+      },
+      {
+        "id": "industrial-park-leasing-operations--enterprise--import-wizard",
+        "type": "ImportWizardView",
+        "title": "Import wizard",
+        "entity": "ParkBuilding",
+        "summaryFields": [
+          "buildingName",
+          "zone",
+          "status",
+          "occupancyScore"
+        ]
+      },
+      {
+        "id": "industrial-park-leasing-operations--enterprise--process-timeline",
+        "type": "ProcessTimelineView",
+        "title": "Process timeline",
+        "entity": "ParkBuilding",
+        "summaryFields": [
+          "buildingName",
+          "zone",
+          "status",
+          "occupancyScore"
+        ]
+      },
+      {
+        "id": "industrial-park-leasing-operations--enterprise--data-quality",
+        "type": "DataQualityView",
+        "title": "Data quality",
+        "entity": "ParkBuilding",
+        "summaryFields": [
+          "buildingName",
+          "zone",
+          "status",
+          "occupancyScore"
+        ]
+      },
+      {
+        "id": "industrial-park-leasing-operations--enterprise--quick-actions",
+        "type": "QuickActionsView",
+        "title": "Quick actions",
+        "entity": "ParkBuilding",
+        "summaryFields": [
+          "buildingName",
+          "zone",
+          "status",
+          "occupancyScore"
+        ]
+      },
+      {
+        "id": "park-building-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "园区楼宇管理",
+        "entity": "ParkBuilding",
+        "columns": [
+          "buildingName",
+          "zone",
+          "status",
+          "occupancyScore",
+          "pipelineValue",
+          "assetManager"
+        ],
+        "search": [
+          "buildingName",
+          "tenant"
+        ],
+        "filters": [
+          "zone",
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "tenant-company-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "入驻企业管理",
+        "entity": "TenantCompany",
+        "columns": [
+          "companyName",
+          "industry",
+          "contact",
+          "status",
+          "healthScore",
+          "annualValue"
+        ],
+        "search": [
+          "companyName",
+          "contact",
+          "tenant"
+        ],
+        "filters": [
+          "industry",
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "园区招商租赁中心",
+        "view": "parkleasing-command-center",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "招商与客户经营工作台",
+        "view": "parkleasing-customer-workspace",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "楼宇单元台账",
+        "view": "unit-inventory",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "招商线索看板",
+        "view": "leasing-lead-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "租赁合同看板",
+        "view": "lease-contract-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "租金账单看板",
+        "view": "rent-bill-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "企业服务看板",
+        "view": "service-request-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "能耗抄表",
+        "view": "energy-meter-list",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,799 @@
+{
+  "name": "晶圆订单与质量运营台",
+  "description": "统一管理客户工程申请、工艺评审、试产批次、质量和追溯放行。",
+  "category": "custom",
+  "archetype": "tob-pipeline",
+  "requiredKeywords": [
+    "半导体制造",
+    "semiconductors-electronics",
+    "半导体",
+    "晶圆代工",
+    "工艺节点",
+    "semiconductor",
+    "wafer",
+    "foundry"
+  ],
+  "keywords": [
+    "半导体制造",
+    "semiconductors-electronics",
+    "半导体",
+    "晶圆代工",
+    "工艺节点",
+    "semiconductor",
+    "wafer",
+    "foundry",
+    "运营后台",
+    "业务受理",
+    "状态机",
+    "operations",
+    "晶圆批次、工程评审与质量放行矩阵"
+  ],
+  "prioritySignals": [
+    "半导体制造",
+    "semiconductors-electronics",
+    "半导体",
+    "晶圆代工",
+    "工艺节点"
+  ],
+  "negativeKeywords": [
+    "软件外包",
+    "普通电子维修",
+    "电信服务"
+  ],
+  "primaryGoals": [
+    "运营晶圆代工服务",
+    "受理并推进晶圆服务申请",
+    "监控状态和业务量"
+  ],
+  "conversionActions": [
+    "新建晶圆代工服务",
+    "推进晶圆服务申请",
+    "查看运营分析"
+  ],
+  "modulePacks": [
+    "proof"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "semiconductor-wafer-quality-operations",
+  "audience": "tob",
+  "app": {
+    "id": "semiconductor_wafer_quality_operations",
+    "name": "晶圆订单与质量运营台",
+    "subtitle": "统一管理客户工程申请、工艺评审、试产批次、质量和追溯放行。",
+    "locale": "zh-CN",
+    "layout": "sidebar-right",
+    "theme": "dark",
+    "primaryColor": "#5b5bd6",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "FoundryService",
+        "label": "晶圆代工服务",
+        "fields": [
+          {
+            "name": "name",
+            "label": "服务名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "serviceType",
+            "label": "服务类型",
+            "type": "select",
+            "options": [
+              "工艺平台",
+              "MPW 服务",
+              "工程试产",
+              "失效分析"
+            ]
+          },
+          {
+            "name": "description",
+            "label": "能力说明",
+            "type": "richText"
+          },
+          {
+            "name": "image",
+            "label": "能力图片",
+            "type": "image"
+          },
+          {
+            "name": "processNode",
+            "label": "工艺节点",
+            "type": "text"
+          },
+          {
+            "name": "waferSize",
+            "label": "晶圆尺寸",
+            "type": "select",
+            "options": [
+              "200 mm",
+              "300 mm"
+            ]
+          },
+          {
+            "name": "leadTimeWeeks",
+            "label": "参考周期（周）",
+            "type": "number"
+          }
+        ],
+        "primaryField": "name",
+        "ui": {
+          "compactFields": [
+            "name",
+            "serviceType"
+          ],
+          "searchFields": [
+            "name",
+            "description"
+          ]
+        }
+      },
+      {
+        "name": "WaferServiceRequest",
+        "label": "晶圆服务申请",
+        "fields": [
+          {
+            "name": "requestNo",
+            "label": "业务编号",
+            "type": "text",
+            "required": true,
+            "unique": true,
+            "minLength": 6,
+            "maxLength": 40,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{5,39}$"
+          },
+          {
+            "name": "ownerId",
+            "label": "归属用户 ID",
+            "type": "text",
+            "required": true,
+            "readOnly": true
+          },
+          {
+            "name": "customerName",
+            "label": "客户单位",
+            "type": "text",
+            "required": true,
+            "dataClassification": "pii",
+            "minLength": 2,
+            "maxLength": 80,
+            "pattern": "^(?![0-9]+$).{2,80}$"
+          },
+          {
+            "name": "email",
+            "label": "联系邮箱",
+            "type": "email",
+            "required": true,
+            "dataClassification": "pii",
+            "maxLength": 254,
+            "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"
+          },
+          {
+            "name": "phone",
+            "label": "联系电话",
+            "type": "phone",
+            "dataClassification": "pii",
+            "minLength": 7,
+            "maxLength": 20,
+            "pattern": "^\\+?[0-9][0-9 ()-]{6,19}$"
+          },
+          {
+            "name": "offering",
+            "label": "代工服务",
+            "type": "relation",
+            "required": true,
+            "relationEntity": "FoundryService"
+          },
+          {
+            "name": "projectCode",
+            "label": "客户项目代号",
+            "type": "text",
+            "required": true,
+            "dataClassification": "restricted"
+          },
+          {
+            "name": "targetQuantity",
+            "label": "目标晶圆数量",
+            "type": "number",
+            "required": true,
+            "min": 1
+          },
+          {
+            "name": "tapeOutTarget",
+            "label": "目标流片日期",
+            "type": "date",
+            "required": true
+          },
+          {
+            "name": "engineeringNotes",
+            "label": "工程说明",
+            "type": "richText",
+            "required": true,
+            "dataClassification": "restricted"
+          },
+          {
+            "name": "status",
+            "label": "处理状态",
+            "type": "status",
+            "required": true,
+            "options": [
+              {
+                "value": "submitted",
+                "label": "已提交",
+                "color": "#60a5fa",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "engineering_review",
+                "label": "工程评审",
+                "color": "#7f7cff",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "pilot_run",
+                "label": "试产中",
+                "color": "#f59e0b",
+                "category": "active",
+                "doneRatio": 60
+              },
+              {
+                "value": "released",
+                "label": "已放行",
+                "color": "#22c55e",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              }
+            ],
+            "transitions": [
+              {
+                "from": "submitted",
+                "to": "engineering_review",
+                "label": "推进至工程评审",
+                "action": "advance_engineering_review"
+              },
+              {
+                "from": "engineering_review",
+                "to": "pilot_run",
+                "label": "推进至试产中",
+                "action": "advance_pilot_run"
+              },
+              {
+                "from": "pilot_run",
+                "to": "released",
+                "label": "推进至已放行",
+                "action": "advance_released",
+                "terminalType": "completed"
+              }
+            ]
+          },
+          {
+            "name": "submittedAt",
+            "label": "提交时间",
+            "type": "createdTime",
+            "readOnly": true
+          }
+        ],
+        "primaryField": "requestNo",
+        "stateField": "status",
+        "ui": {
+          "compactFields": [
+            "requestNo",
+            "customerName",
+            "offering",
+            "status"
+          ],
+          "searchFields": [
+            "requestNo",
+            "customerName",
+            "email",
+            "phone"
+          ]
+        },
+        "actions": [
+          {
+            "id": "submit_WaferServiceRequest_approval_policy",
+            "label": "晶圆服务申请审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_WaferServiceRequest_approval_policy"
+          }
+        ]
+      }
+    ],
+    "relationships": [
+      {
+        "sourceEntity": "WaferServiceRequest",
+        "sourceField": "offering",
+        "targetEntity": "FoundryService",
+        "type": "relation"
+      }
+    ],
+    "actions": [
+      {
+        "entity": "WaferServiceRequest",
+        "id": "submit_WaferServiceRequest_approval_policy",
+        "label": "晶圆服务申请审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_WaferServiceRequest_approval_policy"
+      }
+    ],
+    "queries": [],
+    "roles": {
+      "defaultRole": "operator",
+      "roles": {
+        "admin": {
+          "label": "管理员",
+          "access": "*"
+        },
+        "manager": {
+          "label": "经理",
+          "entities": {
+            "FoundryService": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "WaferServiceRequest": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "operator": {
+          "label": "业务人员",
+          "entities": {
+            "FoundryService": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "WaferServiceRequest": {
+              "read": "record.ownerId == user.id",
+              "create": true,
+              "update": "record.ownerId == user.id",
+              "delete": false
+            }
+          }
+        },
+        "auditor": {
+          "label": "审计员",
+          "entities": {
+            "FoundryService": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "WaferServiceRequest": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "super_admin": {
+          "label": "超级管理员",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "WaferServiceRequest_owner_scope": {
+          "type": "sharing",
+          "entity": "WaferServiceRequest",
+          "roles": [
+            "operator"
+          ],
+          "actions": [
+            "read",
+            "update"
+          ],
+          "condition": "record.ownerId == user.id"
+        }
+      },
+      "assignment": {
+        "WaferServiceRequest_assign_current_user": {
+          "type": "assignment",
+          "label": "晶圆服务申请 owner assignment",
+          "entity": "WaferServiceRequest",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "ownerId": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {},
+      "approval": {
+        "WaferServiceRequest_approval_policy": {
+          "type": "approval",
+          "label": "晶圆服务申请审批规则",
+          "entity": "WaferServiceRequest",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "triggerStates": [
+              "submitted"
+            ]
+          }
+        }
+      },
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_WaferServiceRequest_assign_current_user",
+        "label": "晶圆服务申请 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "WaferServiceRequest",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "ownerId": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_WaferServiceRequest_approval_policy",
+        "label": "晶圆服务申请审批规则",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "WaferServiceRequest",
+          "actionId": "submit_WaferServiceRequest_approval_policy",
+          "label": "晶圆服务申请审批规则"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_WaferServiceRequest_approval_policy",
+            "policyId": "policy_WaferServiceRequest_approval_policy",
+            "requiredApprovals": 1
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "semiconductor-wafer-quality-operations-fab",
+        "type": "CompositeView",
+        "title": "晶圆批次与质量放行",
+        "children": [
+          {
+            "inline": {
+              "id": "semiconductor-release-tracker",
+              "type": "ReleaseTrackerView",
+              "title": "试产与放行轨",
+              "entity": "WaferServiceRequest",
+              "summaryFields": [
+                "requestNo",
+                "targetQuantity",
+                "customerName"
+              ],
+              "titleField": "projectCode",
+              "dateField": "tapeOutTarget",
+              "sourceField": "offering",
+              "statusField": "status"
+            }
+          },
+          {
+            "viewId": "semiconductor-wafer-quality-operations-workflow"
+          },
+          {
+            "viewId": "semiconductor-wafer-quality-operations-dashboard"
+          }
+        ],
+        "spacing": "compact"
+      },
+      {
+        "id": "semiconductor-wafer-quality-operations-dashboard",
+        "type": "Dashboard",
+        "title": "半导体制造运营总览",
+        "entity": "WaferServiceRequest",
+        "metrics": [
+          {
+            "id": "semiconductor-wafer-quality-operations-requests",
+            "label": "晶圆服务申请",
+            "entity": "WaferServiceRequest",
+            "aggregate": "count",
+            "trend": "+12.8%"
+          },
+          {
+            "id": "semiconductor-wafer-quality-operations-offerings",
+            "label": "晶圆代工服务",
+            "entity": "FoundryService",
+            "aggregate": "count",
+            "trend": "+4.2%"
+          }
+        ],
+        "charts": [
+          {
+            "id": "semiconductor-wafer-quality-operations-status-chart",
+            "chartType": "donut",
+            "title": "状态分布",
+            "entity": "WaferServiceRequest",
+            "xField": "status",
+            "aggregate": "count"
+          }
+        ]
+      },
+      {
+        "id": "semiconductor-wafer-quality-operations-workflow",
+        "type": "KanbanBoard",
+        "title": "晶圆服务申请工作台",
+        "entity": "WaferServiceRequest",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "states": [
+          "submitted",
+          "engineering_review",
+          "pilot_run",
+          "released"
+        ],
+        "cardFields": [
+          "requestNo",
+          "customerName",
+          "offering",
+          "submittedAt"
+        ]
+      },
+      {
+        "id": "semiconductor-wafer-quality-operations-submissions",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "晶圆服务申请",
+        "entity": "WaferServiceRequest",
+        "columns": [
+          "requestNo",
+          "customerName",
+          "offering",
+          "status",
+          "submittedAt"
+        ],
+        "search": [
+          "requestNo",
+          "customerName",
+          "email",
+          "phone"
+        ],
+        "filters": [
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "semiconductor-wafer-quality-operations-catalog",
+        "type": "EntityList",
+        "variant": "cards",
+        "title": "晶圆代工服务管理",
+        "entity": "FoundryService",
+        "columns": [
+          "name",
+          "serviceType"
+        ],
+        "search": [
+          "name",
+          "description"
+        ],
+        "filters": [
+          "serviceType"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "semiconductor-wafer-quality-operations-detail",
+        "type": "EntityDetail",
+        "title": "晶圆服务申请详情",
+        "entity": "WaferServiceRequest",
+        "actions": [
+          "update"
+        ],
+        "fields": [
+          "requestNo",
+          "customerName",
+          "email",
+          "phone",
+          "offering",
+          "projectCode",
+          "targetQuantity",
+          "tapeOutTarget",
+          "engineeringNotes",
+          "status",
+          "submittedAt"
+        ]
+      },
+      {
+        "id": "semiconductor-wafer-quality-operations--enterprise--record-highlights",
+        "type": "RecordHighlightsView",
+        "title": "记录摘要",
+        "entity": "FoundryService",
+        "summaryFields": [
+          "name",
+          "serviceType",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "semiconductor-wafer-quality-operations--enterprise--global-search",
+        "type": "GlobalSearchView",
+        "title": "全局搜索",
+        "entity": "FoundryService",
+        "summaryFields": [
+          "name",
+          "serviceType",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "semiconductor-wafer-quality-operations--enterprise--quick-action-bar",
+        "type": "QuickActionBarView",
+        "title": "快捷操作",
+        "entity": "FoundryService",
+        "summaryFields": [
+          "name",
+          "serviceType",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "semiconductor-wafer-quality-operations--enterprise--airecord-summary",
+        "type": "AIRecordSummaryView",
+        "title": "智能记录摘要",
+        "entity": "FoundryService",
+        "summaryFields": [
+          "name",
+          "serviceType",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "semiconductor-wafer-quality-operations--enterprise--approval-panel",
+        "type": "ApprovalPanelView",
+        "title": "审批面板",
+        "entity": "FoundryService",
+        "summaryFields": [
+          "name",
+          "serviceType",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "semiconductor-wafer-quality-operations--enterprise--bulk-edit",
+        "type": "BulkEditView",
+        "title": "批量编辑",
+        "entity": "FoundryService",
+        "summaryFields": [
+          "name",
+          "serviceType",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "semiconductor-wafer-quality-operations--enterprise--import-wizard",
+        "type": "ImportWizardView",
+        "title": "导入向导",
+        "entity": "FoundryService",
+        "summaryFields": [
+          "name",
+          "serviceType",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "semiconductor-wafer-quality-operations--enterprise--process-timeline",
+        "type": "ProcessTimelineView",
+        "title": "流程时间线",
+        "entity": "FoundryService",
+        "summaryFields": [
+          "name",
+          "serviceType",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "semiconductor-wafer-quality-operations--enterprise--data-quality",
+        "type": "DataQualityView",
+        "title": "数据质量",
+        "entity": "FoundryService",
+        "summaryFields": [
+          "name",
+          "serviceType",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "semiconductor-wafer-quality-operations--enterprise--quick-actions",
+        "type": "QuickActionsView",
+        "title": "快捷操作",
+        "entity": "FoundryService",
+        "summaryFields": [
+          "name",
+          "serviceType",
+          "description",
+          "image"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "晶圆批次与质量放行",
+        "viewId": "semiconductor-wafer-quality-operations-fab"
+      },
+      {
+        "label": "运营总览",
+        "viewId": "semiconductor-wafer-quality-operations-dashboard"
+      },
+      {
+        "label": "业务工作台",
+        "viewId": "semiconductor-wafer-quality-operations-workflow"
+      },
+      {
+        "label": "晶圆服务申请",
+        "viewId": "semiconductor-wafer-quality-operations-submissions"
+      },
+      {
+        "label": "晶圆代工服务",
+        "viewId": "semiconductor-wafer-quality-operations-catalog"
+      }
+    ]
+  }
+}

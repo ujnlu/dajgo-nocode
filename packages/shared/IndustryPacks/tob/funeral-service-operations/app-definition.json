@@ -1,0 +1,2217 @@
+{
+  "name": "殡仪服务调度",
+  "description": "面向殡仪馆、殡葬服务中心和民政服务团队的遗体接运、告别厅预约、火化排期、家属服务、费用结算和审计工作台",
+  "category": "custom",
+  "archetype": "tob-scheduler",
+  "requiredKeywords": [
+    "殡仪馆",
+    "殡仪",
+    "遗体接运",
+    "遗体",
+    "告别厅",
+    "火化",
+    "殡葬",
+    "funeral",
+    "cremation",
+    "memorial hall",
+    "deceased transport"
+  ],
+  "keywords": [
+    "家属",
+    "灵堂",
+    "礼厅",
+    "骨灰",
+    "接运车辆",
+    "悼念",
+    "告别仪式",
+    "费用结算",
+    "family service",
+    "urn",
+    "hearse",
+    "memorial",
+    "settlement"
+  ],
+  "prioritySignals": [
+    "殡仪馆调度",
+    "遗体接运",
+    "告别厅预约",
+    "火化排期",
+    "funeral service",
+    "cremation scheduling"
+  ],
+  "negativeKeywords": [
+    "婚礼",
+    "活动策划",
+    "宠物医院",
+    "医院诊所",
+    "档案馆",
+    "滑雪场"
+  ],
+  "primaryGoals": [
+    "schedule deceased transport, memorial halls, cremation slots, and family service requests",
+    "track vehicle dispatch, settlements, urn handoff, and audit logs"
+  ],
+  "conversionActions": [
+    "dispatch transport",
+    "reserve memorial hall",
+    "confirm cremation slot"
+  ],
+  "modulePacks": [
+    "booking",
+    "proof"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "funeral-service-operations",
+  "audience": "tob",
+  "app": {
+    "id": "funeral_service_operations",
+    "name": "殡仪服务调度",
+    "layout": "sidebar-left",
+    "theme": "minimal",
+    "primaryColor": "#475569",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "ServiceCase",
+        "label": "服务案件",
+        "fields": [
+          {
+            "name": "caseNo",
+            "label": "案件号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "deceasedName",
+            "label": "逝者姓名",
+            "type": "text"
+          },
+          {
+            "name": "familyContact",
+            "label": "家属联系人",
+            "type": "text"
+          },
+          {
+            "name": "phone",
+            "label": "联系电话",
+            "type": "phone"
+          },
+          {
+            "name": "serviceLevel",
+            "label": "服务等级",
+            "type": "select",
+            "options": [
+              "基础服务",
+              "标准服务",
+              "告别仪式",
+              "全程服务"
+            ]
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Opened",
+                "label": "已受理",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Transport scheduled",
+                "label": "已安排接运",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Ceremony scheduled",
+                "label": "已预约告别厅",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Cremation completed",
+                "label": "火化已完成",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Closed",
+                "label": "已归档",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Opened",
+                "to": "Transport scheduled",
+                "label": "安排接运"
+              },
+              {
+                "from": "Transport scheduled",
+                "to": "Ceremony scheduled",
+                "label": "预约告别厅"
+              },
+              {
+                "from": "Ceremony scheduled",
+                "to": "Cremation completed",
+                "label": "完成火化",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Cremation completed",
+                "to": "Closed",
+                "label": "结案归档",
+                "terminalType": "completed"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "机构",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "caseNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_ServiceCase_approval_policy",
+            "label": "服务案件审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_ServiceCase_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "TransportRequest",
+        "label": "遗体接运",
+        "fields": [
+          {
+            "name": "requestNo",
+            "label": "接运号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "serviceCase",
+            "label": "服务案件",
+            "type": "relation",
+            "relationEntity": "ServiceCase"
+          },
+          {
+            "name": "pickupAddress",
+            "label": "接运地址",
+            "type": "text"
+          },
+          {
+            "name": "pickupDate",
+            "label": "接运日期",
+            "type": "date"
+          },
+          {
+            "name": "vehicle",
+            "label": "接运车辆",
+            "type": "relation",
+            "relationEntity": "HearseVehicle"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Requested",
+                "label": "待派车",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Dispatched",
+                "label": "已派车",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Arrived",
+                "label": "已抵达",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Completed",
+                "label": "接运完成",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Cancelled",
+                "label": "已取消",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Requested",
+                "to": "Dispatched",
+                "label": "派车接运",
+                "requireFields": [
+                  "vehicle"
+                ]
+              },
+              {
+                "from": "Dispatched",
+                "to": "Arrived",
+                "label": "抵达接运点"
+              },
+              {
+                "from": "Arrived",
+                "to": "Completed",
+                "label": "接运完成",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Requested",
+                "to": "Cancelled",
+                "label": "取消接运",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Dispatched",
+                "to": "Cancelled",
+                "label": "取消接运",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Arrived",
+                "to": "Cancelled",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "机构",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "requestNo",
+        "stateField": "status"
+      },
+      {
+        "name": "MemorialHall",
+        "label": "告别厅",
+        "fields": [
+          {
+            "name": "name",
+            "label": "告别厅名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "capacity",
+            "label": "容量",
+            "type": "number"
+          },
+          {
+            "name": "hallType",
+            "label": "厅型",
+            "type": "select",
+            "options": [
+              "家属厅",
+              "标准厅",
+              "大型厅",
+              "礼仪厅"
+            ]
+          },
+          {
+            "name": "photo",
+            "label": "告别厅影像",
+            "type": "image"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              "可预约",
+              "已预约",
+              "维护中"
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "机构",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "name",
+        "stateField": "status"
+      },
+      {
+        "name": "HallBooking",
+        "label": "告别厅预约",
+        "fields": [
+          {
+            "name": "bookingNo",
+            "label": "预约号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "serviceCase",
+            "label": "服务案件",
+            "type": "relation",
+            "relationEntity": "ServiceCase"
+          },
+          {
+            "name": "hall",
+            "label": "告别厅",
+            "type": "relation",
+            "relationEntity": "MemorialHall"
+          },
+          {
+            "name": "bookingDate",
+            "label": "预约日期",
+            "type": "date"
+          },
+          {
+            "name": "timeSlot",
+            "label": "时段",
+            "type": "text"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "草稿",
+                "label": "草稿",
+                "color": "#94a3b8",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "已预约",
+                "label": "已预约"
+              },
+              {
+                "value": "使用中",
+                "label": "使用中"
+              },
+              {
+                "value": "已完成",
+                "label": "已完成",
+                "color": "#10b981",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "已取消",
+                "label": "已取消",
+                "color": "#e11d48",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "草稿",
+                "to": "已预约",
+                "label": "流转到已预约"
+              },
+              {
+                "from": "已预约",
+                "to": "使用中",
+                "label": "流转到使用中"
+              },
+              {
+                "from": "使用中",
+                "to": "已完成",
+                "label": "确认完成",
+                "terminalType": "completed"
+              },
+              {
+                "from": "草稿",
+                "to": "已取消",
+                "label": "取消",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "已预约",
+                "to": "已取消",
+                "label": "取消",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "使用中",
+                "to": "已取消",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "机构",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "bookingNo",
+        "stateField": "status"
+      },
+      {
+        "name": "CremationSlot",
+        "label": "火化排期",
+        "fields": [
+          {
+            "name": "slotNo",
+            "label": "排期号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "serviceCase",
+            "label": "服务案件",
+            "type": "relation",
+            "relationEntity": "ServiceCase"
+          },
+          {
+            "name": "slotDate",
+            "label": "排期日期",
+            "type": "date"
+          },
+          {
+            "name": "furnaceNo",
+            "label": "炉号",
+            "type": "text"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              "已排期",
+              "准备中",
+              "已完成",
+              "已延迟"
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "机构",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "slotNo",
+        "stateField": "status"
+      },
+      {
+        "name": "HearseVehicle",
+        "label": "接运车辆",
+        "fields": [
+          {
+            "name": "plateNo",
+            "label": "车牌号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "driver",
+            "label": "驾驶员",
+            "type": "user"
+          },
+          {
+            "name": "photo",
+            "label": "接运车辆影像",
+            "type": "image"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              "待命",
+              "已出车",
+              "清洁消毒中",
+              "维护中"
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "机构",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "plateNo",
+        "stateField": "status"
+      },
+      {
+        "name": "FamilyServiceRequest",
+        "label": "家属服务",
+        "fields": [
+          {
+            "name": "requestNo",
+            "label": "服务号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "serviceCase",
+            "label": "服务案件",
+            "type": "relation",
+            "relationEntity": "ServiceCase"
+          },
+          {
+            "name": "serviceType",
+            "label": "服务类型",
+            "type": "select",
+            "options": [
+              "告别厅布置",
+              "鲜花布置",
+              "骨灰交接",
+              "哀伤关怀",
+              "证件协助"
+            ]
+          },
+          {
+            "name": "dueDate",
+            "label": "截止日期",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "待安排",
+                "label": "待安排",
+                "color": "#94a3b8",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "已分派",
+                "label": "已分派"
+              },
+              {
+                "value": "已完成",
+                "label": "已完成",
+                "color": "#10b981",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "已延期",
+                "label": "已延期"
+              }
+            ],
+            "transitions": [
+              {
+                "from": "待安排",
+                "to": "已分派",
+                "label": "流转到已分派"
+              },
+              {
+                "from": "已分派",
+                "to": "已完成",
+                "label": "确认完成",
+                "terminalType": "completed"
+              },
+              {
+                "from": "已完成",
+                "to": "已延期",
+                "label": "流转到已延期"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "机构",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "requestNo",
+        "stateField": "status"
+      },
+      {
+        "name": "Settlement",
+        "label": "费用结算",
+        "fields": [
+          {
+            "name": "settlementNo",
+            "label": "结算号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "serviceCase",
+            "label": "服务案件",
+            "type": "relation",
+            "relationEntity": "ServiceCase"
+          },
+          {
+            "name": "amount",
+            "label": "金额",
+            "type": "currency",
+            "currencySymbol": "¥"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "草稿",
+                "label": "草稿",
+                "color": "#94a3b8",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "已确认",
+                "label": "已确认",
+                "color": "#d97706",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "已支付",
+                "label": "已支付",
+                "color": "#10b981",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "已退款",
+                "label": "已退款",
+                "color": "#10b981",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              }
+            ],
+            "transitions": [
+              {
+                "from": "草稿",
+                "to": "已确认",
+                "label": "确认"
+              },
+              {
+                "from": "已确认",
+                "to": "已支付",
+                "label": "确认入账",
+                "terminalType": "completed"
+              },
+              {
+                "from": "已支付",
+                "to": "已退款",
+                "label": "确认完成",
+                "terminalType": "completed"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "机构",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "settlementNo",
+        "stateField": "status"
+      },
+      {
+        "name": "AuditLog",
+        "label": "审计日志",
+        "fields": [
+          {
+            "name": "message",
+            "label": "事件",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "level",
+            "label": "级别",
+            "type": "status",
+            "options": [
+              {
+                "value": "info",
+                "label": "信息",
+                "color": "blue",
+                "category": "active"
+              },
+              {
+                "value": "warn",
+                "label": "提醒",
+                "color": "yellow",
+                "category": "open"
+              },
+              {
+                "value": "error",
+                "label": "异常",
+                "color": "red",
+                "category": "cancelled"
+              }
+            ]
+          },
+          {
+            "name": "actor",
+            "label": "操作者",
+            "type": "user"
+          },
+          {
+            "name": "source",
+            "label": "来源",
+            "type": "select",
+            "options": [
+              "案件",
+              "接运",
+              "告别厅",
+              "火化",
+              "结算"
+            ]
+          },
+          {
+            "name": "detail",
+            "label": "详情",
+            "type": "richText"
+          },
+          {
+            "name": "tenant",
+            "label": "机构",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "createdAt",
+            "label": "发生时间",
+            "type": "createdTime"
+          }
+        ],
+        "primaryField": "message",
+        "stateField": "level"
+      }
+    ],
+    "relationships": [
+      {
+        "sourceEntity": "TransportRequest",
+        "sourceField": "serviceCase",
+        "targetEntity": "ServiceCase",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "TransportRequest",
+        "sourceField": "vehicle",
+        "targetEntity": "HearseVehicle",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "HallBooking",
+        "sourceField": "serviceCase",
+        "targetEntity": "ServiceCase",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "HallBooking",
+        "sourceField": "hall",
+        "targetEntity": "MemorialHall",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "CremationSlot",
+        "sourceField": "serviceCase",
+        "targetEntity": "ServiceCase",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "FamilyServiceRequest",
+        "sourceField": "serviceCase",
+        "targetEntity": "ServiceCase",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "Settlement",
+        "sourceField": "serviceCase",
+        "targetEntity": "ServiceCase",
+        "type": "relation"
+      }
+    ],
+    "actions": [
+      {
+        "entity": "ServiceCase",
+        "id": "submit_ServiceCase_approval_policy",
+        "label": "服务案件审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_ServiceCase_approval_policy"
+      }
+    ],
+    "queries": [],
+    "roles": {
+      "defaultRole": "operator",
+      "roles": {
+        "admin": {
+          "label": "管理员",
+          "access": "*"
+        },
+        "manager": {
+          "label": "经理",
+          "entities": {
+            "ServiceCase": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "TransportRequest": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "MemorialHall": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "HallBooking": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "CremationSlot": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "HearseVehicle": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "FamilyServiceRequest": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "Settlement": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "operator": {
+          "label": "业务人员",
+          "entities": {
+            "ServiceCase": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "TransportRequest": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "MemorialHall": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "HallBooking": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "CremationSlot": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "HearseVehicle": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "FamilyServiceRequest": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "Settlement": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "AuditLog": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            }
+          }
+        },
+        "auditor": {
+          "label": "审计员",
+          "entities": {
+            "ServiceCase": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "TransportRequest": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "MemorialHall": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "HallBooking": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "CremationSlot": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "HearseVehicle": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "FamilyServiceRequest": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "Settlement": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "tenant_admin": {
+          "label": "租户管理员",
+          "entities": {
+            "ServiceCase": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "TransportRequest": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "MemorialHall": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "HallBooking": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "CremationSlot": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "HearseVehicle": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "FamilyServiceRequest": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "Settlement": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "super_admin": {
+          "label": "超级管理员",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "ServiceCase_tenant_scope": {
+          "type": "sharing",
+          "entity": "ServiceCase",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "TransportRequest_tenant_scope": {
+          "type": "sharing",
+          "entity": "TransportRequest",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "MemorialHall_tenant_scope": {
+          "type": "sharing",
+          "entity": "MemorialHall",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "HallBooking_tenant_scope": {
+          "type": "sharing",
+          "entity": "HallBooking",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "CremationSlot_tenant_scope": {
+          "type": "sharing",
+          "entity": "CremationSlot",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "HearseVehicle_tenant_scope": {
+          "type": "sharing",
+          "entity": "HearseVehicle",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "FamilyServiceRequest_tenant_scope": {
+          "type": "sharing",
+          "entity": "FamilyServiceRequest",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "Settlement_tenant_scope": {
+          "type": "sharing",
+          "entity": "Settlement",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "AuditLog_tenant_scope": {
+          "type": "sharing",
+          "entity": "AuditLog",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        }
+      },
+      "assignment": {
+        "HearseVehicle_assign_current_user": {
+          "type": "assignment",
+          "label": "接运车辆 owner assignment",
+          "entity": "HearseVehicle",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "driver": "$user.id"
+            }
+          }
+        },
+        "AuditLog_assign_current_user": {
+          "type": "assignment",
+          "label": "审计日志 owner assignment",
+          "entity": "AuditLog",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "actor": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {
+        "funeral-audit-log_admin_visibility": {
+          "type": "visibility",
+          "label": "审计日志 visibility",
+          "roles": [
+            "admin"
+          ],
+          "condition": "user.role == \"admin\"",
+          "effect": {
+            "view": "funeral-audit-log",
+            "visible": true
+          }
+        }
+      },
+      "approval": {
+        "ServiceCase_approval_policy": {
+          "type": "approval",
+          "label": "服务案件审批规则",
+          "entity": "ServiceCase",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "approvedState": "Cremation completed"
+          }
+        }
+      },
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_HearseVehicle_assign_current_user",
+        "label": "接运车辆 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "HearseVehicle",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "driver": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_AuditLog_assign_current_user",
+        "label": "审计日志 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "AuditLog",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "actor": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_ServiceCase_approval_policy",
+        "label": "服务案件 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "ServiceCase",
+          "actionId": "submit_ServiceCase_approval_policy",
+          "label": "服务案件 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_ServiceCase_approval_policy",
+            "policyId": "policy_ServiceCase_approval_policy",
+            "requiredApprovals": 1
+          },
+          {
+            "id": "mark_approved",
+            "type": "set_state",
+            "field": "status",
+            "to": "Cremation completed"
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "funeral-command-center",
+        "type": "CompositeView",
+        "title": "殡仪服务中心",
+        "children": [
+          {
+            "inline": {
+              "id": "memorial-hall-gallery",
+              "type": "GalleryView",
+              "title": "告别厅与庄重时段",
+              "entity": "MemorialHall",
+              "columns": 2,
+              "badgeField": "status",
+              "actions": [
+                "create",
+                "update"
+              ],
+              "titleField": "name",
+              "coverField": "photo",
+              "subtitleField": "hallType",
+              "visibleFields": [
+                "capacity"
+              ],
+              "imageFit": "cover"
+            }
+          },
+          {
+            "inline": {
+              "id": "hearse-vehicle-gallery",
+              "type": "GalleryView",
+              "title": "接运车辆调度",
+              "entity": "HearseVehicle",
+              "columns": 2,
+              "badgeField": "status",
+              "actions": [
+                "create",
+                "update"
+              ],
+              "titleField": "plateNo",
+              "coverField": "photo",
+              "subtitleField": "driver",
+              "visibleFields": [
+                "tenant"
+              ],
+              "imageFit": "cover"
+            }
+          },
+          {
+            "viewId": "hall-booking-calendar"
+          },
+          {
+            "inline": {
+              "id": "funeral-kpi",
+              "type": "StatsGridView",
+              "title": "服务指标",
+              "entity": "ServiceCase",
+              "columns": 3,
+              "stats": [
+                {
+                  "label": "服务案件",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "🕯️"
+                },
+                {
+                  "label": "接运请求",
+                  "entity": "TransportRequest",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "🚐"
+                },
+                {
+                  "label": "结算金额",
+                  "entity": "Settlement",
+                  "field": "amount",
+                  "aggregation": "sum",
+                  "format": "currency",
+                  "icon": "💳"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "funeral-tabs",
+              "type": "TabContainerView",
+              "title": "服务对象",
+              "tabs": [
+                {
+                  "label": "案件",
+                  "icon": "folder",
+                  "inline": {
+                    "id": "case-list",
+                    "type": "EntityList",
+                    "title": "服务案件",
+                    "entity": "ServiceCase",
+                    "columns": [
+                      "caseNo",
+                      "deceasedName",
+                      "familyContact",
+                      "phone",
+                      "serviceLevel",
+                      "status"
+                    ],
+                    "filters": [
+                      "status",
+                      "serviceLevel"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "export"
+                    ]
+                  }
+                },
+                {
+                  "label": "接运",
+                  "icon": "truck",
+                  "inline": {
+                    "id": "transport-list",
+                    "type": "EntityList",
+                    "title": "遗体接运",
+                    "entity": "TransportRequest",
+                    "columns": [
+                      "requestNo",
+                      "serviceCase",
+                      "pickupAddress",
+                      "pickupDate",
+                      "vehicle",
+                      "status"
+                    ],
+                    "filters": [
+                      "status",
+                      "pickupDate"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "礼厅",
+                  "icon": "calendar",
+                  "inline": {
+                    "id": "hall-booking-list",
+                    "type": "EntityList",
+                    "title": "告别厅预约",
+                    "entity": "HallBooking",
+                    "columns": [
+                      "bookingNo",
+                      "serviceCase",
+                      "hall",
+                      "bookingDate",
+                      "timeSlot",
+                      "status"
+                    ],
+                    "filters": [
+                      "status",
+                      "hall"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "火化",
+                  "icon": "clock",
+                  "inline": {
+                    "id": "cremation-list",
+                    "type": "EntityList",
+                    "title": "火化排期",
+                    "entity": "CremationSlot",
+                    "columns": [
+                      "slotNo",
+                      "serviceCase",
+                      "slotDate",
+                      "furnaceNo",
+                      "status"
+                    ],
+                    "filters": [
+                      "status",
+                      "slotDate"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "funeral-family-service-workspace",
+        "type": "CompositeView",
+        "title": "家属关系与服务协同工作台",
+        "children": [
+          {
+            "inline": {
+              "id": "funeral-customer-360",
+              "type": "Customer360View",
+              "title": "家属服务 360",
+              "entity": "ServiceCase",
+              "summaryFields": [
+                "phone",
+                "tenant"
+              ],
+              "targetField": "familyContact",
+              "categoryField": "serviceLevel",
+              "sourceField": "caseNo",
+              "subjectField": "deceasedName",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "funeral-account-plan",
+              "type": "AccountPlanView",
+              "title": "治丧服务计划",
+              "entity": "ServiceCase",
+              "summaryFields": [
+                "phone",
+                "tenant"
+              ],
+              "targetField": "familyContact",
+              "categoryField": "serviceLevel",
+              "sourceField": "caseNo",
+              "subjectField": "deceasedName",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "funeral-customer-success",
+              "type": "CustomerSuccessView",
+              "title": "家属服务完成度",
+              "entity": "ServiceCase",
+              "summaryFields": [
+                "phone",
+                "tenant"
+              ],
+              "targetField": "familyContact",
+              "categoryField": "serviceLevel",
+              "sourceField": "caseNo",
+              "subjectField": "deceasedName",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "funeral-service-console",
+              "type": "ServiceConsoleView",
+              "title": "家属服务请求台",
+              "entity": "FamilyServiceRequest",
+              "summaryFields": [
+                "tenant"
+              ],
+              "dueField": "dueDate",
+              "categoryField": "serviceType",
+              "sourceField": "serviceCase",
+              "subjectField": "requestNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "funeral-sales-cadence",
+              "type": "SalesCadenceView",
+              "title": "治丧事项服务节奏",
+              "entity": "FamilyServiceRequest",
+              "summaryFields": [
+                "tenant"
+              ],
+              "dueField": "dueDate",
+              "categoryField": "serviceType",
+              "sourceField": "serviceCase",
+              "subjectField": "requestNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "funeral-contact-relationship",
+              "type": "ContactRelationshipView",
+              "title": "逝者与家属联系关系",
+              "entity": "ServiceCase",
+              "summaryFields": [
+                "phone",
+                "tenant"
+              ],
+              "targetField": "familyContact",
+              "categoryField": "serviceLevel",
+              "sourceField": "deceasedName",
+              "subjectField": "caseNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "funeral-quote-configurator",
+              "type": "QuoteConfiguratorView",
+              "title": "服务结算方案",
+              "entity": "Settlement",
+              "summaryFields": [
+                "tenant"
+              ],
+              "valueField": "amount",
+              "sourceField": "serviceCase",
+              "subjectField": "settlementNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "funeral-activity-timeline",
+              "type": "ActivityTimelineView",
+              "title": "服务审计时间线",
+              "entity": "AuditLog",
+              "summaryFields": [
+                "tenant"
+              ],
+              "descriptionField": "detail",
+              "dateField": "createdAt",
+              "categoryField": "source",
+              "subjectField": "message",
+              "statusField": "level",
+              "ownerField": "actor"
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "transport-dispatch-board",
+        "type": "KanbanBoard",
+        "title": "接运调度看板",
+        "entity": "TransportRequest",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "serviceCase",
+          "pickupAddress",
+          "pickupDate",
+          "vehicle"
+        ]
+      },
+      {
+        "id": "hall-booking-calendar",
+        "type": "CalendarView",
+        "title": "告别厅预约日历",
+        "entity": "HallBooking",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "titleField": "bookingNo",
+        "dateField": "bookingDate",
+        "colorField": "status"
+      },
+      {
+        "id": "cremation-schedule-calendar",
+        "type": "CalendarView",
+        "title": "火化排期日历",
+        "entity": "CremationSlot",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "titleField": "slotNo",
+        "dateField": "slotDate",
+        "colorField": "status"
+      },
+      {
+        "id": "service-case-board",
+        "type": "KanbanBoard",
+        "title": "服务案件流程",
+        "entity": "ServiceCase",
+        "actions": [
+          "create",
+          "update",
+          "review"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "deceasedName",
+          "familyContact",
+          "serviceLevel"
+        ]
+      },
+      {
+        "id": "vehicle-inventory",
+        "type": "InventoryView",
+        "title": "接运车辆状态",
+        "entity": "HearseVehicle",
+        "categoryField": "driver",
+        "nameField": "plateNo",
+        "quantityField": "status",
+        "skuField": "plateNo",
+        "locationField": "tenant"
+      },
+      {
+        "id": "family-service-board",
+        "type": "KanbanBoard",
+        "title": "家属服务事项",
+        "entity": "FamilyServiceRequest",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "serviceCase",
+          "serviceType",
+          "dueDate"
+        ]
+      },
+      {
+        "id": "settlement-ledger",
+        "type": "EntityList",
+        "title": "费用结算台账",
+        "entity": "Settlement",
+        "columns": [
+          "settlementNo",
+          "serviceCase",
+          "amount",
+          "status"
+        ],
+        "filters": [
+          "status"
+        ],
+        "aggregations": [
+          {
+            "field": "amount",
+            "aggregate": "sum",
+            "label": "结算总额"
+          }
+        ],
+        "actions": [
+          "export",
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "funeral-analytics",
+        "type": "ChartView",
+        "title": "服务运行分析",
+        "charts": [
+          {
+            "id": "case-status",
+            "chartType": "funnel",
+            "title": "案件状态",
+            "entity": "ServiceCase",
+            "xField": "status",
+            "aggregate": "count"
+          },
+          {
+            "id": "hall-status",
+            "chartType": "donut",
+            "title": "礼厅预约状态",
+            "entity": "HallBooking",
+            "xField": "status",
+            "aggregate": "count"
+          },
+          {
+            "id": "vehicle-status",
+            "chartType": "bar",
+            "title": "车辆状态",
+            "entity": "HearseVehicle",
+            "xField": "status",
+            "aggregate": "count"
+          }
+        ]
+      },
+      {
+        "id": "funeral-audit-log",
+        "type": "LogView",
+        "title": "审计日志",
+        "entity": "AuditLog",
+        "timestampField": "createdAt",
+        "messageField": "message",
+        "levelField": "level",
+        "sourceField": "source",
+        "userField": "actor",
+        "detailField": "detail"
+      },
+      {
+        "id": "funeral-agent",
+        "type": "AgentPanel",
+        "title": "殡仪服务助手",
+        "suggestions": [
+          {
+            "id": "transport-gap",
+            "title": "检查接运排班",
+            "description": "找出未派车、未抵达和超时接运请求",
+            "actionLabel": "查看接运"
+          },
+          {
+            "id": "hall-conflict",
+            "title": "排查礼厅冲突",
+            "description": "按告别厅、日期和时段检查预约冲突",
+            "actionLabel": "查看礼厅"
+          },
+          {
+            "id": "cremation-ready",
+            "title": "核对火化准备",
+            "description": "汇总待火化案件和未完成家属服务事项",
+            "actionLabel": "查看排期"
+          }
+        ]
+      },
+      {
+        "id": "funeral-service-operations--enterprise--record-highlights",
+        "type": "RecordHighlightsView",
+        "title": "Record highlights",
+        "entity": "ServiceCase",
+        "summaryFields": [
+          "caseNo",
+          "deceasedName",
+          "familyContact",
+          "phone"
+        ]
+      },
+      {
+        "id": "funeral-service-operations--enterprise--global-search",
+        "type": "GlobalSearchView",
+        "title": "Global search",
+        "entity": "ServiceCase",
+        "summaryFields": [
+          "caseNo",
+          "deceasedName",
+          "familyContact",
+          "phone"
+        ]
+      },
+      {
+        "id": "funeral-service-operations--enterprise--quick-action-bar",
+        "type": "QuickActionBarView",
+        "title": "Quick actions",
+        "entity": "ServiceCase",
+        "summaryFields": [
+          "caseNo",
+          "deceasedName",
+          "familyContact",
+          "phone"
+        ]
+      },
+      {
+        "id": "funeral-service-operations--enterprise--airecord-summary",
+        "type": "AIRecordSummaryView",
+        "title": "AI record summary",
+        "entity": "ServiceCase",
+        "summaryFields": [
+          "caseNo",
+          "deceasedName",
+          "familyContact",
+          "phone"
+        ]
+      },
+      {
+        "id": "funeral-service-operations--enterprise--approval-panel",
+        "type": "ApprovalPanelView",
+        "title": "Approval panel",
+        "entity": "ServiceCase",
+        "summaryFields": [
+          "caseNo",
+          "deceasedName",
+          "familyContact",
+          "phone"
+        ]
+      },
+      {
+        "id": "funeral-service-operations--enterprise--bulk-edit",
+        "type": "BulkEditView",
+        "title": "Bulk edit",
+        "entity": "ServiceCase",
+        "summaryFields": [
+          "caseNo",
+          "deceasedName",
+          "familyContact",
+          "phone"
+        ]
+      },
+      {
+        "id": "funeral-service-operations--enterprise--import-wizard",
+        "type": "ImportWizardView",
+        "title": "Import wizard",
+        "entity": "ServiceCase",
+        "summaryFields": [
+          "caseNo",
+          "deceasedName",
+          "familyContact",
+          "phone"
+        ]
+      },
+      {
+        "id": "funeral-service-operations--enterprise--process-timeline",
+        "type": "ProcessTimelineView",
+        "title": "Process timeline",
+        "entity": "ServiceCase",
+        "summaryFields": [
+          "caseNo",
+          "deceasedName",
+          "familyContact",
+          "phone"
+        ]
+      },
+      {
+        "id": "funeral-service-operations--enterprise--data-quality",
+        "type": "DataQualityView",
+        "title": "Data quality",
+        "entity": "ServiceCase",
+        "summaryFields": [
+          "caseNo",
+          "deceasedName",
+          "familyContact",
+          "phone"
+        ]
+      },
+      {
+        "id": "funeral-service-operations--enterprise--quick-actions",
+        "type": "QuickActionsView",
+        "title": "Quick actions",
+        "entity": "ServiceCase",
+        "summaryFields": [
+          "caseNo",
+          "deceasedName",
+          "familyContact",
+          "phone"
+        ]
+      },
+      {
+        "id": "memorial-hall-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "告别厅管理",
+        "entity": "MemorialHall",
+        "columns": [
+          "name",
+          "capacity",
+          "hallType",
+          "photo",
+          "status",
+          "tenant"
+        ],
+        "search": [
+          "name",
+          "tenant"
+        ],
+        "filters": [
+          "hallType",
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "hearse-vehicle-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "接运车辆管理",
+        "entity": "HearseVehicle",
+        "columns": [
+          "plateNo",
+          "driver",
+          "photo",
+          "status",
+          "tenant"
+        ],
+        "search": [
+          "plateNo",
+          "tenant"
+        ],
+        "filters": [
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "family-service-request-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "家属服务管理",
+        "entity": "FamilyServiceRequest",
+        "columns": [
+          "requestNo",
+          "serviceCase",
+          "serviceType",
+          "dueDate",
+          "status",
+          "tenant"
+        ],
+        "search": [
+          "requestNo",
+          "tenant"
+        ],
+        "filters": [
+          "serviceType",
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "殡仪服务中心",
+        "view": "funeral-command-center",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "家属关系与服务协同工作台",
+        "view": "funeral-family-service-workspace",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "接运调度看板",
+        "view": "transport-dispatch-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "告别厅预约日历",
+        "view": "hall-booking-calendar",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "火化排期日历",
+        "view": "cremation-schedule-calendar",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "服务案件流程",
+        "view": "service-case-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "接运车辆状态",
+        "view": "vehicle-inventory",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "家属服务事项",
+        "view": "family-service-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      }
+    ]
+  }
+}

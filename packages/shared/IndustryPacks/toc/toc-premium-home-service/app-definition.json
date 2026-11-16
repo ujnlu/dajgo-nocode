@@ -1,0 +1,527 @@
+{
+  "name": "Privater Hauspflege-Brief",
+  "description": "Eine Berliner Anfrage zur Klärung eines häuslichen Leistungsumfangs, ohne reale Betriebe, Fachkräfte, Preise oder Termine zu behaupten.",
+  "category": "toc-service",
+  "archetype": "toc-brand",
+  "requiredKeywords": [
+    "Hausservice",
+    "Haushalt",
+    "Instandhaltung",
+    "home service",
+    "Pflege",
+    "Anfrage"
+  ],
+  "keywords": [
+    "Leistungsumfang",
+    "Wohnbereich",
+    "Rückruf",
+    "private Anfrage",
+    "Berlin"
+  ],
+  "prioritySignals": [
+    "home service website",
+    "Hausservice",
+    "private Leistungsanfrage"
+  ],
+  "primaryGoals": [
+    "Bedarf abgrenzen",
+    "Prüffragen sammeln",
+    "Autorisierte Rückmeldung dokumentieren"
+  ],
+  "conversionActions": [
+    "Hauspflege-Anfrage verfassen"
+  ],
+  "modulePacks": [
+    "editorial",
+    "story"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "toc-premium-home-service",
+  "audience": "toc",
+  "app": {
+    "id": "toc_premium_home_service",
+    "name": "HAUSBRIEF",
+    "subtitle": "Privater Leistungsrahmen · fiktive Demonstration für Berlin",
+    "locale": "de-DE",
+    "layout": "top-nav",
+    "theme": "default",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": false
+    },
+    "entities": [
+      {
+        "name": "HomeCareScopeRequest",
+        "label": "Hauspflege-Anfrage",
+        "primaryField": "customerName",
+        "stateField": "status",
+        "fields": [
+          {
+            "name": "customerName",
+            "label": "Kontaktperson",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "phone",
+            "label": "Telefon",
+            "type": "phone",
+            "required": true
+          },
+          {
+            "name": "serviceName",
+            "label": "Themenfeld",
+            "type": "select",
+            "required": true,
+            "options": [
+              "Oberflächen und Ordnung",
+              "Kleine Instandhaltung",
+              "Innenraumklima",
+              "Zugang und Sicherheit",
+              "Offene Frage"
+            ]
+          },
+          {
+            "name": "preferredDate",
+            "label": "Bevorzugtes Datum für eine Rückmeldung",
+            "type": "date"
+          },
+          {
+            "name": "preferredTime",
+            "label": "Kontaktfenster",
+            "type": "select",
+            "options": [
+              "Vormittag",
+              "Nachmittag",
+              "Abend",
+              "Nach Vereinbarung"
+            ]
+          },
+          {
+            "name": "partySize",
+            "label": "Betroffene Räume",
+            "type": "number",
+            "min": 1,
+            "max": 20
+          },
+          {
+            "name": "note",
+            "label": "Wohnbereich, beobachteter Zustand, Zugang und Prüffragen",
+            "type": "richText"
+          },
+          {
+            "name": "ownerId",
+            "label": "Eigentümer",
+            "type": "user",
+            "readOnly": true
+          },
+          {
+            "name": "status",
+            "label": "Status",
+            "type": "status",
+            "options": [
+              {
+                "value": "Eingegangen",
+                "label": "Eingegangen",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Kontakt begonnen",
+                "label": "Kontakt begonnen",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 40
+              },
+              {
+                "value": "Rückmeldung dokumentiert",
+                "label": "Rückmeldung dokumentiert",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Zurückgezogen",
+                "label": "Zurückgezogen",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Eingegangen",
+                "to": "Kontakt begonnen",
+                "label": "Kontakt beginnen"
+              },
+              {
+                "from": "Kontakt begonnen",
+                "to": "Rückmeldung dokumentiert",
+                "label": "Rückmeldung dokumentieren",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Eingegangen",
+                "to": "Zurückgezogen",
+                "label": "Anfrage zurückziehen",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Kontakt begonnen",
+                "to": "Zurückgezogen",
+                "label": "Anfrage zurückziehen",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "submittedAt",
+            "label": "Eingereicht",
+            "type": "createdTime"
+          }
+        ]
+      }
+    ],
+    "relationships": [],
+    "actions": [],
+    "queries": [],
+    "roles": {
+      "defaultRole": "visitor",
+      "roles": {
+        "visitor": {
+          "label": "Gast",
+          "entities": {
+            "HomeCareScopeRequest": {
+              "read": false,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "member": {
+          "label": "Bewohner:in",
+          "entities": {
+            "HomeCareScopeRequest": {
+              "read": "record.ownerId == user.id",
+              "create": true,
+              "update": "record.ownerId == user.id",
+              "delete": false,
+              "transitions": [
+                "Anfrage zurückziehen"
+              ],
+              "fields": {
+                "ownerId": "readonly",
+                "status": "readonly",
+                "submittedAt": "readonly"
+              },
+              "scope": "own",
+              "ownerField": "ownerId"
+            }
+          }
+        },
+        "content_manager": {
+          "label": "Anfrage-Desk",
+          "entities": {
+            "HomeCareScopeRequest": {
+              "read": true,
+              "create": false,
+              "update": true,
+              "delete": false,
+              "transitions": [
+                "Kontakt beginnen",
+                "Rückmeldung dokumentieren",
+                "Anfrage zurückziehen"
+              ]
+            }
+          }
+        },
+        "admin": {
+          "label": "Administration",
+          "entities": {
+            "HomeCareScopeRequest": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false,
+              "transitions": [
+                "Kontakt beginnen",
+                "Rückmeldung dokumentieren",
+                "Anfrage zurückziehen"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "HomeCareScopeRequest_member_submission": {
+          "type": "sharing",
+          "entity": "HomeCareScopeRequest",
+          "roles": [
+            "member"
+          ],
+          "actions": [
+            "create"
+          ],
+          "condition": "true"
+        },
+        "HomeCareScopeRequest_member_owner_scope": {
+          "type": "sharing",
+          "entity": "HomeCareScopeRequest",
+          "roles": [
+            "member"
+          ],
+          "actions": [
+            "read",
+            "update"
+          ],
+          "condition": "record.ownerId == user.id"
+        }
+      },
+      "assignment": {
+        "HomeCareScopeRequest_assign_current_user": {
+          "type": "assignment",
+          "label": "Angemeldete Person zuweisen",
+          "entity": "HomeCareScopeRequest",
+          "roles": [
+            "member"
+          ],
+          "effect": {
+            "set": {
+              "ownerId": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {},
+      "approval": {},
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_HomeCareScopeRequest_assign_current_user",
+        "label": "Angemeldete Person zuweisen",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "HomeCareScopeRequest",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "ownerId": "$user.id"
+            }
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "home-care-brief",
+        "type": "PageSection",
+        "title": "Hausbrief",
+        "sections": [
+          {
+            "type": "hero",
+            "badge": "FIKTIVE DEMONSTRATION · ZUERST PRÜFEN",
+            "title": "Vermesse den Bedarf, bevor du einen Hausservice auswählst",
+            "subtitle": "HAUSBRIEF ist eine fiktive Berliner Identität für private Leistungsanfragen. Kein Betrieb, keine Fachkraft, Leistung, Verfügbarkeit, Reaktionszeit, Eignung, Qualifikation, Adresse, Preis, Bewertung, Garantie oder Zahlungsart ist verifiziert.",
+            "actions": [
+              {
+                "label": "Leistungsrahmen verfassen",
+                "targetView": "home-care-scope-request"
+              }
+            ],
+            "style": "light"
+          },
+          {
+            "type": "features",
+            "title": "Vier Maße für einen brauchbaren Hausbrief",
+            "subtitle": "Die Karte grenzt Beobachtungen und Fragen ein, ohne Diagnose, Angebot oder Termin zu versprechen.",
+            "columns": 2,
+            "items": [
+              {
+                "title": "Ort",
+                "description": "Benenne Raum, Oberfläche und Zugangsweg ohne eine genaue Wohnadresse öffentlich zu machen.",
+                "icon": "home"
+              },
+              {
+                "title": "Beobachtung",
+                "description": "Halte sichtbare Symptome fest, nicht die vermutete Ursache.",
+                "icon": "search"
+              },
+              {
+                "title": "Grenze",
+                "description": "Notiere, was berührt, bewegt oder ausdrücklich nicht verändert werden darf.",
+                "icon": "ruler"
+              },
+              {
+                "title": "Prüfung",
+                "description": "Betrieb, Qualifikation, Eignung, Umfang, Verfügbarkeit, Preis und Bedingungen separat bestätigen.",
+                "icon": "shield"
+              }
+            ]
+          },
+          {
+            "type": "process",
+            "title": "Was die Anfrage tatsächlich leistet",
+            "items": [
+              {
+                "title": "01 · Einmessen",
+                "description": "Du formulierst privaten Kontext, Kontaktfenster und Prüffragen.",
+                "icon": "edit"
+              },
+              {
+                "title": "02 · Einordnen",
+                "description": "Ein autorisierter Desk kann Kontakt und Rückmeldung dokumentieren.",
+                "icon": "message"
+              },
+              {
+                "title": "03 · Prüfen",
+                "description": "Diagnose, Fachkraft, Termin, Preis, Garantie und Zahlung bleiben außerhalb dieser Demonstration.",
+                "icon": "check"
+              }
+            ]
+          },
+          {
+            "type": "cta",
+            "title": "Falte deinen privaten Hausbrief",
+            "subtitle": "Das Absenden bucht keinen Termin, beauftragt keinen Betrieb und startet keine Zahlung.",
+            "actions": [
+              {
+                "label": "Private Anfrage öffnen",
+                "targetView": "home-care-scope-request"
+              }
+            ],
+            "style": "accent"
+          }
+        ]
+      },
+      {
+        "id": "home-care-scope-request",
+        "type": "EntityForm",
+        "title": "Hauspflege-Anfrage verfassen",
+        "description": "Die Anfrage startet als Eingegangen und bleibt deinem Konto zugeordnet.",
+        "entity": "HomeCareScopeRequest",
+        "mode": "create",
+        "fields": [
+          "customerName",
+          "phone",
+          "serviceName",
+          "preferredDate",
+          "preferredTime",
+          "partySize",
+          "note"
+        ],
+        "actions": [
+          "create"
+        ],
+        "roles": [
+          "member"
+        ]
+      },
+      {
+        "id": "my-home-care-requests",
+        "type": "EntityList",
+        "variant": "cards",
+        "title": "Meine Hausbriefe",
+        "authRequired": true,
+        "entity": "HomeCareScopeRequest",
+        "columns": [
+          "serviceName",
+          "preferredDate",
+          "preferredTime",
+          "partySize",
+          "status",
+          "submittedAt"
+        ],
+        "search": [
+          "serviceName",
+          "note"
+        ],
+        "filters": [
+          "status"
+        ],
+        "where": "record.ownerId == user.id",
+        "actions": []
+      },
+      {
+        "id": "home-care-desk",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "Anfrage-Desk",
+        "authRequired": true,
+        "entity": "HomeCareScopeRequest",
+        "columns": [
+          "customerName",
+          "phone",
+          "serviceName",
+          "preferredDate",
+          "preferredTime",
+          "partySize",
+          "status",
+          "submittedAt"
+        ],
+        "search": [
+          "customerName",
+          "phone",
+          "serviceName"
+        ],
+        "filters": [
+          "status"
+        ],
+        "actions": []
+      }
+    ],
+    "navigation": [
+      {
+        "label": "Hausbrief",
+        "view": "home-care-brief",
+        "roles": [
+          "visitor",
+          "member",
+          "content_manager",
+          "admin"
+        ]
+      },
+      {
+        "label": "Neue Anfrage",
+        "view": "home-care-scope-request",
+        "roles": [
+          "member"
+        ]
+      },
+      {
+        "label": "Meine Hausbriefe",
+        "view": "my-home-care-requests",
+        "roles": [
+          "member",
+          "admin"
+        ]
+      },
+      {
+        "label": "Anfrage-Desk",
+        "view": "home-care-desk",
+        "roles": [
+          "content_manager",
+          "admin"
+        ]
+      }
+    ]
+  }
+}

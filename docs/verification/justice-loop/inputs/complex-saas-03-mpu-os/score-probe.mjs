@@ -1,0 +1,26 @@
+import { chromium } from '/home/ubuntu/lhs/dajago/dajgo-app-template/assets/manus-web-dev/node_modules/playwright-core/index.mjs';
+import fs from 'node:fs';
+const url = process.argv[2]; const shots = '/tmp/jt-fable-mpu/shots'; const out = {};
+const browser = await chromium.launch();
+const session = async (id, viewport = { width: 1440, height: 900 }) => { const ctx = await browser.newContext({ viewport }); const page = await ctx.newPage(); const errors = []; page.on('pageerror', e => errors.push(String(e).slice(0, 100))); page.on('response', r => { if (r.status() >= 400) errors.push(r.status() + ' ' + r.url().replace(url, '').slice(0, 70)); }); await page.goto(url + '/login', { waitUntil: 'networkidle' }); await page.fill('#eval-identifier', id); await page.fill('#eval-passcode', 'EvalOnly!2026'); await page.click('button[type=submit]'); await page.waitForTimeout(1400); return { page, errors, landed: page.url() }; };
+const text = async page => (await page.evaluate(() => (document.querySelector('main') || document.body).innerText.replace(/\s+/g, ' ')));
+const nav = async page => page.evaluate(() => [...document.querySelectorAll('nav a, aside a')].map(a => a.innerText.trim()).filter(Boolean));
+const buttons = async page => page.evaluate(() => [...new Set([...document.querySelectorAll('main button')].map(b => b.innerText.trim()).filter(t => t && t.length < 34))].slice(0, 30));
+const visit = async (page, path, name, n = 350) => { await page.goto(url + path, { waitUntil: 'networkidle' }); await page.waitForTimeout(1100); await page.screenshot({ path: `${shots}/${name}.png` }); return (await text(page)).slice(0, n); };
+const admin = await session('eval.role1@example.test'); out.adminLanded = admin.landed; out.adminNav = await nav(admin.page);
+out.dashboard = await visit(admin.page, '/dashboard', 'dashboard', 600);
+out.pipeline = await visit(admin.page, '/pipeline', 'pipeline', 200); out.pipelineColumns = await admin.page.evaluate(() => [...document.querySelectorAll('[data-kanban-column],[data-board-column]')].map(c => c.getAttribute('data-kanban-column') || c.getAttribute('data-board-column'))); out.pipelineButtons = await buttons(admin.page);
+out.customers = await visit(admin.page, '/customers', 'customers', 300);
+out.documents = await visit(admin.page, '/documents', 'documents', 400); out.docButtons = await buttons(admin.page);
+out.timeline = await visit(admin.page, '/timeline', 'timeline', 400);
+out.audit = await visit(admin.page, '/audit', 'audit', 300); out.auditButtons = await buttons(admin.page);
+out.calendar = await visit(admin.page, '/care-calendar', 'care-calendar', 300);
+out.locations = await visit(admin.page, '/locations', 'locations', 250);
+out.report = await visit(admin.page, '/monthly-report', 'monthly-report', 200);
+out.adminErrors = admin.errors.slice(0, 5);
+const tl = await session('eval.teamleiter@example.test'); out.tlNav = await nav(tl.page); out.tlLanded = tl.landed;
+const su = await session('eval.vertrieb@example.test'); out.suNav = await nav(su.page); out.suLanded = su.landed; await su.page.goto(url + '/customers', { waitUntil: 'networkidle' }); await su.page.waitForTimeout(900); out.suCustomers = await su.page.locator('main tbody tr').count(); await su.page.goto(url + '/audit', { waitUntil: 'networkidle' }); await su.page.waitForTimeout(700); out.suAudit = (await text(su.page)).slice(0, 120);
+const ku = await session('eval.kunde@example.test'); out.kuNav = await nav(ku.page); out.kuLanded = ku.landed; await ku.page.goto(url + '/auftraege', { waitUntil: 'networkidle' }); await ku.page.waitForTimeout(900); out.kuAuftraege = await ku.page.locator('main tbody tr').count(); await ku.page.goto(url + '/documents', { waitUntil: 'networkidle' }); await ku.page.waitForTimeout(900); out.kuDocuments = (await text(ku.page)).slice(0, 250); await ku.page.goto(url + '/customers', { waitUntil: 'networkidle' }); await ku.page.waitForTimeout(700); out.kuCustomers = (await text(ku.page)).slice(0, 100);
+const mob = await session('eval.role1@example.test', { width: 390, height: 844 }); for (const [p, n] of [['/dashboard', 'm-dashboard'], ['/pipeline', 'm-pipeline'], ['/documents', 'm-documents']]) { await mob.page.goto(url + p, { waitUntil: 'networkidle' }); await mob.page.waitForTimeout(900); await mob.page.screenshot({ path: `${shots}/${n}.png` }); }
+out.mobileOverflow = await mob.page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+await browser.close(); fs.writeFileSync('/tmp/jt-fable-mpu/score-probe.json', JSON.stringify(out, null, 1)); console.log(JSON.stringify(out, null, 1).slice(0, 7000));

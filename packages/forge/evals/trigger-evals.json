@@ -1,0 +1,157 @@
+{
+  "skill_name": "dajgo-forge",
+  "purpose": "Description-triggering accuracy per agentskills.io/skill-creation/optimizing-descriptions — NOT the same thing as evals.json in this directory, which tests forge's own output correctness (state machines, permissions, design tone) once the skill is already invoked. Every query here should be run WITHOUT naming 'dajgo-forge' or 'forge' — a query that names the skill directly (like evals.json's prompts) triggers regardless of description quality and tests nothing.",
+  "how_to_run": "Follow the optimizing-descriptions guide: run each query against a fresh agent session that has this skill installed, 3x, and record whether the Skill tool was invoked with skill=dajgo-forge. A should_trigger:true query passes if its trigger rate > 0.5; a should_trigger:false query passes if its trigger rate < 0.5. Use `set:\"train\"` queries to iterate on the description; only check `set:\"validation\"` once to confirm the change generalizes, per the guide's train/validation split.",
+  "queries": [
+    {
+      "id": "st-01",
+      "query": "帮我生成一个进销存管理系统",
+      "should_trigger": true,
+      "axis": "explicit, terse, CN",
+      "set": "train"
+    },
+    {
+      "id": "st-02",
+      "query": "My manager wants an internal tool for the ops team to track service tickets from creation to resolution — statuses, assignees, SLAs. Can you build that as a web app?",
+      "should_trigger": true,
+      "axis": "explicit, detailed with backstory, EN",
+      "set": "train"
+    },
+    {
+      "id": "st-03",
+      "query": "小区物业需要一个查车牌就能看到楼栋房号和车辆类别的系统,后台还要能管访客车辆和临时施工车辆",
+      "should_trigger": true,
+      "axis": "implicit — no 'web app'/'business'/'生成' wording, CN, describes industry+workflow only",
+      "note": "Same shape as the real parking-security prompt in evals.json, minus the 'dajgo-forge' name-drop that made that one trivial. This is the query that actually tests the description.",
+      "set": "train"
+    },
+    {
+      "id": "st-04",
+      "query": "need smth to track leave requests for HR, ppl request days off n manager approves, can u whip that up",
+      "should_trigger": true,
+      "axis": "implicit, casual/typo-heavy, EN",
+      "set": "validation"
+    },
+    {
+      "id": "st-05",
+      "query": "帮我做一个公司官网,就展示产品和团队介绍,不需要登录也不用存数据",
+      "should_trigger": true,
+      "axis": "content-only edge case, CN",
+      "note": "Tests the 'content-only site' broadening — SKILL.md's own body says a no-data, presentation-only product still goes through this flow ('If the product only presents content and persists nothing, proceed'), but 'business web app' framing alone could read as CRUD-only and miss this.",
+      "set": "train"
+    },
+    {
+      "id": "st-06",
+      "query": "先帮我看下这个项目的技术栈,然后我需要你从头生成一个餐厅订座系统给顾客用,最后再跑一下类型检查",
+      "should_trigger": true,
+      "axis": "multi-step, task buried in a larger chain, CN",
+      "set": "validation"
+    },
+    {
+      "id": "st-07",
+      "query": "请构建一套用于诊所的患者预约与病历管理系统,医生和前台各自登录后看到不同的功能。",
+      "should_trigger": true,
+      "axis": "explicit, formal, CN, names roles not just entities",
+      "set": "validation"
+    },
+    {
+      "id": "st-08",
+      "query": "之前用这个工具生成的进销存系统还差一个采购审批的页面和角色,帮我把这部分加上",
+      "should_trigger": true,
+      "axis": "continuation of an already-scaffolded app, CN",
+      "note": "Tests the 'continuing or extending an app this skill already scaffolded' clause — without it, this reads like a generic feature-add request on an existing codebase and could be missed.",
+      "set": "train"
+    },
+    {
+      "id": "st-09",
+      "query": "generate a CRM for my small business",
+      "should_trigger": true,
+      "axis": "explicit, terse, EN",
+      "set": "validation"
+    },
+    {
+      "id": "st-10",
+      "query": "gen me a booking app plz, need db+roles",
+      "should_trigger": true,
+      "axis": "very terse, abbreviation-heavy, EN",
+      "set": "train"
+    },
+    {
+      "id": "sn-01",
+      "query": "帮我给这个已有的登录页面加个记住密码的复选框",
+      "should_trigger": false,
+      "axis": "near-miss: shares 'web page' concept, but is a local edit to an existing (non-forge) codebase, not from-prompt generation",
+      "note": "Needs a normal code edit, not app generation.",
+      "set": "train"
+    },
+    {
+      "id": "sn-02",
+      "query": "Write a Python script that reads a CSV of inventory counts and uploads each row to our Postgres database",
+      "should_trigger": false,
+      "axis": "near-miss: shares 'inventory'/'database' vocabulary, but the task is ETL scripting",
+      "note": "Needs a script, not a scaffolded application with pages, roles and a UI.",
+      "set": "train"
+    },
+    {
+      "id": "sn-03",
+      "query": "帮我优化一下这个 React 组件的渲染性能",
+      "should_trigger": false,
+      "axis": "near-miss: web/React overlap, unrelated coding task",
+      "note": "Performance tuning on existing code, not app generation.",
+      "set": "validation"
+    },
+    {
+      "id": "sn-04",
+      "query": "Can you fix the failing typecheck error in client/src/pages/views/orders.tsx?",
+      "should_trigger": false,
+      "axis": "near-miss: touches a forge-shaped views/ path, but is a bugfix not a generation/extension request",
+      "note": "A one-off fix in an existing file — should route to normal debugging, not a new forge flow.",
+      "set": "train"
+    },
+    {
+      "id": "sn-05",
+      "query": "帮我写一份关于开一家进销存管理系统的商业计划书",
+      "should_trigger": false,
+      "axis": "near-miss: shares '进销存管理系统' keyword, but wants a text document",
+      "note": "Needs a business plan write-up, not a running application.",
+      "set": "train"
+    },
+    {
+      "id": "sn-06",
+      "query": "What's the best database schema design for a multi-tenant SaaS CRM?",
+      "should_trigger": false,
+      "axis": "near-miss: CRM/database keywords, but it's an architecture discussion, no build intent",
+      "note": "Wants advice/explanation, not a generated product.",
+      "set": "validation"
+    },
+    {
+      "id": "sn-07",
+      "query": "帮我把这个 Figma 设计稿转成静态 HTML 页面",
+      "should_trigger": false,
+      "axis": "near-miss: web page generation, but design-to-code from an existing design, unrelated to entity/state-machine resolution",
+      "set": "validation"
+    },
+    {
+      "id": "sn-08",
+      "query": "Explain how role-based access control typically works in enterprise admin panels",
+      "should_trigger": false,
+      "axis": "near-miss: 'admin panel'/roles keywords, but purely explanatory, no build intent",
+      "set": "train"
+    },
+    {
+      "id": "sn-09",
+      "query": "帮我给这个安保系统写一段车牌识别的正则表达式",
+      "should_trigger": false,
+      "axis": "near-miss: shares vehicle/security-system vocabulary from a real forge prompt, but is a narrow scripting subtask",
+      "note": "Needs a regex snippet, not an application.",
+      "set": "validation"
+    },
+    {
+      "id": "sn-10",
+      "query": "帮我把这份 Excel 库存表整理一下,自动计算库存周转率",
+      "should_trigger": false,
+      "axis": "near-miss: 'inventory' concept, but wants spreadsheet analysis/formulas, not a generated app",
+      "set": "train"
+    }
+  ]
+}

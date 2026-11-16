@@ -1,0 +1,49 @@
+// 管理员：corte-caja 搜索/查看、Cerrar Caja（输入实际金额→差异）、Abrir Caja、新销售自动 16% 税、报价转换、PDF 导出、产品列表税额。用法：node probe-flows.mjs http://127.0.0.1:4354
+import { loadChromium, executablePath } from '../../../../../no-code/dajgo-nocode/scripts/visual-judge.mjs';
+const U = process.argv[2]; const t0 = Date.now(); const log = (m) => console.log(`[${((Date.now() - t0) / 1000).toFixed(1)}s] ${m}`);
+const chromium = await loadChromium(); const browser = await chromium.launch({ headless: true, executablePath: await executablePath() });
+const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: 'zh-CN', acceptDownloads: true }); const page = await ctx.newPage(); page.setDefaultTimeout(20000);
+page.on('response', async r => { if (r.url().includes('/api/') && r.status() >= 400) log(`HTTP ${r.status()} ${r.url().slice(-60)} ${(await r.text().catch(() => '')).slice(0, 140)}`); });
+page.on('pageerror', e => log(`PAGEERROR ${String(e).slice(0, 120)}`));
+const txt = async (sel) => (await page.locator(sel).first().innerText().catch(() => '')).replace(/\s+/g, ' ');
+const rows = async () => page.evaluate(() => document.querySelectorAll('table tbody tr').length);
+const toasts = async () => page.evaluate(() => [...document.querySelectorAll('[data-sonner-toast],[role="status"],[role="alert"]')].map(e => e.innerText.replace(/\s+/g, ' ').slice(0, 120)).slice(0, 3));
+async function login(id) { await ctx.clearCookies(); await page.goto(`${U}/login`, { waitUntil: 'domcontentloaded' }); await page.fill('input[name="identifier"], input[type="text"], input[type="email"]', id); await page.fill('input[type="password"]', 'EvalOnly!2026'); await page.click('button[type="submit"]'); await page.waitForTimeout(2500); log(`${id} landing ${page.url()} switcher=${await txt('[data-role-switcher]')} nav=${JSON.stringify(await page.evaluate(() => [...document.querySelectorAll('nav a, aside a')].map(a => a.textContent.trim())))}`); }
+async function pick(fieldId, optionText) { await page.locator(`main #${fieldId}, [role="dialog"] #${fieldId}`).last().click(); await page.waitForTimeout(500); await page.locator('[role="option"]:visible', { hasText: optionText }).first().click(); await page.waitForTimeout(300); }
+try {
+  await login('eval.role1@example.test');
+  await page.goto(`${U}/corte-caja`, { waitUntil: 'domcontentloaded' }); await page.waitForTimeout(1500);
+  log(`corte-caja rows ${await rows()} search=${await page.locator('main input[type="search"], main input[placeholder*="搜索"], main input[placeholder*="Buscar"]').count()} head ${JSON.stringify(await page.evaluate(() => [...document.querySelectorAll('table thead th')].map(t => t.innerText.trim())))}`);
+  const search = page.locator('main input[type="search"], main input[placeholder*="搜索"]').first(); if (await search.count()) { await search.fill('CAJA-20260906-12'); await page.waitForTimeout(900); log(`after search rows ${await rows()}`); await search.fill(''); await page.waitForTimeout(600); }
+  const open = page.locator('table tbody tr', { hasText: 'CAJA-20260906-12' }).first(); log(`open register row ${(await open.innerText().catch(() => 'none')).replace(/\s+/g, ' ').slice(0, 260)}`);
+  const eye = open.locator('a, button', { hasText: /查看/ }).first(); if (await eye.count()) { await eye.click(); await page.waitForTimeout(1500); log(`detail url ${page.url()} text ${(await txt('main')).slice(0, 320)}`); log(`detail dialog ${(await page.locator('[role="dialog"]').last().innerText().catch(() => '')).replace(/\s+/g, ' ').slice(0, 360)}`); await page.keyboard.press('Escape'); await page.waitForTimeout(600); }
+  // Cerrar Caja
+  const cerrar = page.locator('main button[data-row-transition="已关闭"], main button', { hasText: /Cerrar/ }).first(); log(`cerrar btn ${await cerrar.count()}`);
+  if (await cerrar.count()) { await cerrar.click(); await page.waitForTimeout(900);
+    const acc = page.locator('[data-confirm-accept]'); if (await acc.count()) { log('irreversible confirm shown'); await acc.first().click(); await page.waitForTimeout(900); }
+    log(`cerrar dialog fields ${JSON.stringify(await page.evaluate(() => [...document.querySelectorAll('[role="dialog"] input, [role="dialog"] [id^=transition-input-]')].map(e => e.id || e.name)))} text ${(await page.locator('[role="dialog"]').last().innerText().catch(() => '')).replace(/\s+/g, ' ').slice(0, 160)}`);
+    const amount = page.locator('#transition-input-closingAmount, [role="dialog"] input[name="closingAmount"]').first(); if (await amount.count()) { await amount.fill('3000'); const sub = page.locator('[role="dialog"] button[type="submit"], [role="dialog"] button', { hasText: /继续|确定|Continue/ }).last(); await sub.click(); await page.waitForTimeout(900); const acc2 = page.locator('[data-confirm-accept]'); if (await acc2.count()) await acc2.first().click(); }
+    await page.waitForTimeout(1800); log(`cerrar toasts ${JSON.stringify(await toasts())}`); await page.reload({ waitUntil: 'domcontentloaded' }); await page.waitForTimeout(1500); log(`after cerrar ${(await page.locator('table tbody tr', { hasText: 'CAJA-20260906-12' }).first().innerText().catch(() => 'none')).replace(/\s+/g, ' ').slice(0, 300)}`); }
+  // PDF 导出
+  const pdf = page.locator('main button, main a', { hasText: /PDF/ }).first(); log(`pdf btn ${await pdf.count()}`);
+  if (await pdf.count()) { const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 15000 }).catch(() => null), pdf.click()]); await page.waitForTimeout(1500); log(`pdf download ${dl ? dl.suggestedFilename() : 'none'} toasts ${JSON.stringify(await toasts())} popups=${ctx.pages().length}`); }
+  // Abrir Caja
+  await page.goto(`${U}/corte-caja`, { waitUntil: 'domcontentloaded' }); await page.waitForTimeout(1200);
+  await page.locator('main [data-business-action="create"]').first().click(); await page.waitForTimeout(800); const d = page.locator('[role="dialog"]').last();
+  log(`abrir fields ${JSON.stringify(await d.evaluate(x => [...x.querySelectorAll('[id^=field-]')].map(e => e.id)))}`);
+  await d.locator('#field-openingAmount').fill('800'); const dt = d.locator('#field-openedAt'); if (await dt.count()) await dt.fill('2026-09-06T14:00');
+  await d.locator('button[type="submit"]').first().click(); await page.waitForTimeout(1500); log(`abrir toasts ${JSON.stringify(await toasts())}`);
+  await page.reload({ waitUntil: 'domcontentloaded' }); await page.waitForTimeout(1200); log(`new register ${(await page.locator('table tbody tr', { hasText: 'CAJA-20260906-13' }).first().innerText().catch(() => 'none')).replace(/\s+/g, ' ').slice(0, 200)}`);
+  // 新销售
+  await page.goto(`${U}/sales`, { waitUntil: 'domcontentloaded' }); await page.waitForTimeout(1200); await page.locator('main [data-business-action="create"]').first().click(); await page.waitForTimeout(800); const s = page.locator('[role="dialog"]').last();
+  log(`sale fields ${JSON.stringify(await s.evaluate(x => [...x.querySelectorAll('[id^=field-]')].map(e => e.id)))}`);
+  await pick('field-cashRegister', 'CAJA-20260906-13'); await pick('field-product', '螺丝刀'); await s.locator('#field-quantity').fill('3'); await pick('field-source', '直接销售'); await pick('field-paidWith', '现金'); const sd = s.locator('#field-soldAt'); if (await sd.count()) await sd.fill('2026-09-06T15:00');
+  await s.locator('button[type="submit"]').first().click(); await page.waitForTimeout(1800); log(`sale toasts ${JSON.stringify(await toasts())}`); await page.reload({ waitUntil: 'domcontentloaded' }); await page.waitForTimeout(1200); log(`new sale ${(await page.locator('table tbody tr', { hasText: 'CAJA-20260906-13' }).first().innerText().catch(() => 'none')).replace(/\s+/g, ' ').slice(0, 220)}`);
+  // 报价转换
+  await page.goto(`${U}/quotes`, { waitUntil: 'domcontentloaded' }); await page.waitForTimeout(1200); const pending = page.locator('table tbody tr', { hasText: '待处理' }).first(); log(`pending quote ${(await pending.innerText().catch(() => 'none')).replace(/\s+/g, ' ').slice(0, 200)} buttons ${JSON.stringify(await pending.locator('button').allInnerTexts().catch(() => []))}`);
+  const conv = pending.locator('button', { hasText: '转换为销售' }).first(); if (await conv.count()) { await conv.click(); await page.waitForTimeout(900); const acc = page.locator('[data-confirm-accept]'); if (await acc.count()) await acc.first().click(); await page.waitForTimeout(1800); log(`convert toasts ${JSON.stringify(await toasts())}`); await page.goto(`${U}/sales`, { waitUntil: 'domcontentloaded' }); await page.waitForTimeout(1200); log(`converted sale ${(await page.locator('table tbody tr', { hasText: '报价转换' }).first().innerText().catch(() => 'none')).replace(/\s+/g, ' ').slice(0, 220)} count=${await page.locator('table tbody tr', { hasText: '报价转换' }).count()}`); }
+  await page.goto(`${U}/products`, { waitUntil: 'domcontentloaded' }); await page.waitForTimeout(1200); log(`products head ${JSON.stringify(await page.evaluate(() => [...document.querySelectorAll('table thead th')].map(t => t.innerText.trim())))} first ${(await page.locator('table tbody tr').first().innerText()).replace(/\s+/g, ' ').slice(0, 200)}`);
+  await page.goto(`${U}/inventory`, { waitUntil: 'domcontentloaded' }); await page.waitForTimeout(1200); log(`inventory rows ${await rows()} pagination ${JSON.stringify((await page.locator('main nav[aria-label*="分页"], main [data-pagination], main button', { hasText: /下一页|上一页|Siguiente|›|»/ }).allInnerTexts().catch(() => [])).slice(0, 4))}`);
+  await page.goto(`${U}/products/new`, { waitUntil: 'domcontentloaded' }); await page.waitForTimeout(1200); log(`new product form fields ${JSON.stringify(await page.evaluate(() => [...document.querySelectorAll('main [id^=field-]')].map(e => e.id)))} scrollH=${await page.evaluate(() => document.documentElement.scrollHeight)}`);
+} catch (e) { log(`ERROR ${e.message.slice(0, 200)}`); }
+await browser.close();

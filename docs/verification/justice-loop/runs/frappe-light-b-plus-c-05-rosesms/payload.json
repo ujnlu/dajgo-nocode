@@ -1,0 +1,679 @@
+{
+  "name": "RoseSMS V2",
+  "subtitle": "短信面板：用户与信用管理、按分段计费的发送确认、HTTP SMS API 集成与发送报告",
+  "audience": "tob",
+  "locale": "zh-CN",
+  "entities": [
+    {
+      "name": "Customer",
+      "label": "用户",
+      "requestTerm": "用户",
+      "primaryField": "name",
+      "stateField": "status",
+      "fields": [
+        {
+          "name": "name",
+          "label": "用户名",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "phone",
+          "label": "手机号",
+          "type": "text",
+          "required": true,
+          "validation": {
+            "pattern": "^90[0-9]{10}$"
+          }
+        },
+        {
+          "name": "company",
+          "label": "公司",
+          "type": "text"
+        },
+        {
+          "name": "creditLimit",
+          "label": "信用额度",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": 0,
+            "max": 100000
+          }
+        },
+        {
+          "name": "balance",
+          "label": "当前余额（信用）",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": 0,
+            "max": 100000
+          }
+        },
+        {
+          "name": "status",
+          "label": "账户状态",
+          "type": "status",
+          "required": true,
+          "options": [
+            {
+              "value": "已激活",
+              "category": "positive"
+            },
+            {
+              "value": "已停用",
+              "category": "negative"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "已激活",
+              "to": "已停用",
+              "label": "停用",
+              "allowedRoles": [
+                "admin"
+              ]
+            },
+            {
+              "from": "已停用",
+              "to": "已激活",
+              "label": "激活",
+              "allowedRoles": [
+                "admin"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "loginEmail",
+          "label": "登录邮箱",
+          "type": "text"
+        },
+        {
+          "name": "createdOn",
+          "label": "创建日期",
+          "type": "date"
+        },
+        {
+          "name": "smsCount",
+          "label": "已发送短信数",
+          "type": "number",
+          "rollup": {
+            "entity": "SmsMessage",
+            "via": "sender",
+            "aggregate": "count"
+          }
+        },
+        {
+          "name": "creditsUsed",
+          "label": "累计扣除信用",
+          "type": "number",
+          "rollup": {
+            "entity": "SmsMessage",
+            "via": "sender",
+            "aggregate": "sum",
+            "field": "creditCost"
+          }
+        }
+      ]
+    },
+    {
+      "name": "SmsMessage",
+      "label": "短信",
+      "requestTerm": "短信消息",
+      "primaryField": "code",
+      "stateField": "status",
+      "fields": [
+        {
+          "name": "code",
+          "label": "短信编号",
+          "type": "autonumber",
+          "autonumberFormat": {
+            "prefix": "SMS",
+            "date": "YYYYMMDD",
+            "padding": 4,
+            "separator": "-"
+          }
+        },
+        {
+          "name": "sender",
+          "label": "发送用户",
+          "type": "relation",
+          "relationEntity": "Customer",
+          "required": true
+        },
+        {
+          "name": "recipient",
+          "label": "接收号码",
+          "type": "text",
+          "required": true,
+          "validation": {
+            "pattern": "^90[0-9]{10}$"
+          }
+        },
+        {
+          "name": "content",
+          "label": "短信内容",
+          "type": "longText",
+          "required": true,
+          "validation": {
+            "maxLength": 1000
+          }
+        },
+        {
+          "name": "charCount",
+          "label": "字符数",
+          "type": "number",
+          "filledBy": "server"
+        },
+        {
+          "name": "segments",
+          "label": "分段数",
+          "type": "number",
+          "filledBy": "server"
+        },
+        {
+          "name": "creditCost",
+          "label": "扣除信用",
+          "type": "number",
+          "filledBy": "server"
+        },
+        {
+          "name": "confirmed",
+          "label": "已确认扣除",
+          "type": "boolean"
+        },
+        {
+          "name": "status",
+          "label": "发送状态",
+          "type": "status",
+          "required": true,
+          "options": [
+            {
+              "value": "待确认",
+              "category": "pending"
+            },
+            {
+              "value": "已发送",
+              "category": "positive"
+            },
+            {
+              "value": "发送失败",
+              "category": "negative"
+            },
+            {
+              "value": "余额不足",
+              "category": "negative"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "待确认",
+              "to": "已发送",
+              "label": "确认并发送",
+              "condition": {
+                "field": "confirmed",
+                "operator": "==",
+                "value": true
+              },
+              "sideEffects": {
+                "sentAt": "{{ $now }}"
+              }
+            },
+            {
+              "from": "发送失败",
+              "to": "已发送",
+              "label": "重新发送",
+              "allowedRoles": [
+                "admin"
+              ],
+              "sideEffects": {
+                "sentAt": "{{ $now }}"
+              }
+            },
+            {
+              "from": "余额不足",
+              "to": "待确认",
+              "label": "余额到账后重试"
+            }
+          ]
+        },
+        {
+          "name": "sentAt",
+          "label": "发送时间",
+          "type": "datetime",
+          "filledBy": "transition"
+        },
+        {
+          "name": "providerRef",
+          "label": "API 提供商回执",
+          "type": "text",
+          "filledBy": "transition"
+        },
+        {
+          "name": "deliveryNote",
+          "label": "投递说明",
+          "type": "longText",
+          "filledBy": "server"
+        }
+      ]
+    },
+    {
+      "name": "CreditTransaction",
+      "label": "信用流水",
+      "requestTerm": "信用",
+      "primaryField": "code",
+      "fields": [
+        {
+          "name": "code",
+          "label": "流水号",
+          "type": "autonumber",
+          "autonumberFormat": {
+            "prefix": "CR",
+            "date": "YYYYMM",
+            "padding": 4,
+            "separator": "-"
+          }
+        },
+        {
+          "name": "customer",
+          "label": "用户",
+          "type": "relation",
+          "relationEntity": "Customer",
+          "required": true
+        },
+        {
+          "name": "kind",
+          "label": "类型",
+          "type": "status",
+          "required": true,
+          "options": [
+            {
+              "value": "充值",
+              "category": "positive"
+            },
+            {
+              "value": "扣除",
+              "category": "negative"
+            },
+            {
+              "value": "额度调整",
+              "category": "info"
+            }
+          ]
+        },
+        {
+          "name": "amount",
+          "label": "信用数",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": 1,
+            "max": 100000
+          }
+        },
+        {
+          "name": "balanceAfter",
+          "label": "变动后余额",
+          "type": "number",
+          "filledBy": "server"
+        },
+        {
+          "name": "message",
+          "label": "关联短信",
+          "type": "relation",
+          "relationEntity": "SmsMessage"
+        },
+        {
+          "name": "note",
+          "label": "备注",
+          "type": "text"
+        },
+        {
+          "name": "occurredAt",
+          "label": "发生时间",
+          "type": "datetime",
+          "filledBy": "server"
+        }
+      ]
+    }
+  ],
+  "roles": {
+    "defaultRole": "user",
+    "roles": {
+      "admin": {
+        "label": "管理员",
+        "access": "*"
+      },
+      "user": {
+        "label": "普通用户",
+        "subject": {
+          "entity": "Customer"
+        },
+        "entities": {
+          "Customer": {
+            "read": "record.id == user.subjectId"
+          },
+          "SmsMessage": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "transitions": true
+          },
+          "CreditTransaction": {
+            "read": true
+          }
+        }
+      }
+    }
+  },
+  "views": [
+    {
+      "id": "dashboard",
+      "title": "总览",
+      "type": "Dashboard",
+      "entities": [
+        "SmsMessage",
+        "Customer",
+        "CreditTransaction"
+      ]
+    },
+    {
+      "id": "users",
+      "title": "用户操作",
+      "type": "EntityList",
+      "entity": "Customer",
+      "columns": [
+        "name",
+        "phone",
+        "company",
+        "status",
+        "creditLimit",
+        "balance",
+        "smsCount",
+        "creditsUsed",
+        "createdOn"
+      ]
+    },
+    {
+      "id": "panel",
+      "title": "用户面板",
+      "type": "EntityDetail",
+      "entity": "Customer",
+      "route": "/panel"
+    },
+    {
+      "id": "send",
+      "title": "短信发送",
+      "type": "EntityForm",
+      "entity": "SmsMessage",
+      "route": "/send"
+    },
+    {
+      "id": "messages",
+      "title": "短信报告",
+      "type": "EntityList",
+      "entity": "SmsMessage",
+      "columns": [
+        "code",
+        "sender",
+        "recipient",
+        "content",
+        "charCount",
+        "segments",
+        "creditCost",
+        "confirmed",
+        "status",
+        "sentAt",
+        "providerRef"
+      ]
+    },
+    {
+      "id": "message-board",
+      "title": "发送队列",
+      "type": "KanbanBoard",
+      "entity": "SmsMessage",
+      "stateField": "status",
+      "cardFields": [
+        "sender",
+        "recipient",
+        "creditCost",
+        "segments"
+      ]
+    },
+    {
+      "id": "credits",
+      "title": "信用流水",
+      "type": "EntityList",
+      "entity": "CreditTransaction",
+      "columns": [
+        "code",
+        "customer",
+        "kind",
+        "amount",
+        "balanceAfter",
+        "message",
+        "note",
+        "occurredAt"
+      ]
+    },
+    {
+      "id": "report-charts",
+      "title": "报告图表",
+      "type": "ChartView",
+      "entity": "SmsMessage",
+      "charts": [
+        {
+          "id": "by-day",
+          "label": "每日发送量",
+          "entity": "SmsMessage",
+          "field": "creditCost",
+          "aggregate": "count",
+          "dimension": "sentAt"
+        },
+        {
+          "id": "by-status",
+          "label": "按发送状态",
+          "entity": "SmsMessage",
+          "field": "creditCost",
+          "aggregate": "count",
+          "dimension": "status"
+        },
+        {
+          "id": "by-sender",
+          "label": "各用户扣除信用",
+          "entity": "SmsMessage",
+          "field": "creditCost",
+          "aggregate": "sum",
+          "dimension": "sender"
+        }
+      ]
+    }
+  ],
+  "navigation": [
+    {
+      "view": "dashboard",
+      "label": "总览"
+    },
+    {
+      "view": "users",
+      "label": "用户操作",
+      "group": "管理员面板",
+      "roles": [
+        "admin"
+      ]
+    },
+    {
+      "view": "credits",
+      "label": "信用流水",
+      "group": "管理员面板",
+      "roles": [
+        "admin"
+      ]
+    },
+    {
+      "view": "panel",
+      "label": "我的账户",
+      "group": "短信"
+    },
+    {
+      "view": "send",
+      "label": "短信发送",
+      "group": "短信"
+    },
+    {
+      "view": "message-board",
+      "label": "发送队列",
+      "group": "短信"
+    },
+    {
+      "view": "messages",
+      "label": "短信报告",
+      "group": "报告"
+    },
+    {
+      "view": "report-charts",
+      "label": "报告图表",
+      "group": "报告"
+    }
+  ],
+  "actions": [
+    {
+      "id": "topup-10",
+      "label": "充值 10 信用",
+      "entity": "Customer",
+      "type": "run_workflow",
+      "workflowId": "topup-10",
+      "allowedRoles": [
+        "admin"
+      ]
+    },
+    {
+      "id": "topup-100",
+      "label": "充值 100 信用",
+      "entity": "Customer",
+      "type": "run_workflow",
+      "workflowId": "topup-100",
+      "allowedRoles": [
+        "admin"
+      ]
+    }
+  ],
+  "workflows": [
+    {
+      "id": "topup-10",
+      "label": "充值 10 信用",
+      "enabled": true,
+      "trigger": {
+        "type": "record_command",
+        "entity": "Customer",
+        "actionId": "topup-10",
+        "label": "充值 10 信用"
+      },
+      "steps": [
+        {
+          "id": "tx",
+          "type": "create_record",
+          "entity": "CreditTransaction",
+          "values": {
+            "customer": "$record.id",
+            "kind": "充值",
+            "amount": 10,
+            "note": "管理员充值"
+          }
+        }
+      ]
+    },
+    {
+      "id": "topup-100",
+      "label": "充值 100 信用",
+      "enabled": true,
+      "trigger": {
+        "type": "record_command",
+        "entity": "Customer",
+        "actionId": "topup-100",
+        "label": "充值 100 信用"
+      },
+      "steps": [
+        {
+          "id": "tx",
+          "type": "create_record",
+          "entity": "CreditTransaction",
+          "values": {
+            "customer": "$record.id",
+            "kind": "充值",
+            "amount": 100,
+            "note": "管理员充值"
+          }
+        }
+      ]
+    },
+    {
+      "id": "deliver",
+      "label": "通过 HTTP SMS API 发送",
+      "enabled": true,
+      "trigger": {
+        "type": "record_transitioned",
+        "entity": "SmsMessage",
+        "field": "status",
+        "to": "已发送"
+      },
+      "steps": [
+        {
+          "id": "api",
+          "type": "notify",
+          "integration": "smsapi",
+          "title": "SMS {{code}} → {{recipient}}",
+          "body": "{{content}}"
+        },
+        {
+          "id": "inapp",
+          "type": "notify",
+          "integration": "inapp",
+          "title": "短信 {{code}} 已发送",
+          "body": "收件号码 {{recipient}} · 扣除 {{creditCost}} 信用"
+        }
+      ]
+    }
+  ],
+  "integrations": [
+    {
+      "id": "inapp",
+      "type": "in_app",
+      "label": "站内通知"
+    },
+    {
+      "id": "smsapi",
+      "kind": "sms",
+      "name": "HTTP SMS API 提供商",
+      "label": "HTTP SMS API 提供商（JSON）",
+      "config": {
+        "endpointEnv": "SMS_API_URL",
+        "tokenEnv": "SMS_API_KEY",
+        "toEnv": "SMS_TEST_NUMBER"
+      }
+    }
+  ],
+  "roleLandingViews": {
+    "admin": "dashboard",
+    "user": "dashboard"
+  },
+  "evalAccess": {
+    "passcode": "EvalOnly!2026",
+    "accounts": [
+      {
+        "identifier": "eval.role1@example.test",
+        "role": "admin"
+      },
+      {
+        "identifier": "eval.user@example.test",
+        "role": "user",
+        "subject": {
+          "entity": "Customer",
+          "id": "张伟"
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,1932 @@
+{
+  "name": "光伏电站运维",
+  "description": "面向光伏电站、分布式能源和新能源运维团队的电站资产、逆变器、巡检路线、发电读数、限电事件、工单和备件工作台",
+  "category": "custom",
+  "archetype": "tob-dashboard",
+  "requiredKeywords": [
+    "光伏",
+    "电站",
+    "逆变器",
+    "组件",
+    "发电量",
+    "巡检",
+    "限电",
+    "solar farm",
+    "pv",
+    "inverter",
+    "generation",
+    "curtailment"
+  ],
+  "keywords": [
+    "组串",
+    "汇流箱",
+    "清洗",
+    "消缺",
+    "并网",
+    "PR",
+    "辐照度",
+    "运维工单",
+    "string combiner",
+    "irradiance",
+    "performance ratio",
+    "work order",
+    "cleaning route",
+    "光伏方阵地图、逆变器健康与日照产能三联屏"
+  ],
+  "prioritySignals": [
+    "光伏电站",
+    "逆变器运维",
+    "发电量监控",
+    "solar farm operations",
+    "pv maintenance"
+  ],
+  "negativeKeywords": [
+    "充电桩",
+    "自来水",
+    "盐场",
+    "矿山",
+    "气象站"
+  ],
+  "primaryGoals": [
+    "manage solar sites, inverter assets, inspection routes, energy readings, curtailment events, and maintenance work orders",
+    "coordinate generation performance, fault dispatch, and spare parts for PV operations"
+  ],
+  "conversionActions": [
+    "dispatch inspection route",
+    "open maintenance order",
+    "review generation loss"
+  ],
+  "modulePacks": [
+    "proof",
+    "booking"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "solar-farm-operations",
+  "audience": "tob",
+  "app": {
+    "id": "solar_farm_operations",
+    "name": "光伏电站运维",
+    "layout": "top-nav",
+    "theme": "minimal",
+    "primaryColor": "#b45309",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "SolarSite",
+        "label": "光伏电站",
+        "fields": [
+          {
+            "name": "name",
+            "label": "电站名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "siteCode",
+            "label": "电站编码",
+            "type": "text"
+          },
+          {
+            "name": "capacityMw",
+            "label": "装机 MW",
+            "type": "number"
+          },
+          {
+            "name": "gridCompany",
+            "label": "并网单位",
+            "type": "text"
+          },
+          {
+            "name": "latitude",
+            "label": "纬度",
+            "type": "number"
+          },
+          {
+            "name": "longitude",
+            "label": "经度",
+            "type": "number"
+          },
+          {
+            "name": "tenant",
+            "label": "运营主体",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "name"
+      },
+      {
+        "name": "InverterAsset",
+        "label": "逆变器",
+        "fields": [
+          {
+            "name": "inverterNo",
+            "label": "逆变器编号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "site",
+            "label": "电站",
+            "type": "relation",
+            "relationEntity": "SolarSite"
+          },
+          {
+            "name": "block",
+            "label": "方阵",
+            "type": "text"
+          },
+          {
+            "name": "ratedKw",
+            "label": "额定功率 kW",
+            "type": "number"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              "Online",
+              "Derated",
+              "Fault",
+              "Offline",
+              "Maintenance"
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "运营主体",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "inverterNo",
+        "stateField": "status"
+      },
+      {
+        "name": "InspectionRoute",
+        "label": "巡检路线",
+        "fields": [
+          {
+            "name": "routeNo",
+            "label": "路线号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "site",
+            "label": "电站",
+            "type": "relation",
+            "relationEntity": "SolarSite"
+          },
+          {
+            "name": "scheduledDate",
+            "label": "计划日期",
+            "type": "date"
+          },
+          {
+            "name": "inspector",
+            "label": "巡检员",
+            "type": "user"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Planned",
+                "label": "Planned",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Walking",
+                "label": "Walking",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Issue found",
+                "label": "Issue found",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Completed",
+                "label": "Completed",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Skipped",
+                "label": "Skipped",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Planned",
+                "to": "Walking",
+                "label": "开始巡检"
+              },
+              {
+                "from": "Walking",
+                "to": "Issue found",
+                "label": "发现问题"
+              },
+              {
+                "from": "Walking",
+                "to": "Completed",
+                "label": "完成巡检",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Issue found",
+                "to": "Completed",
+                "label": "完成巡检",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Planned",
+                "to": "Skipped",
+                "label": "跳过路线",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Walking",
+                "to": "Skipped",
+                "label": "取消",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Issue found",
+                "to": "Skipped",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "运营主体",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "routeNo",
+        "stateField": "status"
+      },
+      {
+        "name": "MaintenanceOrder",
+        "label": "运维工单",
+        "fields": [
+          {
+            "name": "orderNo",
+            "label": "工单号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "inverter",
+            "label": "逆变器",
+            "type": "relation",
+            "relationEntity": "InverterAsset"
+          },
+          {
+            "name": "faultType",
+            "label": "故障类型",
+            "type": "select",
+            "options": [
+              "String loss",
+              "DC fault",
+              "AC breaker",
+              "Communication",
+              "Cleaning"
+            ]
+          },
+          {
+            "name": "dueDate",
+            "label": "截止日期",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Queued",
+                "label": "Queued",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Dispatched",
+                "label": "Dispatched",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Repairing",
+                "label": "Repairing",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Verified",
+                "label": "Verified",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Deferred",
+                "label": "Deferred",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Queued",
+                "to": "Dispatched",
+                "label": "派发工单"
+              },
+              {
+                "from": "Dispatched",
+                "to": "Repairing",
+                "label": "开始处理"
+              },
+              {
+                "from": "Repairing",
+                "to": "Verified",
+                "label": "验收完成",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Queued",
+                "to": "Deferred",
+                "label": "延期处理",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Dispatched",
+                "to": "Deferred",
+                "label": "延期处理",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Repairing",
+                "to": "Deferred",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "运营主体",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "orderNo",
+        "stateField": "status"
+      },
+      {
+        "name": "EnergyReading",
+        "label": "发电读数",
+        "fields": [
+          {
+            "name": "readingNo",
+            "label": "读数号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "site",
+            "label": "电站",
+            "type": "relation",
+            "relationEntity": "SolarSite"
+          },
+          {
+            "name": "readingDate",
+            "label": "读数日期",
+            "type": "date"
+          },
+          {
+            "name": "kwh",
+            "label": "发电量 kWh",
+            "type": "number"
+          },
+          {
+            "name": "irradiance",
+            "label": "辐照度",
+            "type": "number"
+          },
+          {
+            "name": "performanceRatio",
+            "label": "PR",
+            "type": "number"
+          },
+          {
+            "name": "tenant",
+            "label": "运营主体",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "readingNo"
+      },
+      {
+        "name": "CurtailmentEvent",
+        "label": "限电事件",
+        "fields": [
+          {
+            "name": "eventNo",
+            "label": "事件号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "site",
+            "label": "电站",
+            "type": "relation",
+            "relationEntity": "SolarSite"
+          },
+          {
+            "name": "gridReason",
+            "label": "限电原因",
+            "type": "select",
+            "options": [
+              "Grid dispatch",
+              "Voltage limit",
+              "Maintenance",
+              "Weather"
+            ]
+          },
+          {
+            "name": "lostKwh",
+            "label": "损失电量",
+            "type": "number"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Reported",
+                "label": "Reported",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Analyzing",
+                "label": "Analyzing",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Claim prepared",
+                "label": "Claim prepared",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 60
+              },
+              {
+                "value": "Closed",
+                "label": "Closed",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Reported",
+                "to": "Analyzing",
+                "label": "开始分析"
+              },
+              {
+                "from": "Analyzing",
+                "to": "Claim prepared",
+                "label": "生成损失说明"
+              },
+              {
+                "from": "Claim prepared",
+                "to": "Closed",
+                "label": "关闭事件",
+                "terminalType": "completed"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "运营主体",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "eventNo",
+        "stateField": "status"
+      },
+      {
+        "name": "SparePart",
+        "label": "备件库存",
+        "fields": [
+          {
+            "name": "partName",
+            "label": "备件名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "sku",
+            "label": "SKU",
+            "type": "text"
+          },
+          {
+            "name": "quantity",
+            "label": "库存",
+            "type": "number"
+          },
+          {
+            "name": "location",
+            "label": "库位",
+            "type": "text"
+          },
+          {
+            "name": "category",
+            "label": "类别",
+            "type": "select",
+            "options": [
+              "Inverter",
+              "Connector",
+              "Fuse",
+              "Cable",
+              "Cleaning"
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "运营主体",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "partName"
+      },
+      {
+        "name": "AuditLog",
+        "label": "审计日志",
+        "fields": [
+          {
+            "name": "message",
+            "label": "事件",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "level",
+            "label": "级别",
+            "type": "status",
+            "options": [
+              "info",
+              "warn",
+              "error"
+            ]
+          },
+          {
+            "name": "actor",
+            "label": "操作者",
+            "type": "user"
+          },
+          {
+            "name": "source",
+            "label": "来源",
+            "type": "select",
+            "options": [
+              "generation",
+              "inspection",
+              "order",
+              "curtailment",
+              "inventory"
+            ]
+          },
+          {
+            "name": "detail",
+            "label": "详情",
+            "type": "richText"
+          },
+          {
+            "name": "tenant",
+            "label": "运营主体",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "createdAt",
+            "label": "发生时间",
+            "type": "createdTime"
+          }
+        ],
+        "primaryField": "message",
+        "stateField": "level"
+      }
+    ],
+    "relationships": [
+      {
+        "sourceEntity": "InverterAsset",
+        "sourceField": "site",
+        "targetEntity": "SolarSite",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "InspectionRoute",
+        "sourceField": "site",
+        "targetEntity": "SolarSite",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "MaintenanceOrder",
+        "sourceField": "inverter",
+        "targetEntity": "InverterAsset",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "EnergyReading",
+        "sourceField": "site",
+        "targetEntity": "SolarSite",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "CurtailmentEvent",
+        "sourceField": "site",
+        "targetEntity": "SolarSite",
+        "type": "relation"
+      }
+    ],
+    "actions": [],
+    "queries": [],
+    "roles": {
+      "defaultRole": "operator",
+      "roles": {
+        "admin": {
+          "label": "管理员",
+          "access": "*"
+        },
+        "manager": {
+          "label": "经理",
+          "entities": {
+            "SolarSite": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "InverterAsset": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "InspectionRoute": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "MaintenanceOrder": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "EnergyReading": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "CurtailmentEvent": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "SparePart": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "operator": {
+          "label": "业务人员",
+          "entities": {
+            "SolarSite": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "InverterAsset": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "InspectionRoute": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "MaintenanceOrder": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "EnergyReading": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "CurtailmentEvent": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "SparePart": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "AuditLog": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            }
+          }
+        },
+        "auditor": {
+          "label": "审计员",
+          "entities": {
+            "SolarSite": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "InverterAsset": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "InspectionRoute": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "MaintenanceOrder": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "EnergyReading": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "CurtailmentEvent": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "SparePart": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "tenant_admin": {
+          "label": "租户管理员",
+          "entities": {
+            "SolarSite": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "InverterAsset": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "InspectionRoute": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "MaintenanceOrder": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "EnergyReading": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "CurtailmentEvent": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "SparePart": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "super_admin": {
+          "label": "超级管理员",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "SolarSite_tenant_scope": {
+          "type": "sharing",
+          "entity": "SolarSite",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "InverterAsset_tenant_scope": {
+          "type": "sharing",
+          "entity": "InverterAsset",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "InspectionRoute_tenant_scope": {
+          "type": "sharing",
+          "entity": "InspectionRoute",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "MaintenanceOrder_tenant_scope": {
+          "type": "sharing",
+          "entity": "MaintenanceOrder",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "EnergyReading_tenant_scope": {
+          "type": "sharing",
+          "entity": "EnergyReading",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "CurtailmentEvent_tenant_scope": {
+          "type": "sharing",
+          "entity": "CurtailmentEvent",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "SparePart_tenant_scope": {
+          "type": "sharing",
+          "entity": "SparePart",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "AuditLog_tenant_scope": {
+          "type": "sharing",
+          "entity": "AuditLog",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        }
+      },
+      "assignment": {
+        "InspectionRoute_assign_current_user": {
+          "type": "assignment",
+          "label": "巡检路线 owner assignment",
+          "entity": "InspectionRoute",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "inspector": "$user.id"
+            }
+          }
+        },
+        "AuditLog_assign_current_user": {
+          "type": "assignment",
+          "label": "审计日志 owner assignment",
+          "entity": "AuditLog",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "actor": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {
+        "solar-audit-log_admin_visibility": {
+          "type": "visibility",
+          "label": "审计日志 visibility",
+          "roles": [
+            "admin"
+          ],
+          "condition": "user.role == \"admin\"",
+          "effect": {
+            "view": "solar-audit-log",
+            "visible": true
+          }
+        }
+      },
+      "approval": {},
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_InspectionRoute_assign_current_user",
+        "label": "巡检路线 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "InspectionRoute",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "inspector": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_AuditLog_assign_current_user",
+        "label": "审计日志 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "AuditLog",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "actor": "$user.id"
+            }
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "solar-command-center",
+        "type": "CompositeView",
+        "title": "光伏运维中心",
+        "children": [
+          {
+            "inline": {
+              "id": "solar-kpi",
+              "type": "StatsGridView",
+              "title": "电站指标",
+              "entity": "EnergyReading",
+              "columns": 3,
+              "stats": [
+                {
+                  "label": "发电量",
+                  "field": "kwh",
+                  "aggregation": "sum",
+                  "format": "number",
+                  "icon": "sun"
+                },
+                {
+                  "label": "工单",
+                  "entity": "MaintenanceOrder",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "wrench"
+                },
+                {
+                  "label": "损失电量",
+                  "entity": "CurtailmentEvent",
+                  "field": "lostKwh",
+                  "aggregation": "sum",
+                  "format": "number",
+                  "icon": "zap-off"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "solar-resource-utilization",
+              "type": "ResourceUtilizationView",
+              "title": "逆变器资源利用",
+              "entity": "InverterAsset",
+              "summaryFields": [
+                "site",
+                "tenant"
+              ],
+              "metricField": "ratedKw",
+              "categoryField": "block",
+              "sourceField": "site",
+              "subjectField": "inverterNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "solar-sla-monitor",
+              "type": "SLAMonitorView",
+              "title": "维护工单 SLA",
+              "entity": "MaintenanceOrder",
+              "summaryFields": [
+                "inverter",
+                "tenant"
+              ],
+              "dueField": "dueDate",
+              "categoryField": "faultType",
+              "sourceField": "inverter",
+              "subjectField": "orderNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "solar-anomaly-detection",
+              "type": "AnomalyDetectionView",
+              "title": "发电性能异常",
+              "entity": "EnergyReading",
+              "summaryFields": [
+                "site",
+                "tenant"
+              ],
+              "dateField": "readingDate",
+              "scoreField": "irradiance",
+              "metricField": "performanceRatio",
+              "valueField": "kwh",
+              "sourceField": "site",
+              "subjectField": "readingNo"
+            }
+          },
+          {
+            "inline": {
+              "id": "solar-tabs",
+              "type": "TabContainerView",
+              "title": "运维对象",
+              "tabs": [
+                {
+                  "label": "逆变器",
+                  "icon": "zap",
+                  "inline": {
+                    "id": "inverter-list",
+                    "type": "EntityList",
+                    "title": "逆变器资产",
+                    "entity": "InverterAsset",
+                    "columns": [
+                      "inverterNo",
+                      "site",
+                      "block",
+                      "ratedKw",
+                      "status"
+                    ],
+                    "filters": [
+                      "status",
+                      "site"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "巡检",
+                  "icon": "clipboard-check",
+                  "inline": {
+                    "id": "solar-route-list",
+                    "type": "EntityList",
+                    "title": "巡检路线",
+                    "entity": "InspectionRoute",
+                    "columns": [
+                      "routeNo",
+                      "site",
+                      "scheduledDate",
+                      "inspector",
+                      "status"
+                    ],
+                    "filters": [
+                      "status",
+                      "inspector"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "工单",
+                  "icon": "wrench",
+                  "inline": {
+                    "id": "solar-order-list",
+                    "type": "EntityList",
+                    "title": "运维工单",
+                    "entity": "MaintenanceOrder",
+                    "columns": [
+                      "orderNo",
+                      "inverter",
+                      "faultType",
+                      "dueDate",
+                      "status"
+                    ],
+                    "filters": [
+                      "status",
+                      "faultType"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "限电",
+                  "icon": "zap-off",
+                  "inline": {
+                    "id": "curtailment-list",
+                    "type": "EntityList",
+                    "title": "限电事件",
+                    "entity": "CurtailmentEvent",
+                    "columns": [
+                      "eventNo",
+                      "site",
+                      "gridReason",
+                      "lostKwh",
+                      "status"
+                    ],
+                    "filters": [
+                      "status",
+                      "gridReason"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "export"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "solar-operator-workspace",
+        "type": "CompositeView",
+        "title": "光伏电站与设备服务工作台",
+        "children": [
+          {
+            "inline": {
+              "id": "solar-customer-360",
+              "type": "Customer360View",
+              "title": "光伏电站 360",
+              "entity": "SolarSite",
+              "summaryFields": [
+                "latitude",
+                "longitude",
+                "tenant"
+              ],
+              "categoryField": "siteCode",
+              "valueField": "capacityMw",
+              "sourceField": "gridCompany",
+              "subjectField": "name"
+            }
+          },
+          {
+            "inline": {
+              "id": "solar-account-plan",
+              "type": "AccountPlanView",
+              "title": "电站运营计划",
+              "entity": "SolarSite",
+              "summaryFields": [
+                "latitude",
+                "longitude",
+                "tenant"
+              ],
+              "categoryField": "siteCode",
+              "valueField": "capacityMw",
+              "sourceField": "gridCompany",
+              "subjectField": "name"
+            }
+          },
+          {
+            "inline": {
+              "id": "solar-customer-success",
+              "type": "CustomerSuccessView",
+              "title": "逆变器资产健康度",
+              "entity": "InverterAsset",
+              "summaryFields": [
+                "tenant"
+              ],
+              "metricField": "ratedKw",
+              "categoryField": "block",
+              "sourceField": "site",
+              "subjectField": "inverterNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "solar-sales-cadence",
+              "type": "SalesCadenceView",
+              "title": "电站巡检节奏",
+              "entity": "InspectionRoute",
+              "summaryFields": [
+                "tenant"
+              ],
+              "dateField": "scheduledDate",
+              "sourceField": "site",
+              "subjectField": "routeNo",
+              "statusField": "status",
+              "ownerField": "inspector"
+            }
+          },
+          {
+            "inline": {
+              "id": "solar-service-console",
+              "type": "ServiceConsoleView",
+              "title": "逆变器维修服务台",
+              "entity": "MaintenanceOrder",
+              "summaryFields": [
+                "tenant"
+              ],
+              "dueField": "dueDate",
+              "categoryField": "faultType",
+              "sourceField": "inverter",
+              "subjectField": "orderNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "solar-forecast-commit",
+              "type": "ForecastCommitView",
+              "title": "发电量预测",
+              "entity": "EnergyReading",
+              "summaryFields": [
+                "tenant"
+              ],
+              "dateField": "readingDate",
+              "scoreField": "performanceRatio",
+              "metricField": "irradiance",
+              "valueField": "kwh",
+              "sourceField": "site",
+              "subjectField": "readingNo"
+            }
+          },
+          {
+            "inline": {
+              "id": "solar-contract-renewal",
+              "type": "ContractRenewalView",
+              "title": "设备维修到期管理",
+              "entity": "MaintenanceOrder",
+              "summaryFields": [
+                "tenant"
+              ],
+              "dueField": "dueDate",
+              "categoryField": "faultType",
+              "sourceField": "inverter",
+              "subjectField": "orderNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "solar-territory-board",
+              "type": "TerritoryBoardView",
+              "title": "光伏电站版图",
+              "entity": "SolarSite",
+              "summaryFields": [
+                "latitude",
+                "longitude",
+                "tenant"
+              ],
+              "groupField": "gridCompany",
+              "categoryField": "siteCode",
+              "valueField": "capacityMw",
+              "subjectField": "name"
+            }
+          },
+          {
+            "inline": {
+              "id": "solar-activity-timeline",
+              "type": "ActivityTimelineView",
+              "title": "光伏运维审计时间线",
+              "entity": "AuditLog",
+              "summaryFields": [
+                "tenant"
+              ],
+              "descriptionField": "detail",
+              "dateField": "createdAt",
+              "categoryField": "source",
+              "subjectField": "message",
+              "statusField": "level",
+              "ownerField": "actor"
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "solar-site-map",
+        "type": "MapView",
+        "title": "电站地图",
+        "entity": "SolarSite",
+        "titleField": "name",
+        "descriptionField": "siteCode",
+        "latField": "latitude",
+        "lngField": "longitude"
+      },
+      {
+        "id": "inverter-inventory",
+        "type": "InventoryView",
+        "title": "逆变器状态",
+        "entity": "InverterAsset",
+        "categoryField": "block",
+        "nameField": "inverterNo",
+        "quantityField": "status",
+        "skuField": "inverterNo",
+        "locationField": "site"
+      },
+      {
+        "id": "inspection-calendar",
+        "type": "CalendarView",
+        "title": "巡检日历",
+        "entity": "InspectionRoute",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "titleField": "routeNo",
+        "dateField": "scheduledDate",
+        "colorField": "status"
+      },
+      {
+        "id": "inspection-board",
+        "type": "KanbanBoard",
+        "title": "巡检路线看板",
+        "entity": "InspectionRoute",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "site",
+          "scheduledDate",
+          "inspector"
+        ]
+      },
+      {
+        "id": "energy-dashboard",
+        "type": "ChartView",
+        "title": "发电量分析",
+        "charts": [
+          {
+            "id": "energy-kwh",
+            "chartType": "line",
+            "title": "日发电量",
+            "entity": "EnergyReading",
+            "xField": "readingDate",
+            "yField": "kwh",
+            "aggregate": "sum"
+          },
+          {
+            "id": "energy-pr",
+            "chartType": "bar",
+            "title": "PR 对比",
+            "entity": "EnergyReading",
+            "xField": "site",
+            "yField": "performanceRatio",
+            "aggregate": "average"
+          }
+        ]
+      },
+      {
+        "id": "solar-work-order-board",
+        "type": "KanbanBoard",
+        "title": "运维工单看板",
+        "entity": "MaintenanceOrder",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "inverter",
+          "faultType",
+          "dueDate"
+        ]
+      },
+      {
+        "id": "curtailment-board",
+        "type": "KanbanBoard",
+        "title": "限电事件看板",
+        "entity": "CurtailmentEvent",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "site",
+          "gridReason",
+          "lostKwh"
+        ]
+      },
+      {
+        "id": "spare-part-inventory",
+        "type": "InventoryView",
+        "title": "备件库存",
+        "entity": "SparePart",
+        "categoryField": "category",
+        "nameField": "partName",
+        "quantityField": "quantity",
+        "skuField": "sku",
+        "locationField": "location"
+      },
+      {
+        "id": "solar-audit-log",
+        "type": "LogView",
+        "title": "审计日志",
+        "entity": "AuditLog",
+        "timestampField": "createdAt",
+        "messageField": "message",
+        "levelField": "level",
+        "sourceField": "source",
+        "userField": "actor",
+        "detailField": "detail"
+      },
+      {
+        "id": "solar-agent",
+        "type": "AgentPanel",
+        "title": "光伏运维助手",
+        "suggestions": [
+          {
+            "id": "generation-loss",
+            "title": "识别发电损失",
+            "description": "对比 PR、辐照度和限电损失",
+            "actionLabel": "查看发电分析"
+          },
+          {
+            "id": "fault-dispatch",
+            "title": "派发消缺工单",
+            "description": "按逆变器故障和备件库存生成处理优先级",
+            "actionLabel": "查看工单"
+          },
+          {
+            "id": "route-plan",
+            "title": "补齐巡检路线",
+            "description": "发现跳过路线、清洗缺口和高损失方阵",
+            "actionLabel": "查看巡检"
+          }
+        ]
+      },
+      {
+        "id": "solar-farm-operations--enterprise--record-highlights",
+        "type": "RecordHighlightsView",
+        "title": "Record highlights",
+        "entity": "SolarSite",
+        "summaryFields": [
+          "name",
+          "siteCode",
+          "capacityMw",
+          "gridCompany"
+        ]
+      },
+      {
+        "id": "solar-farm-operations--enterprise--global-search",
+        "type": "GlobalSearchView",
+        "title": "Global search",
+        "entity": "SolarSite",
+        "summaryFields": [
+          "name",
+          "siteCode",
+          "capacityMw",
+          "gridCompany"
+        ]
+      },
+      {
+        "id": "solar-farm-operations--enterprise--quick-action-bar",
+        "type": "QuickActionBarView",
+        "title": "Quick actions",
+        "entity": "SolarSite",
+        "summaryFields": [
+          "name",
+          "siteCode",
+          "capacityMw",
+          "gridCompany"
+        ]
+      },
+      {
+        "id": "solar-farm-operations--enterprise--airecord-summary",
+        "type": "AIRecordSummaryView",
+        "title": "AI record summary",
+        "entity": "SolarSite",
+        "summaryFields": [
+          "name",
+          "siteCode",
+          "capacityMw",
+          "gridCompany"
+        ]
+      },
+      {
+        "id": "solar-farm-operations--enterprise--approval-panel",
+        "type": "ApprovalPanelView",
+        "title": "Approval panel",
+        "entity": "SolarSite",
+        "summaryFields": [
+          "name",
+          "siteCode",
+          "capacityMw",
+          "gridCompany"
+        ]
+      },
+      {
+        "id": "solar-farm-operations--enterprise--bulk-edit",
+        "type": "BulkEditView",
+        "title": "Bulk edit",
+        "entity": "SolarSite",
+        "summaryFields": [
+          "name",
+          "siteCode",
+          "capacityMw",
+          "gridCompany"
+        ]
+      },
+      {
+        "id": "solar-farm-operations--enterprise--import-wizard",
+        "type": "ImportWizardView",
+        "title": "Import wizard",
+        "entity": "SolarSite",
+        "summaryFields": [
+          "name",
+          "siteCode",
+          "capacityMw",
+          "gridCompany"
+        ]
+      },
+      {
+        "id": "solar-farm-operations--enterprise--process-timeline",
+        "type": "ProcessTimelineView",
+        "title": "Process timeline",
+        "entity": "SolarSite",
+        "summaryFields": [
+          "name",
+          "siteCode",
+          "capacityMw",
+          "gridCompany"
+        ]
+      },
+      {
+        "id": "solar-farm-operations--enterprise--data-quality",
+        "type": "DataQualityView",
+        "title": "Data quality",
+        "entity": "SolarSite",
+        "summaryFields": [
+          "name",
+          "siteCode",
+          "capacityMw",
+          "gridCompany"
+        ]
+      },
+      {
+        "id": "solar-farm-operations--enterprise--quick-actions",
+        "type": "QuickActionsView",
+        "title": "Quick actions",
+        "entity": "SolarSite",
+        "summaryFields": [
+          "name",
+          "siteCode",
+          "capacityMw",
+          "gridCompany"
+        ]
+      },
+      {
+        "id": "solar-site-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "光伏电站管理",
+        "entity": "SolarSite",
+        "columns": [
+          "name",
+          "siteCode",
+          "capacityMw",
+          "gridCompany",
+          "latitude",
+          "longitude"
+        ],
+        "search": [
+          "name",
+          "siteCode",
+          "gridCompany",
+          "tenant"
+        ],
+        "filters": [],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "energy-reading-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "发电读数管理",
+        "entity": "EnergyReading",
+        "columns": [
+          "readingNo",
+          "site",
+          "readingDate",
+          "kwh",
+          "irradiance",
+          "performanceRatio"
+        ],
+        "search": [
+          "readingNo",
+          "tenant"
+        ],
+        "filters": [],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "spare-part-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "备件库存管理",
+        "entity": "SparePart",
+        "columns": [
+          "partName",
+          "sku",
+          "quantity",
+          "location",
+          "category",
+          "tenant"
+        ],
+        "search": [
+          "partName",
+          "sku",
+          "location",
+          "tenant"
+        ],
+        "filters": [
+          "category"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "光伏运维中心",
+        "view": "solar-command-center",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "光伏电站与设备服务工作台",
+        "view": "solar-operator-workspace",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "电站地图",
+        "view": "solar-site-map",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "逆变器状态",
+        "view": "inverter-inventory",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "巡检日历",
+        "view": "inspection-calendar",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "巡检路线看板",
+        "view": "inspection-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "发电量分析",
+        "view": "energy-dashboard",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "运维工单看板",
+        "view": "solar-work-order-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      }
+    ]
+  }
+}

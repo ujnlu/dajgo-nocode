@@ -1,0 +1,783 @@
+{
+  "name": "同城即时配送运营台",
+  "description": "在线下单同城配送并跟踪骑手、节点和签收。",
+  "category": "custom",
+  "archetype": "tob-dashboard",
+  "requiredKeywords": [
+    "邮政快递与末端配送",
+    "postal-courier",
+    "同城即时配送",
+    "同城配送",
+    "即时快递",
+    "电子签收",
+    "文件急送",
+    "商务件",
+    "冷藏件"
+  ],
+  "keywords": [
+    "邮政快递与末端配送",
+    "postal-courier",
+    "同城即时配送",
+    "同城配送",
+    "即时快递",
+    "电子签收",
+    "文件急送",
+    "商务件",
+    "冷藏件",
+    "运营后台",
+    "业务受理",
+    "状态机",
+    "operations",
+    "揽收配送签收调度时间轴"
+  ],
+  "prioritySignals": [
+    "邮政快递与末端配送",
+    "postal-courier",
+    "同城即时配送",
+    "同城配送",
+    "即时快递"
+  ],
+  "negativeKeywords": [
+    "通用空白模板",
+    "个人作品集"
+  ],
+  "primaryGoals": [
+    "运营即时配送方案",
+    "受理并推进配送订单",
+    "监控状态和业务量"
+  ],
+  "conversionActions": [
+    "新建即时配送方案",
+    "推进配送订单",
+    "查看运营分析"
+  ],
+  "modulePacks": [
+    "proof"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "same-day-courier-operations",
+  "audience": "tob",
+  "app": {
+    "id": "same_day_courier_operations",
+    "name": "同城即时配送运营台",
+    "subtitle": "在线下单同城配送并跟踪骑手、节点和签收。",
+    "locale": "zh-CN",
+    "layout": "sidebar-left",
+    "theme": "minimal",
+    "primaryColor": "#1d6f8a",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "SameDayCourierOffering",
+        "label": "即时配送方案",
+        "fields": [
+          {
+            "name": "name",
+            "label": "即时配送方案名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "serviceType",
+            "label": "服务类型",
+            "type": "select",
+            "required": true,
+            "options": [
+              "文件急送",
+              "商务件",
+              "冷藏件"
+            ]
+          },
+          {
+            "name": "description",
+            "label": "服务说明",
+            "type": "richText"
+          },
+          {
+            "name": "image",
+            "label": "展示图片",
+            "type": "image"
+          },
+          {
+            "name": "feeFrom",
+            "label": "参考起价",
+            "type": "currency",
+            "currencySymbol": "¥"
+          },
+          {
+            "name": "leadTimeDays",
+            "label": "预计周期（天）",
+            "type": "number",
+            "min": 0
+          }
+        ],
+        "primaryField": "name",
+        "ui": {
+          "compactFields": [
+            "name",
+            "serviceType",
+            "feeFrom"
+          ],
+          "searchFields": [
+            "name",
+            "description"
+          ]
+        }
+      },
+      {
+        "name": "SameDayCourierRequest",
+        "label": "配送订单",
+        "fields": [
+          {
+            "name": "requestNo",
+            "label": "业务编号",
+            "type": "text",
+            "required": true,
+            "unique": true,
+            "minLength": 6,
+            "maxLength": 40,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{5,39}$"
+          },
+          {
+            "name": "ownerId",
+            "label": "归属用户 ID",
+            "type": "text",
+            "required": true,
+            "readOnly": true
+          },
+          {
+            "name": "customerName",
+            "label": "申请人 / 客户",
+            "type": "text",
+            "required": true,
+            "dataClassification": "pii",
+            "minLength": 2,
+            "maxLength": 80,
+            "pattern": "^(?![0-9]+$).{2,80}$"
+          },
+          {
+            "name": "email",
+            "label": "联系邮箱",
+            "type": "email",
+            "required": true,
+            "dataClassification": "pii",
+            "maxLength": 254,
+            "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"
+          },
+          {
+            "name": "phone",
+            "label": "联系电话",
+            "type": "phone",
+            "dataClassification": "pii",
+            "minLength": 7,
+            "maxLength": 20,
+            "pattern": "^\\+?[0-9][0-9 ()-]{6,19}$"
+          },
+          {
+            "name": "offering",
+            "label": "即时配送方案",
+            "type": "relation",
+            "required": true,
+            "relationEntity": "SameDayCourierOffering"
+          },
+          {
+            "name": "requestedDate",
+            "label": "期望日期",
+            "type": "date",
+            "required": true
+          },
+          {
+            "name": "priority",
+            "label": "优先级",
+            "type": "select",
+            "required": true,
+            "options": [
+              "常规",
+              "优先",
+              "紧急"
+            ]
+          },
+          {
+            "name": "requirement",
+            "label": "具体需求",
+            "type": "richText",
+            "required": true
+          },
+          {
+            "name": "status",
+            "label": "处理状态",
+            "type": "status",
+            "required": true,
+            "options": [
+              {
+                "value": "submitted",
+                "label": "已下单",
+                "color": "#64748b",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "review",
+                "label": "已揽收",
+                "color": "#f59e0b",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "in_progress",
+                "label": "配送中",
+                "color": "#1d6f8a",
+                "category": "active",
+                "doneRatio": 60
+              },
+              {
+                "value": "completed",
+                "label": "已签收",
+                "color": "#16a34a",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              }
+            ],
+            "transitions": [
+              {
+                "from": "submitted",
+                "to": "review",
+                "label": "推进至已揽收",
+                "action": "advance_review"
+              },
+              {
+                "from": "review",
+                "to": "in_progress",
+                "label": "推进至配送中",
+                "action": "advance_in_progress"
+              },
+              {
+                "from": "in_progress",
+                "to": "completed",
+                "label": "推进至已签收",
+                "action": "advance_completed",
+                "terminalType": "completed"
+              }
+            ]
+          },
+          {
+            "name": "submittedAt",
+            "label": "提交时间",
+            "type": "createdTime",
+            "readOnly": true
+          }
+        ],
+        "primaryField": "requestNo",
+        "stateField": "status",
+        "ui": {
+          "compactFields": [
+            "requestNo",
+            "customerName",
+            "offering",
+            "status"
+          ],
+          "searchFields": [
+            "requestNo",
+            "customerName",
+            "email",
+            "phone"
+          ]
+        },
+        "actions": [
+          {
+            "id": "submit_SameDayCourierRequest_approval_policy",
+            "label": "配送订单审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_SameDayCourierRequest_approval_policy"
+          }
+        ]
+      }
+    ],
+    "relationships": [
+      {
+        "sourceEntity": "SameDayCourierRequest",
+        "sourceField": "offering",
+        "targetEntity": "SameDayCourierOffering",
+        "type": "relation"
+      }
+    ],
+    "actions": [
+      {
+        "entity": "SameDayCourierRequest",
+        "id": "submit_SameDayCourierRequest_approval_policy",
+        "label": "配送订单审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_SameDayCourierRequest_approval_policy"
+      }
+    ],
+    "queries": [],
+    "roles": {
+      "defaultRole": "operator",
+      "roles": {
+        "admin": {
+          "label": "管理员",
+          "access": "*"
+        },
+        "manager": {
+          "label": "经理",
+          "entities": {
+            "SameDayCourierOffering": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "SameDayCourierRequest": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "operator": {
+          "label": "业务人员",
+          "entities": {
+            "SameDayCourierOffering": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "SameDayCourierRequest": {
+              "read": "record.ownerId == user.id",
+              "create": true,
+              "update": "record.ownerId == user.id",
+              "delete": false
+            }
+          }
+        },
+        "auditor": {
+          "label": "审计员",
+          "entities": {
+            "SameDayCourierOffering": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "SameDayCourierRequest": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "super_admin": {
+          "label": "超级管理员",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "SameDayCourierRequest_owner_scope": {
+          "type": "sharing",
+          "entity": "SameDayCourierRequest",
+          "roles": [
+            "operator"
+          ],
+          "actions": [
+            "read",
+            "update"
+          ],
+          "condition": "record.ownerId == user.id"
+        }
+      },
+      "assignment": {
+        "SameDayCourierRequest_assign_current_user": {
+          "type": "assignment",
+          "label": "配送订单 owner assignment",
+          "entity": "SameDayCourierRequest",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "ownerId": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {},
+      "approval": {
+        "SameDayCourierRequest_approval_policy": {
+          "type": "approval",
+          "label": "配送订单审批规则",
+          "entity": "SameDayCourierRequest",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "triggerStates": [
+              "submitted"
+            ],
+            "approvedState": "completed"
+          }
+        }
+      },
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_SameDayCourierRequest_assign_current_user",
+        "label": "配送订单 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "SameDayCourierRequest",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "ownerId": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_SameDayCourierRequest_approval_policy",
+        "label": "配送订单审批规则",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "SameDayCourierRequest",
+          "actionId": "submit_SameDayCourierRequest_approval_policy",
+          "label": "配送订单审批规则"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_SameDayCourierRequest_approval_policy",
+            "policyId": "policy_SameDayCourierRequest_approval_policy",
+            "requiredApprovals": 1
+          },
+          {
+            "id": "mark_approved",
+            "type": "set_state",
+            "field": "status",
+            "to": "completed"
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "same-day-courier-operations-workspace",
+        "type": "CompositeView",
+        "title": "揽收、配送、签收与异常时效轨",
+        "children": [
+          {
+            "viewId": "same-day-courier-operations-workflow"
+          },
+          {
+            "viewId": "same-day-courier-operations-submissions"
+          },
+          {
+            "viewId": "same-day-courier-operations-dashboard"
+          }
+        ],
+        "spacing": "compact"
+      },
+      {
+        "id": "same-day-courier-operations-workflow",
+        "type": "KanbanBoard",
+        "title": "配送订单工作台",
+        "entity": "SameDayCourierRequest",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "states": [
+          "submitted",
+          "review",
+          "in_progress",
+          "completed"
+        ],
+        "cardFields": [
+          "requestNo",
+          "customerName",
+          "offering",
+          "submittedAt"
+        ]
+      },
+      {
+        "id": "same-day-courier-operations-dashboard",
+        "type": "Dashboard",
+        "title": "邮政快递与末端配送运营总览",
+        "entity": "SameDayCourierRequest",
+        "metrics": [
+          {
+            "id": "same-day-courier-operations-requests",
+            "label": "配送订单",
+            "entity": "SameDayCourierRequest",
+            "aggregate": "count",
+            "trend": "+12.8%"
+          },
+          {
+            "id": "same-day-courier-operations-offerings",
+            "label": "即时配送方案",
+            "entity": "SameDayCourierOffering",
+            "aggregate": "count",
+            "trend": "+4.2%"
+          }
+        ],
+        "charts": [
+          {
+            "id": "same-day-courier-operations-status-chart",
+            "chartType": "donut",
+            "title": "状态分布",
+            "entity": "SameDayCourierRequest",
+            "xField": "status",
+            "aggregate": "count"
+          }
+        ]
+      },
+      {
+        "id": "same-day-courier-operations-submissions",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "配送订单",
+        "entity": "SameDayCourierRequest",
+        "columns": [
+          "requestNo",
+          "customerName",
+          "offering",
+          "status",
+          "submittedAt"
+        ],
+        "search": [
+          "requestNo",
+          "customerName",
+          "email",
+          "phone"
+        ],
+        "filters": [
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "same-day-courier-operations-catalog",
+        "type": "EntityList",
+        "variant": "cards",
+        "title": "即时配送方案管理",
+        "entity": "SameDayCourierOffering",
+        "columns": [
+          "name",
+          "serviceType",
+          "feeFrom"
+        ],
+        "search": [
+          "name",
+          "description"
+        ],
+        "filters": [
+          "serviceType"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "same-day-courier-operations-detail",
+        "type": "EntityDetail",
+        "title": "配送订单详情",
+        "entity": "SameDayCourierRequest",
+        "actions": [
+          "update"
+        ],
+        "fields": [
+          "requestNo",
+          "customerName",
+          "email",
+          "phone",
+          "offering",
+          "requestedDate",
+          "priority",
+          "requirement",
+          "status",
+          "submittedAt"
+        ]
+      },
+      {
+        "id": "same-day-courier-operations--enterprise--record-highlights",
+        "type": "RecordHighlightsView",
+        "title": "记录摘要",
+        "entity": "SameDayCourierOffering",
+        "summaryFields": [
+          "name",
+          "serviceType",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "same-day-courier-operations--enterprise--global-search",
+        "type": "GlobalSearchView",
+        "title": "全局搜索",
+        "entity": "SameDayCourierOffering",
+        "summaryFields": [
+          "name",
+          "serviceType",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "same-day-courier-operations--enterprise--quick-action-bar",
+        "type": "QuickActionBarView",
+        "title": "快捷操作",
+        "entity": "SameDayCourierOffering",
+        "summaryFields": [
+          "name",
+          "serviceType",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "same-day-courier-operations--enterprise--airecord-summary",
+        "type": "AIRecordSummaryView",
+        "title": "智能记录摘要",
+        "entity": "SameDayCourierOffering",
+        "summaryFields": [
+          "name",
+          "serviceType",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "same-day-courier-operations--enterprise--approval-panel",
+        "type": "ApprovalPanelView",
+        "title": "审批面板",
+        "entity": "SameDayCourierOffering",
+        "summaryFields": [
+          "name",
+          "serviceType",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "same-day-courier-operations--enterprise--bulk-edit",
+        "type": "BulkEditView",
+        "title": "批量编辑",
+        "entity": "SameDayCourierOffering",
+        "summaryFields": [
+          "name",
+          "serviceType",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "same-day-courier-operations--enterprise--import-wizard",
+        "type": "ImportWizardView",
+        "title": "导入向导",
+        "entity": "SameDayCourierOffering",
+        "summaryFields": [
+          "name",
+          "serviceType",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "same-day-courier-operations--enterprise--process-timeline",
+        "type": "ProcessTimelineView",
+        "title": "流程时间线",
+        "entity": "SameDayCourierOffering",
+        "summaryFields": [
+          "name",
+          "serviceType",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "same-day-courier-operations--enterprise--data-quality",
+        "type": "DataQualityView",
+        "title": "数据质量",
+        "entity": "SameDayCourierOffering",
+        "summaryFields": [
+          "name",
+          "serviceType",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "same-day-courier-operations--enterprise--quick-actions",
+        "type": "QuickActionsView",
+        "title": "快捷操作",
+        "entity": "SameDayCourierOffering",
+        "summaryFields": [
+          "name",
+          "serviceType",
+          "description",
+          "image"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "业务工作台",
+        "viewId": "same-day-courier-operations-workspace"
+      },
+      {
+        "label": "业务工作台",
+        "viewId": "same-day-courier-operations-workflow"
+      },
+      {
+        "label": "运营总览",
+        "viewId": "same-day-courier-operations-dashboard"
+      },
+      {
+        "label": "配送订单",
+        "viewId": "same-day-courier-operations-submissions"
+      },
+      {
+        "label": "即时配送方案",
+        "viewId": "same-day-courier-operations-catalog"
+      }
+    ]
+  }
+}

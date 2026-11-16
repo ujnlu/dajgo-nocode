@@ -1,0 +1,1 @@
+export { EscalationPanelViewExample } from "./serviceScenarios";

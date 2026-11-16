@@ -1,0 +1,1789 @@
+{
+  "name": "ANPR Garage",
+  "subtitle": "车牌识别停车场运营：进出通行、计费收款、洗车与预付卡、班次报告、远程配置（costanti）",
+  "audience": "tob",
+  "locale": "zh-CN",
+  "currency": "EUR",
+  "entities": [
+    {
+      "name": "Operator",
+      "label": "操作员（Operatore）",
+      "requestTerm": "操作员",
+      "primaryField": "name",
+      "stateField": "status",
+      "fields": [
+        {
+          "name": "name",
+          "label": "姓名",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "loginCode",
+          "label": "登录编码（costanti.txt）",
+          "type": "text",
+          "required": true,
+          "validation": {
+            "pattern": "^OP[0-9]{3}$"
+          }
+        },
+        {
+          "name": "status",
+          "label": "状态",
+          "type": "select",
+          "required": true,
+          "options": [
+            {
+              "value": "在职",
+              "category": "positive"
+            },
+            {
+              "value": "停用",
+              "category": "negative"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "在职",
+              "to": "停用",
+              "label": "停用",
+              "allowedRoles": [
+                "admin"
+              ]
+            },
+            {
+              "from": "停用",
+              "to": "在职",
+              "label": "恢复",
+              "allowedRoles": [
+                "admin"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "shiftCount",
+          "label": "班次数",
+          "type": "number",
+          "rollup": {
+            "entity": "Shift",
+            "via": "operator",
+            "aggregate": "count"
+          }
+        }
+      ]
+    },
+    {
+      "name": "VehicleType",
+      "label": "车型价格（F1–F5）",
+      "requestTerm": "价格规则",
+      "primaryField": "label",
+      "fields": [
+        {
+          "name": "label",
+          "label": "车型",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "code",
+          "label": "类别编码",
+          "type": "select",
+          "required": true,
+          "options": [
+            "F1",
+            "F2",
+            "F3",
+            "F4",
+            "F5"
+          ]
+        },
+        {
+          "name": "hourlyPrice",
+          "label": "小时价（€）",
+          "type": "currency",
+          "required": true,
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "dailyPrice",
+          "label": "全天价（€，超过 5 小时）",
+          "type": "currency",
+          "required": true,
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "washPrice",
+          "label": "洗车价（€）",
+          "type": "currency",
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "chargePrice",
+          "label": "充电价（€）",
+          "type": "currency",
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "toleranceMinutes",
+          "label": "容忍分钟数",
+          "type": "number",
+          "validation": {
+            "min": 0,
+            "max": 60
+          }
+        },
+        {
+          "name": "plateCount",
+          "label": "车牌数",
+          "type": "number",
+          "rollup": {
+            "entity": "Plate",
+            "via": "vehicleType",
+            "aggregate": "count"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Plate",
+      "label": "车牌（plates）",
+      "requestTerm": "车牌",
+      "primaryField": "plate",
+      "fields": [
+        {
+          "name": "plate",
+          "label": "车牌号",
+          "type": "text",
+          "required": true,
+          "validation": {
+            "pattern": "^[A-Z]{2}[0-9]{3}[A-Z]{2}$"
+          }
+        },
+        {
+          "name": "vehicleType",
+          "label": "车型",
+          "type": "relation",
+          "relationEntity": "VehicleType",
+          "required": true
+        },
+        {
+          "name": "authorization",
+          "label": "授权类型",
+          "type": "select",
+          "required": true,
+          "options": [
+            "无",
+            "Residente",
+            "Autocarro",
+            "Disabile",
+            "Abbonato"
+          ]
+        },
+        {
+          "name": "ownerName",
+          "label": "车主",
+          "type": "text"
+        },
+        {
+          "name": "author",
+          "label": "登记人（autor）",
+          "type": "text"
+        },
+        {
+          "name": "note",
+          "label": "备注",
+          "type": "longText"
+        },
+        {
+          "name": "lastSeenAt",
+          "label": "最近通行",
+          "type": "datetime",
+          "filledBy": "server"
+        },
+        {
+          "name": "passageCount",
+          "label": "通行次数",
+          "type": "number",
+          "rollup": {
+            "entity": "Passage",
+            "via": "plate",
+            "aggregate": "count"
+          }
+        },
+        {
+          "name": "paidTotal",
+          "label": "累计缴费（€）",
+          "type": "currency",
+          "rollup": {
+            "entity": "Passage",
+            "via": "plate",
+            "aggregate": "sum",
+            "field": "amount",
+            "where": {
+              "field": "status",
+              "equals": "已支付"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Passage",
+      "label": "通行记录（passages / sosta）",
+      "requestTerm": "通行记录",
+      "primaryField": "code",
+      "stateField": "status",
+      "fields": [
+        {
+          "name": "code",
+          "label": "通行编号",
+          "type": "text",
+          "sourceType": "autonumber",
+          "autonumberFormat": {
+            "prefix": "PSG",
+            "date": "YYYYMMDD",
+            "padding": 3,
+            "separator": "-"
+          }
+        },
+        {
+          "name": "plate",
+          "label": "车牌",
+          "type": "relation",
+          "relationEntity": "Plate",
+          "required": true
+        },
+        {
+          "name": "entryAt",
+          "label": "入场时间",
+          "type": "datetime",
+          "required": true
+        },
+        {
+          "name": "exitAt",
+          "label": "出场时间",
+          "type": "datetime",
+          "filledBy": "transition"
+        },
+        {
+          "name": "durationMinutes",
+          "label": "停留分钟",
+          "type": "number",
+          "filledBy": "server"
+        },
+        {
+          "name": "amount",
+          "label": "应付金额（€）",
+          "type": "currency",
+          "filledBy": "server"
+        },
+        {
+          "name": "paymentMethod",
+          "label": "支付方式",
+          "type": "select",
+          "options": [
+            "现金",
+            "POS",
+            "预付卡"
+          ]
+        },
+        {
+          "name": "prepaidCard",
+          "label": "抵扣的预付卡",
+          "type": "relation",
+          "relationEntity": "PrepaidCard"
+        },
+        {
+          "name": "shift",
+          "label": "所属班次",
+          "type": "relation",
+          "relationEntity": "Shift"
+        },
+        {
+          "name": "status",
+          "label": "状态",
+          "type": "select",
+          "required": true,
+          "options": [
+            {
+              "value": "在场",
+              "category": "info"
+            },
+            {
+              "value": "待付款",
+              "category": "pending"
+            },
+            {
+              "value": "已支付",
+              "category": "positive"
+            },
+            {
+              "value": "免费放行",
+              "category": "neutral"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "在场",
+              "to": "待付款",
+              "label": "出场计费",
+              "allowedRoles": [
+                "admin",
+                "operator"
+              ],
+              "sideEffects": {
+                "exitAt": "{{ $now }}"
+              }
+            },
+            {
+              "from": "待付款",
+              "to": "已支付",
+              "label": "收款（现金 / POS / 预付卡）",
+              "allowedRoles": [
+                "admin",
+                "operator"
+              ],
+              "requireFields": [
+                "paymentMethod"
+              ],
+              "sideEffects": {
+                "paidAt": "{{ $now }}"
+              }
+            },
+            {
+              "from": "待付款",
+              "to": "免费放行",
+              "label": "免费放行（授权车辆）",
+              "allowedRoles": [
+                "admin"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "paidAt",
+          "label": "收款时间",
+          "type": "datetime",
+          "filledBy": "transition"
+        },
+        {
+          "name": "note",
+          "label": "备注",
+          "type": "longText"
+        }
+      ]
+    },
+    {
+      "name": "Ticket",
+      "label": "票据（tickets）",
+      "requestTerm": "票据",
+      "primaryField": "ticketCode",
+      "fields": [
+        {
+          "name": "ticketCode",
+          "label": "票号（ticket_code）",
+          "type": "text",
+          "sourceType": "autonumber",
+          "autonumberFormat": {
+            "prefix": "TK",
+            "date": "YYYYMMDD",
+            "padding": 4,
+            "separator": "-"
+          }
+        },
+        {
+          "name": "plate",
+          "label": "车牌",
+          "type": "relation",
+          "relationEntity": "Plate",
+          "required": true
+        },
+        {
+          "name": "passage",
+          "label": "通行记录",
+          "type": "relation",
+          "relationEntity": "Passage",
+          "required": true
+        },
+        {
+          "name": "kind",
+          "label": "票种",
+          "type": "select",
+          "required": true,
+          "options": [
+            "主票",
+            "迷你票",
+            "收据"
+          ]
+        },
+        {
+          "name": "amount",
+          "label": "金额（€）",
+          "type": "currency",
+          "filledBy": "server"
+        },
+        {
+          "name": "um",
+          "label": "计量单位（um）",
+          "type": "select",
+          "options": [
+            "€",
+            "小时",
+            "天"
+          ]
+        },
+        {
+          "name": "printedAt",
+          "label": "打印时间",
+          "type": "datetime",
+          "filledBy": "server"
+        },
+        {
+          "name": "noteIo",
+          "label": "备注（note_io）",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "name": "Subscription",
+      "label": "订阅（abbonamenti）",
+      "requestTerm": "订阅",
+      "primaryField": "code",
+      "stateField": "status",
+      "fields": [
+        {
+          "name": "code",
+          "label": "订阅编号",
+          "type": "text",
+          "sourceType": "autonumber",
+          "autonumberFormat": {
+            "prefix": "ABB",
+            "date": "YYYY",
+            "padding": 3,
+            "separator": "-"
+          }
+        },
+        {
+          "name": "plate",
+          "label": "车牌",
+          "type": "relation",
+          "relationEntity": "Plate",
+          "required": true
+        },
+        {
+          "name": "price",
+          "label": "价格（prezzo，€）",
+          "type": "currency",
+          "required": true,
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "startsOn",
+          "label": "开始日期",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "endsOn",
+          "label": "到期日期",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "paidOn",
+          "label": "付款日期（Dpay）",
+          "type": "date"
+        },
+        {
+          "name": "status",
+          "label": "状态（attivo）",
+          "type": "select",
+          "required": true,
+          "options": [
+            {
+              "value": "有效",
+              "category": "positive"
+            },
+            {
+              "value": "已过期",
+              "category": "negative"
+            },
+            {
+              "value": "已取消",
+              "category": "neutral"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "有效",
+              "to": "已过期",
+              "label": "标记过期",
+              "allowedRoles": [
+                "admin",
+                "operator"
+              ]
+            },
+            {
+              "from": "有效",
+              "to": "已取消",
+              "label": "取消订阅",
+              "allowedRoles": [
+                "admin"
+              ]
+            },
+            {
+              "from": "已过期",
+              "to": "有效",
+              "label": "续订",
+              "allowedRoles": [
+                "admin",
+                "operator"
+              ],
+              "requireFields": [
+                "endsOn"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "PrepaidCard",
+      "label": "预付卡（tesserepre）",
+      "requestTerm": "预付卡",
+      "primaryField": "cardNo",
+      "stateField": "status",
+      "fields": [
+        {
+          "name": "cardNo",
+          "label": "卡号",
+          "type": "text",
+          "required": true,
+          "validation": {
+            "pattern": "^TP[0-9]{6}$"
+          }
+        },
+        {
+          "name": "holder",
+          "label": "持卡人",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "plate",
+          "label": "关联车牌",
+          "type": "relation",
+          "relationEntity": "Plate"
+        },
+        {
+          "name": "balance",
+          "label": "余额 res1（€）",
+          "type": "currency",
+          "filledBy": "server"
+        },
+        {
+          "name": "topUpTotal",
+          "label": "累计充值（€）",
+          "type": "currency",
+          "rollup": {
+            "entity": "TopUp",
+            "via": "card",
+            "aggregate": "sum",
+            "field": "amount"
+          }
+        },
+        {
+          "name": "usedTotal",
+          "label": "累计抵扣（€）",
+          "type": "currency",
+          "rollup": {
+            "entity": "Passage",
+            "via": "prepaidCard",
+            "aggregate": "sum",
+            "field": "amount",
+            "where": {
+              "field": "status",
+              "equals": "已支付"
+            }
+          }
+        },
+        {
+          "name": "status",
+          "label": "状态",
+          "type": "select",
+          "required": true,
+          "options": [
+            {
+              "value": "正常",
+              "category": "positive"
+            },
+            {
+              "value": "余额不足",
+              "category": "warning"
+            },
+            {
+              "value": "已停用",
+              "category": "negative"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "正常",
+              "to": "已停用",
+              "label": "停用",
+              "allowedRoles": [
+                "admin"
+              ]
+            },
+            {
+              "from": "余额不足",
+              "to": "已停用",
+              "label": "停用",
+              "allowedRoles": [
+                "admin"
+              ]
+            },
+            {
+              "from": "已停用",
+              "to": "正常",
+              "label": "恢复",
+              "allowedRoles": [
+                "admin"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "issuedOn",
+          "label": "发卡日期",
+          "type": "date",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "TopUp",
+      "label": "充值记录（logpay）",
+      "requestTerm": "充值记录",
+      "primaryField": "code",
+      "fields": [
+        {
+          "name": "code",
+          "label": "充值编号",
+          "type": "text",
+          "sourceType": "autonumber",
+          "autonumberFormat": {
+            "prefix": "LP",
+            "date": "YYYYMM",
+            "padding": 4,
+            "separator": "-"
+          }
+        },
+        {
+          "name": "card",
+          "label": "预付卡",
+          "type": "relation",
+          "relationEntity": "PrepaidCard",
+          "required": true
+        },
+        {
+          "name": "amount",
+          "label": "充值金额（€）",
+          "type": "currency",
+          "required": true,
+          "validation": {
+            "min": 5,
+            "max": 500
+          }
+        },
+        {
+          "name": "method",
+          "label": "支付方式",
+          "type": "select",
+          "required": true,
+          "options": [
+            "现金",
+            "POS"
+          ]
+        },
+        {
+          "name": "shift",
+          "label": "所属班次",
+          "type": "relation",
+          "relationEntity": "Shift"
+        },
+        {
+          "name": "paidAt",
+          "label": "充值时间",
+          "type": "datetime",
+          "required": true
+        },
+        {
+          "name": "balanceAfter",
+          "label": "充值后余额（€）",
+          "type": "currency",
+          "filledBy": "server"
+        }
+      ]
+    },
+    {
+      "name": "CarWash",
+      "label": "洗车 / 充电（lavaggio）",
+      "requestTerm": "洗车",
+      "primaryField": "code",
+      "stateField": "status",
+      "fields": [
+        {
+          "name": "code",
+          "label": "服务编号",
+          "type": "text",
+          "sourceType": "autonumber",
+          "autonumberFormat": {
+            "prefix": "LAV",
+            "date": "YYYYMMDD",
+            "padding": 3,
+            "separator": "-"
+          }
+        },
+        {
+          "name": "plate",
+          "label": "车牌",
+          "type": "relation",
+          "relationEntity": "Plate",
+          "required": true
+        },
+        {
+          "name": "passage",
+          "label": "关联通行记录",
+          "type": "relation",
+          "relationEntity": "Passage"
+        },
+        {
+          "name": "service",
+          "label": "服务",
+          "type": "select",
+          "required": true,
+          "options": [
+            "外部洗车",
+            "内外洗车",
+            "打蜡",
+            "充电"
+          ]
+        },
+        {
+          "name": "accessory",
+          "label": "配件",
+          "type": "select",
+          "options": [
+            "无",
+            "内饰清洁",
+            "轮毂清洁",
+            "抛光",
+            "香氛"
+          ]
+        },
+        {
+          "name": "product",
+          "label": "产品",
+          "type": "select",
+          "options": [
+            "无",
+            "玻璃水",
+            "轮胎光亮剂",
+            "内饰清洁剂"
+          ]
+        },
+        {
+          "name": "amount",
+          "label": "金额（€）",
+          "type": "currency",
+          "filledBy": "server"
+        },
+        {
+          "name": "shift",
+          "label": "所属班次",
+          "type": "relation",
+          "relationEntity": "Shift"
+        },
+        {
+          "name": "status",
+          "label": "状态",
+          "type": "select",
+          "required": true,
+          "options": [
+            {
+              "value": "已登记",
+              "category": "pending"
+            },
+            {
+              "value": "已完成",
+              "category": "positive"
+            },
+            {
+              "value": "已取消",
+              "category": "negative"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "已登记",
+              "to": "已完成",
+              "label": "完成",
+              "allowedRoles": [
+                "admin",
+                "operator"
+              ],
+              "sideEffects": {
+                "completedAt": "{{ $now }}"
+              }
+            },
+            {
+              "from": "已登记",
+              "to": "已取消",
+              "label": "取消（清除关联 sosta 金额）",
+              "allowedRoles": [
+                "admin",
+                "operator"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "completedAt",
+          "label": "完成时间",
+          "type": "datetime",
+          "filledBy": "transition"
+        }
+      ]
+    },
+    {
+      "name": "Shift",
+      "label": "班次（turno）",
+      "requestTerm": "班次",
+      "primaryField": "code",
+      "stateField": "status",
+      "fields": [
+        {
+          "name": "code",
+          "label": "班次编号",
+          "type": "text",
+          "sourceType": "autonumber",
+          "autonumberFormat": {
+            "prefix": "TURNO",
+            "date": "YYYYMMDD",
+            "padding": 2,
+            "separator": "-"
+          }
+        },
+        {
+          "name": "operator",
+          "label": "操作员",
+          "type": "relation",
+          "relationEntity": "Operator",
+          "required": true
+        },
+        {
+          "name": "startedAt",
+          "label": "开始时间",
+          "type": "datetime",
+          "required": true
+        },
+        {
+          "name": "endedAt",
+          "label": "结束时间",
+          "type": "datetime",
+          "filledBy": "transition"
+        },
+        {
+          "name": "configVersion",
+          "label": "costanti.tct 版本",
+          "type": "text",
+          "filledBy": "server"
+        },
+        {
+          "name": "cashTotal",
+          "label": "现金合计（€）",
+          "type": "currency",
+          "filledBy": "server"
+        },
+        {
+          "name": "posTotal",
+          "label": "POS 合计（€）",
+          "type": "currency",
+          "filledBy": "server"
+        },
+        {
+          "name": "topUpTotal",
+          "label": "充值合计（€）",
+          "type": "currency",
+          "filledBy": "server"
+        },
+        {
+          "name": "prepaidUsedTotal",
+          "label": "预付卡抵扣 Utilizzo tess.prep（€）",
+          "type": "currency",
+          "filledBy": "server"
+        },
+        {
+          "name": "passageCount",
+          "label": "通行数",
+          "type": "number",
+          "rollup": {
+            "entity": "Passage",
+            "via": "shift",
+            "aggregate": "count"
+          }
+        },
+        {
+          "name": "washCount",
+          "label": "洗车数",
+          "type": "number",
+          "rollup": {
+            "entity": "CarWash",
+            "via": "shift",
+            "aggregate": "count"
+          }
+        },
+        {
+          "name": "status",
+          "label": "状态",
+          "type": "select",
+          "required": true,
+          "options": [
+            {
+              "value": "进行中",
+              "category": "info"
+            },
+            {
+              "value": "已结束",
+              "category": "positive"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "进行中",
+              "to": "已结束",
+              "label": "结束班次（生成摘要）",
+              "allowedRoles": [
+                "admin",
+                "operator"
+              ],
+              "sideEffects": {
+                "endedAt": "{{ $now }}"
+              }
+            }
+          ]
+        },
+        {
+          "name": "summary",
+          "label": "轮班摘要报告",
+          "type": "longText",
+          "filledBy": "server"
+        }
+      ]
+    },
+    {
+      "name": "ConfigItem",
+      "label": "远程配置（costanti.txt）",
+      "requestTerm": "远程配置",
+      "primaryField": "key",
+      "fields": [
+        {
+          "name": "key",
+          "label": "配置键",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "group",
+          "label": "分组",
+          "type": "select",
+          "required": true,
+          "options": [
+            "价格",
+            "配件",
+            "产品描述",
+            "欢迎消息",
+            "FTP",
+            "打印机"
+          ]
+        },
+        {
+          "name": "value",
+          "label": "值",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "sensitive",
+          "label": "敏感（FTP 参数，仅 IT 可见）",
+          "type": "boolean"
+        },
+        {
+          "name": "description",
+          "label": "说明",
+          "type": "longText"
+        },
+        {
+          "name": "updatedBy",
+          "label": "最后修改人",
+          "type": "text",
+          "filledBy": "server"
+        }
+      ]
+    },
+    {
+      "name": "CleanupJob",
+      "label": "数据清理任务",
+      "requestTerm": "数据清理",
+      "primaryField": "code",
+      "stateField": "status",
+      "fields": [
+        {
+          "name": "code",
+          "label": "任务编号",
+          "type": "text",
+          "sourceType": "autonumber",
+          "autonumberFormat": {
+            "prefix": "CLN",
+            "date": "YYYYMM",
+            "padding": 2,
+            "separator": "-"
+          }
+        },
+        {
+          "name": "kind",
+          "label": "类型",
+          "type": "select",
+          "required": true,
+          "options": [
+            "定期清理（90 天）",
+            "部分重置",
+            "完全重置"
+          ]
+        },
+        {
+          "name": "scope",
+          "label": "范围",
+          "type": "select",
+          "required": true,
+          "options": [
+            "图片",
+            "票据",
+            "收据",
+            "订阅",
+            "全部"
+          ]
+        },
+        {
+          "name": "requestedAt",
+          "label": "发起时间",
+          "type": "datetime",
+          "required": true
+        },
+        {
+          "name": "status",
+          "label": "状态",
+          "type": "select",
+          "required": true,
+          "options": [
+            {
+              "value": "待执行",
+              "category": "pending"
+            },
+            {
+              "value": "已执行",
+              "category": "positive"
+            },
+            {
+              "value": "已取消",
+              "category": "negative"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "待执行",
+              "to": "已执行",
+              "label": "执行清理",
+              "allowedRoles": [
+                "it"
+              ],
+              "sideEffects": {
+                "executedAt": "{{ $now }}"
+              }
+            },
+            {
+              "from": "待执行",
+              "to": "已取消",
+              "label": "取消",
+              "allowedRoles": [
+                "it",
+                "admin"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "executedAt",
+          "label": "执行时间",
+          "type": "datetime",
+          "filledBy": "transition"
+        },
+        {
+          "name": "deletedCount",
+          "label": "清理记录数",
+          "type": "number",
+          "filledBy": "server"
+        },
+        {
+          "name": "note",
+          "label": "说明",
+          "type": "longText"
+        }
+      ]
+    }
+  ],
+  "roles": {
+    "defaultRole": "operator",
+    "roles": {
+      "admin": {
+        "label": "车库管理员",
+        "entities": {
+          "Operator": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "transitions": true
+          },
+          "VehicleType": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "delete": true
+          },
+          "Plate": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "delete": true
+          },
+          "Passage": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "transitions": true,
+            "actions": [
+              "print-ticket"
+            ]
+          },
+          "Ticket": {
+            "read": true,
+            "create": true
+          },
+          "Subscription": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "transitions": true
+          },
+          "PrepaidCard": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "transitions": true
+          },
+          "TopUp": {
+            "read": true,
+            "create": true
+          },
+          "CarWash": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "transitions": true
+          },
+          "Shift": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "transitions": true
+          },
+          "ConfigItem": {
+            "read": "record.sensitive == false",
+            "update": "record.sensitive == false",
+            "create": true
+          },
+          "CleanupJob": {
+            "read": true,
+            "create": true,
+            "transitions": true
+          }
+        }
+      },
+      "operator": {
+        "label": "操作员",
+        "subject": {
+          "entity": "Operator",
+          "activeWhen": {
+            "field": "status",
+            "values": [
+              "在职"
+            ]
+          }
+        },
+        "entities": {
+          "Operator": {
+            "read": true
+          },
+          "VehicleType": {
+            "read": true
+          },
+          "Plate": {
+            "read": true,
+            "create": true,
+            "update": true
+          },
+          "Passage": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "transitions": true,
+            "actions": [
+              "print-ticket"
+            ]
+          },
+          "Ticket": {
+            "read": true,
+            "create": true
+          },
+          "Subscription": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "transitions": true
+          },
+          "PrepaidCard": {
+            "read": true,
+            "create": true
+          },
+          "TopUp": {
+            "read": true,
+            "create": true
+          },
+          "CarWash": {
+            "read": true,
+            "create": true,
+            "transitions": true
+          },
+          "Shift": {
+            "read": true,
+            "create": true,
+            "transitions": true
+          },
+          "ConfigItem": {
+            "read": "record.sensitive == false"
+          }
+        }
+      },
+      "it": {
+        "label": "IT 维护人员",
+        "entities": {
+          "Operator": {
+            "read": true
+          },
+          "VehicleType": {
+            "read": true
+          },
+          "Plate": {
+            "read": true
+          },
+          "Passage": {
+            "read": true
+          },
+          "Ticket": {
+            "read": true
+          },
+          "Subscription": {
+            "read": true
+          },
+          "PrepaidCard": {
+            "read": true
+          },
+          "TopUp": {
+            "read": true
+          },
+          "CarWash": {
+            "read": true
+          },
+          "Shift": {
+            "read": true
+          },
+          "ConfigItem": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "delete": true
+          },
+          "CleanupJob": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "transitions": true
+          }
+        }
+      }
+    }
+  },
+  "views": [
+    {
+      "id": "dashboard",
+      "type": "Dashboard",
+      "title": "总览",
+      "entity": "Passage"
+    },
+    {
+      "id": "passages",
+      "type": "EntityList",
+      "title": "通行记录 / 收费",
+      "entity": "Passage",
+      "columns": [
+        "code",
+        "plate",
+        "entryAt",
+        "exitAt",
+        "durationMinutes",
+        "amount",
+        "paymentMethod",
+        "prepaidCard",
+        "shift",
+        "status"
+      ]
+    },
+    {
+      "id": "plates",
+      "type": "EntityList",
+      "title": "车牌",
+      "entity": "Plate",
+      "columns": [
+        "plate",
+        "vehicleType",
+        "authorization",
+        "ownerName",
+        "author",
+        "lastSeenAt",
+        "passageCount",
+        "paidTotal"
+      ]
+    },
+    {
+      "id": "tickets",
+      "type": "EntityList",
+      "title": "票据打印",
+      "entity": "Ticket",
+      "columns": [
+        "ticketCode",
+        "plate",
+        "passage",
+        "kind",
+        "amount",
+        "um",
+        "printedAt",
+        "noteIo"
+      ]
+    },
+    {
+      "id": "subscriptions",
+      "type": "EntityList",
+      "title": "订阅",
+      "entity": "Subscription",
+      "columns": [
+        "code",
+        "plate",
+        "price",
+        "startsOn",
+        "endsOn",
+        "paidOn",
+        "status"
+      ]
+    },
+    {
+      "id": "prepaid-cards",
+      "type": "EntityList",
+      "title": "预付卡",
+      "entity": "PrepaidCard",
+      "columns": [
+        "cardNo",
+        "holder",
+        "plate",
+        "balance",
+        "topUpTotal",
+        "usedTotal",
+        "status",
+        "issuedOn"
+      ]
+    },
+    {
+      "id": "top-ups",
+      "type": "EntityList",
+      "title": "充值记录",
+      "entity": "TopUp",
+      "columns": [
+        "code",
+        "card",
+        "amount",
+        "method",
+        "shift",
+        "paidAt",
+        "balanceAfter"
+      ]
+    },
+    {
+      "id": "car-washes",
+      "type": "EntityList",
+      "title": "洗车 / 充电",
+      "entity": "CarWash",
+      "columns": [
+        "code",
+        "plate",
+        "passage",
+        "service",
+        "accessory",
+        "product",
+        "amount",
+        "shift",
+        "status"
+      ]
+    },
+    {
+      "id": "shifts",
+      "type": "EntityList",
+      "title": "班次",
+      "entity": "Shift",
+      "columns": [
+        "code",
+        "operator",
+        "startedAt",
+        "endedAt",
+        "configVersion",
+        "cashTotal",
+        "posTotal",
+        "topUpTotal",
+        "prepaidUsedTotal",
+        "passageCount",
+        "washCount",
+        "status"
+      ]
+    },
+    {
+      "id": "shift-report",
+      "type": "EntityDetail",
+      "title": "轮班摘要报告",
+      "entity": "Shift",
+      "route": "/shifts/report"
+    },
+    {
+      "id": "shift-stats",
+      "type": "ChartView",
+      "title": "班次统计",
+      "entity": "Passage",
+      "charts": [
+        {
+          "id": "by-method",
+          "type": "bar",
+          "title": "收款按支付方式",
+          "groupBy": "paymentMethod",
+          "aggregate": "sum",
+          "field": "amount"
+        },
+        {
+          "id": "by-status",
+          "type": "bar",
+          "title": "通行状态分布",
+          "groupBy": "status",
+          "aggregate": "count"
+        },
+        {
+          "id": "by-day",
+          "type": "line",
+          "title": "每日收款",
+          "groupBy": "entryAt",
+          "aggregate": "sum",
+          "field": "amount"
+        }
+      ]
+    },
+    {
+      "id": "operators",
+      "type": "EntityList",
+      "title": "操作员",
+      "entity": "Operator",
+      "columns": [
+        "name",
+        "loginCode",
+        "status",
+        "shiftCount"
+      ]
+    },
+    {
+      "id": "vehicle-types",
+      "type": "EntityList",
+      "title": "车型价格（F1–F5）",
+      "entity": "VehicleType",
+      "columns": [
+        "label",
+        "code",
+        "hourlyPrice",
+        "dailyPrice",
+        "washPrice",
+        "chargePrice",
+        "toleranceMinutes",
+        "plateCount"
+      ]
+    },
+    {
+      "id": "config",
+      "type": "EntityList",
+      "title": "远程配置编辑器（costanti.txt）",
+      "entity": "ConfigItem",
+      "columns": [
+        "key",
+        "group",
+        "value",
+        "sensitive",
+        "description",
+        "updatedBy"
+      ]
+    },
+    {
+      "id": "cleanups",
+      "type": "EntityList",
+      "title": "数据清理",
+      "entity": "CleanupJob",
+      "columns": [
+        "code",
+        "kind",
+        "scope",
+        "requestedAt",
+        "status",
+        "executedAt",
+        "deletedCount"
+      ]
+    }
+  ],
+  "navigation": [
+    {
+      "view": "dashboard",
+      "label": "总览"
+    },
+    {
+      "view": "passages",
+      "label": "通行记录 / 收费",
+      "group": "运营"
+    },
+    {
+      "view": "tickets",
+      "label": "票据打印",
+      "group": "运营"
+    },
+    {
+      "view": "car-washes",
+      "label": "洗车 / 充电",
+      "group": "运营"
+    },
+    {
+      "view": "plates",
+      "label": "车牌",
+      "group": "车辆"
+    },
+    {
+      "view": "subscriptions",
+      "label": "订阅",
+      "group": "车辆"
+    },
+    {
+      "view": "prepaid-cards",
+      "label": "预付卡",
+      "group": "车辆"
+    },
+    {
+      "view": "top-ups",
+      "label": "充值记录",
+      "group": "车辆"
+    },
+    {
+      "view": "shifts",
+      "label": "班次",
+      "group": "班次"
+    },
+    {
+      "view": "shift-report",
+      "label": "轮班摘要报告",
+      "group": "班次"
+    },
+    {
+      "view": "shift-stats",
+      "label": "班次统计",
+      "group": "班次",
+      "roles": [
+        "admin"
+      ]
+    },
+    {
+      "view": "vehicle-types",
+      "label": "车型价格",
+      "group": "配置",
+      "roles": [
+        "admin",
+        "it"
+      ]
+    },
+    {
+      "view": "config",
+      "label": "远程配置编辑器",
+      "group": "配置",
+      "roles": [
+        "admin",
+        "it"
+      ]
+    },
+    {
+      "view": "operators",
+      "label": "操作员",
+      "group": "配置",
+      "roles": [
+        "admin"
+      ]
+    },
+    {
+      "view": "cleanups",
+      "label": "数据清理",
+      "group": "配置",
+      "roles": [
+        "it",
+        "admin"
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "id": "print-ticket",
+      "label": "打印迷你票",
+      "entity": "Passage",
+      "type": "run_workflow",
+      "workflow": "print-mini-ticket",
+      "roles": [
+        "admin",
+        "operator"
+      ]
+    }
+  ],
+  "workflows": [
+    {
+      "id": "print-mini-ticket",
+      "label": "打印迷你票（ESC/POS）",
+      "enabled": true,
+      "trigger": {
+        "type": "record_command",
+        "entity": "Passage",
+        "actionId": "print-ticket",
+        "label": "打印迷你票"
+      },
+      "steps": [
+        {
+          "id": "ticket",
+          "type": "create_record",
+          "entity": "Ticket",
+          "values": {
+            "plate": "$record.plate",
+            "passage": "$record.id",
+            "kind": "迷你票",
+            "um": "€"
+          }
+        }
+      ]
+    }
+  ],
+  "documents": [
+    {
+      "id": "receipt-pdf",
+      "entity": "Passage",
+      "label": "打印收据（ricevuta）",
+      "kind": "receipt",
+      "fields": [
+        {
+          "label": "通行编号",
+          "field": "code"
+        },
+        {
+          "label": "车牌",
+          "field": "plate"
+        },
+        {
+          "label": "入场",
+          "field": "entryAt"
+        },
+        {
+          "label": "出场",
+          "field": "exitAt"
+        },
+        {
+          "label": "停留分钟",
+          "field": "durationMinutes"
+        },
+        {
+          "label": "金额（€）",
+          "field": "amount"
+        },
+        {
+          "label": "支付方式",
+          "field": "paymentMethod"
+        }
+      ],
+      "filename": {
+        "fields": [
+          {
+            "field": "code"
+          }
+        ]
+      }
+    }
+  ],
+  "roleLandingViews": {
+    "admin": "dashboard",
+    "operator": "dashboard",
+    "it": "dashboard"
+  },
+  "evalAccess": {
+    "passcode": "EvalOnly!2026",
+    "accounts": [
+      {
+        "identifier": "eval.role1@example.test",
+        "role": "admin"
+      },
+      {
+        "identifier": "eval.role2@example.test",
+        "role": "operator",
+        "subject": {
+          "entity": "Operator",
+          "id": "Marco Rossi"
+        }
+      },
+      {
+        "identifier": "eval.it@example.test",
+        "role": "it"
+      }
+    ]
+  }
+}

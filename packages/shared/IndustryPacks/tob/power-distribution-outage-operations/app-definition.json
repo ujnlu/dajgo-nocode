@@ -1,0 +1,2705 @@
+{
+  "name": "配电停电抢修",
+  "description": "面向供电公司配网调度、抢修班组和客户服务中心的馈线台账、台区变压器、停电工单、抢修派工、倒闸操作票、安全许可、客户通知、复电报告和审计日志工作台",
+  "category": "custom",
+  "archetype": "tob-dashboard",
+  "requiredKeywords": [
+    "配电",
+    "停电",
+    "抢修",
+    "馈线",
+    "复电",
+    "distribution outage",
+    "power outage"
+  ],
+  "keywords": [
+    "台区",
+    "变压器",
+    "倒闸操作",
+    "安全许可",
+    "客户通知",
+    "抢修班组",
+    "停电范围",
+    "feeder",
+    "transformer",
+    "switching order",
+    "restoration report"
+  ],
+  "prioritySignals": [
+    "配电抢修",
+    "停电工单",
+    "馈线",
+    "outage operations",
+    "distribution outage"
+  ],
+  "negativeKeywords": [
+    "光伏电站",
+    "园区充电桩",
+    "燃气供热",
+    "自来水管网",
+    "物业设施",
+    "数据中心"
+  ],
+  "primaryGoals": [
+    "manage service areas, feeders, transformers, outage tickets, crew dispatches, switching orders, safety permits, customer notifications, restoration reports, and audit logs",
+    "make distribution outage triage, switching safety, field restoration, and customer notification visible"
+  ],
+  "conversionActions": [
+    "triage outage ticket",
+    "dispatch repair crew",
+    "publish restoration report"
+  ],
+  "modulePacks": [
+    "proof",
+    "booking"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "power-distribution-outage-operations",
+  "audience": "tob",
+  "app": {
+    "id": "power_distribution_outage_operations",
+    "name": "配电停电抢修",
+    "layout": "top-nav",
+    "theme": "dark",
+    "primaryColor": "#f59e0b",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "ServiceArea",
+        "label": "供电片区",
+        "fields": [
+          {
+            "name": "areaName",
+            "label": "片区名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "dispatcher",
+            "label": "调度员",
+            "type": "user"
+          },
+          {
+            "name": "crewStation",
+            "label": "抢修驻点",
+            "type": "text"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "areaName"
+      },
+      {
+        "name": "FeederLine",
+        "label": "馈线台账",
+        "fields": [
+          {
+            "name": "feederNo",
+            "label": "馈线编号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "serviceArea",
+            "label": "供电片区",
+            "type": "relation",
+            "relationEntity": "ServiceArea"
+          },
+          {
+            "name": "voltageLevel",
+            "label": "电压等级",
+            "type": "select",
+            "options": [
+              "10kV",
+              "20kV",
+              "35kV"
+            ]
+          },
+          {
+            "name": "loadMw",
+            "label": "负荷 MW",
+            "type": "number"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Normal",
+                "label": "Normal",
+                "color": "green",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Faulted",
+                "label": "Faulted",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              },
+              {
+                "value": "Isolated",
+                "label": "Isolated",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 60
+              },
+              {
+                "value": "Restoring",
+                "label": "Restoring",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 90
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Normal",
+                "to": "Faulted",
+                "label": "故障跳闸",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Faulted",
+                "to": "Isolated",
+                "label": "隔离故障段"
+              },
+              {
+                "from": "Isolated",
+                "to": "Restoring",
+                "label": "启动复电"
+              },
+              {
+                "from": "Restoring",
+                "to": "Normal",
+                "label": "恢复正常",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Normal",
+                "to": "Isolated",
+                "label": "开始处理"
+              },
+              {
+                "from": "Isolated",
+                "to": "Faulted",
+                "label": "取消",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Restoring",
+                "to": "Faulted",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "feederNo",
+        "stateField": "status"
+      },
+      {
+        "name": "TransformerAsset",
+        "label": "台区变压器",
+        "fields": [
+          {
+            "name": "transformerNo",
+            "label": "变压器编号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "feeder",
+            "label": "馈线台账",
+            "type": "relation",
+            "relationEntity": "FeederLine"
+          },
+          {
+            "name": "capacityKva",
+            "label": "容量 kVA",
+            "type": "number"
+          },
+          {
+            "name": "criticalCustomers",
+            "label": "重要用户数",
+            "type": "number"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "transformerNo"
+      },
+      {
+        "name": "OutageTicket",
+        "label": "停电工单",
+        "fields": [
+          {
+            "name": "ticketNo",
+            "label": "工单号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "feeder",
+            "label": "馈线台账",
+            "type": "relation",
+            "relationEntity": "FeederLine"
+          },
+          {
+            "name": "reportedAt",
+            "label": "上报时间",
+            "type": "date"
+          },
+          {
+            "name": "affectedCustomers",
+            "label": "影响用户数",
+            "type": "number"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Reported",
+                "label": "Reported",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Triaged",
+                "label": "Triaged",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Crew dispatched",
+                "label": "Crew dispatched",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Restored",
+                "label": "Restored",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Major incident",
+                "label": "Major incident",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Reported",
+                "to": "Triaged",
+                "label": "故障研判"
+              },
+              {
+                "from": "Triaged",
+                "to": "Crew dispatched",
+                "label": "派出抢修"
+              },
+              {
+                "from": "Crew dispatched",
+                "to": "Restored",
+                "label": "复电完成",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Reported",
+                "to": "Major incident",
+                "label": "升级大面积停电",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Triaged",
+                "to": "Major incident",
+                "label": "升级大面积停电",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Crew dispatched",
+                "to": "Major incident",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "ticketNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_OutageTicket_approval_policy",
+            "label": "停电工单审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_OutageTicket_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "CrewDispatch",
+        "label": "抢修派工",
+        "fields": [
+          {
+            "name": "dispatchNo",
+            "label": "派工单号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "outageTicket",
+            "label": "停电工单",
+            "type": "relation",
+            "relationEntity": "OutageTicket"
+          },
+          {
+            "name": "crewLead",
+            "label": "班组长",
+            "type": "user"
+          },
+          {
+            "name": "etaMinutes",
+            "label": "预计到达分钟",
+            "type": "number"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Assigned",
+                "label": "Assigned",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "En route",
+                "label": "En route",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "On site",
+                "label": "On site",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Completed",
+                "label": "Completed",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Blocked",
+                "label": "Blocked",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Assigned",
+                "to": "En route",
+                "label": "出发"
+              },
+              {
+                "from": "En route",
+                "to": "On site",
+                "label": "到达现场"
+              },
+              {
+                "from": "On site",
+                "to": "Completed",
+                "label": "现场完成",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Assigned",
+                "to": "Blocked",
+                "label": "抢修受阻",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "En route",
+                "to": "Blocked",
+                "label": "抢修受阻",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "On site",
+                "to": "Blocked",
+                "label": "抢修受阻",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "dispatchNo",
+        "stateField": "status"
+      },
+      {
+        "name": "SwitchingOrder",
+        "label": "倒闸操作票",
+        "fields": [
+          {
+            "name": "orderNo",
+            "label": "操作票号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "outageTicket",
+            "label": "停电工单",
+            "type": "relation",
+            "relationEntity": "OutageTicket"
+          },
+          {
+            "name": "operator",
+            "label": "操作人",
+            "type": "user"
+          },
+          {
+            "name": "switchingSteps",
+            "label": "操作步骤",
+            "type": "richText"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Draft",
+                "label": "Draft",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Approved",
+                "label": "Approved",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Executing",
+                "label": "Executing",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Closed",
+                "label": "Closed",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Aborted",
+                "label": "Aborted",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Draft",
+                "to": "Approved",
+                "label": "调度批准"
+              },
+              {
+                "from": "Approved",
+                "to": "Executing",
+                "label": "开始操作"
+              },
+              {
+                "from": "Executing",
+                "to": "Closed",
+                "label": "操作完成",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Approved",
+                "to": "Aborted",
+                "label": "终止操作",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Executing",
+                "to": "Aborted",
+                "label": "终止操作",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Draft",
+                "to": "Aborted",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "orderNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_SwitchingOrder_approval_policy",
+            "label": "倒闸操作票审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_SwitchingOrder_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "SafetyPermit",
+        "label": "安全许可",
+        "fields": [
+          {
+            "name": "permitNo",
+            "label": "许可编号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "crewDispatch",
+            "label": "抢修派工",
+            "type": "relation",
+            "relationEntity": "CrewDispatch"
+          },
+          {
+            "name": "permitType",
+            "label": "许可类型",
+            "type": "select",
+            "options": [
+              "Work permit",
+              "Grounding",
+              "Live-line",
+              "Confined space"
+            ]
+          },
+          {
+            "name": "issuer",
+            "label": "许可人",
+            "type": "user"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Requested",
+                "label": "Requested",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Issued",
+                "label": "Issued",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Returned",
+                "label": "Returned",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Revoked",
+                "label": "Revoked",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Requested",
+                "to": "Issued",
+                "label": "签发许可"
+              },
+              {
+                "from": "Issued",
+                "to": "Returned",
+                "label": "许可收回",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Issued",
+                "to": "Revoked",
+                "label": "撤销许可",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Requested",
+                "to": "Revoked",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "permitNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_SafetyPermit_approval_policy",
+            "label": "安全许可审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_SafetyPermit_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "CustomerNotification",
+        "label": "客户通知",
+        "fields": [
+          {
+            "name": "noticeNo",
+            "label": "通知编号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "outageTicket",
+            "label": "停电工单",
+            "type": "relation",
+            "relationEntity": "OutageTicket"
+          },
+          {
+            "name": "channel",
+            "label": "渠道",
+            "type": "select",
+            "options": [
+              "SMS",
+              "App",
+              "Call center",
+              "Website"
+            ]
+          },
+          {
+            "name": "audience",
+            "label": "通知对象",
+            "type": "text"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Draft",
+                "label": "Draft",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Sent",
+                "label": "Sent",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Acknowledged",
+                "label": "Acknowledged",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Failed",
+                "label": "Failed",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Draft",
+                "to": "Sent",
+                "label": "发送通知"
+              },
+              {
+                "from": "Sent",
+                "to": "Acknowledged",
+                "label": "确认送达",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Sent",
+                "to": "Failed",
+                "label": "发送失败",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Draft",
+                "to": "Failed",
+                "label": "标记失败",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "noticeNo",
+        "stateField": "status"
+      },
+      {
+        "name": "RestorationReport",
+        "label": "复电报告",
+        "fields": [
+          {
+            "name": "reportNo",
+            "label": "报告编号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "outageTicket",
+            "label": "停电工单",
+            "type": "relation",
+            "relationEntity": "OutageTicket"
+          },
+          {
+            "name": "rootCause",
+            "label": "故障原因",
+            "type": "select",
+            "options": [
+              "Cable fault",
+              "Transformer",
+              "Tree contact",
+              "Weather",
+              "Unknown"
+            ]
+          },
+          {
+            "name": "restoredAt",
+            "label": "复电时间",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Draft",
+                "label": "Draft",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Reviewing",
+                "label": "Reviewing",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Closed",
+                "label": "Closed",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Rework",
+                "label": "Rework",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Draft",
+                "to": "Reviewing",
+                "label": "提交复核"
+              },
+              {
+                "from": "Reviewing",
+                "to": "Closed",
+                "label": "报告关闭",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Reviewing",
+                "to": "Rework",
+                "label": "退回补充",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Draft",
+                "to": "Rework",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "reportNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_RestorationReport_approval_policy",
+            "label": "复电报告审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_RestorationReport_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "AuditLog",
+        "label": "审计日志",
+        "fields": [
+          {
+            "name": "message",
+            "label": "事件",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "level",
+            "label": "级别",
+            "type": "status",
+            "options": [
+              "info",
+              "warn",
+              "error"
+            ]
+          },
+          {
+            "name": "actor",
+            "label": "操作者",
+            "type": "user"
+          },
+          {
+            "name": "source",
+            "label": "来源",
+            "type": "select",
+            "options": [
+              "feeder",
+              "outage",
+              "crew",
+              "switching",
+              "permit",
+              "notification",
+              "restoration"
+            ]
+          },
+          {
+            "name": "detail",
+            "label": "详情",
+            "type": "richText"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "createdAt",
+            "label": "发生时间",
+            "type": "createdTime"
+          }
+        ],
+        "primaryField": "message",
+        "stateField": "level"
+      }
+    ],
+    "relationships": [
+      {
+        "sourceEntity": "FeederLine",
+        "sourceField": "serviceArea",
+        "targetEntity": "ServiceArea",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "TransformerAsset",
+        "sourceField": "feeder",
+        "targetEntity": "FeederLine",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "OutageTicket",
+        "sourceField": "feeder",
+        "targetEntity": "FeederLine",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "CrewDispatch",
+        "sourceField": "outageTicket",
+        "targetEntity": "OutageTicket",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "SwitchingOrder",
+        "sourceField": "outageTicket",
+        "targetEntity": "OutageTicket",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "SafetyPermit",
+        "sourceField": "crewDispatch",
+        "targetEntity": "CrewDispatch",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "CustomerNotification",
+        "sourceField": "outageTicket",
+        "targetEntity": "OutageTicket",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "RestorationReport",
+        "sourceField": "outageTicket",
+        "targetEntity": "OutageTicket",
+        "type": "relation"
+      }
+    ],
+    "actions": [
+      {
+        "entity": "OutageTicket",
+        "id": "submit_OutageTicket_approval_policy",
+        "label": "停电工单审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_OutageTicket_approval_policy"
+      },
+      {
+        "entity": "SwitchingOrder",
+        "id": "submit_SwitchingOrder_approval_policy",
+        "label": "倒闸操作票审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_SwitchingOrder_approval_policy"
+      },
+      {
+        "entity": "SafetyPermit",
+        "id": "submit_SafetyPermit_approval_policy",
+        "label": "安全许可审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_SafetyPermit_approval_policy"
+      },
+      {
+        "entity": "RestorationReport",
+        "id": "submit_RestorationReport_approval_policy",
+        "label": "复电报告审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_RestorationReport_approval_policy"
+      }
+    ],
+    "queries": [],
+    "roles": {
+      "defaultRole": "operator",
+      "roles": {
+        "admin": {
+          "label": "管理员",
+          "access": "*"
+        },
+        "manager": {
+          "label": "经理",
+          "entities": {
+            "ServiceArea": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "FeederLine": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "TransformerAsset": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "OutageTicket": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "CrewDispatch": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "SwitchingOrder": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "SafetyPermit": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "CustomerNotification": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "RestorationReport": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "operator": {
+          "label": "业务人员",
+          "entities": {
+            "ServiceArea": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "FeederLine": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "TransformerAsset": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "OutageTicket": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "CrewDispatch": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "SwitchingOrder": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "SafetyPermit": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "CustomerNotification": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "RestorationReport": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "AuditLog": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            }
+          }
+        },
+        "auditor": {
+          "label": "审计员",
+          "entities": {
+            "ServiceArea": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "FeederLine": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "TransformerAsset": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "OutageTicket": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "CrewDispatch": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "SwitchingOrder": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "SafetyPermit": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "CustomerNotification": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "RestorationReport": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "tenant_admin": {
+          "label": "租户管理员",
+          "entities": {
+            "ServiceArea": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "FeederLine": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "TransformerAsset": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "OutageTicket": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "CrewDispatch": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "SwitchingOrder": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "SafetyPermit": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "CustomerNotification": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "RestorationReport": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "super_admin": {
+          "label": "超级管理员",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "ServiceArea_tenant_scope": {
+          "type": "sharing",
+          "entity": "ServiceArea",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "FeederLine_tenant_scope": {
+          "type": "sharing",
+          "entity": "FeederLine",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "TransformerAsset_tenant_scope": {
+          "type": "sharing",
+          "entity": "TransformerAsset",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "OutageTicket_tenant_scope": {
+          "type": "sharing",
+          "entity": "OutageTicket",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "CrewDispatch_tenant_scope": {
+          "type": "sharing",
+          "entity": "CrewDispatch",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "SwitchingOrder_tenant_scope": {
+          "type": "sharing",
+          "entity": "SwitchingOrder",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "SafetyPermit_tenant_scope": {
+          "type": "sharing",
+          "entity": "SafetyPermit",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "CustomerNotification_tenant_scope": {
+          "type": "sharing",
+          "entity": "CustomerNotification",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "RestorationReport_tenant_scope": {
+          "type": "sharing",
+          "entity": "RestorationReport",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "AuditLog_tenant_scope": {
+          "type": "sharing",
+          "entity": "AuditLog",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        }
+      },
+      "assignment": {
+        "ServiceArea_assign_current_user": {
+          "type": "assignment",
+          "label": "供电片区 owner assignment",
+          "entity": "ServiceArea",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "dispatcher": "$user.id"
+            }
+          }
+        },
+        "CrewDispatch_assign_current_user": {
+          "type": "assignment",
+          "label": "抢修派工 owner assignment",
+          "entity": "CrewDispatch",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "crewLead": "$user.id"
+            }
+          }
+        },
+        "SwitchingOrder_assign_current_user": {
+          "type": "assignment",
+          "label": "倒闸操作票 owner assignment",
+          "entity": "SwitchingOrder",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "operator": "$user.id"
+            }
+          }
+        },
+        "SafetyPermit_assign_current_user": {
+          "type": "assignment",
+          "label": "安全许可 owner assignment",
+          "entity": "SafetyPermit",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "issuer": "$user.id"
+            }
+          }
+        },
+        "AuditLog_assign_current_user": {
+          "type": "assignment",
+          "label": "审计日志 owner assignment",
+          "entity": "AuditLog",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "actor": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {
+        "safety-permit-board_admin_visibility": {
+          "type": "visibility",
+          "label": "安全许可看板 visibility",
+          "roles": [
+            "admin"
+          ],
+          "condition": "user.role == \"admin\"",
+          "effect": {
+            "view": "safety-permit-board",
+            "visible": true
+          }
+        },
+        "power-audit-log_admin_visibility": {
+          "type": "visibility",
+          "label": "审计日志 visibility",
+          "roles": [
+            "admin"
+          ],
+          "condition": "user.role == \"admin\"",
+          "effect": {
+            "view": "power-audit-log",
+            "visible": true
+          }
+        }
+      },
+      "approval": {
+        "OutageTicket_approval_policy": {
+          "type": "approval",
+          "label": "停电工单审批规则",
+          "entity": "OutageTicket",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status"
+          }
+        },
+        "SwitchingOrder_approval_policy": {
+          "type": "approval",
+          "label": "倒闸操作票审批规则",
+          "entity": "SwitchingOrder",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "approvedState": "Approved"
+          }
+        },
+        "SafetyPermit_approval_policy": {
+          "type": "approval",
+          "label": "安全许可审批规则",
+          "entity": "SafetyPermit",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status"
+          }
+        },
+        "RestorationReport_approval_policy": {
+          "type": "approval",
+          "label": "复电报告审批规则",
+          "entity": "RestorationReport",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "triggerStates": [
+              "Reviewing"
+            ],
+            "approvedState": "Closed"
+          }
+        }
+      },
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_ServiceArea_assign_current_user",
+        "label": "供电片区 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "ServiceArea",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "dispatcher": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_CrewDispatch_assign_current_user",
+        "label": "抢修派工 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "CrewDispatch",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "crewLead": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_SwitchingOrder_assign_current_user",
+        "label": "倒闸操作票 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "SwitchingOrder",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "operator": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_SafetyPermit_assign_current_user",
+        "label": "安全许可 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "SafetyPermit",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "issuer": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_AuditLog_assign_current_user",
+        "label": "审计日志 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "AuditLog",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "actor": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_OutageTicket_approval_policy",
+        "label": "停电工单 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "OutageTicket",
+          "actionId": "submit_OutageTicket_approval_policy",
+          "label": "停电工单 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_OutageTicket_approval_policy",
+            "policyId": "policy_OutageTicket_approval_policy",
+            "requiredApprovals": 1
+          }
+        ]
+      },
+      {
+        "id": "rule_SwitchingOrder_approval_policy",
+        "label": "倒闸操作票 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "SwitchingOrder",
+          "actionId": "submit_SwitchingOrder_approval_policy",
+          "label": "倒闸操作票 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_SwitchingOrder_approval_policy",
+            "policyId": "policy_SwitchingOrder_approval_policy",
+            "requiredApprovals": 1
+          },
+          {
+            "id": "mark_approved",
+            "type": "set_state",
+            "field": "status",
+            "to": "Approved"
+          }
+        ]
+      },
+      {
+        "id": "rule_SafetyPermit_approval_policy",
+        "label": "安全许可 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "SafetyPermit",
+          "actionId": "submit_SafetyPermit_approval_policy",
+          "label": "安全许可 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_SafetyPermit_approval_policy",
+            "policyId": "policy_SafetyPermit_approval_policy",
+            "requiredApprovals": 1
+          }
+        ]
+      },
+      {
+        "id": "rule_RestorationReport_approval_policy",
+        "label": "复电报告 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "RestorationReport",
+          "actionId": "submit_RestorationReport_approval_policy",
+          "label": "复电报告 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_RestorationReport_approval_policy",
+            "policyId": "policy_RestorationReport_approval_policy",
+            "requiredApprovals": 1
+          },
+          {
+            "id": "mark_approved",
+            "type": "set_state",
+            "field": "status",
+            "to": "Closed"
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "power-command-center",
+        "type": "CompositeView",
+        "title": "配电抢修指挥台",
+        "children": [
+          {
+            "inline": {
+              "id": "power-kpi",
+              "type": "StatsGridView",
+              "title": "停电抢修指标",
+              "entity": "OutageTicket",
+              "columns": 3,
+              "stats": [
+                {
+                  "label": "停电工单",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "zap-off"
+                },
+                {
+                  "label": "抢修派工",
+                  "entity": "CrewDispatch",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "hard-hat"
+                },
+                {
+                  "label": "客户通知",
+                  "entity": "CustomerNotification",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "message-square-warning"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "power-sla-monitor",
+              "type": "SLAMonitorView",
+              "title": "停电工单 SLA",
+              "entity": "OutageTicket",
+              "summaryFields": [
+                "tenant"
+              ],
+              "titleField": "ticketNo",
+              "dateField": "reportedAt",
+              "valueField": "affectedCustomers",
+              "sourceField": "feeder",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "power-task-triage",
+              "type": "TaskTriageView",
+              "title": "抢修派工分流",
+              "entity": "CrewDispatch",
+              "summaryFields": [
+                "tenant"
+              ],
+              "titleField": "dispatchNo",
+              "scoreField": "etaMinutes",
+              "sourceField": "outageTicket",
+              "statusField": "status",
+              "ownerField": "crewLead"
+            }
+          },
+          {
+            "inline": {
+              "id": "power-approval-center",
+              "type": "ApprovalCenterView",
+              "title": "安全许可审批",
+              "entity": "SafetyPermit",
+              "summaryFields": [
+                "tenant"
+              ],
+              "titleField": "permitNo",
+              "categoryField": "permitType",
+              "sourceField": "crewDispatch",
+              "statusField": "status",
+              "ownerField": "issuer"
+            }
+          },
+          {
+            "inline": {
+              "id": "power-tabs",
+              "type": "TabContainerView",
+              "title": "配电抢修对象",
+              "tabs": [
+                {
+                  "label": "馈线",
+                  "icon": "network",
+                  "inline": {
+                    "id": "feeder-list",
+                    "type": "EntityList",
+                    "title": "馈线台账",
+                    "entity": "FeederLine",
+                    "columns": [
+                      "feederNo",
+                      "serviceArea",
+                      "voltageLevel",
+                      "loadMw",
+                      "status"
+                    ],
+                    "filters": [
+                      "serviceArea",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "停电",
+                  "icon": "zap-off",
+                  "inline": {
+                    "id": "outage-list",
+                    "type": "EntityList",
+                    "title": "停电工单",
+                    "entity": "OutageTicket",
+                    "columns": [
+                      "ticketNo",
+                      "feeder",
+                      "reportedAt",
+                      "affectedCustomers",
+                      "status"
+                    ],
+                    "filters": [
+                      "feeder",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "派工",
+                  "icon": "hard-hat",
+                  "inline": {
+                    "id": "crew-dispatch-list",
+                    "type": "EntityList",
+                    "title": "抢修派工",
+                    "entity": "CrewDispatch",
+                    "columns": [
+                      "dispatchNo",
+                      "outageTicket",
+                      "crewLead",
+                      "etaMinutes",
+                      "status"
+                    ],
+                    "filters": [
+                      "crewLead",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "操作票",
+                  "icon": "list-checks",
+                  "inline": {
+                    "id": "switching-list",
+                    "type": "EntityList",
+                    "title": "倒闸操作票",
+                    "entity": "SwitchingOrder",
+                    "columns": [
+                      "orderNo",
+                      "outageTicket",
+                      "operator",
+                      "status"
+                    ],
+                    "filters": [
+                      "operator",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "review"
+                    ]
+                  }
+                },
+                {
+                  "label": "通知",
+                  "icon": "message-square-warning",
+                  "inline": {
+                    "id": "notification-list",
+                    "type": "EntityList",
+                    "title": "客户通知",
+                    "entity": "CustomerNotification",
+                    "columns": [
+                      "noticeNo",
+                      "outageTicket",
+                      "channel",
+                      "audience",
+                      "status"
+                    ],
+                    "filters": [
+                      "channel",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "报告",
+                  "icon": "file-check-2",
+                  "inline": {
+                    "id": "restoration-list",
+                    "type": "EntityList",
+                    "title": "复电报告",
+                    "entity": "RestorationReport",
+                    "columns": [
+                      "reportNo",
+                      "outageTicket",
+                      "rootCause",
+                      "restoredAt",
+                      "status"
+                    ],
+                    "filters": [
+                      "rootCause",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "review"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "power-customer-service-workspace",
+        "type": "CompositeView",
+        "title": "停电客户与抢修服务工作台",
+        "children": [
+          {
+            "inline": {
+              "id": "power-customer-360",
+              "type": "Customer360View",
+              "title": "停电影响客户 360",
+              "entity": "OutageTicket",
+              "summaryFields": [
+                "tenant"
+              ],
+              "dateField": "reportedAt",
+              "valueField": "affectedCustomers",
+              "sourceField": "feeder",
+              "subjectField": "ticketNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "power-lead-routing",
+              "type": "LeadRoutingView",
+              "title": "停电工单分流",
+              "entity": "OutageTicket",
+              "summaryFields": [
+                "tenant"
+              ],
+              "dateField": "reportedAt",
+              "valueField": "affectedCustomers",
+              "sourceField": "feeder",
+              "subjectField": "ticketNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "power-service-console",
+              "type": "ServiceConsoleView",
+              "title": "停电抢修服务台",
+              "entity": "OutageTicket",
+              "summaryFields": [
+                "tenant"
+              ],
+              "dateField": "reportedAt",
+              "valueField": "affectedCustomers",
+              "sourceField": "feeder",
+              "subjectField": "ticketNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "power-sales-cadence",
+              "type": "SalesCadenceView",
+              "title": "抢修派工节奏",
+              "entity": "CrewDispatch",
+              "summaryFields": [
+                "tenant"
+              ],
+              "metricField": "etaMinutes",
+              "sourceField": "outageTicket",
+              "subjectField": "dispatchNo",
+              "statusField": "status",
+              "ownerField": "crewLead"
+            }
+          },
+          {
+            "inline": {
+              "id": "power-contact-relationship",
+              "type": "ContactRelationshipView",
+              "title": "停电通知触达关系",
+              "entity": "CustomerNotification",
+              "summaryFields": [
+                "tenant"
+              ],
+              "targetField": "audience",
+              "categoryField": "channel",
+              "sourceField": "outageTicket",
+              "subjectField": "noticeNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "power-knowledge-suggestion",
+              "type": "KnowledgeSuggestionView",
+              "title": "复电根因处置建议",
+              "entity": "RestorationReport",
+              "summaryFields": [
+                "tenant"
+              ],
+              "dateField": "restoredAt",
+              "categoryField": "rootCause",
+              "sourceField": "outageTicket",
+              "subjectField": "reportNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "power-territory-board",
+              "type": "TerritoryBoardView",
+              "title": "供电服务区域版图",
+              "entity": "ServiceArea",
+              "summaryFields": [
+                "tenant"
+              ],
+              "groupField": "crewStation",
+              "categoryField": "crewStation",
+              "subjectField": "areaName",
+              "ownerField": "dispatcher"
+            }
+          },
+          {
+            "inline": {
+              "id": "power-activity-timeline",
+              "type": "ActivityTimelineView",
+              "title": "抢修审计时间线",
+              "entity": "AuditLog",
+              "summaryFields": [
+                "tenant"
+              ],
+              "descriptionField": "detail",
+              "dateField": "createdAt",
+              "categoryField": "source",
+              "subjectField": "message",
+              "statusField": "level",
+              "ownerField": "actor"
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "feeder-line-list",
+        "type": "EntityList",
+        "title": "馈线台账",
+        "entity": "FeederLine",
+        "columns": [
+          "feederNo",
+          "serviceArea",
+          "voltageLevel",
+          "loadMw",
+          "status"
+        ],
+        "filters": [
+          "serviceArea",
+          "status"
+        ],
+        "actions": [
+          "export",
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "outage-ticket-board",
+        "type": "KanbanBoard",
+        "title": "停电工单看板",
+        "entity": "OutageTicket",
+        "actions": [
+          "create",
+          "update",
+          "review"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "feeder",
+          "reportedAt",
+          "affectedCustomers"
+        ]
+      },
+      {
+        "id": "crew-dispatch-board",
+        "type": "KanbanBoard",
+        "title": "抢修派工看板",
+        "entity": "CrewDispatch",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "outageTicket",
+          "crewLead",
+          "etaMinutes"
+        ]
+      },
+      {
+        "id": "switching-order-board",
+        "type": "KanbanBoard",
+        "title": "倒闸操作票看板",
+        "entity": "SwitchingOrder",
+        "actions": [
+          "create",
+          "update",
+          "review"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "outageTicket",
+          "operator"
+        ]
+      },
+      {
+        "id": "safety-permit-board",
+        "type": "KanbanBoard",
+        "title": "安全许可看板",
+        "entity": "SafetyPermit",
+        "actions": [
+          "create",
+          "update",
+          "review"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "crewDispatch",
+          "permitType",
+          "issuer"
+        ]
+      },
+      {
+        "id": "customer-notification-board",
+        "type": "KanbanBoard",
+        "title": "客户通知看板",
+        "entity": "CustomerNotification",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "outageTicket",
+          "channel",
+          "audience"
+        ]
+      },
+      {
+        "id": "restoration-report-board",
+        "type": "KanbanBoard",
+        "title": "复电报告看板",
+        "entity": "RestorationReport",
+        "actions": [
+          "create",
+          "update",
+          "review"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "outageTicket",
+          "rootCause",
+          "restoredAt"
+        ]
+      },
+      {
+        "id": "power-audit-log",
+        "type": "LogView",
+        "title": "审计日志",
+        "entity": "AuditLog",
+        "timestampField": "createdAt",
+        "messageField": "message",
+        "levelField": "level",
+        "sourceField": "source",
+        "userField": "actor",
+        "detailField": "detail"
+      },
+      {
+        "id": "power-agent",
+        "type": "AgentPanel",
+        "title": "配电抢修助手",
+        "suggestions": [
+          {
+            "id": "critical-outage",
+            "title": "排序重大停电",
+            "description": "按影响用户、重要客户和预计复电时间排序",
+            "actionLabel": "查看停电"
+          },
+          {
+            "id": "switching-safety",
+            "title": "复核倒闸安全",
+            "description": "核对操作票、安全许可和现场派工状态",
+            "actionLabel": "查看操作票"
+          }
+        ]
+      },
+      {
+        "id": "power-distribution-outage-operations--enterprise--record-highlights",
+        "type": "RecordHighlightsView",
+        "title": "Record highlights",
+        "entity": "ServiceArea",
+        "summaryFields": [
+          "areaName",
+          "dispatcher",
+          "crewStation",
+          "tenant"
+        ]
+      },
+      {
+        "id": "power-distribution-outage-operations--enterprise--global-search",
+        "type": "GlobalSearchView",
+        "title": "Global search",
+        "entity": "ServiceArea",
+        "summaryFields": [
+          "areaName",
+          "dispatcher",
+          "crewStation",
+          "tenant"
+        ]
+      },
+      {
+        "id": "power-distribution-outage-operations--enterprise--quick-action-bar",
+        "type": "QuickActionBarView",
+        "title": "Quick actions",
+        "entity": "ServiceArea",
+        "summaryFields": [
+          "areaName",
+          "dispatcher",
+          "crewStation",
+          "tenant"
+        ]
+      },
+      {
+        "id": "power-distribution-outage-operations--enterprise--airecord-summary",
+        "type": "AIRecordSummaryView",
+        "title": "AI record summary",
+        "entity": "ServiceArea",
+        "summaryFields": [
+          "areaName",
+          "dispatcher",
+          "crewStation",
+          "tenant"
+        ]
+      },
+      {
+        "id": "power-distribution-outage-operations--enterprise--approval-panel",
+        "type": "ApprovalPanelView",
+        "title": "Approval panel",
+        "entity": "ServiceArea",
+        "summaryFields": [
+          "areaName",
+          "dispatcher",
+          "crewStation",
+          "tenant"
+        ]
+      },
+      {
+        "id": "power-distribution-outage-operations--enterprise--bulk-edit",
+        "type": "BulkEditView",
+        "title": "Bulk edit",
+        "entity": "ServiceArea",
+        "summaryFields": [
+          "areaName",
+          "dispatcher",
+          "crewStation",
+          "tenant"
+        ]
+      },
+      {
+        "id": "power-distribution-outage-operations--enterprise--import-wizard",
+        "type": "ImportWizardView",
+        "title": "Import wizard",
+        "entity": "ServiceArea",
+        "summaryFields": [
+          "areaName",
+          "dispatcher",
+          "crewStation",
+          "tenant"
+        ]
+      },
+      {
+        "id": "power-distribution-outage-operations--enterprise--process-timeline",
+        "type": "ProcessTimelineView",
+        "title": "Process timeline",
+        "entity": "ServiceArea",
+        "summaryFields": [
+          "areaName",
+          "dispatcher",
+          "crewStation",
+          "tenant"
+        ]
+      },
+      {
+        "id": "power-distribution-outage-operations--enterprise--data-quality",
+        "type": "DataQualityView",
+        "title": "Data quality",
+        "entity": "ServiceArea",
+        "summaryFields": [
+          "areaName",
+          "dispatcher",
+          "crewStation",
+          "tenant"
+        ]
+      },
+      {
+        "id": "power-distribution-outage-operations--enterprise--quick-actions",
+        "type": "QuickActionsView",
+        "title": "Quick actions",
+        "entity": "ServiceArea",
+        "summaryFields": [
+          "areaName",
+          "dispatcher",
+          "crewStation",
+          "tenant"
+        ]
+      },
+      {
+        "id": "service-area-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "供电片区管理",
+        "entity": "ServiceArea",
+        "columns": [
+          "areaName",
+          "dispatcher",
+          "crewStation",
+          "tenant"
+        ],
+        "search": [
+          "areaName",
+          "crewStation",
+          "tenant"
+        ],
+        "filters": [],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "transformer-asset-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "台区变压器管理",
+        "entity": "TransformerAsset",
+        "columns": [
+          "transformerNo",
+          "feeder",
+          "capacityKva",
+          "criticalCustomers",
+          "tenant"
+        ],
+        "search": [
+          "transformerNo",
+          "tenant"
+        ],
+        "filters": [],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "safety-permit-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "安全许可管理",
+        "entity": "SafetyPermit",
+        "columns": [
+          "permitNo",
+          "crewDispatch",
+          "permitType",
+          "issuer",
+          "status",
+          "tenant"
+        ],
+        "search": [
+          "permitNo",
+          "tenant"
+        ],
+        "filters": [
+          "permitType",
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "配电抢修指挥台",
+        "view": "power-command-center",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "停电客户与抢修服务工作台",
+        "view": "power-customer-service-workspace",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "馈线台账",
+        "view": "feeder-line-list",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "停电工单看板",
+        "view": "outage-ticket-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "抢修派工看板",
+        "view": "crew-dispatch-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "倒闸操作票看板",
+        "view": "switching-order-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "安全许可看板",
+        "view": "safety-permit-board",
+        "roles": [
+          "admin",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "客户通知看板",
+        "view": "customer-notification-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      }
+    ]
+  }
+}

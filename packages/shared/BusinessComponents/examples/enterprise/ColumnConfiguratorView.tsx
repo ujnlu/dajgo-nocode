@@ -1,0 +1,1 @@
+export { ColumnConfiguratorViewExample } from "./analyticsScenarios";

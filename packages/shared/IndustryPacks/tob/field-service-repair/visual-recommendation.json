@@ -1,0 +1,185 @@
+{
+  "schemaVersion": 1,
+  "sourceName": "field-service-repair",
+  "businessCapabilityDigest": "fnv1a32:ef13c6a2",
+  "experienceDigest": "fnv1a32:c48ee916",
+  "audience": "tob",
+  "industry": "asset-field-service",
+  "strategy": "Dispatch repair work by SLA, customer asset, technician, parts and warranty context; Cannot complete, Waiting parts, rejected claims and at-risk contracts must remain attached to the originating ServiceTicket.",
+  "layoutTopology": {
+    "navigation": "Use a persistent service rail ordered around 请求分诊 → 派工 → 上门与地图 → 备件 → 质保发票 → 合同续约.",
+    "desktop": "Use an asset-service chain: ServiceTicket anchors the center, with CustomerAsset and SLA left, while WorkOrder, ServiceVisit, parts, warranty, invoice and contract evidence attach right.",
+    "mobile": "Use a ticket-first drill-in with customer asset, priority, SLA, work order, technician, parts blocker and next authorized action fixed.",
+    "detailPresentation": "Use a focused record workspace that preserves queue, relationship, evidence, and authorization context."
+  },
+  "viewPresentation": [
+    {
+      "viewId": "service-command-center",
+      "role": "primary",
+      "primaryContent": "ServiceTicket 跨 WorkOrder、ServiceVisit、PartUsage、WarrantyClaim 和 Invoice 的异常。",
+      "composition": "Use an asset-service chain with SLA and parts blockers attached.",
+      "entryAction": "Resolve the highest-impact service exception."
+    },
+    {
+      "viewId": "dispatch-board",
+      "role": "dispatch",
+      "primaryContent": "WorkOrder 从 Ready to dispatch 到 Completed 或 Cannot complete。",
+      "composition": "Use technician lanes with SLA and skills visible.",
+      "entryAction": "Assign or update work when authorized."
+    },
+    {
+      "viewId": "technician-calendar",
+      "role": "schedule",
+      "primaryContent": "ServiceVisit 日期、技师、记录和结果。",
+      "composition": "Use a technician-by-time schedule with travel context.",
+      "entryAction": "Schedule an authorized visit."
+    },
+    {
+      "viewId": "parts-inventory",
+      "role": "inventory",
+      "primaryContent": "SparePart 库存、最低库存、仓库和单价。",
+      "composition": "Use a shortage ledger linked to active work orders.",
+      "entryAction": "Open affected work before inventory action."
+    },
+    {
+      "viewId": "warranty-board",
+      "role": "approval",
+      "primaryContent": "WarrantyClaim Submitted、Reviewing、Approved、Rejected。",
+      "composition": "Use an evidence gate tied to ticket and asset.",
+      "entryAction": "Review or approve according to role."
+    }
+  ],
+  "entityPresentation": [
+    {
+      "entityName": "ServiceTicket",
+      "preferredPattern": "Customer-asset incident dossier with SLA and resolution.",
+      "rationale": "Repair starts from a specific asset and customer commitment."
+    },
+    {
+      "entityName": "WorkOrder",
+      "preferredPattern": "Technician dispatch record with SLA and status.",
+      "rationale": "Waiting parts and Cannot complete need explicit blockers."
+    },
+    {
+      "entityName": "ServiceVisit",
+      "preferredPattern": "On-site evidence with result and signature.",
+      "rationale": "Visit completion is not ticket resolution by itself."
+    },
+    {
+      "entityName": "SparePart",
+      "preferredPattern": "Inventory constraint record.",
+      "rationale": "Stock shortages affect identified work orders."
+    },
+    {
+      "entityName": "WarrantyClaim",
+      "preferredPattern": "Asset and ticket-linked approval dossier.",
+      "rationale": "Approval cannot be inferred from repair completion."
+    },
+    {
+      "entityName": "ServiceContract",
+      "preferredPattern": "Renewal-risk service entitlement.",
+      "rationale": "Contract state shapes service context but not work status."
+    }
+  ],
+  "visualSystem": {
+    "colorTokens": [
+      {
+        "token": "canvas",
+        "value": "#eef1f2",
+        "purpose": "Page background and global atmosphere."
+      },
+      {
+        "token": "surface",
+        "value": "#ffffff",
+        "purpose": "Primary content regions and task surfaces."
+      },
+      {
+        "token": "text",
+        "value": "#1e2d34",
+        "purpose": "Readable content and hierarchy."
+      },
+      {
+        "token": "accent",
+        "value": "#3e6f82",
+        "purpose": "Primary actions, active state, and industry emphasis."
+      },
+      {
+        "token": "border",
+        "value": "#c5d0d5",
+        "purpose": "Quiet grouping and structural separation."
+      }
+    ],
+    "typography": [
+      {
+        "role": "display",
+        "family": "\"DIN Condensed\", \"Arial Narrow\", \"PingFang SC\", sans-serif",
+        "rule": "Use display typography sparingly for the active operating context, not as a marketing headline."
+      },
+      {
+        "role": "body",
+        "family": "\"IBM Plex Sans\", \"Segoe UI\", \"PingFang SC\", sans-serif",
+        "rule": "Prioritize legibility for dense records, exception explanations, and authorized actions."
+      },
+      {
+        "role": "utility",
+        "family": "\"IBM Plex Mono\", \"SFMono-Regular\", Menlo, monospace",
+        "rule": "Use utility typography for identifiers, dates, SLA times, quantities, and audit metadata."
+      }
+    ],
+    "density": "compact operational density with clear row grouping and a larger active-record region.",
+    "spacing": "Use tight repeated-record spacing, with larger gaps only between task zones and decision boundaries.",
+    "radius": "Use restrained radii on controls and drawers; keep tables, timelines, and queues structurally crisp.",
+    "elevation": "Prefer borders, pinned bands, and tonal depth; reserve shadows for overlays and the active record.",
+    "composition": "A narrow left icon rail opens onto a wide canvas built as a node-and-connector diagram: entity cards (customer asset, service ticket, work order, service visit, part usage, spare part, warranty claim, invoice) are wired together with directional arrow lines showing how one record spawns the next, and each card carries its own inline status stepper.",
+    "visualTone": "Technical and schematic rather than form-like, a dark teal top bar and rail against a light canvas, no photography anywhere — the flowchart wiring between cards is the dominant visual device, giving the screen the feel of an engineering process diagram.",
+    "shell": "topBar",
+    "fillTarget": 0.7643
+  },
+  "imagery": {
+    "role": "Use imagery only when it explains the operating environment, evidence, asset, or exception.",
+    "treatment": "Prefer evidence images, diagrams, or restrained operational thumbnails over decorative stock photography.",
+    "fallback": "Use labeled geometry, domain icons, or a typographic placeholder that preserves task meaning."
+  },
+  "signatureElement": "An asset-service chain connects ServiceTicket → WorkOrder → ServiceVisit → PartUsage → WarrantyClaim → Invoice; SLA breaches, Waiting parts, Cannot complete, Rejected and At risk interrupt the chain at the responsible authorized action.",
+  "responsiveTransformations": [
+    "At 390x844, list breached SLA, Cannot complete and Waiting parts work first.",
+    "Keep customer asset, ticket priority, SLA, technician and active blocker sticky.",
+    "Replace dispatch lanes and map with a technician-grouped route list."
+  ],
+  "statePresentation": [
+    "Customer.status: Onboarding, Healthy, Watch, At risk.",
+    "Technician.status: Available, Assigned, Off duty, Blocked.",
+    "ServiceTicket.status: New, Triaged, Work order created, Resolved, Cancelled.",
+    "WorkOrder.status: Ready to dispatch, Assigned, On site, Waiting parts, Completed, Cannot complete.",
+    "ServiceVisit.status: Scheduled, On site, Completed, Follow-up required.",
+    "WarrantyClaim.status: Submitted, Reviewing, Approved, Rejected.",
+    "Invoice.status: Draft, Sent, Paid, Voided.",
+    "ServiceContract.status: Active, Reviewing, Renewing, At risk, Expired.",
+    "KnowledgeArticle.status: Draft, Reviewed, Published.",
+    "AuditLog.level: info, warn, error.",
+    "Empty state: explain which operational records are absent and provide only an authorized creation or recovery action.",
+    "Loading state: preserve queue order, active-record geometry, filters, and action placement.",
+    "Error state: keep the current record, filters, entered data, and failed action context available for recovery.",
+    "Permission state: explain the denied record or action without leaking protected fields, and preserve the user's safe return path.",
+    "Transition state: show current state, prerequisites, approval boundary, actor, and resulting state before any authorized change."
+  ],
+  "antiPatterns": [
+    "Do not dispatch from a generic ticket card without asset, SLA, skill and parts context.",
+    "Do not equate a completed visit, approved warranty or paid invoice with ticket resolution.",
+    "Do not expose customer contacts, locations, signatures, invoice or contract details beyond authorized service roles."
+  ],
+  "referenceProvenance": [
+    {
+      "sourceId": "ibm-maximo",
+      "url": "https://www.ibm.com/products/maximo",
+      "use": "workflow",
+      "purpose": "约束资产与现场服务的workflow"
+    }
+  ],
+  "provenance": {
+    "source": "offline-visual-recommendation",
+    "version": "1.0.0",
+    "schemaVersion": 1
+  },
+  "authorityGuard": "Visual guidance must not silently change business-reference entities, fields, relationships, records, statuses, transitions, workflows, authentication, owner scope, role permissions, views, or action authority. If the user explicitly requests a business change, the generating AI should update the affected business references and every related entity, status, permission, action, workflow, and view reference together."
+}

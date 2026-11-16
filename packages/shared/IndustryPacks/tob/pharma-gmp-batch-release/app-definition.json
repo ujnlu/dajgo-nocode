@@ -1,0 +1,2336 @@
+{
+  "name": "药品 GMP 批放行",
+  "description": "面向制药工厂 QA、QC 和生产负责人的批记录、偏差、CAPA、取样、稳定性和批放行工作台",
+  "category": "custom",
+  "archetype": "tob-pipeline",
+  "requiredKeywords": [
+    "药品",
+    "GMP",
+    "批记录",
+    "生产批",
+    "批放行",
+    "偏差",
+    "CAPA",
+    "pharma",
+    "batch record",
+    "batch release",
+    "deviation",
+    "quality release"
+  ],
+  "keywords": [
+    "QA",
+    "QC",
+    "OOS",
+    "留样",
+    "稳定性",
+    "批生产",
+    "批包装",
+    "取样",
+    "放行决策",
+    "master batch",
+    "quality sample",
+    "stability study",
+    "release decision",
+    "批记录证据栈逐级穿过偏差、CAPA 与质量放行闸门"
+  ],
+  "prioritySignals": [
+    "药品 GMP",
+    "批放行",
+    "批记录",
+    "deviation CAPA",
+    "batch release"
+  ],
+  "negativeKeywords": [
+    "啤酒厂",
+    "口腔义齿",
+    "实验室 LIMS",
+    "医疗诊所",
+    "药房零售"
+  ],
+  "primaryGoals": [
+    "manage production batches, batch records, deviations, CAPA tasks, quality samples, stability studies, and release decisions",
+    "keep GMP evidence, QA review, and audit trails traceable before batch release"
+  ],
+  "conversionActions": [
+    "review batch record",
+    "open deviation",
+    "approve release decision"
+  ],
+  "modulePacks": [
+    "proof",
+    "booking"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "pharma-gmp-batch-release",
+  "audience": "tob",
+  "app": {
+    "id": "pharma_gmp_batch_release",
+    "name": "药品 GMP 批放行",
+    "layout": "sidebar-right",
+    "theme": "minimal",
+    "primaryColor": "#0369a1",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "ProductionLine",
+        "label": "生产线",
+        "fields": [
+          {
+            "name": "name",
+            "label": "产线名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "lineCode",
+            "label": "产线编码",
+            "type": "text"
+          },
+          {
+            "name": "dosageForm",
+            "label": "剂型",
+            "type": "select",
+            "options": [
+              {
+                "value": "Tablet",
+                "label": "片剂"
+              },
+              {
+                "value": "Capsule",
+                "label": "胶囊剂"
+              },
+              {
+                "value": "Injection",
+                "label": "注射剂"
+              },
+              {
+                "value": "Ointment",
+                "label": "软膏剂"
+              }
+            ]
+          },
+          {
+            "name": "qaOwner",
+            "label": "QA 负责人",
+            "type": "user"
+          },
+          {
+            "name": "tenant",
+            "label": "工厂",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "name"
+      },
+      {
+        "name": "ProductSpec",
+        "label": "产品规格",
+        "fields": [
+          {
+            "name": "productName",
+            "label": "产品名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "strength",
+            "label": "规格",
+            "type": "text"
+          },
+          {
+            "name": "market",
+            "label": "市场",
+            "type": "select",
+            "options": [
+              {
+                "value": "CN",
+                "label": "中国"
+              },
+              {
+                "value": "EU",
+                "label": "欧盟"
+              },
+              {
+                "value": "US",
+                "label": "美国"
+              },
+              {
+                "value": "ROW",
+                "label": "其他市场"
+              }
+            ]
+          },
+          {
+            "name": "shelfLifeMonths",
+            "label": "有效期月数",
+            "type": "number"
+          },
+          {
+            "name": "tenant",
+            "label": "工厂",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "productName"
+      },
+      {
+        "name": "BatchRecord",
+        "label": "批记录",
+        "fields": [
+          {
+            "name": "batchNo",
+            "label": "批号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "product",
+            "label": "产品规格",
+            "type": "relation",
+            "relationEntity": "ProductSpec"
+          },
+          {
+            "name": "line",
+            "label": "生产线",
+            "type": "relation",
+            "relationEntity": "ProductionLine"
+          },
+          {
+            "name": "manufactureDate",
+            "label": "生产日期",
+            "type": "date"
+          },
+          {
+            "name": "yieldRate",
+            "label": "收率",
+            "type": "percent"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Draft",
+                "label": "草稿",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "In production",
+                "label": "生产中",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "QA review",
+                "label": "QA 审核",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Ready for release",
+                "label": "待放行",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Rejected",
+                "label": "已拒绝",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Draft",
+                "to": "In production",
+                "label": "开始生产"
+              },
+              {
+                "from": "In production",
+                "to": "QA review",
+                "label": "提交 QA 复核"
+              },
+              {
+                "from": "QA review",
+                "to": "Ready for release",
+                "label": "批记录通过",
+                "terminalType": "completed"
+              },
+              {
+                "from": "QA review",
+                "to": "Rejected",
+                "label": "批记录拒绝",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Draft",
+                "to": "QA review",
+                "label": "提交审批"
+              },
+              {
+                "from": "Rejected",
+                "to": "Draft",
+                "label": "重新打开到Draft"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "工厂",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "batchNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_BatchRecord_approval_policy",
+            "label": "批记录审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_BatchRecord_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "DeviationReport",
+        "label": "偏差报告",
+        "fields": [
+          {
+            "name": "deviationNo",
+            "label": "偏差号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "batch",
+            "label": "关联批次",
+            "type": "relation",
+            "relationEntity": "BatchRecord"
+          },
+          {
+            "name": "severity",
+            "label": "严重度",
+            "type": "status",
+            "options": [
+              {
+                "value": "Minor",
+                "label": "轻微"
+              },
+              {
+                "value": "Major",
+                "label": "重大"
+              },
+              {
+                "value": "Critical",
+                "label": "严重"
+              }
+            ]
+          },
+          {
+            "name": "category",
+            "label": "类型",
+            "type": "select",
+            "options": [
+              {
+                "value": "Process",
+                "label": "工艺"
+              },
+              {
+                "value": "Equipment",
+                "label": "设备"
+              },
+              {
+                "value": "Material",
+                "label": "物料"
+              },
+              {
+                "value": "Documentation",
+                "label": "文件"
+              },
+              {
+                "value": "OOS",
+                "label": "检验超标"
+              }
+            ]
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Open",
+                "label": "待处理",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Investigation",
+                "label": "调查中",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Impact assessed",
+                "label": "影响已评估",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 60
+              },
+              {
+                "value": "Closed",
+                "label": "已关闭",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Open",
+                "to": "Investigation",
+                "label": "启动调查"
+              },
+              {
+                "from": "Investigation",
+                "to": "Impact assessed",
+                "label": "完成影响评估"
+              },
+              {
+                "from": "Impact assessed",
+                "to": "Closed",
+                "label": "关闭偏差",
+                "terminalType": "completed"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "工厂",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "deviationNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_DeviationReport_approval_policy",
+            "label": "偏差报告审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_DeviationReport_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "CAPATask",
+        "label": "CAPA 任务",
+        "fields": [
+          {
+            "name": "taskNo",
+            "label": "任务号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "deviation",
+            "label": "偏差报告",
+            "type": "relation",
+            "relationEntity": "DeviationReport"
+          },
+          {
+            "name": "owner",
+            "label": "负责人",
+            "type": "user"
+          },
+          {
+            "name": "dueDate",
+            "label": "到期日",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Planned",
+                "label": "已计划",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Executing",
+                "label": "执行中",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Effectiveness check",
+                "label": "有效性检查",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Effective",
+                "label": "有效",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Ineffective",
+                "label": "无效",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Planned",
+                "to": "Executing",
+                "label": "开始 CAPA"
+              },
+              {
+                "from": "Executing",
+                "to": "Effectiveness check",
+                "label": "提交有效性检查"
+              },
+              {
+                "from": "Effectiveness check",
+                "to": "Effective",
+                "label": "确认有效",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Effectiveness check",
+                "to": "Ineffective",
+                "label": "重新制定",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Planned",
+                "to": "Ineffective",
+                "label": "取消",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Executing",
+                "to": "Ineffective",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "工厂",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "taskNo",
+        "stateField": "status"
+      },
+      {
+        "name": "QualitySample",
+        "label": "质量样本",
+        "fields": [
+          {
+            "name": "sampleNo",
+            "label": "样本号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "batch",
+            "label": "批记录",
+            "type": "relation",
+            "relationEntity": "BatchRecord"
+          },
+          {
+            "name": "sampleType",
+            "label": "样本类型",
+            "type": "select",
+            "options": [
+              {
+                "value": "In-process",
+                "label": "中间过程样"
+              },
+              {
+                "value": "Finished product",
+                "label": "成品样"
+              },
+              {
+                "value": "Retain",
+                "label": "留样"
+              },
+              {
+                "value": "Stability",
+                "label": "稳定性样"
+              }
+            ]
+          },
+          {
+            "name": "takenDate",
+            "label": "取样日期",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Collected",
+                "label": "已取样",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Testing",
+                "label": "检测中",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Passed",
+                "label": "已通过",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "OOS",
+                "label": "检验超标",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Collected",
+                "to": "Testing",
+                "label": "开始检测"
+              },
+              {
+                "from": "Testing",
+                "to": "Passed",
+                "label": "检测通过",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Testing",
+                "to": "OOS",
+                "label": "登记 OOS",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Collected",
+                "to": "OOS",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "工厂",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "sampleNo",
+        "stateField": "status"
+      },
+      {
+        "name": "StabilityStudy",
+        "label": "稳定性研究",
+        "fields": [
+          {
+            "name": "studyNo",
+            "label": "研究号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "batch",
+            "label": "批记录",
+            "type": "relation",
+            "relationEntity": "BatchRecord"
+          },
+          {
+            "name": "pullDate",
+            "label": "取样节点",
+            "type": "date"
+          },
+          {
+            "name": "condition",
+            "label": "条件",
+            "type": "select",
+            "options": [
+              {
+                "value": "25C/60RH",
+                "label": "25℃/60%RH 长期"
+              },
+              {
+                "value": "30C/65RH",
+                "label": "30℃/65%RH 中间"
+              },
+              {
+                "value": "40C/75RH",
+                "label": "40℃/75%RH 加速"
+              }
+            ]
+          },
+          {
+            "name": "result",
+            "label": "结果",
+            "type": "status",
+            "options": [
+              {
+                "value": "Pending",
+                "label": "待检测"
+              },
+              {
+                "value": "Pass",
+                "label": "通过"
+              },
+              {
+                "value": "Trend alert",
+                "label": "趋势预警"
+              },
+              {
+                "value": "Fail",
+                "label": "失败"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "工厂",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "studyNo"
+      },
+      {
+        "name": "ReleaseDecision",
+        "label": "放行决策",
+        "fields": [
+          {
+            "name": "decisionNo",
+            "label": "决策号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "batch",
+            "label": "批记录",
+            "type": "relation",
+            "relationEntity": "BatchRecord"
+          },
+          {
+            "name": "qaApprover",
+            "label": "QA 放行人",
+            "type": "user"
+          },
+          {
+            "name": "decisionDate",
+            "label": "决策日期",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Pending QA",
+                "label": "待 QA 决策",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Awaiting evidence",
+                "label": "等待证据",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Released",
+                "label": "已放行",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Rejected",
+                "label": "已拒绝",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Pending QA",
+                "to": "Awaiting evidence",
+                "label": "补充证据"
+              },
+              {
+                "from": "Pending QA",
+                "to": "Released",
+                "label": "批准放行",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Awaiting evidence",
+                "to": "Released",
+                "label": "批准放行",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Pending QA",
+                "to": "Rejected",
+                "label": "拒绝放行",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Awaiting evidence",
+                "to": "Rejected",
+                "label": "拒绝放行",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "工厂",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "decisionNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_ReleaseDecision_approval_policy",
+            "label": "放行决策审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_ReleaseDecision_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "AuditLog",
+        "label": "审计日志",
+        "fields": [
+          {
+            "name": "message",
+            "label": "事件",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "level",
+            "label": "级别",
+            "type": "status",
+            "options": [
+              {
+                "value": "info",
+                "label": "信息"
+              },
+              {
+                "value": "warn",
+                "label": "警告"
+              },
+              {
+                "value": "error",
+                "label": "错误"
+              }
+            ]
+          },
+          {
+            "name": "actor",
+            "label": "操作者",
+            "type": "user"
+          },
+          {
+            "name": "source",
+            "label": "来源",
+            "type": "select",
+            "options": [
+              {
+                "value": "batch",
+                "label": "批记录"
+              },
+              {
+                "value": "deviation",
+                "label": "偏差"
+              },
+              {
+                "value": "capa",
+                "label": "CAPA"
+              },
+              {
+                "value": "sample",
+                "label": "样品"
+              },
+              {
+                "value": "release",
+                "label": "放行"
+              }
+            ]
+          },
+          {
+            "name": "detail",
+            "label": "详情",
+            "type": "richText"
+          },
+          {
+            "name": "tenant",
+            "label": "工厂",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "createdAt",
+            "label": "发生时间",
+            "type": "createdTime"
+          }
+        ],
+        "primaryField": "message",
+        "stateField": "level"
+      }
+    ],
+    "relationships": [
+      {
+        "sourceEntity": "BatchRecord",
+        "sourceField": "product",
+        "targetEntity": "ProductSpec",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "BatchRecord",
+        "sourceField": "line",
+        "targetEntity": "ProductionLine",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "DeviationReport",
+        "sourceField": "batch",
+        "targetEntity": "BatchRecord",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "CAPATask",
+        "sourceField": "deviation",
+        "targetEntity": "DeviationReport",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "QualitySample",
+        "sourceField": "batch",
+        "targetEntity": "BatchRecord",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "StabilityStudy",
+        "sourceField": "batch",
+        "targetEntity": "BatchRecord",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "ReleaseDecision",
+        "sourceField": "batch",
+        "targetEntity": "BatchRecord",
+        "type": "relation"
+      }
+    ],
+    "actions": [
+      {
+        "entity": "BatchRecord",
+        "id": "submit_BatchRecord_approval_policy",
+        "label": "批记录审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_BatchRecord_approval_policy"
+      },
+      {
+        "entity": "DeviationReport",
+        "id": "submit_DeviationReport_approval_policy",
+        "label": "偏差报告审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_DeviationReport_approval_policy"
+      },
+      {
+        "entity": "ReleaseDecision",
+        "id": "submit_ReleaseDecision_approval_policy",
+        "label": "放行决策审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_ReleaseDecision_approval_policy"
+      }
+    ],
+    "queries": [],
+    "roles": {
+      "defaultRole": "operator",
+      "roles": {
+        "admin": {
+          "label": "管理员",
+          "access": "*"
+        },
+        "manager": {
+          "label": "经理",
+          "entities": {
+            "ProductionLine": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ProductSpec": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "BatchRecord": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "DeviationReport": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "CAPATask": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "QualitySample": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "StabilityStudy": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ReleaseDecision": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "operator": {
+          "label": "业务人员",
+          "entities": {
+            "ProductionLine": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "ProductSpec": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "BatchRecord": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "DeviationReport": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "CAPATask": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "QualitySample": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "StabilityStudy": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "ReleaseDecision": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "AuditLog": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            }
+          }
+        },
+        "auditor": {
+          "label": "审计员",
+          "entities": {
+            "ProductionLine": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "ProductSpec": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "BatchRecord": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "DeviationReport": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "CAPATask": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "QualitySample": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "StabilityStudy": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "ReleaseDecision": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "tenant_admin": {
+          "label": "租户管理员",
+          "entities": {
+            "ProductionLine": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ProductSpec": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "BatchRecord": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "DeviationReport": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "CAPATask": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "QualitySample": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "StabilityStudy": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ReleaseDecision": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "super_admin": {
+          "label": "超级管理员",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "ProductionLine_tenant_scope": {
+          "type": "sharing",
+          "entity": "ProductionLine",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "ProductSpec_tenant_scope": {
+          "type": "sharing",
+          "entity": "ProductSpec",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "BatchRecord_tenant_scope": {
+          "type": "sharing",
+          "entity": "BatchRecord",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "DeviationReport_tenant_scope": {
+          "type": "sharing",
+          "entity": "DeviationReport",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "CAPATask_tenant_scope": {
+          "type": "sharing",
+          "entity": "CAPATask",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "QualitySample_tenant_scope": {
+          "type": "sharing",
+          "entity": "QualitySample",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "StabilityStudy_tenant_scope": {
+          "type": "sharing",
+          "entity": "StabilityStudy",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "ReleaseDecision_tenant_scope": {
+          "type": "sharing",
+          "entity": "ReleaseDecision",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "AuditLog_tenant_scope": {
+          "type": "sharing",
+          "entity": "AuditLog",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        }
+      },
+      "assignment": {
+        "ProductionLine_assign_current_user": {
+          "type": "assignment",
+          "label": "生产线 owner assignment",
+          "entity": "ProductionLine",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "qaOwner": "$user.id"
+            }
+          }
+        },
+        "CAPATask_assign_current_user": {
+          "type": "assignment",
+          "label": "CAPA 任务 owner assignment",
+          "entity": "CAPATask",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "owner": "$user.id"
+            }
+          }
+        },
+        "ReleaseDecision_assign_current_user": {
+          "type": "assignment",
+          "label": "放行决策 owner assignment",
+          "entity": "ReleaseDecision",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "qaApprover": "$user.id"
+            }
+          }
+        },
+        "AuditLog_assign_current_user": {
+          "type": "assignment",
+          "label": "审计日志 owner assignment",
+          "entity": "AuditLog",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "actor": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {
+        "pharma-audit-log_admin_visibility": {
+          "type": "visibility",
+          "label": "审计日志 visibility",
+          "roles": [
+            "admin"
+          ],
+          "condition": "user.role == \"admin\"",
+          "effect": {
+            "view": "pharma-audit-log",
+            "visible": true
+          }
+        }
+      },
+      "approval": {
+        "BatchRecord_approval_policy": {
+          "type": "approval",
+          "label": "批记录审批规则",
+          "entity": "BatchRecord",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "triggerStates": [
+              "QA review"
+            ]
+          }
+        },
+        "DeviationReport_approval_policy": {
+          "type": "approval",
+          "label": "偏差报告审批规则",
+          "entity": "DeviationReport",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "approvedState": "Closed"
+          }
+        },
+        "ReleaseDecision_approval_policy": {
+          "type": "approval",
+          "label": "放行决策审批规则",
+          "entity": "ReleaseDecision",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "triggerStates": [
+              "Pending QA"
+            ]
+          }
+        }
+      },
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_ProductionLine_assign_current_user",
+        "label": "生产线 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "ProductionLine",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "qaOwner": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_CAPATask_assign_current_user",
+        "label": "CAPA 任务 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "CAPATask",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "owner": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_ReleaseDecision_assign_current_user",
+        "label": "放行决策 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "ReleaseDecision",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "qaApprover": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_AuditLog_assign_current_user",
+        "label": "审计日志 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "AuditLog",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "actor": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_BatchRecord_approval_policy",
+        "label": "批记录 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "BatchRecord",
+          "actionId": "submit_BatchRecord_approval_policy",
+          "label": "批记录 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_BatchRecord_approval_policy",
+            "policyId": "policy_BatchRecord_approval_policy",
+            "requiredApprovals": 1
+          }
+        ]
+      },
+      {
+        "id": "rule_DeviationReport_approval_policy",
+        "label": "偏差报告 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "DeviationReport",
+          "actionId": "submit_DeviationReport_approval_policy",
+          "label": "偏差报告 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_DeviationReport_approval_policy",
+            "policyId": "policy_DeviationReport_approval_policy",
+            "requiredApprovals": 1
+          },
+          {
+            "id": "mark_approved",
+            "type": "set_state",
+            "field": "status",
+            "to": "Closed"
+          }
+        ]
+      },
+      {
+        "id": "rule_ReleaseDecision_approval_policy",
+        "label": "放行决策 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "ReleaseDecision",
+          "actionId": "submit_ReleaseDecision_approval_policy",
+          "label": "放行决策 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_ReleaseDecision_approval_policy",
+            "policyId": "policy_ReleaseDecision_approval_policy",
+            "requiredApprovals": 1
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "pharma-command-center",
+        "type": "CompositeView",
+        "title": "GMP 放行中心",
+        "children": [
+          {
+            "inline": {
+              "id": "pharma-kpi",
+              "type": "StatsGridView",
+              "title": "质量指标",
+              "entity": "BatchRecord",
+              "columns": 3,
+              "stats": [
+                {
+                  "label": "待 QA 批次",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "clipboard-check"
+                },
+                {
+                  "label": "偏差",
+                  "entity": "DeviationReport",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "alert-triangle"
+                },
+                {
+                  "label": "CAPA",
+                  "entity": "CAPATask",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "wrench"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "pharma-approval-center",
+              "type": "ApprovalCenterView",
+              "title": "批放行审批中心",
+              "entity": "ReleaseDecision",
+              "summaryFields": [
+                "tenant"
+              ],
+              "titleField": "decisionNo",
+              "dateField": "decisionDate",
+              "sourceField": "batch",
+              "statusField": "status",
+              "ownerField": "qaApprover"
+            }
+          },
+          {
+            "inline": {
+              "id": "pharma-risk-radar",
+              "type": "RiskRadarView",
+              "title": "偏差风险雷达",
+              "entity": "DeviationReport",
+              "summaryFields": [
+                "tenant"
+              ],
+              "titleField": "deviationNo",
+              "priorityField": "severity",
+              "categoryField": "category",
+              "sourceField": "batch",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "pharma-release-tracker",
+              "type": "ReleaseTrackerView",
+              "title": "批记录放行追踪",
+              "entity": "BatchRecord",
+              "summaryFields": [
+                "tenant"
+              ],
+              "titleField": "batchNo",
+              "dateField": "manufactureDate",
+              "scoreField": "yieldRate",
+              "targetField": "line",
+              "sourceField": "product",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "pharma-tabs",
+              "type": "TabContainerView",
+              "title": "质量对象",
+              "tabs": [
+                {
+                  "label": "批记录",
+                  "icon": "clipboard-list",
+                  "inline": {
+                    "id": "batch-list",
+                    "type": "EntityList",
+                    "title": "批记录",
+                    "entity": "BatchRecord",
+                    "columns": [
+                      "batchNo",
+                      "product",
+                      "line",
+                      "manufactureDate",
+                      "status"
+                    ],
+                    "filters": [
+                      "status",
+                      "line"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "review"
+                    ]
+                  }
+                },
+                {
+                  "label": "偏差",
+                  "icon": "alert-triangle",
+                  "inline": {
+                    "id": "deviation-list",
+                    "type": "EntityList",
+                    "title": "偏差报告",
+                    "entity": "DeviationReport",
+                    "columns": [
+                      "deviationNo",
+                      "batch",
+                      "severity",
+                      "category",
+                      "status"
+                    ],
+                    "filters": [
+                      "severity",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "review"
+                    ]
+                  }
+                },
+                {
+                  "label": "CAPA",
+                  "icon": "check-circle",
+                  "inline": {
+                    "id": "capa-list",
+                    "type": "EntityList",
+                    "title": "CAPA 任务",
+                    "entity": "CAPATask",
+                    "columns": [
+                      "taskNo",
+                      "deviation",
+                      "owner",
+                      "dueDate",
+                      "status"
+                    ],
+                    "filters": [
+                      "status",
+                      "owner"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "放行",
+                  "icon": "badge-check",
+                  "inline": {
+                    "id": "release-list",
+                    "type": "EntityList",
+                    "title": "放行决策",
+                    "entity": "ReleaseDecision",
+                    "columns": [
+                      "decisionNo",
+                      "batch",
+                      "qaApprover",
+                      "decisionDate",
+                      "status"
+                    ],
+                    "filters": [
+                      "status",
+                      "qaApprover"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "review"
+                    ]
+                  }
+                },
+                {
+                  "label": "稳定性",
+                  "icon": "calendar-clock",
+                  "inline": {
+                    "id": "stability-list",
+                    "type": "EntityList",
+                    "title": "稳定性研究",
+                    "entity": "StabilityStudy",
+                    "columns": [
+                      "studyNo",
+                      "batch",
+                      "pullDate",
+                      "condition",
+                      "result"
+                    ],
+                    "filters": [
+                      "condition",
+                      "result"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "batch-board",
+        "type": "KanbanBoard",
+        "title": "批记录看板",
+        "entity": "BatchRecord",
+        "actions": [
+          "create",
+          "update",
+          "review"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "product",
+          "line",
+          "yieldRate"
+        ]
+      },
+      {
+        "id": "deviation-board",
+        "type": "KanbanBoard",
+        "title": "偏差报告看板",
+        "entity": "DeviationReport",
+        "actions": [
+          "create",
+          "update",
+          "review"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "batch",
+          "severity",
+          "category"
+        ]
+      },
+      {
+        "id": "capa-board",
+        "type": "KanbanBoard",
+        "title": "CAPA 看板",
+        "entity": "CAPATask",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "deviation",
+          "owner",
+          "dueDate"
+        ]
+      },
+      {
+        "id": "sample-dashboard",
+        "type": "ChartView",
+        "title": "样本检测仪表盘",
+        "charts": [
+          {
+            "id": "sample-status-chart",
+            "chartType": "donut",
+            "title": "样本状态",
+            "entity": "QualitySample",
+            "xField": "status",
+            "aggregate": "count"
+          },
+          {
+            "id": "sample-type-chart",
+            "chartType": "bar",
+            "title": "样本类型",
+            "entity": "QualitySample",
+            "xField": "sampleType",
+            "aggregate": "count"
+          }
+        ]
+      },
+      {
+        "id": "stability-calendar",
+        "type": "CalendarView",
+        "title": "稳定性取样日历",
+        "entity": "StabilityStudy",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "titleField": "studyNo",
+        "dateField": "pullDate",
+        "colorField": "result"
+      },
+      {
+        "id": "release-board",
+        "type": "KanbanBoard",
+        "title": "批放行看板",
+        "entity": "ReleaseDecision",
+        "actions": [
+          "create",
+          "update",
+          "review"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "batch",
+          "qaApprover",
+          "decisionDate"
+        ]
+      },
+      {
+        "id": "pharma-audit-log",
+        "type": "LogView",
+        "title": "审计日志",
+        "entity": "AuditLog",
+        "timestampField": "createdAt",
+        "messageField": "message",
+        "levelField": "level",
+        "sourceField": "source",
+        "userField": "actor",
+        "detailField": "detail"
+      },
+      {
+        "id": "pharma-agent",
+        "type": "AgentPanel",
+        "title": "GMP 放行助手",
+        "suggestions": [
+          {
+            "id": "batch-readiness",
+            "title": "检查批放行就绪度",
+            "description": "汇总批记录、样本、偏差和 CAPA 的阻塞点",
+            "actionLabel": "查看批次"
+          },
+          {
+            "id": "deviation-impact",
+            "title": "评估偏差影响",
+            "description": "按严重度、产品和关联批次生成影响范围",
+            "actionLabel": "查看偏差"
+          },
+          {
+            "id": "qa-release-pack",
+            "title": "生成 QA 放行包",
+            "description": "整理放行决策所需证据和审计记录",
+            "actionLabel": "查看放行"
+          }
+        ]
+      },
+      {
+        "id": "pharma-gmp-batch-release--enterprise--record-highlights",
+        "type": "RecordHighlightsView",
+        "title": "Record highlights",
+        "entity": "ProductionLine",
+        "summaryFields": [
+          "name",
+          "lineCode",
+          "dosageForm",
+          "qaOwner"
+        ]
+      },
+      {
+        "id": "pharma-gmp-batch-release--enterprise--global-search",
+        "type": "GlobalSearchView",
+        "title": "Global search",
+        "entity": "ProductionLine",
+        "summaryFields": [
+          "name",
+          "lineCode",
+          "dosageForm",
+          "qaOwner"
+        ]
+      },
+      {
+        "id": "pharma-gmp-batch-release--enterprise--quick-action-bar",
+        "type": "QuickActionBarView",
+        "title": "Quick actions",
+        "entity": "ProductionLine",
+        "summaryFields": [
+          "name",
+          "lineCode",
+          "dosageForm",
+          "qaOwner"
+        ]
+      },
+      {
+        "id": "pharma-gmp-batch-release--enterprise--airecord-summary",
+        "type": "AIRecordSummaryView",
+        "title": "AI record summary",
+        "entity": "ProductionLine",
+        "summaryFields": [
+          "name",
+          "lineCode",
+          "dosageForm",
+          "qaOwner"
+        ]
+      },
+      {
+        "id": "pharma-gmp-batch-release--enterprise--approval-panel",
+        "type": "ApprovalPanelView",
+        "title": "Approval panel",
+        "entity": "ProductionLine",
+        "summaryFields": [
+          "name",
+          "lineCode",
+          "dosageForm",
+          "qaOwner"
+        ]
+      },
+      {
+        "id": "pharma-gmp-batch-release--enterprise--bulk-edit",
+        "type": "BulkEditView",
+        "title": "Bulk edit",
+        "entity": "ProductionLine",
+        "summaryFields": [
+          "name",
+          "lineCode",
+          "dosageForm",
+          "qaOwner"
+        ]
+      },
+      {
+        "id": "pharma-gmp-batch-release--enterprise--import-wizard",
+        "type": "ImportWizardView",
+        "title": "Import wizard",
+        "entity": "ProductionLine",
+        "summaryFields": [
+          "name",
+          "lineCode",
+          "dosageForm",
+          "qaOwner"
+        ]
+      },
+      {
+        "id": "pharma-gmp-batch-release--enterprise--process-timeline",
+        "type": "ProcessTimelineView",
+        "title": "Process timeline",
+        "entity": "ProductionLine",
+        "summaryFields": [
+          "name",
+          "lineCode",
+          "dosageForm",
+          "qaOwner"
+        ]
+      },
+      {
+        "id": "pharma-gmp-batch-release--enterprise--data-quality",
+        "type": "DataQualityView",
+        "title": "Data quality",
+        "entity": "ProductionLine",
+        "summaryFields": [
+          "name",
+          "lineCode",
+          "dosageForm",
+          "qaOwner"
+        ]
+      },
+      {
+        "id": "pharma-gmp-batch-release--enterprise--quick-actions",
+        "type": "QuickActionsView",
+        "title": "Quick actions",
+        "entity": "ProductionLine",
+        "summaryFields": [
+          "name",
+          "lineCode",
+          "dosageForm",
+          "qaOwner"
+        ]
+      },
+      {
+        "id": "production-line-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "生产线管理",
+        "entity": "ProductionLine",
+        "columns": [
+          "name",
+          "lineCode",
+          "dosageForm",
+          "qaOwner",
+          "tenant"
+        ],
+        "search": [
+          "name",
+          "lineCode",
+          "tenant"
+        ],
+        "filters": [
+          "dosageForm"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "product-spec-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "产品规格管理",
+        "entity": "ProductSpec",
+        "columns": [
+          "productName",
+          "strength",
+          "market",
+          "shelfLifeMonths",
+          "tenant"
+        ],
+        "search": [
+          "productName",
+          "strength",
+          "tenant"
+        ],
+        "filters": [
+          "market"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "quality-sample-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "质量样本管理",
+        "entity": "QualitySample",
+        "columns": [
+          "sampleNo",
+          "batch",
+          "sampleType",
+          "takenDate",
+          "status",
+          "tenant"
+        ],
+        "search": [
+          "sampleNo",
+          "tenant"
+        ],
+        "filters": [
+          "sampleType",
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "GMP 放行中心",
+        "view": "pharma-command-center",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "批记录看板",
+        "view": "batch-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "偏差报告看板",
+        "view": "deviation-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "CAPA 看板",
+        "view": "capa-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "样本检测仪表盘",
+        "view": "sample-dashboard",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "稳定性取样日历",
+        "view": "stability-calendar",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "批放行看板",
+        "view": "release-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "审计日志",
+        "view": "pharma-audit-log",
+        "roles": [
+          "admin",
+          "tenant_admin"
+        ]
+      }
+    ]
+  }
+}

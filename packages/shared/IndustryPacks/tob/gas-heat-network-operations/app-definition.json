@@ -1,0 +1,2483 @@
+{
+  "name": "燃气供热管网运维",
+  "description": "面向燃气公司、热力公司和市政公用运维团队的管线资产、阀井、表计读数、泄漏告警、入户安检、抢修工单、热力站和客户走访工作台",
+  "category": "custom",
+  "archetype": "tob-dashboard",
+  "requiredKeywords": [
+    "燃气",
+    "供热",
+    "燃气管网",
+    "供热管网",
+    "阀井",
+    "热力站",
+    "gas network",
+    "district heating"
+  ],
+  "keywords": [
+    "管线",
+    "泄漏",
+    "入户安检",
+    "抢修",
+    "换热站",
+    "阀门井",
+    "抄表",
+    "隐患",
+    "pipe segment",
+    "valve well",
+    "leak alert",
+    "safety inspection",
+    "repair work order",
+    "管网拓扑与阀井压力带驱动泄漏告警、巡检和抢修派单"
+  ],
+  "prioritySignals": [
+    "燃气管网",
+    "供热管网",
+    "热力站",
+    "gas network",
+    "district heating"
+  ],
+  "negativeKeywords": [
+    "自来水管网",
+    "供水",
+    "污水处理",
+    "光伏",
+    "物业设施",
+    "消防维保"
+  ],
+  "primaryGoals": [
+    "manage utility zones, pipe segments, valve wells, meter readings, leak alerts, safety inspections, repair work orders, heat stations, and customer visits",
+    "make gas and heating network risks, inspections, and repairs visible from one dispatch desk"
+  ],
+  "conversionActions": [
+    "dispatch repair order",
+    "schedule safety inspection",
+    "review heat station status"
+  ],
+  "modulePacks": [
+    "proof",
+    "booking"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "gas-heat-network-operations",
+  "audience": "tob",
+  "app": {
+    "id": "gas_heat_network_operations",
+    "name": "燃气供热管网运维",
+    "layout": "sidebar-right",
+    "theme": "dark",
+    "primaryColor": "#d97706",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "UtilityZone",
+        "label": "管网分区",
+        "fields": [
+          {
+            "name": "zoneName",
+            "label": "分区名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "utilityType",
+            "label": "公用类型",
+            "type": "select",
+            "options": [
+              "Gas",
+              "Heating",
+              "Mixed"
+            ]
+          },
+          {
+            "name": "dispatcher",
+            "label": "调度负责人",
+            "type": "user"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "zoneName"
+      },
+      {
+        "name": "PipeSegment",
+        "label": "管线资产",
+        "fields": [
+          {
+            "name": "segmentNo",
+            "label": "管段编号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "zone",
+            "label": "管网分区",
+            "type": "relation",
+            "relationEntity": "UtilityZone"
+          },
+          {
+            "name": "medium",
+            "label": "介质",
+            "type": "select",
+            "options": [
+              "Natural gas",
+              "Steam",
+              "Hot water"
+            ]
+          },
+          {
+            "name": "lengthMeters",
+            "label": "长度",
+            "type": "number"
+          },
+          {
+            "name": "riskLevel",
+            "label": "风险等级",
+            "type": "status",
+            "options": [
+              "Low",
+              "Medium",
+              "High",
+              "Critical"
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "segmentNo"
+      },
+      {
+        "name": "ValveWell",
+        "label": "阀井",
+        "fields": [
+          {
+            "name": "wellNo",
+            "label": "阀井编号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "segment",
+            "label": "管线资产",
+            "type": "relation",
+            "relationEntity": "PipeSegment"
+          },
+          {
+            "name": "location",
+            "label": "位置",
+            "type": "text"
+          },
+          {
+            "name": "lastInspectionDate",
+            "label": "最近巡检",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Normal",
+                "label": "Normal",
+                "color": "green",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Due inspection",
+                "label": "Due inspection",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Restricted",
+                "label": "Restricted",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Isolated",
+                "label": "Isolated",
+                "color": "gray",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Fault",
+                "label": "Fault",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Normal",
+                "to": "Due inspection",
+                "label": "到期巡检"
+              },
+              {
+                "from": "Due inspection",
+                "to": "Restricted",
+                "label": "发现受限"
+              },
+              {
+                "from": "Restricted",
+                "to": "Isolated",
+                "label": "隔离处置",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Due inspection",
+                "to": "Fault",
+                "label": "登记故障",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Restricted",
+                "to": "Fault",
+                "label": "登记故障",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Normal",
+                "to": "Fault",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "wellNo",
+        "stateField": "status"
+      },
+      {
+        "name": "MeterReading",
+        "label": "表计读数",
+        "fields": [
+          {
+            "name": "readingNo",
+            "label": "读数编号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "zone",
+            "label": "管网分区",
+            "type": "relation",
+            "relationEntity": "UtilityZone"
+          },
+          {
+            "name": "meterType",
+            "label": "表计类型",
+            "type": "select",
+            "options": [
+              "Pressure",
+              "Flow",
+              "Temperature",
+              "Energy"
+            ]
+          },
+          {
+            "name": "readingDate",
+            "label": "读数日期",
+            "type": "date"
+          },
+          {
+            "name": "value",
+            "label": "数值",
+            "type": "number"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "readingNo"
+      },
+      {
+        "name": "LeakAlert",
+        "label": "泄漏告警",
+        "fields": [
+          {
+            "name": "alertNo",
+            "label": "告警编号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "segment",
+            "label": "管线资产",
+            "type": "relation",
+            "relationEntity": "PipeSegment"
+          },
+          {
+            "name": "alertType",
+            "label": "告警类型",
+            "type": "select",
+            "options": [
+              "Odor report",
+              "Pressure drop",
+              "Sensor alarm",
+              "Third-party damage"
+            ]
+          },
+          {
+            "name": "severity",
+            "label": "严重度",
+            "type": "status",
+            "options": [
+              "Low",
+              "Medium",
+              "High",
+              "Emergency"
+            ]
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Reported",
+                "label": "Reported",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Verified",
+                "label": "Verified",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Repairing",
+                "label": "Repairing",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Closed",
+                "label": "Closed",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "False alarm",
+                "label": "False alarm",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Reported",
+                "to": "Verified",
+                "label": "现场核实"
+              },
+              {
+                "from": "Verified",
+                "to": "Repairing",
+                "label": "进入抢修"
+              },
+              {
+                "from": "Repairing",
+                "to": "Closed",
+                "label": "告警关闭",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Reported",
+                "to": "False alarm",
+                "label": "误报关闭",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Verified",
+                "to": "False alarm",
+                "label": "误报关闭",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Repairing",
+                "to": "False alarm",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "alertNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_LeakAlert_approval_policy",
+            "label": "泄漏告警审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_LeakAlert_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "SafetyInspection",
+        "label": "入户安检",
+        "fields": [
+          {
+            "name": "inspectionNo",
+            "label": "安检单号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "zone",
+            "label": "管网分区",
+            "type": "relation",
+            "relationEntity": "UtilityZone"
+          },
+          {
+            "name": "customerAddress",
+            "label": "客户地址",
+            "type": "text"
+          },
+          {
+            "name": "plannedDate",
+            "label": "计划日期",
+            "type": "date"
+          },
+          {
+            "name": "inspector",
+            "label": "安检员",
+            "type": "user"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Scheduled",
+                "label": "Scheduled",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Visited",
+                "label": "Visited",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Rectification",
+                "label": "Rectification",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Passed",
+                "label": "Passed",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "No access",
+                "label": "No access",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Scheduled",
+                "to": "Visited",
+                "label": "入户安检"
+              },
+              {
+                "from": "Visited",
+                "to": "Rectification",
+                "label": "隐患整改"
+              },
+              {
+                "from": "Visited",
+                "to": "Passed",
+                "label": "安检通过",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Rectification",
+                "to": "Passed",
+                "label": "安检通过",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Scheduled",
+                "to": "No access",
+                "label": "无法入户",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Visited",
+                "to": "No access",
+                "label": "取消",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Rectification",
+                "to": "No access",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "inspectionNo",
+        "stateField": "status"
+      },
+      {
+        "name": "RepairWorkOrder",
+        "label": "抢修工单",
+        "fields": [
+          {
+            "name": "orderNo",
+            "label": "工单号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "leakAlert",
+            "label": "泄漏告警",
+            "type": "relation",
+            "relationEntity": "LeakAlert"
+          },
+          {
+            "name": "crew",
+            "label": "抢修班组",
+            "type": "user"
+          },
+          {
+            "name": "priority",
+            "label": "优先级",
+            "type": "status",
+            "options": [
+              "Routine",
+              "Urgent",
+              "Emergency"
+            ]
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Queued",
+                "label": "Queued",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Dispatched",
+                "label": "Dispatched",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "On site",
+                "label": "On site",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Completed",
+                "label": "Completed",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Escalated",
+                "label": "Escalated",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Queued",
+                "to": "Dispatched",
+                "label": "派发班组"
+              },
+              {
+                "from": "Dispatched",
+                "to": "On site",
+                "label": "到达现场"
+              },
+              {
+                "from": "On site",
+                "to": "Completed",
+                "label": "抢修完成",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Queued",
+                "to": "Escalated",
+                "label": "升级应急",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Dispatched",
+                "to": "Escalated",
+                "label": "升级应急",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "On site",
+                "to": "Escalated",
+                "label": "升级应急",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "orderNo",
+        "stateField": "status"
+      },
+      {
+        "name": "HeatStation",
+        "label": "热力站",
+        "fields": [
+          {
+            "name": "stationName",
+            "label": "热力站名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "zone",
+            "label": "管网分区",
+            "type": "relation",
+            "relationEntity": "UtilityZone"
+          },
+          {
+            "name": "supplyTemp",
+            "label": "供水温度",
+            "type": "number"
+          },
+          {
+            "name": "returnTemp",
+            "label": "回水温度",
+            "type": "number"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Normal",
+                "label": "Normal",
+                "color": "green",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Balancing",
+                "label": "Balancing",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Low heat",
+                "label": "Low heat",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Maintained",
+                "label": "Maintained",
+                "color": "gray",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Outage",
+                "label": "Outage",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Normal",
+                "to": "Balancing",
+                "label": "热平衡调整"
+              },
+              {
+                "from": "Balancing",
+                "to": "Low heat",
+                "label": "低温投诉"
+              },
+              {
+                "from": "Balancing",
+                "to": "Maintained",
+                "label": "维护完成",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Low heat",
+                "to": "Maintained",
+                "label": "维护完成",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Normal",
+                "to": "Outage",
+                "label": "停供事件",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Balancing",
+                "to": "Outage",
+                "label": "停供事件",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Low heat",
+                "to": "Outage",
+                "label": "停供事件",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "stationName",
+        "stateField": "status"
+      },
+      {
+        "name": "CustomerVisit",
+        "label": "客户走访",
+        "fields": [
+          {
+            "name": "visitNo",
+            "label": "走访单号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "zone",
+            "label": "管网分区",
+            "type": "relation",
+            "relationEntity": "UtilityZone"
+          },
+          {
+            "name": "visitType",
+            "label": "走访类型",
+            "type": "select",
+            "options": [
+              "Low heat complaint",
+              "Gas safety",
+              "Meter replacement",
+              "Community notice"
+            ]
+          },
+          {
+            "name": "plannedDate",
+            "label": "计划日期",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Planned",
+                "label": "Planned",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Contacted",
+                "label": "Contacted",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Closed",
+                "label": "Closed",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Follow-up",
+                "label": "Follow-up",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 90
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Planned",
+                "to": "Contacted",
+                "label": "联系客户"
+              },
+              {
+                "from": "Contacted",
+                "to": "Closed",
+                "label": "走访完成",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Contacted",
+                "to": "Follow-up",
+                "label": "需要跟进"
+              },
+              {
+                "from": "Closed",
+                "to": "Follow-up",
+                "label": "开始处理"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "visitNo",
+        "stateField": "status"
+      },
+      {
+        "name": "AuditLog",
+        "label": "审计日志",
+        "fields": [
+          {
+            "name": "message",
+            "label": "事件",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "level",
+            "label": "级别",
+            "type": "status",
+            "options": [
+              "info",
+              "warn",
+              "error"
+            ]
+          },
+          {
+            "name": "actor",
+            "label": "操作者",
+            "type": "user"
+          },
+          {
+            "name": "source",
+            "label": "来源",
+            "type": "select",
+            "options": [
+              "network",
+              "valve",
+              "meter",
+              "leak",
+              "inspection",
+              "repair",
+              "heat"
+            ]
+          },
+          {
+            "name": "detail",
+            "label": "详情",
+            "type": "richText"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "createdAt",
+            "label": "发生时间",
+            "type": "createdTime"
+          }
+        ],
+        "primaryField": "message",
+        "stateField": "level"
+      }
+    ],
+    "relationships": [
+      {
+        "sourceEntity": "PipeSegment",
+        "sourceField": "zone",
+        "targetEntity": "UtilityZone",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "ValveWell",
+        "sourceField": "segment",
+        "targetEntity": "PipeSegment",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "MeterReading",
+        "sourceField": "zone",
+        "targetEntity": "UtilityZone",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "LeakAlert",
+        "sourceField": "segment",
+        "targetEntity": "PipeSegment",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "SafetyInspection",
+        "sourceField": "zone",
+        "targetEntity": "UtilityZone",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "RepairWorkOrder",
+        "sourceField": "leakAlert",
+        "targetEntity": "LeakAlert",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "HeatStation",
+        "sourceField": "zone",
+        "targetEntity": "UtilityZone",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "CustomerVisit",
+        "sourceField": "zone",
+        "targetEntity": "UtilityZone",
+        "type": "relation"
+      }
+    ],
+    "actions": [
+      {
+        "entity": "LeakAlert",
+        "id": "submit_LeakAlert_approval_policy",
+        "label": "泄漏告警审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_LeakAlert_approval_policy"
+      }
+    ],
+    "queries": [],
+    "roles": {
+      "defaultRole": "operator",
+      "roles": {
+        "admin": {
+          "label": "管理员",
+          "access": "*"
+        },
+        "manager": {
+          "label": "经理",
+          "entities": {
+            "UtilityZone": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "PipeSegment": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ValveWell": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "MeterReading": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "LeakAlert": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "SafetyInspection": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "RepairWorkOrder": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "HeatStation": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "CustomerVisit": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "operator": {
+          "label": "业务人员",
+          "entities": {
+            "UtilityZone": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "PipeSegment": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "ValveWell": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "MeterReading": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "LeakAlert": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "SafetyInspection": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "RepairWorkOrder": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "HeatStation": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "CustomerVisit": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "AuditLog": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            }
+          }
+        },
+        "auditor": {
+          "label": "审计员",
+          "entities": {
+            "UtilityZone": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "PipeSegment": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "ValveWell": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "MeterReading": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "LeakAlert": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "SafetyInspection": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "RepairWorkOrder": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "HeatStation": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "CustomerVisit": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "tenant_admin": {
+          "label": "租户管理员",
+          "entities": {
+            "UtilityZone": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "PipeSegment": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ValveWell": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "MeterReading": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "LeakAlert": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "SafetyInspection": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "RepairWorkOrder": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "HeatStation": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "CustomerVisit": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "super_admin": {
+          "label": "超级管理员",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "UtilityZone_tenant_scope": {
+          "type": "sharing",
+          "entity": "UtilityZone",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "PipeSegment_tenant_scope": {
+          "type": "sharing",
+          "entity": "PipeSegment",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "ValveWell_tenant_scope": {
+          "type": "sharing",
+          "entity": "ValveWell",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "MeterReading_tenant_scope": {
+          "type": "sharing",
+          "entity": "MeterReading",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "LeakAlert_tenant_scope": {
+          "type": "sharing",
+          "entity": "LeakAlert",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "SafetyInspection_tenant_scope": {
+          "type": "sharing",
+          "entity": "SafetyInspection",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "RepairWorkOrder_tenant_scope": {
+          "type": "sharing",
+          "entity": "RepairWorkOrder",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "HeatStation_tenant_scope": {
+          "type": "sharing",
+          "entity": "HeatStation",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "CustomerVisit_tenant_scope": {
+          "type": "sharing",
+          "entity": "CustomerVisit",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "AuditLog_tenant_scope": {
+          "type": "sharing",
+          "entity": "AuditLog",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        }
+      },
+      "assignment": {
+        "UtilityZone_assign_current_user": {
+          "type": "assignment",
+          "label": "管网分区 owner assignment",
+          "entity": "UtilityZone",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "dispatcher": "$user.id"
+            }
+          }
+        },
+        "SafetyInspection_assign_current_user": {
+          "type": "assignment",
+          "label": "入户安检 owner assignment",
+          "entity": "SafetyInspection",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "inspector": "$user.id"
+            }
+          }
+        },
+        "RepairWorkOrder_assign_current_user": {
+          "type": "assignment",
+          "label": "抢修工单 owner assignment",
+          "entity": "RepairWorkOrder",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "crew": "$user.id"
+            }
+          }
+        },
+        "AuditLog_assign_current_user": {
+          "type": "assignment",
+          "label": "审计日志 owner assignment",
+          "entity": "AuditLog",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "actor": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {
+        "gasheat-audit-log_admin_visibility": {
+          "type": "visibility",
+          "label": "审计日志 visibility",
+          "roles": [
+            "admin"
+          ],
+          "condition": "user.role == \"admin\"",
+          "effect": {
+            "view": "gasheat-audit-log",
+            "visible": true
+          }
+        }
+      },
+      "approval": {
+        "LeakAlert_approval_policy": {
+          "type": "approval",
+          "label": "泄漏告警审批规则",
+          "entity": "LeakAlert",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "approvedState": "Closed"
+          }
+        }
+      },
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_UtilityZone_assign_current_user",
+        "label": "管网分区 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "UtilityZone",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "dispatcher": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_SafetyInspection_assign_current_user",
+        "label": "入户安检 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "SafetyInspection",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "inspector": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_RepairWorkOrder_assign_current_user",
+        "label": "抢修工单 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "RepairWorkOrder",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "crew": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_AuditLog_assign_current_user",
+        "label": "审计日志 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "AuditLog",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "actor": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_LeakAlert_approval_policy",
+        "label": "泄漏告警 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "LeakAlert",
+          "actionId": "submit_LeakAlert_approval_policy",
+          "label": "泄漏告警 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_LeakAlert_approval_policy",
+            "policyId": "policy_LeakAlert_approval_policy",
+            "requiredApprovals": 1
+          },
+          {
+            "id": "mark_approved",
+            "type": "set_state",
+            "field": "status",
+            "to": "Closed"
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "gasheat-command-center",
+        "type": "CompositeView",
+        "title": "燃气供热管网中心",
+        "children": [
+          {
+            "inline": {
+              "id": "gasheat-kpi",
+              "type": "StatsGridView",
+              "title": "管网运维指标",
+              "entity": "LeakAlert",
+              "columns": 3,
+              "stats": [
+                {
+                  "label": "泄漏告警",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "flame"
+                },
+                {
+                  "label": "入户安检",
+                  "entity": "SafetyInspection",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "shield-check"
+                },
+                {
+                  "label": "抢修工单",
+                  "entity": "RepairWorkOrder",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "wrench"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "gasheat-risk-radar",
+              "type": "RiskRadarView",
+              "title": "泄漏风险雷达",
+              "entity": "LeakAlert",
+              "summaryFields": [
+                "segment",
+                "tenant"
+              ],
+              "priorityField": "severity",
+              "groupField": "segment",
+              "categoryField": "alertType",
+              "subjectField": "alertNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "gasheat-sla-monitor",
+              "type": "SLAMonitorView",
+              "title": "抢修工单 SLA",
+              "entity": "RepairWorkOrder",
+              "summaryFields": [
+                "leakAlert",
+                "tenant"
+              ],
+              "priorityField": "priority",
+              "categoryField": "priority",
+              "sourceField": "leakAlert",
+              "subjectField": "orderNo",
+              "statusField": "status",
+              "ownerField": "crew"
+            }
+          },
+          {
+            "inline": {
+              "id": "gasheat-shift-scheduler",
+              "type": "ShiftSchedulerView",
+              "title": "入户安检排班",
+              "entity": "SafetyInspection",
+              "summaryFields": [
+                "customerAddress",
+                "tenant"
+              ],
+              "dueField": "plannedDate",
+              "groupField": "zone",
+              "subjectField": "inspectionNo",
+              "statusField": "status",
+              "ownerField": "inspector"
+            }
+          },
+          {
+            "inline": {
+              "id": "gasheat-tabs",
+              "type": "TabContainerView",
+              "title": "管网对象",
+              "tabs": [
+                {
+                  "label": "资产",
+                  "icon": "git-branch",
+                  "inline": {
+                    "id": "network-asset-list-inline",
+                    "type": "EntityList",
+                    "title": "管线资产",
+                    "entity": "PipeSegment",
+                    "columns": [
+                      "segmentNo",
+                      "zone",
+                      "medium",
+                      "lengthMeters",
+                      "riskLevel"
+                    ],
+                    "filters": [
+                      "medium",
+                      "riskLevel"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "安检",
+                  "icon": "shield-check",
+                  "inline": {
+                    "id": "safety-inspection-list",
+                    "type": "EntityList",
+                    "title": "入户安检",
+                    "entity": "SafetyInspection",
+                    "columns": [
+                      "inspectionNo",
+                      "zone",
+                      "customerAddress",
+                      "plannedDate",
+                      "inspector",
+                      "status"
+                    ],
+                    "filters": [
+                      "plannedDate",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "告警",
+                  "icon": "triangle-alert",
+                  "inline": {
+                    "id": "leak-alert-list",
+                    "type": "EntityList",
+                    "title": "泄漏告警",
+                    "entity": "LeakAlert",
+                    "columns": [
+                      "alertNo",
+                      "segment",
+                      "alertType",
+                      "severity",
+                      "status"
+                    ],
+                    "filters": [
+                      "alertType",
+                      "severity",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "review"
+                    ]
+                  }
+                },
+                {
+                  "label": "抢修",
+                  "icon": "wrench",
+                  "inline": {
+                    "id": "repair-work-order-list",
+                    "type": "EntityList",
+                    "title": "抢修工单",
+                    "entity": "RepairWorkOrder",
+                    "columns": [
+                      "orderNo",
+                      "leakAlert",
+                      "crew",
+                      "priority",
+                      "status"
+                    ],
+                    "filters": [
+                      "priority",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "热力站",
+                  "icon": "thermometer",
+                  "inline": {
+                    "id": "heat-station-list-inline",
+                    "type": "EntityList",
+                    "title": "热力站",
+                    "entity": "HeatStation",
+                    "columns": [
+                      "stationName",
+                      "zone",
+                      "supplyTemp",
+                      "returnTemp",
+                      "status"
+                    ],
+                    "filters": [
+                      "zone",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "gasheat-customer-workspace",
+        "type": "CompositeView",
+        "title": "公共事业客户与现场服务工作台",
+        "children": [
+          {
+            "inline": {
+              "id": "gasheat-customer-360",
+              "type": "Customer360View",
+              "title": "客户走访 360",
+              "entity": "CustomerVisit",
+              "summaryFields": [
+                "tenant"
+              ],
+              "dateField": "plannedDate",
+              "categoryField": "visitType",
+              "sourceField": "zone",
+              "subjectField": "visitNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "gasheat-account-plan",
+              "type": "AccountPlanView",
+              "title": "供气供热服务计划",
+              "entity": "UtilityZone",
+              "summaryFields": [
+                "tenant"
+              ],
+              "categoryField": "utilityType",
+              "subjectField": "zoneName",
+              "ownerField": "dispatcher"
+            }
+          },
+          {
+            "inline": {
+              "id": "gasheat-lead-routing",
+              "type": "LeadRoutingView",
+              "title": "客户走访分流",
+              "entity": "CustomerVisit",
+              "summaryFields": [
+                "tenant"
+              ],
+              "dateField": "plannedDate",
+              "categoryField": "visitType",
+              "sourceField": "zone",
+              "subjectField": "visitNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "gasheat-sales-cadence",
+              "type": "SalesCadenceView",
+              "title": "客户服务节奏",
+              "entity": "CustomerVisit",
+              "summaryFields": [
+                "tenant"
+              ],
+              "dateField": "plannedDate",
+              "categoryField": "visitType",
+              "sourceField": "zone",
+              "subjectField": "visitNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "gasheat-service-console",
+              "type": "ServiceConsoleView",
+              "title": "泄漏抢修服务台",
+              "entity": "RepairWorkOrder",
+              "summaryFields": [
+                "tenant"
+              ],
+              "priorityField": "priority",
+              "sourceField": "leakAlert",
+              "subjectField": "orderNo",
+              "statusField": "status",
+              "ownerField": "crew"
+            }
+          },
+          {
+            "inline": {
+              "id": "gasheat-customer-success",
+              "type": "CustomerSuccessView",
+              "title": "供热站运行健康度",
+              "entity": "HeatStation",
+              "summaryFields": [
+                "tenant"
+              ],
+              "scoreField": "supplyTemp",
+              "metricField": "returnTemp",
+              "sourceField": "zone",
+              "subjectField": "stationName",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "gasheat-territory-board",
+              "type": "TerritoryBoardView",
+              "title": "供气供热服务版图",
+              "entity": "UtilityZone",
+              "summaryFields": [
+                "tenant"
+              ],
+              "categoryField": "utilityType",
+              "subjectField": "zoneName",
+              "ownerField": "dispatcher"
+            }
+          },
+          {
+            "inline": {
+              "id": "gasheat-activity-timeline",
+              "type": "ActivityTimelineView",
+              "title": "管网服务审计时间线",
+              "entity": "AuditLog",
+              "summaryFields": [
+                "tenant"
+              ],
+              "descriptionField": "detail",
+              "dateField": "createdAt",
+              "categoryField": "source",
+              "subjectField": "message",
+              "statusField": "level",
+              "ownerField": "actor"
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "network-asset-list",
+        "type": "EntityList",
+        "title": "管线资产",
+        "entity": "PipeSegment",
+        "columns": [
+          "segmentNo",
+          "zone",
+          "medium",
+          "lengthMeters",
+          "riskLevel"
+        ],
+        "filters": [
+          "medium",
+          "riskLevel"
+        ],
+        "actions": [
+          "export",
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "valve-well-list",
+        "type": "EntityList",
+        "title": "阀井台账",
+        "entity": "ValveWell",
+        "columns": [
+          "wellNo",
+          "segment",
+          "location",
+          "lastInspectionDate",
+          "status"
+        ],
+        "filters": [
+          "status",
+          "lastInspectionDate"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "meter-reading-list",
+        "type": "EntityList",
+        "title": "表计读数",
+        "entity": "MeterReading",
+        "columns": [
+          "readingNo",
+          "zone",
+          "meterType",
+          "readingDate",
+          "value"
+        ],
+        "filters": [
+          "meterType",
+          "readingDate"
+        ],
+        "actions": [
+          "export",
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "leak-alert-board",
+        "type": "KanbanBoard",
+        "title": "泄漏告警看板",
+        "entity": "LeakAlert",
+        "actions": [
+          "create",
+          "update",
+          "review"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "segment",
+          "alertType",
+          "severity"
+        ]
+      },
+      {
+        "id": "safety-inspection-calendar",
+        "type": "CalendarView",
+        "title": "入户安检日历",
+        "entity": "SafetyInspection",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "titleField": "inspectionNo",
+        "dateField": "plannedDate",
+        "colorField": "status"
+      },
+      {
+        "id": "repair-work-order-board",
+        "type": "KanbanBoard",
+        "title": "抢修工单看板",
+        "entity": "RepairWorkOrder",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "leakAlert",
+          "crew",
+          "priority"
+        ]
+      },
+      {
+        "id": "heat-station-list",
+        "type": "EntityList",
+        "title": "热力站运行",
+        "entity": "HeatStation",
+        "columns": [
+          "stationName",
+          "zone",
+          "supplyTemp",
+          "returnTemp",
+          "status"
+        ],
+        "filters": [
+          "zone",
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "customer-visit-board",
+        "type": "KanbanBoard",
+        "title": "客户走访看板",
+        "entity": "CustomerVisit",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "zone",
+          "visitType",
+          "plannedDate"
+        ]
+      },
+      {
+        "id": "gasheat-audit-log",
+        "type": "LogView",
+        "title": "审计日志",
+        "entity": "AuditLog",
+        "timestampField": "createdAt",
+        "messageField": "message",
+        "levelField": "level",
+        "sourceField": "source",
+        "userField": "actor",
+        "detailField": "detail"
+      },
+      {
+        "id": "gasheat-agent",
+        "type": "AgentPanel",
+        "title": "燃气供热助手",
+        "suggestions": [
+          {
+            "id": "leak-triage",
+            "title": "分级泄漏告警",
+            "description": "按严重度、管段风险和抢修状态排序告警",
+            "actionLabel": "查看告警"
+          },
+          {
+            "id": "inspection-gap",
+            "title": "补齐安检缺口",
+            "description": "汇总无法入户、隐患整改和逾期安检",
+            "actionLabel": "查看安检"
+          },
+          {
+            "id": "heat-balance",
+            "title": "识别低温片区",
+            "description": "关联热力站温差、客户走访和低温投诉",
+            "actionLabel": "查看热力站"
+          }
+        ]
+      },
+      {
+        "id": "gas-heat-network-operations--enterprise--record-highlights",
+        "type": "RecordHighlightsView",
+        "title": "Record highlights",
+        "entity": "UtilityZone",
+        "summaryFields": [
+          "zoneName",
+          "utilityType",
+          "dispatcher",
+          "tenant"
+        ]
+      },
+      {
+        "id": "gas-heat-network-operations--enterprise--global-search",
+        "type": "GlobalSearchView",
+        "title": "Global search",
+        "entity": "UtilityZone",
+        "summaryFields": [
+          "zoneName",
+          "utilityType",
+          "dispatcher",
+          "tenant"
+        ]
+      },
+      {
+        "id": "gas-heat-network-operations--enterprise--quick-action-bar",
+        "type": "QuickActionBarView",
+        "title": "Quick actions",
+        "entity": "UtilityZone",
+        "summaryFields": [
+          "zoneName",
+          "utilityType",
+          "dispatcher",
+          "tenant"
+        ]
+      },
+      {
+        "id": "gas-heat-network-operations--enterprise--airecord-summary",
+        "type": "AIRecordSummaryView",
+        "title": "AI record summary",
+        "entity": "UtilityZone",
+        "summaryFields": [
+          "zoneName",
+          "utilityType",
+          "dispatcher",
+          "tenant"
+        ]
+      },
+      {
+        "id": "gas-heat-network-operations--enterprise--approval-panel",
+        "type": "ApprovalPanelView",
+        "title": "Approval panel",
+        "entity": "UtilityZone",
+        "summaryFields": [
+          "zoneName",
+          "utilityType",
+          "dispatcher",
+          "tenant"
+        ]
+      },
+      {
+        "id": "gas-heat-network-operations--enterprise--bulk-edit",
+        "type": "BulkEditView",
+        "title": "Bulk edit",
+        "entity": "UtilityZone",
+        "summaryFields": [
+          "zoneName",
+          "utilityType",
+          "dispatcher",
+          "tenant"
+        ]
+      },
+      {
+        "id": "gas-heat-network-operations--enterprise--import-wizard",
+        "type": "ImportWizardView",
+        "title": "Import wizard",
+        "entity": "UtilityZone",
+        "summaryFields": [
+          "zoneName",
+          "utilityType",
+          "dispatcher",
+          "tenant"
+        ]
+      },
+      {
+        "id": "gas-heat-network-operations--enterprise--process-timeline",
+        "type": "ProcessTimelineView",
+        "title": "Process timeline",
+        "entity": "UtilityZone",
+        "summaryFields": [
+          "zoneName",
+          "utilityType",
+          "dispatcher",
+          "tenant"
+        ]
+      },
+      {
+        "id": "gas-heat-network-operations--enterprise--data-quality",
+        "type": "DataQualityView",
+        "title": "Data quality",
+        "entity": "UtilityZone",
+        "summaryFields": [
+          "zoneName",
+          "utilityType",
+          "dispatcher",
+          "tenant"
+        ]
+      },
+      {
+        "id": "gas-heat-network-operations--enterprise--quick-actions",
+        "type": "QuickActionsView",
+        "title": "Quick actions",
+        "entity": "UtilityZone",
+        "summaryFields": [
+          "zoneName",
+          "utilityType",
+          "dispatcher",
+          "tenant"
+        ]
+      },
+      {
+        "id": "utility-zone-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "管网分区管理",
+        "entity": "UtilityZone",
+        "columns": [
+          "zoneName",
+          "utilityType",
+          "dispatcher",
+          "tenant"
+        ],
+        "search": [
+          "zoneName",
+          "tenant"
+        ],
+        "filters": [
+          "utilityType"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "customer-visit-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "客户走访管理",
+        "entity": "CustomerVisit",
+        "columns": [
+          "visitNo",
+          "zone",
+          "visitType",
+          "plannedDate",
+          "status",
+          "tenant"
+        ],
+        "search": [
+          "visitNo",
+          "tenant"
+        ],
+        "filters": [
+          "visitType",
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "燃气供热管网中心",
+        "view": "gasheat-command-center",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "公共事业客户与现场服务工作台",
+        "view": "gasheat-customer-workspace",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "管线资产",
+        "view": "network-asset-list",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "阀井台账",
+        "view": "valve-well-list",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "表计读数",
+        "view": "meter-reading-list",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "泄漏告警看板",
+        "view": "leak-alert-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "入户安检日历",
+        "view": "safety-inspection-calendar",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "抢修工单看板",
+        "view": "repair-work-order-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      }
+    ]
+  }
+}

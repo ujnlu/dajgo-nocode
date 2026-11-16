@@ -1,0 +1,787 @@
+{
+  "name": "Conversion Engine",
+  "subtitle": "落地页变体、多步骤资格表单、漏斗事件与广告归因统计后台",
+  "audience": "tob",
+  "locale": "zh-CN",
+  "visualSystem": {
+    "colorTokens": [
+      {
+        "token": "canvas",
+        "value": "#f4f7fb"
+      },
+      {
+        "token": "surface",
+        "value": "#ffffff"
+      },
+      {
+        "token": "text",
+        "value": "#10233a"
+      },
+      {
+        "token": "accent",
+        "value": "#1e3a5f"
+      },
+      {
+        "token": "border",
+        "value": "#d4dde8"
+      }
+    ],
+    "typography": [
+      {
+        "role": "display",
+        "family": "\"Manrope\", \"Noto Sans SC\", ui-sans-serif, system-ui, sans-serif"
+      },
+      {
+        "role": "body",
+        "family": "\"Inter\", \"Noto Sans SC\", ui-sans-serif, system-ui, sans-serif"
+      },
+      {
+        "role": "utility",
+        "family": "ui-monospace, SFMono-Regular, Menlo, monospace"
+      }
+    ],
+    "density": "comfortable",
+    "radius": "medium"
+  },
+  "entities": [
+    {
+      "name": "LandingVariant",
+      "label": "落地页变体",
+      "primaryField": "title",
+      "fields": [
+        {
+          "name": "key",
+          "label": "变体参数 v",
+          "type": "text",
+          "required": true,
+          "options": [
+            {
+              "value": "enrollment",
+              "category": "positive"
+            },
+            {
+              "value": "gap",
+              "category": "neutral"
+            },
+            {
+              "value": "plain",
+              "category": "neutral"
+            },
+            {
+              "value": "typeform",
+              "category": "neutral"
+            }
+          ]
+        },
+        {
+          "name": "title",
+          "label": "页面标题",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "headline",
+          "label": "主标题",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "subheadline",
+          "label": "副标题",
+          "type": "longText"
+        },
+        {
+          "name": "ctaText",
+          "label": "CTA 按钮文本",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "isDefault",
+          "label": "默认变体（无 v 参数）",
+          "type": "boolean"
+        },
+        {
+          "name": "active",
+          "label": "启用",
+          "type": "boolean"
+        },
+        {
+          "name": "launchedOn",
+          "label": "上线日期",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "views",
+          "label": "落地页访问",
+          "type": "number",
+          "derived": true,
+          "rollup": {
+            "entity": "FunnelEvent",
+            "via": "variant",
+            "aggregate": "count",
+            "where": {
+              "field": "step",
+              "equals": "landing_view"
+            }
+          }
+        },
+        {
+          "name": "leads",
+          "label": "线索数",
+          "type": "number",
+          "derived": true,
+          "rollup": {
+            "entity": "Lead",
+            "via": "variant",
+            "aggregate": "count"
+          }
+        },
+        {
+          "name": "conversionRate",
+          "label": "转化率 %",
+          "type": "percent",
+          "derived": true,
+          "formula": "if(views > 0, round(leads / views * 1000) / 10, 0)"
+        }
+      ]
+    },
+    {
+      "name": "StateContent",
+      "label": "州特定内容",
+      "primaryField": "stateCode",
+      "fields": [
+        {
+          "name": "stateCode",
+          "label": "州代码（UTM state）",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "stateName",
+          "label": "州名",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "headline",
+          "label": "州特定主标题",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "phone",
+          "label": "本州咨询电话",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "active",
+          "label": "启用",
+          "type": "boolean"
+        },
+        {
+          "name": "addedOn",
+          "label": "添加日期",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "notes",
+          "label": "说明",
+          "type": "longText"
+        }
+      ]
+    },
+    {
+      "name": "Lead",
+      "label": "线索",
+      "primaryField": "fullName",
+      "fields": [
+        {
+          "name": "fullName",
+          "label": "姓名",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "zip",
+          "label": "邮编",
+          "type": "text",
+          "required": true,
+          "validation": {
+            "pattern": "^\\d{5}$"
+          }
+        },
+        {
+          "name": "birthDate",
+          "label": "出生日期",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "phone",
+          "label": "手机号",
+          "type": "text",
+          "required": true,
+          "validation": {
+            "pattern": "^\\+?\\d{10,15}$"
+          }
+        },
+        {
+          "name": "beneficiaryName",
+          "label": "受益人姓名",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "beneficiaryRelation",
+          "label": "受益人关系",
+          "type": "text",
+          "required": true,
+          "options": [
+            {
+              "value": "配偶",
+              "category": "neutral"
+            },
+            {
+              "value": "子女",
+              "category": "neutral"
+            },
+            {
+              "value": "父母",
+              "category": "neutral"
+            },
+            {
+              "value": "兄弟姐妹",
+              "category": "neutral"
+            },
+            {
+              "value": "其他",
+              "category": "neutral"
+            }
+          ]
+        },
+        {
+          "name": "securityKeyword",
+          "label": "安全关键词",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "variant",
+          "label": "落地页变体",
+          "type": "relation",
+          "relationEntity": "LandingVariant",
+          "filledBy": "admin"
+        },
+        {
+          "name": "state",
+          "label": "州",
+          "type": "relation",
+          "relationEntity": "StateContent",
+          "filledBy": "admin"
+        },
+        {
+          "name": "utmSource",
+          "label": "utm_source",
+          "type": "text"
+        },
+        {
+          "name": "utmCampaign",
+          "label": "utm_campaign",
+          "type": "text"
+        },
+        {
+          "name": "utmAdset",
+          "label": "广告集 utm_adset",
+          "type": "text"
+        },
+        {
+          "name": "submittedOn",
+          "label": "提交日期",
+          "type": "date",
+          "derived": true
+        },
+        {
+          "name": "status",
+          "label": "线索状态",
+          "type": "status",
+          "options": [
+            {
+              "value": "新线索",
+              "category": "pending"
+            },
+            {
+              "value": "已联系",
+              "category": "neutral"
+            },
+            {
+              "value": "已预约回电",
+              "category": "positive"
+            },
+            {
+              "value": "已关闭",
+              "category": "negative"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "新线索",
+              "to": "已联系",
+              "label": "标记已联系",
+              "allowedRoles": [
+                "admin"
+              ]
+            },
+            {
+              "from": "新线索",
+              "to": "已预约回电",
+              "label": "预约回电",
+              "allowedRoles": [
+                "admin"
+              ],
+              "requireFields": [
+                "callbackAt"
+              ]
+            },
+            {
+              "from": "已联系",
+              "to": "已预约回电",
+              "label": "预约回电",
+              "allowedRoles": [
+                "admin"
+              ],
+              "requireFields": [
+                "callbackAt"
+              ]
+            },
+            {
+              "from": "已联系",
+              "to": "已关闭",
+              "label": "关闭",
+              "allowedRoles": [
+                "admin"
+              ]
+            },
+            {
+              "from": "已预约回电",
+              "to": "已关闭",
+              "label": "关闭",
+              "allowedRoles": [
+                "admin"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "callbackAt",
+          "label": "预约回电时间",
+          "type": "datetime"
+        }
+      ]
+    },
+    {
+      "name": "FunnelEvent",
+      "label": "漏斗步骤事件",
+      "primaryField": "sessionId",
+      "primaryFieldRepeats": true,
+      "fields": [
+        {
+          "name": "sessionId",
+          "label": "访客会话",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "step",
+          "label": "漏斗步骤",
+          "type": "text",
+          "required": true,
+          "options": [
+            {
+              "value": "landing_view",
+              "category": "neutral"
+            },
+            {
+              "value": "zip_entered",
+              "category": "neutral"
+            },
+            {
+              "value": "name_entered",
+              "category": "neutral"
+            },
+            {
+              "value": "beneficiary_entered",
+              "category": "neutral"
+            },
+            {
+              "value": "keyword_entered",
+              "category": "neutral"
+            },
+            {
+              "value": "submitted",
+              "category": "positive"
+            },
+            {
+              "value": "cta_call",
+              "category": "positive"
+            },
+            {
+              "value": "cta_sms",
+              "category": "positive"
+            },
+            {
+              "value": "cta_callback",
+              "category": "positive"
+            }
+          ]
+        },
+        {
+          "name": "variant",
+          "label": "落地页变体",
+          "type": "relation",
+          "relationEntity": "LandingVariant",
+          "required": false
+        },
+        {
+          "name": "utmCampaign",
+          "label": "utm_campaign",
+          "type": "text"
+        },
+        {
+          "name": "utmAdset",
+          "label": "广告集 utm_adset",
+          "type": "text"
+        },
+        {
+          "name": "occurredAt",
+          "label": "发生时间",
+          "type": "datetime",
+          "required": true
+        }
+      ]
+    }
+  ],
+  "queries": [
+    {
+      "id": "landing-views",
+      "label": "落地页访问事件",
+      "source": "FunnelEvent",
+      "where": "record.step == \"landing_view\""
+    },
+    {
+      "id": "submitted-events",
+      "label": "表单提交事件",
+      "source": "FunnelEvent",
+      "where": "record.step == \"submitted\""
+    },
+    {
+      "id": "cta-events",
+      "label": "感谢页 CTA 点击",
+      "source": "FunnelEvent",
+      "where": "record.step == \"cta_call\" || record.step == \"cta_sms\" || record.step == \"cta_callback\""
+    },
+    {
+      "id": "booked-leads",
+      "label": "已预约回电的线索",
+      "source": "Lead",
+      "where": "record.status == \"已预约回电\""
+    }
+  ],
+  "roles": {
+    "defaultRole": "visitor",
+    "roles": {
+      "admin": {
+        "label": "管理员",
+        "access": "*"
+      },
+      "visitor": {
+        "label": "访客",
+        "entities": {
+          "Lead": {
+            "create": true
+          },
+          "FunnelEvent": {
+            "create": true
+          }
+        }
+      }
+    }
+  },
+  "views": [
+    {
+      "id": "landing",
+      "title": "Check My Eligibility",
+      "type": "EntityForm",
+      "entity": "Lead",
+      "route": "/index.html"
+    },
+    {
+      "id": "dashboard",
+      "title": "统计概览",
+      "type": "Dashboard",
+      "route": "/dashboard",
+      "entities": [
+        "Lead",
+        "FunnelEvent",
+        "LandingVariant"
+      ],
+      "metrics": [
+        {
+          "id": "views",
+          "label": "落地页访问",
+          "entity": "FunnelEvent",
+          "aggregate": "count",
+          "query": "landing-views"
+        },
+        {
+          "id": "submits",
+          "label": "表单提交",
+          "entity": "FunnelEvent",
+          "aggregate": "count",
+          "query": "submitted-events"
+        },
+        {
+          "id": "leads",
+          "label": "线索总数",
+          "entity": "Lead",
+          "aggregate": "count"
+        },
+        {
+          "id": "booked",
+          "label": "已预约回电",
+          "entity": "Lead",
+          "aggregate": "count",
+          "query": "booked-leads"
+        },
+        {
+          "id": "cta",
+          "label": "感谢页 CTA 点击",
+          "entity": "FunnelEvent",
+          "aggregate": "count",
+          "query": "cta-events"
+        }
+      ]
+    },
+    {
+      "id": "leads",
+      "title": "线索",
+      "type": "EntityList",
+      "entity": "Lead",
+      "actions": [
+        "update"
+      ],
+      "columns": [
+        "fullName",
+        "zip",
+        "phone",
+        "beneficiaryName",
+        "beneficiaryRelation",
+        "variant",
+        "state",
+        "utmAdset",
+        "status",
+        "callbackAt",
+        "submittedOn"
+      ],
+      "filterFields": [
+        "status",
+        "variant",
+        "state",
+        "utmAdset"
+      ],
+      "colorField": "status"
+    },
+    {
+      "id": "attribution",
+      "title": "归因视图",
+      "type": "EntityList",
+      "entity": "Lead",
+      "columns": [
+        "fullName",
+        "utmSource",
+        "utmCampaign",
+        "utmAdset",
+        "variant",
+        "state",
+        "status",
+        "submittedOn"
+      ],
+      "filterFields": [
+        "utmAdset",
+        "utmCampaign",
+        "utmSource",
+        "variant"
+      ],
+      "colorField": "status",
+      "pageSize": 25
+    },
+    {
+      "id": "funnel",
+      "title": "漏斗页面",
+      "type": "EntityList",
+      "entity": "FunnelEvent",
+      "columns": [
+        "sessionId",
+        "step",
+        "variant",
+        "utmAdset",
+        "utmCampaign",
+        "occurredAt"
+      ],
+      "filterFields": [
+        "step",
+        "variant",
+        "utmAdset"
+      ],
+      "colorField": "step",
+      "pageSize": 25
+    },
+    {
+      "id": "variants",
+      "title": "落地页变体",
+      "type": "EntityList",
+      "entity": "LandingVariant",
+      "actions": [
+        "create",
+        "update"
+      ],
+      "columns": [
+        "key",
+        "title",
+        "headline",
+        "ctaText",
+        "isDefault",
+        "active",
+        "views",
+        "leads",
+        "conversionRate",
+        "launchedOn"
+      ]
+    },
+    {
+      "id": "states",
+      "title": "州特定内容",
+      "type": "EntityList",
+      "entity": "StateContent",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "stateCode",
+        "stateName",
+        "headline",
+        "phone",
+        "active",
+        "addedOn"
+      ],
+      "filterFields": [
+        "active"
+      ]
+    }
+  ],
+  "navigation": [
+    {
+      "label": "Check My Eligibility",
+      "view": "landing",
+      "group": "落地页"
+    },
+    {
+      "label": "统计概览",
+      "view": "dashboard",
+      "group": "管理后台",
+      "roles": [
+        "admin"
+      ]
+    },
+    {
+      "label": "线索",
+      "view": "leads",
+      "group": "管理后台",
+      "roles": [
+        "admin"
+      ]
+    },
+    {
+      "label": "归因视图",
+      "view": "attribution",
+      "group": "管理后台",
+      "roles": [
+        "admin"
+      ]
+    },
+    {
+      "label": "漏斗页面",
+      "view": "funnel",
+      "group": "管理后台",
+      "roles": [
+        "admin"
+      ]
+    },
+    {
+      "label": "落地页变体",
+      "view": "variants",
+      "group": "配置",
+      "roles": [
+        "admin"
+      ]
+    },
+    {
+      "label": "州特定内容",
+      "view": "states",
+      "group": "配置",
+      "roles": [
+        "admin"
+      ]
+    }
+  ],
+  "roleLandingViews": {
+    "admin": "dashboard",
+    "visitor": "landing"
+  },
+  "workflows": [
+    {
+      "id": "lead-submitted-event",
+      "label": "表单提交即记一条漏斗事件",
+      "enabled": true,
+      "trigger": {
+        "type": "record_created",
+        "entity": "Lead",
+        "phase": "after_save"
+      },
+      "steps": [
+        {
+          "id": "log",
+          "type": "create_record",
+          "entity": "FunnelEvent",
+          "values": {
+            "sessionId": "{{ $record.fullName }}",
+            "step": "submitted",
+            "variant": "{{ $record.variant }}",
+            "utmCampaign": "{{ $record.utmCampaign }}",
+            "utmAdset": "{{ $record.utmAdset }}",
+            "occurredAt": "{{ $now }}"
+          }
+        }
+      ]
+    }
+  ],
+  "support": {
+    "notice": "提交后我们的持牌顾问会在 24 小时内致电确认资格；如需立即沟通，请拨打或发送短信至页面上的咨询电话。"
+  },
+  "evalAccess": {
+    "passcode": "EvalOnly!2026",
+    "loginPath": "/login",
+    "scope": "elevated",
+    "accounts": [
+      {
+        "identifier": "eval.role1@example.test",
+        "role": "admin"
+      }
+    ]
+  }
+}

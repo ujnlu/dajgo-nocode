@@ -1,0 +1,15 @@
+export const coreRecipes = {
+  row: "flex min-w-0 items-center justify-between gap-3",
+  stack: "grid min-w-0 gap-3",
+  compactStack: "grid min-w-0 gap-2",
+  grid: "grid min-w-0 gap-4 sm:grid-cols-2 lg:grid-cols-3",
+  split: "grid min-w-0 gap-4 md:grid-cols-2",
+  board: "grid min-w-0 auto-cols-[minmax(16rem,1fr)] grid-flow-col gap-4 overflow-x-auto",
+  lane: "grid min-w-64 content-start gap-3",
+  fields: "grid min-w-0 gap-3 sm:grid-cols-2",
+  actions: "flex flex-wrap items-center gap-2",
+  toolbar: "flex flex-wrap items-center justify-between gap-3",
+  muted: "text-sm text-muted-foreground",
+  heading: "font-medium",
+  scroll: "min-w-0 overflow-x-auto",
+} as const;

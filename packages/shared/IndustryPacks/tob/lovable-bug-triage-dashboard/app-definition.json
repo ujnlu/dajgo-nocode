@@ -1,0 +1,1016 @@
+{
+  "name": "缺陷提交与分诊面板",
+  "description": "标准化缺陷表单、严重级别、状态仪表盘、分诊规则和发布风险跟踪",
+  "category": "it",
+  "archetype": "tob-pipeline",
+  "requiredKeywords": [
+    "triage",
+    "bug submission",
+    "缺陷提交",
+    "bug triage",
+    "严重级别",
+    "缺陷分诊",
+    "QA",
+    "TestCase",
+    "TestExecution",
+    "test case",
+    "test execution",
+    "测试用例",
+    "测试执行",
+    "测试管理",
+    "质量管理",
+    "缺陷管理"
+  ],
+  "keywords": [
+    "bug",
+    "issue",
+    "severity",
+    "状态面板",
+    "SLA",
+    "发布",
+    "复现步骤",
+    "缺陷",
+    "sprint",
+    "用例库",
+    "文档库",
+    "case library",
+    "documentation library",
+    "AI case generator",
+    "Gestión QA",
+    "Biblioteca de Documentación"
+  ],
+  "prioritySignals": [
+    "triage",
+    "standardized bug submission form",
+    "severity tracking",
+    "QA platform",
+    "test case management",
+    "test execution",
+    "TestCase",
+    "TestExecution",
+    "测试用例管理",
+    "测试执行"
+  ],
+  "negativeKeywords": [
+    "官网",
+    "网站",
+    "落地页",
+    "landing page",
+    "portfolio"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "lovable-bug-triage-dashboard",
+  "audience": "tob",
+  "app": {
+    "id": "lovable_bug_triage_dashboard",
+    "name": "缺陷提交与分诊面板",
+    "subtitle": "标准化缺陷表单、严重级别、状态仪表盘、分诊规则和发布风险跟踪",
+    "layout": "sidebar-left",
+    "theme": "dark",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email",
+        "google"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "BugReport",
+        "label": "缺陷报告",
+        "fields": [
+          {
+            "name": "summary",
+            "label": "摘要",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "owner",
+            "label": "负责人",
+            "type": "user"
+          },
+          {
+            "name": "priority",
+            "label": "优先级",
+            "type": "select",
+            "options": [
+              "高",
+              "中",
+              "低"
+            ]
+          },
+          {
+            "name": "status",
+            "label": "缺陷状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "新建",
+                "label": "新建",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "评估中",
+                "label": "评估中",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "推进中",
+                "label": "推进中",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "已完成",
+                "label": "已完成",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "已搁置",
+                "label": "已搁置",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "新建",
+                "to": "评估中",
+                "label": "开始分诊"
+              },
+              {
+                "from": "评估中",
+                "to": "推进中",
+                "label": "进入修复"
+              },
+              {
+                "from": "推进中",
+                "to": "已完成",
+                "label": "验证关闭",
+                "terminalType": "completed"
+              },
+              {
+                "from": "新建",
+                "to": "已搁置",
+                "label": "不处理/重复",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "评估中",
+                "to": "已搁置",
+                "label": "不处理/重复",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "推进中",
+                "to": "已搁置",
+                "label": "搁置",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "dueDate",
+            "label": "截止日期",
+            "type": "date"
+          },
+          {
+            "name": "notes",
+            "label": "备注",
+            "type": "richText"
+          },
+          {
+            "name": "severity",
+            "label": "严重级别",
+            "type": "select",
+            "options": [
+              "S0",
+              "S1",
+              "S2",
+              "S3"
+            ]
+          },
+          {
+            "name": "component",
+            "label": "模块",
+            "type": "select",
+            "options": [
+              "前端",
+              "后端",
+              "移动端",
+              "数据",
+              "集成"
+            ]
+          },
+          {
+            "name": "reproSteps",
+            "label": "复现步骤",
+            "type": "richText"
+          }
+        ],
+        "primaryField": "summary",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_BugReport_approval_policy",
+            "label": "缺陷报告审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_BugReport_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "ReleaseTrain",
+        "label": "发布列车",
+        "fields": [
+          {
+            "name": "version",
+            "label": "版本",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "owner",
+            "label": "负责人",
+            "type": "user"
+          },
+          {
+            "name": "priority",
+            "label": "优先级",
+            "type": "select",
+            "options": [
+              "高",
+              "中",
+              "低"
+            ]
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "待处理",
+                "label": "待处理",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "进行中",
+                "label": "进行中",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "待复核",
+                "label": "待复核",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 60
+              },
+              {
+                "value": "已完成",
+                "label": "已完成",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              }
+            ],
+            "transitions": [
+              {
+                "from": "待处理",
+                "to": "进行中",
+                "label": "开始处理"
+              },
+              {
+                "from": "进行中",
+                "to": "待复核",
+                "label": "提交复核"
+              },
+              {
+                "from": "待复核",
+                "to": "已完成",
+                "label": "确认完成",
+                "terminalType": "completed"
+              }
+            ]
+          },
+          {
+            "name": "dueDate",
+            "label": "截止日期",
+            "type": "date"
+          },
+          {
+            "name": "notes",
+            "label": "备注",
+            "type": "richText"
+          },
+          {
+            "name": "releaseDate",
+            "label": "发布日期",
+            "type": "date"
+          },
+          {
+            "name": "riskLevel",
+            "label": "风险",
+            "type": "select",
+            "options": [
+              "低",
+              "中",
+              "高"
+            ]
+          },
+          {
+            "name": "ownerTeam",
+            "label": "负责团队",
+            "type": "department"
+          }
+        ],
+        "primaryField": "version",
+        "stateField": "status"
+      },
+      {
+        "name": "TriageRule",
+        "label": "分诊规则",
+        "fields": [
+          {
+            "name": "ruleName",
+            "label": "规则名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "owner",
+            "label": "负责人",
+            "type": "user"
+          },
+          {
+            "name": "priority",
+            "label": "优先级",
+            "type": "select",
+            "options": [
+              "高",
+              "中",
+              "低"
+            ]
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "待处理",
+                "label": "待处理",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "进行中",
+                "label": "进行中",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "待复核",
+                "label": "待复核",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 60
+              },
+              {
+                "value": "已完成",
+                "label": "已完成",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              }
+            ],
+            "transitions": [
+              {
+                "from": "待处理",
+                "to": "进行中",
+                "label": "开始处理"
+              },
+              {
+                "from": "进行中",
+                "to": "待复核",
+                "label": "提交复核"
+              },
+              {
+                "from": "待复核",
+                "to": "已完成",
+                "label": "确认完成",
+                "terminalType": "completed"
+              }
+            ]
+          },
+          {
+            "name": "dueDate",
+            "label": "截止日期",
+            "type": "date"
+          },
+          {
+            "name": "notes",
+            "label": "备注",
+            "type": "richText"
+          },
+          {
+            "name": "condition",
+            "label": "条件",
+            "type": "text"
+          },
+          {
+            "name": "assigneeTeam",
+            "label": "分配团队",
+            "type": "department"
+          },
+          {
+            "name": "slaHours",
+            "label": "SLA 小时",
+            "type": "number"
+          }
+        ],
+        "primaryField": "ruleName",
+        "stateField": "status"
+      }
+    ],
+    "relationships": [],
+    "actions": [
+      {
+        "entity": "BugReport",
+        "id": "submit_BugReport_approval_policy",
+        "label": "缺陷报告审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_BugReport_approval_policy"
+      }
+    ],
+    "queries": [],
+    "roles": {
+      "defaultRole": "operator",
+      "roles": {
+        "admin": {
+          "label": "管理员",
+          "access": "*"
+        },
+        "manager": {
+          "label": "经理",
+          "entities": {
+            "BugReport": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ReleaseTrain": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "TriageRule": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "operator": {
+          "label": "业务人员",
+          "entities": {
+            "BugReport": {
+              "read": "record.owner == user.id",
+              "create": true,
+              "update": "record.owner == user.id",
+              "delete": false
+            },
+            "ReleaseTrain": {
+              "read": "record.owner == user.id",
+              "create": true,
+              "update": "record.owner == user.id",
+              "delete": false
+            },
+            "TriageRule": {
+              "read": "record.owner == user.id",
+              "create": true,
+              "update": "record.owner == user.id",
+              "delete": false
+            }
+          }
+        },
+        "auditor": {
+          "label": "审计员",
+          "entities": {
+            "BugReport": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "ReleaseTrain": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "TriageRule": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "super_admin": {
+          "label": "超级管理员",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "BugReport_owner_scope": {
+          "type": "sharing",
+          "entity": "BugReport",
+          "roles": [
+            "operator"
+          ],
+          "actions": [
+            "read",
+            "update"
+          ],
+          "condition": "record.owner == user.id"
+        },
+        "ReleaseTrain_owner_scope": {
+          "type": "sharing",
+          "entity": "ReleaseTrain",
+          "roles": [
+            "operator"
+          ],
+          "actions": [
+            "read",
+            "update"
+          ],
+          "condition": "record.owner == user.id"
+        },
+        "TriageRule_owner_scope": {
+          "type": "sharing",
+          "entity": "TriageRule",
+          "roles": [
+            "operator"
+          ],
+          "actions": [
+            "read",
+            "update"
+          ],
+          "condition": "record.owner == user.id"
+        }
+      },
+      "assignment": {
+        "BugReport_assign_current_user": {
+          "type": "assignment",
+          "label": "缺陷报告 owner assignment",
+          "entity": "BugReport",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "owner": "$user.id"
+            }
+          }
+        },
+        "ReleaseTrain_assign_current_user": {
+          "type": "assignment",
+          "label": "发布列车 owner assignment",
+          "entity": "ReleaseTrain",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "owner": "$user.id"
+            }
+          }
+        },
+        "TriageRule_assign_current_user": {
+          "type": "assignment",
+          "label": "分诊规则 owner assignment",
+          "entity": "TriageRule",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "owner": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {},
+      "approval": {
+        "BugReport_approval_policy": {
+          "type": "approval",
+          "label": "缺陷报告审批规则",
+          "entity": "BugReport",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "approvedState": "已完成"
+          }
+        }
+      },
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_BugReport_assign_current_user",
+        "label": "缺陷报告 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "BugReport",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "owner": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_ReleaseTrain_assign_current_user",
+        "label": "发布列车 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "ReleaseTrain",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "owner": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_TriageRule_assign_current_user",
+        "label": "分诊规则 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "TriageRule",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "owner": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_BugReport_approval_policy",
+        "label": "缺陷报告 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "BugReport",
+          "actionId": "submit_BugReport_approval_policy",
+          "label": "缺陷报告 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_BugReport_approval_policy",
+            "policyId": "policy_BugReport_approval_policy",
+            "requiredApprovals": 1
+          },
+          {
+            "id": "mark_approved",
+            "type": "set_state",
+            "field": "status",
+            "to": "已完成"
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "bug-dashboard",
+        "type": "Dashboard",
+        "title": "缺陷风险",
+        "metrics": [
+          {
+            "id": "bugs",
+            "label": "缺陷数",
+            "entity": "BugReport",
+            "aggregate": "count"
+          },
+          {
+            "id": "rules",
+            "label": "分诊规则",
+            "entity": "TriageRule",
+            "aggregate": "count"
+          },
+          {
+            "id": "releases",
+            "label": "发布列车",
+            "entity": "ReleaseTrain",
+            "aggregate": "count"
+          }
+        ]
+      },
+      {
+        "id": "bug-board",
+        "type": "KanbanBoard",
+        "title": "缺陷流转",
+        "entity": "BugReport",
+        "actions": [
+          "create",
+          "update",
+          "review"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "severity",
+          "component",
+          "owner",
+          "dueDate"
+        ]
+      },
+      {
+        "id": "triage-rules",
+        "type": "EntityList",
+        "title": "分诊规则",
+        "entity": "TriageRule",
+        "columns": [
+          "ruleName",
+          "condition",
+          "assigneeTeam",
+          "slaHours",
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "lovable-bug-triage-dashboard-agent",
+        "type": "AgentPanel",
+        "title": "AI 助手",
+        "suggestions": [
+          {
+            "id": "summarize",
+            "title": "总结当前工作区",
+            "description": "根据表格、看板和状态生成本周摘要。"
+          },
+          {
+            "id": "next-actions",
+            "title": "生成下一步动作",
+            "description": "识别阻塞项、负责人和优先级。"
+          },
+          {
+            "id": "draft-update",
+            "title": "生成对外更新",
+            "description": "把内部状态整理成客户、团队或管理层可读的说明。"
+          }
+        ]
+      },
+      {
+        "id": "lovable-bug-triage-dashboard--enterprise--record-highlights",
+        "type": "RecordHighlightsView",
+        "title": "Record highlights",
+        "entity": "BugReport",
+        "summaryFields": [
+          "summary",
+          "owner",
+          "priority",
+          "status"
+        ]
+      },
+      {
+        "id": "lovable-bug-triage-dashboard--enterprise--global-search",
+        "type": "GlobalSearchView",
+        "title": "Global search",
+        "entity": "BugReport",
+        "summaryFields": [
+          "summary",
+          "owner",
+          "priority",
+          "status"
+        ]
+      },
+      {
+        "id": "lovable-bug-triage-dashboard--enterprise--quick-action-bar",
+        "type": "QuickActionBarView",
+        "title": "Quick actions",
+        "entity": "BugReport",
+        "summaryFields": [
+          "summary",
+          "owner",
+          "priority",
+          "status"
+        ]
+      },
+      {
+        "id": "lovable-bug-triage-dashboard--enterprise--airecord-summary",
+        "type": "AIRecordSummaryView",
+        "title": "AI record summary",
+        "entity": "BugReport",
+        "summaryFields": [
+          "summary",
+          "owner",
+          "priority",
+          "status"
+        ]
+      },
+      {
+        "id": "lovable-bug-triage-dashboard--enterprise--approval-panel",
+        "type": "ApprovalPanelView",
+        "title": "Approval panel",
+        "entity": "BugReport",
+        "summaryFields": [
+          "summary",
+          "owner",
+          "priority",
+          "status"
+        ]
+      },
+      {
+        "id": "lovable-bug-triage-dashboard--enterprise--bulk-edit",
+        "type": "BulkEditView",
+        "title": "Bulk edit",
+        "entity": "BugReport",
+        "summaryFields": [
+          "summary",
+          "owner",
+          "priority",
+          "status"
+        ]
+      },
+      {
+        "id": "lovable-bug-triage-dashboard--enterprise--import-wizard",
+        "type": "ImportWizardView",
+        "title": "Import wizard",
+        "entity": "BugReport",
+        "summaryFields": [
+          "summary",
+          "owner",
+          "priority",
+          "status"
+        ]
+      },
+      {
+        "id": "lovable-bug-triage-dashboard--enterprise--service-console",
+        "type": "ServiceConsoleView",
+        "title": "Service console",
+        "entity": "BugReport",
+        "summaryFields": [
+          "summary",
+          "owner",
+          "priority",
+          "status"
+        ]
+      },
+      {
+        "id": "lovable-bug-triage-dashboard--enterprise--exception-center",
+        "type": "ExceptionCenterView",
+        "title": "Exception center",
+        "entity": "BugReport",
+        "summaryFields": [
+          "summary",
+          "owner",
+          "priority",
+          "status"
+        ]
+      },
+      {
+        "id": "lovable-bug-triage-dashboard--enterprise--retry-console",
+        "type": "RetryConsoleView",
+        "title": "Retry console",
+        "entity": "BugReport",
+        "summaryFields": [
+          "summary",
+          "owner",
+          "priority",
+          "status"
+        ]
+      },
+      {
+        "id": "release-train-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "发布列车管理",
+        "entity": "ReleaseTrain",
+        "columns": [
+          "version",
+          "owner",
+          "priority",
+          "status",
+          "dueDate",
+          "notes"
+        ],
+        "search": [
+          "version"
+        ],
+        "filters": [
+          "priority",
+          "status",
+          "riskLevel"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "缺陷风险",
+        "view": "bug-dashboard",
+        "roles": [
+          "admin",
+          "manager",
+          "operator"
+        ]
+      },
+      {
+        "label": "缺陷流转",
+        "view": "bug-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator"
+        ]
+      },
+      {
+        "label": "分诊规则",
+        "view": "triage-rules",
+        "roles": [
+          "admin",
+          "manager",
+          "operator"
+        ]
+      },
+      {
+        "label": "AI 助手",
+        "view": "lovable-bug-triage-dashboard-agent",
+        "roles": [
+          "admin",
+          "manager",
+          "operator"
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,4696 @@
+{
+  "name": "NightPOS 多门店经营系统",
+  "subtitle": "夜间娱乐场所连锁经营：商户与门店、开台点单结账、顾客与寄存、库存与调拨、排班工资与多门店汇总",
+  "audience": "tob",
+  "locale": "zh-CN",
+  "currency": "JPY",
+  "entities": [
+    {
+      "name": "Plan",
+      "label": "套餐",
+      "requestTerm": [
+        "套餐",
+        "额度",
+        "计费"
+      ],
+      "primaryField": "name",
+      "fields": [
+        {
+          "name": "name",
+          "label": "套餐",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "monthlyFee",
+          "label": "月费",
+          "type": "currency",
+          "required": true,
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "storeQuota",
+          "label": "门店额度",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": 1,
+            "max": 500
+          }
+        },
+        {
+          "name": "staffQuota",
+          "label": "人员额度",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": 1,
+            "max": 10000
+          }
+        },
+        {
+          "name": "features",
+          "label": "包含能力",
+          "type": "longText"
+        },
+        {
+          "name": "active",
+          "label": "可签约",
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "name": "Merchant",
+      "label": "商户",
+      "requestTerm": [
+        "商户",
+        "合同",
+        "服务状态"
+      ],
+      "primaryField": "name",
+      "fields": [
+        {
+          "name": "name",
+          "label": "商户名称",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "code",
+          "label": "商户标识",
+          "type": "text",
+          "required": true,
+          "validation": {
+            "pattern": "^M-\\d{4}$"
+          }
+        },
+        {
+          "name": "contractParty",
+          "label": "合同主体",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "contact",
+          "label": "联系方式",
+          "type": "text"
+        },
+        {
+          "name": "plan",
+          "label": "套餐",
+          "type": "relation",
+          "relationEntity": "Plan",
+          "required": true
+        },
+        {
+          "name": "serviceStart",
+          "label": "服务开始",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "serviceEnd",
+          "label": "服务到期",
+          "type": "date"
+        },
+        {
+          "name": "firstAdmin",
+          "label": "首位管理员",
+          "type": "text"
+        },
+        {
+          "name": "status",
+          "label": "服务状态",
+          "type": "status",
+          "options": [
+            {
+              "value": "待开通",
+              "category": "pending"
+            },
+            {
+              "value": "正常服务",
+              "category": "positive"
+            },
+            {
+              "value": "暂停服务",
+              "category": "warning"
+            },
+            {
+              "value": "终止服务",
+              "category": "negative"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "待开通",
+              "to": "正常服务",
+              "label": "开通服务",
+              "requireFields": [
+                "firstAdmin"
+              ],
+              "sideEffects": {
+                "activatedAt": "{{ $now }}"
+              }
+            },
+            {
+              "from": "正常服务",
+              "to": "暂停服务",
+              "label": "暂停服务",
+              "requireFields": [
+                "statusReason"
+              ]
+            },
+            {
+              "from": "暂停服务",
+              "to": "正常服务",
+              "label": "恢复服务"
+            },
+            {
+              "from": "暂停服务",
+              "to": "终止服务",
+              "label": "终止服务",
+              "requireFields": [
+                "statusReason"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "statusReason",
+          "label": "状态变更原因",
+          "type": "text"
+        },
+        {
+          "name": "activatedAt",
+          "label": "开通时间",
+          "type": "datetime"
+        },
+        {
+          "name": "storeCount",
+          "label": "门店数",
+          "type": "number",
+          "derived": true,
+          "rollup": {
+            "entity": "Store",
+            "via": "merchant",
+            "aggregate": "count",
+            "where": {
+              "field": "status",
+              "notIn": [
+                "已关闭"
+              ]
+            }
+          }
+        },
+        {
+          "name": "billedTotal",
+          "label": "已确认账单合计",
+          "type": "currency",
+          "derived": true,
+          "rollup": {
+            "entity": "MerchantBill",
+            "via": "merchant",
+            "aggregate": "sum",
+            "field": "amount",
+            "where": {
+              "field": "status",
+              "in": [
+                "待支付",
+                "已支付"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "MerchantBill",
+      "label": "商户账单",
+      "requestTerm": [
+        "账单",
+        "结算周期",
+        "计费"
+      ],
+      "primaryField": "code",
+      "fields": [
+        {
+          "name": "code",
+          "label": "账单编号",
+          "type": "text",
+          "required": true,
+          "sourceType": "autonumber",
+          "autonumberFormat": {
+            "prefix": "BL-",
+            "date": "YYYYMM",
+            "separator": "-",
+            "padding": 4
+          }
+        },
+        {
+          "name": "merchant",
+          "label": "商户",
+          "type": "relation",
+          "relationEntity": "Merchant",
+          "required": true
+        },
+        {
+          "name": "period",
+          "label": "结算周期",
+          "type": "text",
+          "required": true,
+          "validation": {
+            "pattern": "^\\d{4}-\\d{2}$"
+          }
+        },
+        {
+          "name": "planSnapshot",
+          "label": "计费套餐名称（发生时文本）",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "storeBreakdown",
+          "label": "门店费用明细（文本）",
+          "type": "longText"
+        },
+        {
+          "name": "amount",
+          "label": "应付总额",
+          "type": "currency",
+          "required": true,
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "dueOn",
+          "label": "到期日",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "status",
+          "label": "状态",
+          "type": "status",
+          "options": [
+            {
+              "value": "草稿",
+              "category": "pending"
+            },
+            {
+              "value": "待支付",
+              "category": "warning"
+            },
+            {
+              "value": "已支付",
+              "category": "positive"
+            },
+            {
+              "value": "已作废",
+              "category": "neutral"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "草稿",
+              "to": "待支付",
+              "label": "确认账单",
+              "sideEffects": {
+                "confirmedAt": "{{ $now }}"
+              }
+            },
+            {
+              "from": "待支付",
+              "to": "已支付",
+              "label": "标记已支付",
+              "sideEffects": {
+                "paidAt": "{{ $now }}"
+              }
+            },
+            {
+              "from": "待支付",
+              "to": "已作废",
+              "label": "作废",
+              "requireFields": [
+                "voidReason"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "confirmedAt",
+          "label": "确认时间",
+          "type": "datetime"
+        },
+        {
+          "name": "paidAt",
+          "label": "支付时间",
+          "type": "datetime"
+        },
+        {
+          "name": "voidReason",
+          "label": "作废原因",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "name": "Region",
+      "label": "区域",
+      "requestTerm": [
+        "区域",
+        "区域管理人员"
+      ],
+      "primaryField": "name",
+      "fields": [
+        {
+          "name": "name",
+          "label": "区域",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "merchant",
+          "label": "商户",
+          "type": "relation",
+          "relationEntity": "Merchant",
+          "required": true
+        },
+        {
+          "name": "manager",
+          "label": "区域管理人员",
+          "type": "text"
+        },
+        {
+          "name": "storeCount",
+          "label": "门店数",
+          "type": "number",
+          "derived": true,
+          "rollup": {
+            "entity": "Store",
+            "via": "region",
+            "aggregate": "count"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Store",
+      "label": "门店",
+      "requestTerm": [
+        "门店",
+        "经营设置",
+        "营业时间",
+        "开业检查"
+      ],
+      "primaryField": "name",
+      "fields": [
+        {
+          "name": "name",
+          "label": "门店名称",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "code",
+          "label": "门店代码",
+          "type": "text",
+          "required": true,
+          "validation": {
+            "pattern": "^S-\\d{3}$"
+          }
+        },
+        {
+          "name": "merchant",
+          "label": "商户",
+          "type": "relation",
+          "relationEntity": "Merchant",
+          "required": true
+        },
+        {
+          "name": "region",
+          "label": "区域",
+          "type": "relation",
+          "relationEntity": "Region"
+        },
+        {
+          "name": "address",
+          "label": "地址",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "businessType",
+          "label": "业态",
+          "type": "select",
+          "required": true,
+          "options": [
+            "Lounge",
+            "Club",
+            "Bar",
+            "Snack",
+            "Host Club"
+          ]
+        },
+        {
+          "name": "openTime",
+          "label": "营业开始",
+          "type": "text",
+          "required": true,
+          "validation": {
+            "pattern": "^\\d{2}:\\d{2}$"
+          }
+        },
+        {
+          "name": "closeTime",
+          "label": "营业结束",
+          "type": "text",
+          "required": true,
+          "validation": {
+            "pattern": "^\\d{2}:\\d{2}$"
+          }
+        },
+        {
+          "name": "taxRate",
+          "label": "税率（%）",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": 0,
+            "max": 30
+          }
+        },
+        {
+          "name": "serviceRate",
+          "label": "服务费率（%）",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": 0,
+            "max": 50
+          }
+        },
+        {
+          "name": "cardFeeRate",
+          "label": "刷卡费率（%）",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": 0,
+            "max": 10
+          }
+        },
+        {
+          "name": "extensionFee",
+          "label": "延长费（每 30 分钟）",
+          "type": "currency",
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "plannedOpenDate",
+          "label": "计划营业日",
+          "type": "date"
+        },
+        {
+          "name": "status",
+          "label": "门店状态",
+          "type": "status",
+          "options": [
+            {
+              "value": "筹备中",
+              "category": "pending"
+            },
+            {
+              "value": "营业中",
+              "category": "positive"
+            },
+            {
+              "value": "临时停业",
+              "category": "warning"
+            },
+            {
+              "value": "已关闭",
+              "category": "neutral"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "筹备中",
+              "to": "营业中",
+              "label": "开业检查通过并启用",
+              "sideEffects": {
+                "openedAt": "{{ $now }}"
+              }
+            },
+            {
+              "from": "营业中",
+              "to": "临时停业",
+              "label": "临时停业",
+              "requireFields": [
+                "closureReason"
+              ]
+            },
+            {
+              "from": "临时停业",
+              "to": "营业中",
+              "label": "恢复营业"
+            },
+            {
+              "from": "临时停业",
+              "to": "已关闭",
+              "label": "永久关闭",
+              "requireFields": [
+                "closureReason"
+              ],
+              "sideEffects": {
+                "closedAt": "{{ $now }}"
+              }
+            }
+          ]
+        },
+        {
+          "name": "closureReason",
+          "label": "停业 / 关闭原因",
+          "type": "text"
+        },
+        {
+          "name": "openedAt",
+          "label": "启用时间",
+          "type": "datetime"
+        },
+        {
+          "name": "closedAt",
+          "label": "关闭时间",
+          "type": "datetime"
+        },
+        {
+          "name": "settingsUpdatedAt",
+          "label": "经营设置最后更新",
+          "type": "datetime"
+        },
+        {
+          "name": "tableCount",
+          "label": "桌台数",
+          "type": "number",
+          "derived": true,
+          "rollup": {
+            "entity": "DiningTable",
+            "via": "store",
+            "aggregate": "count"
+          }
+        },
+        {
+          "name": "openOrders",
+          "label": "营业中订单",
+          "type": "number",
+          "derived": true,
+          "rollup": {
+            "entity": "Order",
+            "via": "store",
+            "aggregate": "count",
+            "where": {
+              "field": "status",
+              "equals": "营业中"
+            }
+          }
+        },
+        {
+          "name": "salesTotal",
+          "label": "已结账销售合计",
+          "type": "currency",
+          "derived": true,
+          "rollup": {
+            "entity": "Order",
+            "via": "store",
+            "aggregate": "sum",
+            "field": "total",
+            "where": {
+              "field": "status",
+              "equals": "已结账"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Employee",
+      "label": "员工档案",
+      "requestTerm": [
+        "员工档案",
+        "人员",
+        "用户账号",
+        "Cast"
+      ],
+      "primaryField": "name",
+      "fields": [
+        {
+          "name": "name",
+          "label": "姓名",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "merchant",
+          "label": "所属商户",
+          "type": "relation",
+          "relationEntity": "Merchant",
+          "required": true
+        },
+        {
+          "name": "homeStore",
+          "label": "当前工作门店",
+          "type": "relation",
+          "relationEntity": "Store",
+          "required": true
+        },
+        {
+          "name": "phone",
+          "label": "联系方式",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "email",
+          "label": "登录标识（可空）",
+          "type": "text"
+        },
+        {
+          "name": "category",
+          "label": "业务分类",
+          "type": "select",
+          "required": true,
+          "options": [
+            "店长",
+            "收银员",
+            "服务员",
+            "Cast",
+            "区域经理",
+            "商户管理"
+          ]
+        },
+        {
+          "name": "hasAccount",
+          "label": "拥有登录账号",
+          "type": "boolean"
+        },
+        {
+          "name": "accountStatus",
+          "label": "账号状态",
+          "type": "select",
+          "options": [
+            {
+              "value": "正常",
+              "category": "positive"
+            },
+            {
+              "value": "已停用",
+              "category": "negative"
+            },
+            {
+              "value": "无账号",
+              "category": "neutral"
+            }
+          ]
+        },
+        {
+          "name": "status",
+          "label": "在职状态",
+          "type": "select",
+          "required": true,
+          "options": [
+            {
+              "value": "在职",
+              "category": "positive"
+            },
+            {
+              "value": "离职",
+              "category": "neutral"
+            }
+          ]
+        },
+        {
+          "name": "assignmentCount",
+          "label": "任职门店数",
+          "type": "number",
+          "derived": true,
+          "rollup": {
+            "entity": "Assignment",
+            "via": "employee",
+            "aggregate": "count",
+            "where": {
+              "field": "status",
+              "equals": "在职"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Assignment",
+      "label": "任职关系",
+      "requestTerm": [
+        "任职关系",
+        "岗位",
+        "门店授权",
+        "调店",
+        "跨店任职"
+      ],
+      "primaryField": "code",
+      "fields": [
+        {
+          "name": "code",
+          "label": "任职编号",
+          "type": "text",
+          "required": true,
+          "sourceType": "autonumber",
+          "autonumberFormat": {
+            "prefix": "AS-",
+            "date": "YYYY",
+            "separator": "-",
+            "padding": 4
+          }
+        },
+        {
+          "name": "employee",
+          "label": "员工",
+          "type": "relation",
+          "relationEntity": "Employee",
+          "required": true
+        },
+        {
+          "name": "store",
+          "label": "门店",
+          "type": "relation",
+          "relationEntity": "Store",
+          "required": true
+        },
+        {
+          "name": "position",
+          "label": "岗位",
+          "type": "select",
+          "required": true,
+          "options": [
+            "店长",
+            "收银员",
+            "服务员",
+            "Cast",
+            "厨房",
+            "保安"
+          ]
+        },
+        {
+          "name": "storeRole",
+          "label": "门店角色",
+          "type": "select",
+          "required": true,
+          "options": [
+            "门店管理员",
+            "门店员工",
+            "普通员工"
+          ]
+        },
+        {
+          "name": "startDate",
+          "label": "开始日期",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "endDate",
+          "label": "结束日期",
+          "type": "date"
+        },
+        {
+          "name": "status",
+          "label": "状态",
+          "type": "status",
+          "options": [
+            {
+              "value": "待生效",
+              "category": "pending"
+            },
+            {
+              "value": "在职",
+              "category": "positive"
+            },
+            {
+              "value": "暂停",
+              "category": "warning"
+            },
+            {
+              "value": "已结束",
+              "category": "neutral"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "待生效",
+              "to": "在职",
+              "label": "生效"
+            },
+            {
+              "from": "在职",
+              "to": "暂停",
+              "label": "暂停任职",
+              "requireFields": [
+                "notes"
+              ]
+            },
+            {
+              "from": "暂停",
+              "to": "在职",
+              "label": "恢复任职"
+            },
+            {
+              "from": "在职",
+              "to": "已结束",
+              "label": "结束任职（调店 / 离职）",
+              "requireFields": [
+                "endDate"
+              ]
+            },
+            {
+              "from": "暂停",
+              "to": "已结束",
+              "label": "结束任职",
+              "requireFields": [
+                "endDate"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "notes",
+          "label": "备注",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "name": "MerchantPolicy",
+      "label": "商户统一政策",
+      "requestTerm": [
+        "跨店经营设置下发",
+        "统一政策",
+        "强制统一"
+      ],
+      "primaryField": "name",
+      "fields": [
+        {
+          "name": "name",
+          "label": "政策",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "merchant",
+          "label": "商户",
+          "type": "relation",
+          "relationEntity": "Merchant",
+          "required": true
+        },
+        {
+          "name": "item",
+          "label": "设置项",
+          "type": "select",
+          "required": true,
+          "options": [
+            "税率",
+            "服务费率",
+            "刷卡费率",
+            "延长费",
+            "营业时间",
+            "票据规则",
+            "支付方式"
+          ]
+        },
+        {
+          "name": "value",
+          "label": "政策值",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "mandatory",
+          "label": "强制统一（门店不可覆盖）",
+          "type": "boolean"
+        },
+        {
+          "name": "effectiveFrom",
+          "label": "生效日期",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "appliesTo",
+          "label": "适用范围说明",
+          "type": "text"
+        },
+        {
+          "name": "status",
+          "label": "状态",
+          "type": "select",
+          "required": true,
+          "options": [
+            {
+              "value": "即将生效",
+              "category": "pending"
+            },
+            {
+              "value": "生效中",
+              "category": "positive"
+            },
+            {
+              "value": "已失效",
+              "category": "neutral"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Floor",
+      "label": "楼面区域",
+      "requestTerm": [
+        "楼面",
+        "布局"
+      ],
+      "primaryField": "name",
+      "fields": [
+        {
+          "name": "name",
+          "label": "楼面名称",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "store",
+          "label": "门店",
+          "type": "relation",
+          "relationEntity": "Store",
+          "required": true
+        },
+        {
+          "name": "sortOrder",
+          "label": "顺序",
+          "type": "number",
+          "validation": {
+            "min": 1,
+            "max": 99
+          }
+        },
+        {
+          "name": "published",
+          "label": "已发布",
+          "type": "boolean"
+        },
+        {
+          "name": "tableCount",
+          "label": "桌台数",
+          "type": "number",
+          "derived": true,
+          "rollup": {
+            "entity": "DiningTable",
+            "via": "floor",
+            "aggregate": "count"
+          }
+        }
+      ]
+    },
+    {
+      "name": "DiningTable",
+      "label": "桌台",
+      "requestTerm": [
+        "桌台",
+        "空闲",
+        "占用"
+      ],
+      "primaryField": "name",
+      "fields": [
+        {
+          "name": "name",
+          "label": "桌台",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "store",
+          "label": "门店",
+          "type": "relation",
+          "relationEntity": "Store",
+          "required": true
+        },
+        {
+          "name": "floor",
+          "label": "楼面区域",
+          "type": "relation",
+          "relationEntity": "Floor",
+          "required": true
+        },
+        {
+          "name": "capacity",
+          "label": "容量",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": 1,
+            "max": 40
+          }
+        },
+        {
+          "name": "tableType",
+          "label": "类型",
+          "type": "select",
+          "required": true,
+          "options": [
+            "卡座",
+            "吧台",
+            "包厢",
+            "散台"
+          ]
+        },
+        {
+          "name": "status",
+          "label": "状态",
+          "type": "status",
+          "options": [
+            {
+              "value": "空闲",
+              "category": "positive"
+            },
+            {
+              "value": "占用",
+              "category": "warning"
+            },
+            {
+              "value": "不可用",
+              "category": "neutral"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "空闲",
+              "to": "占用",
+              "label": "开台占用"
+            },
+            {
+              "from": "占用",
+              "to": "空闲",
+              "label": "释放桌台"
+            },
+            {
+              "from": "空闲",
+              "to": "不可用",
+              "label": "设为不可用",
+              "requireFields": [
+                "notes"
+              ]
+            },
+            {
+              "from": "不可用",
+              "to": "空闲",
+              "label": "恢复可用"
+            }
+          ]
+        },
+        {
+          "name": "notes",
+          "label": "备注",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "name": "Product",
+      "label": "商品",
+      "requestTerm": [
+        "商品",
+        "变价",
+        "停用",
+        "可售目录"
+      ],
+      "primaryField": "name",
+      "fields": [
+        {
+          "name": "name",
+          "label": "商品",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "store",
+          "label": "门店",
+          "type": "relation",
+          "relationEntity": "Store",
+          "required": true
+        },
+        {
+          "name": "category",
+          "label": "分类",
+          "type": "select",
+          "required": true,
+          "options": [
+            "酒水",
+            "软饮",
+            "小食",
+            "指名",
+            "延长",
+            "服务"
+          ]
+        },
+        {
+          "name": "price",
+          "label": "售价",
+          "type": "currency",
+          "required": true,
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "priceEffectiveFrom",
+          "label": "价格生效日",
+          "type": "date"
+        },
+        {
+          "name": "trackStock",
+          "label": "管理库存",
+          "type": "boolean"
+        },
+        {
+          "name": "keepable",
+          "label": "可寄存",
+          "type": "boolean"
+        },
+        {
+          "name": "status",
+          "label": "状态",
+          "type": "select",
+          "required": true,
+          "options": [
+            {
+              "value": "在售",
+              "category": "positive"
+            },
+            {
+              "value": "停用",
+              "category": "neutral"
+            }
+          ]
+        },
+        {
+          "name": "stockQty",
+          "label": "当前库存",
+          "type": "number",
+          "derived": true,
+          "rollup": {
+            "entity": "StockMovement",
+            "via": "product",
+            "aggregate": "sum",
+            "field": "qty"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Referrer",
+      "label": "推荐人",
+      "requestTerm": [
+        "推荐人",
+        "佣金比例",
+        "佣金"
+      ],
+      "primaryField": "name",
+      "fields": [
+        {
+          "name": "name",
+          "label": "推荐人",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "store",
+          "label": "门店",
+          "type": "relation",
+          "relationEntity": "Store",
+          "required": true
+        },
+        {
+          "name": "contact",
+          "label": "联系方式",
+          "type": "text"
+        },
+        {
+          "name": "commissionRate",
+          "label": "佣金比例（%）",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": 0,
+            "max": 50
+          }
+        },
+        {
+          "name": "status",
+          "label": "状态",
+          "type": "select",
+          "required": true,
+          "options": [
+            {
+              "value": "有效",
+              "category": "positive"
+            },
+            {
+              "value": "停用",
+              "category": "neutral"
+            }
+          ]
+        },
+        {
+          "name": "commissionTotal",
+          "label": "已结账佣金合计",
+          "type": "currency",
+          "derived": true,
+          "rollup": {
+            "entity": "Order",
+            "via": "referrer",
+            "aggregate": "sum",
+            "field": "commission",
+            "where": {
+              "field": "status",
+              "equals": "已结账"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Customer",
+      "label": "顾客",
+      "requestTerm": [
+        "顾客",
+        "积分",
+        "消费历史",
+        "来店"
+      ],
+      "primaryField": "name",
+      "fields": [
+        {
+          "name": "name",
+          "label": "姓名",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "store",
+          "label": "门店",
+          "type": "relation",
+          "relationEntity": "Store",
+          "required": true
+        },
+        {
+          "name": "phone",
+          "label": "电话",
+          "type": "text"
+        },
+        {
+          "name": "visits",
+          "label": "来店次数",
+          "type": "number",
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "totalSpend",
+          "label": "累计消费",
+          "type": "currency",
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "points",
+          "label": "积分",
+          "type": "number",
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "lastVisitOn",
+          "label": "最近来店",
+          "type": "date"
+        },
+        {
+          "name": "notes",
+          "label": "业务备注",
+          "type": "text"
+        },
+        {
+          "name": "orderCount",
+          "label": "已结账订单",
+          "type": "number",
+          "derived": true,
+          "rollup": {
+            "entity": "Order",
+            "via": "customer",
+            "aggregate": "count",
+            "where": {
+              "field": "status",
+              "equals": "已结账"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Order",
+      "label": "订单",
+      "requestTerm": [
+        "订单",
+        "开台",
+        "结账",
+        "取消",
+        "并桌",
+        "移桌"
+      ],
+      "primaryField": "code",
+      "fields": [
+        {
+          "name": "code",
+          "label": "订单编号",
+          "type": "text",
+          "required": true,
+          "sourceType": "autonumber",
+          "autonumberFormat": {
+            "prefix": "OD-",
+            "date": "YYYYMMDD",
+            "separator": "-",
+            "padding": 4
+          }
+        },
+        {
+          "name": "store",
+          "label": "门店",
+          "type": "relation",
+          "relationEntity": "Store",
+          "required": true
+        },
+        {
+          "name": "table",
+          "label": "桌台",
+          "type": "relation",
+          "relationEntity": "DiningTable",
+          "required": true
+        },
+        {
+          "name": "guests",
+          "label": "客人数",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": 1,
+            "max": 40
+          }
+        },
+        {
+          "name": "customer",
+          "label": "顾客",
+          "type": "relation",
+          "relationEntity": "Customer"
+        },
+        {
+          "name": "referrer",
+          "label": "推荐人",
+          "type": "relation",
+          "relationEntity": "Referrer"
+        },
+        {
+          "name": "referrerName",
+          "label": "推荐人（发生时）",
+          "type": "text"
+        },
+        {
+          "name": "referrerRate",
+          "label": "佣金比例（发生时 %）",
+          "type": "number",
+          "validation": {
+            "min": 0,
+            "max": 50
+          }
+        },
+        {
+          "name": "openedAt",
+          "label": "开台时间",
+          "type": "datetime",
+          "required": true
+        },
+        {
+          "name": "taxRate",
+          "label": "税率（发生时 %）",
+          "type": "number",
+          "validation": {
+            "min": 0,
+            "max": 30
+          }
+        },
+        {
+          "name": "serviceRate",
+          "label": "服务费率（发生时 %）",
+          "type": "number",
+          "validation": {
+            "min": 0,
+            "max": 50
+          }
+        },
+        {
+          "name": "cardFeeRate",
+          "label": "刷卡费率（发生时 %）",
+          "type": "number",
+          "validation": {
+            "min": 0,
+            "max": 10
+          }
+        },
+        {
+          "name": "subtotal",
+          "label": "小计（商品 + 指名 + 延长）",
+          "type": "currency",
+          "derived": true,
+          "rollup": {
+            "entity": "OrderLine",
+            "via": "order",
+            "aggregate": "sum",
+            "field": "amount",
+            "where": {
+              "field": "status",
+              "notIn": [
+                "已作废"
+              ]
+            }
+          }
+        },
+        {
+          "name": "discount",
+          "label": "折扣",
+          "type": "currency",
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "surcharge",
+          "label": "加收",
+          "type": "currency",
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "tax",
+          "label": "税额",
+          "type": "currency",
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "serviceFee",
+          "label": "服务费",
+          "type": "currency",
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "cardFee",
+          "label": "刷卡手续费",
+          "type": "currency",
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "total",
+          "label": "总额",
+          "type": "currency",
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "cashPaid",
+          "label": "现金",
+          "type": "currency",
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "cardPaid",
+          "label": "银行卡",
+          "type": "currency",
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "creditPaid",
+          "label": "挂账",
+          "type": "currency",
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "changeGiven",
+          "label": "找零",
+          "type": "currency",
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "commission",
+          "label": "推荐人佣金",
+          "type": "currency",
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "status",
+          "label": "状态",
+          "type": "status",
+          "options": [
+            {
+              "value": "营业中",
+              "category": "info"
+            },
+            {
+              "value": "已结账",
+              "category": "positive"
+            },
+            {
+              "value": "已取消",
+              "category": "negative"
+            },
+            {
+              "value": "已合并",
+              "category": "neutral"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "营业中",
+              "to": "已结账",
+              "label": "结账",
+              "sideEffects": {
+                "closedAt": "{{ $now }}"
+              }
+            },
+            {
+              "from": "营业中",
+              "to": "已取消",
+              "label": "取消订单",
+              "requireFields": [
+                "cancelReason"
+              ],
+              "sideEffects": {
+                "closedAt": "{{ $now }}"
+              }
+            },
+            {
+              "from": "营业中",
+              "to": "已合并",
+              "label": "并入目标订单",
+              "requireFields": [
+                "mergedInto"
+              ],
+              "sideEffects": {
+                "closedAt": "{{ $now }}"
+              }
+            }
+          ]
+        },
+        {
+          "name": "mergedInto",
+          "label": "并入订单",
+          "type": "relation",
+          "relationEntity": "Order"
+        },
+        {
+          "name": "cancelReason",
+          "label": "取消原因",
+          "type": "text"
+        },
+        {
+          "name": "closedAt",
+          "label": "结束时间",
+          "type": "datetime"
+        },
+        {
+          "name": "lineCount",
+          "label": "明细数",
+          "type": "number",
+          "derived": true,
+          "rollup": {
+            "entity": "OrderLine",
+            "via": "order",
+            "aggregate": "count"
+          }
+        }
+      ]
+    },
+    {
+      "name": "OrderLine",
+      "label": "点单明细",
+      "requestTerm": [
+        "点单",
+        "明细",
+        "更正",
+        "销售归属"
+      ],
+      "primaryField": "code",
+      "fields": [
+        {
+          "name": "code",
+          "label": "明细编号",
+          "type": "text",
+          "required": true,
+          "sourceType": "autonumber",
+          "autonumberFormat": {
+            "prefix": "LN-",
+            "date": "YYYYMMDD",
+            "separator": "-",
+            "padding": 4
+          }
+        },
+        {
+          "name": "order",
+          "label": "订单",
+          "type": "relation",
+          "relationEntity": "Order",
+          "required": true
+        },
+        {
+          "name": "product",
+          "label": "商品",
+          "type": "relation",
+          "relationEntity": "Product",
+          "required": true
+        },
+        {
+          "name": "productName",
+          "label": "商品（发生时）",
+          "type": "text"
+        },
+        {
+          "name": "unitPrice",
+          "label": "单价（发生时）",
+          "type": "currency",
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "qty",
+          "label": "数量",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": 1,
+            "max": 999
+          }
+        },
+        {
+          "name": "amount",
+          "label": "金额",
+          "type": "currency",
+          "derived": true,
+          "formula": "unitPrice * qty"
+        },
+        {
+          "name": "batch",
+          "label": "批次",
+          "type": "number",
+          "validation": {
+            "min": 1,
+            "max": 99
+          }
+        },
+        {
+          "name": "attributedTo",
+          "label": "销售归属",
+          "type": "relation",
+          "relationEntity": "Employee"
+        },
+        {
+          "name": "sharePercent",
+          "label": "归属比例（%）",
+          "type": "number",
+          "validation": {
+            "min": 1,
+            "max": 100
+          }
+        },
+        {
+          "name": "status",
+          "label": "状态",
+          "type": "status",
+          "options": [
+            {
+              "value": "已提交",
+              "category": "positive"
+            },
+            {
+              "value": "已更正",
+              "category": "warning"
+            },
+            {
+              "value": "已作废",
+              "category": "neutral"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "已提交",
+              "to": "已更正",
+              "label": "更正数量",
+              "requireFields": [
+                "correctedQty",
+                "correctionReason"
+              ]
+            },
+            {
+              "from": "已提交",
+              "to": "已作废",
+              "label": "作废明细",
+              "requireFields": [
+                "correctionReason"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "correctedQty",
+          "label": "更正后数量",
+          "type": "number",
+          "validation": {
+            "min": 0,
+            "max": 999
+          }
+        },
+        {
+          "name": "correctionReason",
+          "label": "更正原因",
+          "type": "text"
+        },
+        {
+          "name": "submittedAt",
+          "label": "提交时间",
+          "type": "datetime",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "StockMovement",
+      "label": "库存流水",
+      "requestTerm": [
+        "库存流水",
+        "入库",
+        "库存"
+      ],
+      "primaryField": "code",
+      "fields": [
+        {
+          "name": "code",
+          "label": "流水号",
+          "type": "text",
+          "required": true,
+          "sourceType": "autonumber",
+          "autonumberFormat": {
+            "prefix": "SM-",
+            "date": "YYYYMMDD",
+            "separator": "-",
+            "padding": 4
+          }
+        },
+        {
+          "name": "store",
+          "label": "门店",
+          "type": "relation",
+          "relationEntity": "Store",
+          "required": true
+        },
+        {
+          "name": "product",
+          "label": "商品",
+          "type": "relation",
+          "relationEntity": "Product",
+          "required": true
+        },
+        {
+          "name": "kind",
+          "label": "类型",
+          "type": "select",
+          "required": true,
+          "options": [
+            "入库",
+            "销售",
+            "寄存",
+            "归还",
+            "取消恢复",
+            "更正恢复",
+            "调整",
+            "调拨出",
+            "调拨入",
+            "报损"
+          ]
+        },
+        {
+          "name": "qty",
+          "label": "数量（正入负出）",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": -9999,
+            "max": 9999
+          }
+        },
+        {
+          "name": "reference",
+          "label": "关联单据",
+          "type": "text"
+        },
+        {
+          "name": "occurredAt",
+          "label": "发生时间",
+          "type": "datetime",
+          "required": true
+        },
+        {
+          "name": "notes",
+          "label": "说明",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "name": "BottleKeep",
+      "label": "酒瓶寄存",
+      "requestTerm": [
+        "寄存",
+        "酒瓶",
+        "领取"
+      ],
+      "primaryField": "code",
+      "fields": [
+        {
+          "name": "code",
+          "label": "寄存单号",
+          "type": "text",
+          "required": true,
+          "sourceType": "autonumber",
+          "autonumberFormat": {
+            "prefix": "BK-",
+            "date": "YYYYMM",
+            "separator": "-",
+            "padding": 4
+          }
+        },
+        {
+          "name": "store",
+          "label": "门店",
+          "type": "relation",
+          "relationEntity": "Store",
+          "required": true
+        },
+        {
+          "name": "customer",
+          "label": "顾客",
+          "type": "relation",
+          "relationEntity": "Customer",
+          "required": true
+        },
+        {
+          "name": "product",
+          "label": "商品",
+          "type": "relation",
+          "relationEntity": "Product",
+          "required": true
+        },
+        {
+          "name": "qty",
+          "label": "数量",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": 1,
+            "max": 99
+          }
+        },
+        {
+          "name": "storedOn",
+          "label": "寄存日期",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "expiresOn",
+          "label": "到期日",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "status",
+          "label": "状态",
+          "type": "status",
+          "options": [
+            {
+              "value": "寄存中",
+              "category": "info"
+            },
+            {
+              "value": "已领取",
+              "category": "positive"
+            },
+            {
+              "value": "已归还",
+              "category": "neutral"
+            },
+            {
+              "value": "已到期",
+              "category": "warning"
+            },
+            {
+              "value": "已取消",
+              "category": "negative"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "寄存中",
+              "to": "已领取",
+              "label": "领取",
+              "sideEffects": {
+                "closedAt": "{{ $now }}"
+              }
+            },
+            {
+              "from": "寄存中",
+              "to": "已归还",
+              "label": "归还入库",
+              "sideEffects": {
+                "closedAt": "{{ $now }}"
+              }
+            },
+            {
+              "from": "寄存中",
+              "to": "已到期",
+              "label": "标记到期"
+            },
+            {
+              "from": "寄存中",
+              "to": "已取消",
+              "label": "取消寄存",
+              "requireFields": [
+                "notes"
+              ],
+              "sideEffects": {
+                "closedAt": "{{ $now }}"
+              }
+            }
+          ]
+        },
+        {
+          "name": "closedAt",
+          "label": "结束时间",
+          "type": "datetime"
+        },
+        {
+          "name": "notes",
+          "label": "备注",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "name": "Transfer",
+      "label": "跨店调拨",
+      "requestTerm": [
+        "跨店调拨",
+        "调拨",
+        "在途",
+        "验收"
+      ],
+      "primaryField": "code",
+      "fields": [
+        {
+          "name": "code",
+          "label": "调拨单号",
+          "type": "text",
+          "required": true,
+          "sourceType": "autonumber",
+          "autonumberFormat": {
+            "prefix": "TR-",
+            "date": "YYYYMM",
+            "separator": "-",
+            "padding": 4
+          }
+        },
+        {
+          "name": "fromStore",
+          "label": "转出门店",
+          "type": "relation",
+          "relationEntity": "Store",
+          "required": true
+        },
+        {
+          "name": "toStore",
+          "label": "转入门店",
+          "type": "relation",
+          "relationEntity": "Store",
+          "required": true
+        },
+        {
+          "name": "product",
+          "label": "商品",
+          "type": "relation",
+          "relationEntity": "Product",
+          "required": true
+        },
+        {
+          "name": "qty",
+          "label": "发出数量",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": 1,
+            "max": 9999
+          }
+        },
+        {
+          "name": "receivedQty",
+          "label": "验收数量",
+          "type": "number",
+          "validation": {
+            "min": 0,
+            "max": 9999
+          }
+        },
+        {
+          "name": "reason",
+          "label": "调拨原因",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "initiator",
+          "label": "发起人",
+          "type": "relation",
+          "relationEntity": "Employee"
+        },
+        {
+          "name": "approver",
+          "label": "审批人",
+          "type": "text"
+        },
+        {
+          "name": "status",
+          "label": "状态",
+          "type": "status",
+          "options": [
+            {
+              "value": "待审批",
+              "category": "pending"
+            },
+            {
+              "value": "在途",
+              "category": "info"
+            },
+            {
+              "value": "已完成",
+              "category": "positive"
+            },
+            {
+              "value": "差异处理",
+              "category": "warning"
+            },
+            {
+              "value": "已取消",
+              "category": "negative"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "待审批",
+              "to": "在途",
+              "label": "批准并转出",
+              "allowedRoles": [
+                "merchant_admin",
+                "platform_admin"
+              ],
+              "requireFields": [
+                "approver"
+              ],
+              "sideEffects": {
+                "shippedAt": "{{ $now }}"
+              }
+            },
+            {
+              "from": "在途",
+              "to": "已完成",
+              "label": "验收入库",
+              "requireFields": [
+                "receivedQty"
+              ],
+              "sideEffects": {
+                "receivedAt": "{{ $now }}"
+              }
+            },
+            {
+              "from": "在途",
+              "to": "差异处理",
+              "label": "记录差异",
+              "requireFields": [
+                "receivedQty",
+                "notes"
+              ]
+            },
+            {
+              "from": "差异处理",
+              "to": "已完成",
+              "label": "差异处理完成",
+              "requireFields": [
+                "notes"
+              ],
+              "sideEffects": {
+                "receivedAt": "{{ $now }}"
+              }
+            },
+            {
+              "from": "待审批",
+              "to": "已取消",
+              "label": "取消",
+              "requireFields": [
+                "notes"
+              ]
+            },
+            {
+              "from": "在途",
+              "to": "已取消",
+              "label": "取消并退回转出门店",
+              "requireFields": [
+                "notes"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "shippedAt",
+          "label": "转出时间",
+          "type": "datetime"
+        },
+        {
+          "name": "receivedAt",
+          "label": "入库时间",
+          "type": "datetime"
+        },
+        {
+          "name": "notes",
+          "label": "差异 / 处理说明",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "name": "Shift",
+      "label": "排班",
+      "requestTerm": [
+        "排班",
+        "班次"
+      ],
+      "primaryField": "code",
+      "fields": [
+        {
+          "name": "code",
+          "label": "排班编号",
+          "type": "text",
+          "required": true,
+          "sourceType": "autonumber",
+          "autonumberFormat": {
+            "prefix": "SH-",
+            "date": "YYYYMM",
+            "separator": "-",
+            "padding": 4
+          }
+        },
+        {
+          "name": "store",
+          "label": "门店",
+          "type": "relation",
+          "relationEntity": "Store",
+          "required": true
+        },
+        {
+          "name": "employee",
+          "label": "员工",
+          "type": "relation",
+          "relationEntity": "Employee",
+          "required": true
+        },
+        {
+          "name": "workDate",
+          "label": "工作日期",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "plannedStart",
+          "label": "计划开始时刻",
+          "type": "text",
+          "required": true,
+          "validation": {
+            "pattern": "^\\d{2}:\\d{2}$"
+          }
+        },
+        {
+          "name": "plannedEnd",
+          "label": "计划结束时刻",
+          "type": "text",
+          "required": true,
+          "validation": {
+            "pattern": "^\\d{2}:\\d{2}$"
+          }
+        },
+        {
+          "name": "position",
+          "label": "岗位",
+          "type": "select",
+          "options": [
+            "店长",
+            "收银员",
+            "服务员",
+            "Cast",
+            "厨房",
+            "保安"
+          ]
+        },
+        {
+          "name": "status",
+          "label": "状态",
+          "type": "status",
+          "options": [
+            {
+              "value": "草稿",
+              "category": "pending"
+            },
+            {
+              "value": "已发布",
+              "category": "positive"
+            },
+            {
+              "value": "已取消",
+              "category": "neutral"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "草稿",
+              "to": "已发布",
+              "label": "发布"
+            },
+            {
+              "from": "已发布",
+              "to": "已取消",
+              "label": "取消",
+              "requireFields": [
+                "notes"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "notes",
+          "label": "备注",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "name": "Attendance",
+      "label": "勤怠",
+      "requestTerm": [
+        "勤怠",
+        "上下班",
+        "班次"
+      ],
+      "primaryField": "code",
+      "fields": [
+        {
+          "name": "code",
+          "label": "勤怠编号",
+          "type": "text",
+          "required": true,
+          "sourceType": "autonumber",
+          "autonumberFormat": {
+            "prefix": "AT-",
+            "date": "YYYYMMDD",
+            "separator": "-",
+            "padding": 4
+          }
+        },
+        {
+          "name": "store",
+          "label": "发生门店",
+          "type": "relation",
+          "relationEntity": "Store",
+          "required": true
+        },
+        {
+          "name": "employee",
+          "label": "员工",
+          "type": "relation",
+          "relationEntity": "Employee",
+          "required": true
+        },
+        {
+          "name": "clockIn",
+          "label": "上班时间",
+          "type": "datetime",
+          "required": true
+        },
+        {
+          "name": "clockOut",
+          "label": "下班时间",
+          "type": "datetime"
+        },
+        {
+          "name": "status",
+          "label": "状态",
+          "type": "status",
+          "options": [
+            {
+              "value": "活动中",
+              "category": "info"
+            },
+            {
+              "value": "已关闭",
+              "category": "positive"
+            },
+            {
+              "value": "跨日未关闭",
+              "category": "warning"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "活动中",
+              "to": "已关闭",
+              "label": "下班",
+              "sideEffects": {
+                "clockOut": "{{ $now }}"
+              }
+            },
+            {
+              "from": "活动中",
+              "to": "跨日未关闭",
+              "label": "标记跨日未关闭"
+            },
+            {
+              "from": "跨日未关闭",
+              "to": "已关闭",
+              "label": "由管理员关闭",
+              "requireFields": [
+                "notes"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "notes",
+          "label": "备注",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "name": "Payroll",
+      "label": "工资结算",
+      "requestTerm": [
+        "工资",
+        "提成",
+        "Drink Back",
+        "指名"
+      ],
+      "primaryField": "code",
+      "fields": [
+        {
+          "name": "code",
+          "label": "结算编号",
+          "type": "text",
+          "required": true,
+          "sourceType": "autonumber",
+          "autonumberFormat": {
+            "prefix": "PR-",
+            "date": "YYYYMM",
+            "separator": "-",
+            "padding": 4
+          }
+        },
+        {
+          "name": "store",
+          "label": "发生门店",
+          "type": "relation",
+          "relationEntity": "Store",
+          "required": true
+        },
+        {
+          "name": "employee",
+          "label": "员工",
+          "type": "relation",
+          "relationEntity": "Employee",
+          "required": true
+        },
+        {
+          "name": "period",
+          "label": "结算月份",
+          "type": "text",
+          "required": true,
+          "validation": {
+            "pattern": "^\\d{4}-\\d{2}$"
+          }
+        },
+        {
+          "name": "hoursWorked",
+          "label": "已确认工时",
+          "type": "number",
+          "validation": {
+            "min": 0,
+            "max": 400
+          }
+        },
+        {
+          "name": "baseWage",
+          "label": "基本工资",
+          "type": "currency",
+          "required": true,
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "salesCommission",
+          "label": "销售提成",
+          "type": "currency",
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "nominationBonus",
+          "label": "指名提成",
+          "type": "currency",
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "drinkBack",
+          "label": "Drink Back",
+          "type": "currency",
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "total",
+          "label": "结算合计",
+          "type": "currency",
+          "derived": true,
+          "formula": "baseWage + salesCommission + nominationBonus + drinkBack"
+        },
+        {
+          "name": "status",
+          "label": "状态",
+          "type": "status",
+          "options": [
+            {
+              "value": "待确认",
+              "category": "pending"
+            },
+            {
+              "value": "已确认",
+              "category": "positive"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "待确认",
+              "to": "已确认",
+              "label": "确认结算",
+              "allowedRoles": [
+                "store_admin",
+                "merchant_admin",
+                "platform_admin"
+              ],
+              "sideEffects": {
+                "confirmedAt": "{{ $now }}"
+              }
+            }
+          ]
+        },
+        {
+          "name": "confirmedAt",
+          "label": "确认时间",
+          "type": "datetime"
+        }
+      ]
+    },
+    {
+      "name": "Notification",
+      "label": "通知",
+      "requestTerm": [
+        "通知",
+        "提醒"
+      ],
+      "primaryField": "title",
+      "fields": [
+        {
+          "name": "title",
+          "label": "通知",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "kind",
+          "label": "类型",
+          "type": "select",
+          "required": true,
+          "options": [
+            "商户/门店状态",
+            "授权变更",
+            "政策生效",
+            "调拨待处理",
+            "排班冲突",
+            "结账/支付异常",
+            "寄存到期",
+            "套餐额度/账单到期"
+          ]
+        },
+        {
+          "name": "store",
+          "label": "门店",
+          "type": "relation",
+          "relationEntity": "Store"
+        },
+        {
+          "name": "recipient",
+          "label": "责任人",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "body",
+          "label": "内容",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "sentAt",
+          "label": "发送时间",
+          "type": "datetime",
+          "required": true
+        },
+        {
+          "name": "status",
+          "label": "状态",
+          "type": "select",
+          "required": true,
+          "options": [
+            {
+              "value": "未读",
+              "category": "warning"
+            },
+            {
+              "value": "已读",
+              "category": "neutral"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "PlatformAudit",
+      "label": "平台审计",
+      "requestTerm": [
+        "审计",
+        "审计记录",
+        "平台人员进入门店"
+      ],
+      "primaryField": "summary",
+      "fields": [
+        {
+          "name": "summary",
+          "label": "事件",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "actor",
+          "label": "操作者",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "action",
+          "label": "操作",
+          "type": "select",
+          "required": true,
+          "options": [
+            "商户启停",
+            "门店启停",
+            "授权变更",
+            "经营设置变更",
+            "订单取消",
+            "明细更正",
+            "结账",
+            "库存调整",
+            "调拨",
+            "工资确认",
+            "账单确认",
+            "敏感信息导出",
+            "平台进入门店"
+          ]
+        },
+        {
+          "name": "target",
+          "label": "目标",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "store",
+          "label": "门店",
+          "type": "relation",
+          "relationEntity": "Store"
+        },
+        {
+          "name": "reason",
+          "label": "原因",
+          "type": "text"
+        },
+        {
+          "name": "occurredAt",
+          "label": "时间",
+          "type": "datetime",
+          "required": true
+        },
+        {
+          "name": "result",
+          "label": "结果",
+          "type": "select",
+          "options": [
+            {
+              "value": "成功",
+              "category": "positive"
+            },
+            {
+              "value": "拒绝",
+              "category": "negative"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "roles": {
+    "defaultRole": "store_staff",
+    "roles": {
+      "platform_admin": {
+        "label": "平台运营管理员",
+        "entities": {
+          "Plan": [
+            "*"
+          ],
+          "Merchant": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "transitions": true
+          },
+          "MerchantBill": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "transitions": true,
+            "actions": true
+          },
+          "Region": [
+            "read"
+          ],
+          "Store": {
+            "read": true,
+            "create": true,
+            "transitions": true
+          },
+          "Employee": [
+            "read"
+          ],
+          "Assignment": [
+            "read"
+          ],
+          "MerchantPolicy": [
+            "read"
+          ],
+          "Transfer": {
+            "read": true,
+            "transitions": true,
+            "actions": true
+          },
+          "Notification": [
+            "read",
+            "create"
+          ],
+          "PlatformAudit": [
+            "read",
+            "create"
+          ]
+        }
+      },
+      "merchant_admin": {
+        "label": "商户管理员",
+        "entities": {
+          "Plan": [
+            "read"
+          ],
+          "Merchant": [
+            "read",
+            "update"
+          ],
+          "MerchantBill": {
+            "read": true,
+            "transitions": true,
+            "actions": true
+          },
+          "Region": [
+            "*"
+          ],
+          "Store": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "transitions": true,
+            "actions": true
+          },
+          "Employee": [
+            "*"
+          ],
+          "Assignment": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "transitions": true
+          },
+          "MerchantPolicy": [
+            "*"
+          ],
+          "Floor": [
+            "read"
+          ],
+          "DiningTable": [
+            "read"
+          ],
+          "Product": [
+            "read"
+          ],
+          "Referrer": [
+            "read"
+          ],
+          "Customer": [
+            "read"
+          ],
+          "Order": [
+            "read"
+          ],
+          "OrderLine": [
+            "read"
+          ],
+          "StockMovement": [
+            "read"
+          ],
+          "BottleKeep": [
+            "read"
+          ],
+          "Transfer": {
+            "read": true,
+            "create": true,
+            "transitions": true,
+            "actions": true
+          },
+          "Shift": [
+            "read"
+          ],
+          "Attendance": [
+            "read"
+          ],
+          "Payroll": {
+            "read": true,
+            "transitions": true
+          },
+          "Notification": [
+            "read",
+            "create",
+            "update"
+          ],
+          "PlatformAudit": [
+            "read"
+          ]
+        }
+      },
+      "region_manager": {
+        "label": "区域管理人员",
+        "entities": {
+          "Merchant": [
+            "read"
+          ],
+          "Region": [
+            "read"
+          ],
+          "Store": [
+            "read"
+          ],
+          "Employee": [
+            "read"
+          ],
+          "Assignment": [
+            "read"
+          ],
+          "MerchantPolicy": [
+            "read"
+          ],
+          "Product": [
+            "read"
+          ],
+          "Order": [
+            "read"
+          ],
+          "StockMovement": [
+            "read"
+          ],
+          "Transfer": [
+            "read"
+          ],
+          "Shift": [
+            "read"
+          ],
+          "Attendance": [
+            "read"
+          ],
+          "Notification": [
+            "read",
+            "update"
+          ]
+        }
+      },
+      "store_admin": {
+        "label": "门店管理员",
+        "subject": {
+          "entity": "Employee",
+          "tenantField": "homeStore",
+          "bindRelations": false
+        },
+        "entities": {
+          "Merchant": [
+            "read"
+          ],
+          "Store": {
+            "read": "record.id == user.tenantId",
+            "update": true,
+            "transitions": true
+          },
+          "Employee": {
+            "read": "record.homeStore == user.tenantId",
+            "create": true,
+            "update": true
+          },
+          "Assignment": {
+            "read": "record.store == user.tenantId",
+            "create": true,
+            "update": true,
+            "transitions": true
+          },
+          "MerchantPolicy": [
+            "read"
+          ],
+          "Floor": {
+            "read": "record.store == user.tenantId",
+            "create": true,
+            "update": true,
+            "delete": true
+          },
+          "DiningTable": {
+            "read": "record.store == user.tenantId",
+            "create": true,
+            "update": true,
+            "delete": true,
+            "transitions": true,
+            "actions": true
+          },
+          "Product": {
+            "read": "record.store == user.tenantId",
+            "create": true,
+            "update": true
+          },
+          "Referrer": {
+            "read": "record.store == user.tenantId",
+            "create": true,
+            "update": true
+          },
+          "Customer": {
+            "read": "record.store == user.tenantId",
+            "create": true,
+            "update": true
+          },
+          "Order": {
+            "read": "record.store == user.tenantId",
+            "create": true,
+            "update": true,
+            "transitions": true,
+            "actions": true
+          },
+          "OrderLine": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "transitions": true
+          },
+          "StockMovement": {
+            "read": "record.store == user.tenantId",
+            "create": true
+          },
+          "BottleKeep": {
+            "read": "record.store == user.tenantId",
+            "create": true,
+            "transitions": true
+          },
+          "Transfer": {
+            "read": true,
+            "create": true,
+            "transitions": true,
+            "actions": true
+          },
+          "Shift": {
+            "read": "record.store == user.tenantId",
+            "create": true,
+            "update": true,
+            "transitions": true
+          },
+          "Attendance": {
+            "read": "record.store == user.tenantId",
+            "create": true,
+            "transitions": true
+          },
+          "Payroll": {
+            "read": "record.store == user.tenantId",
+            "create": true,
+            "update": true,
+            "transitions": true
+          },
+          "Notification": {
+            "read": "record.store == user.tenantId",
+            "update": true
+          }
+        }
+      },
+      "store_staff": {
+        "label": "门店员工",
+        "subject": {
+          "entity": "Employee",
+          "tenantField": "homeStore",
+          "bindRelations": false
+        },
+        "entities": {
+          "Store": {
+            "read": "record.id == user.tenantId"
+          },
+          "Employee": {
+            "read": "record.homeStore == user.tenantId"
+          },
+          "Floor": {
+            "read": "record.store == user.tenantId"
+          },
+          "DiningTable": {
+            "read": "record.store == user.tenantId",
+            "transitions": true,
+            "actions": true
+          },
+          "Product": {
+            "read": "record.store == user.tenantId"
+          },
+          "Referrer": {
+            "read": "record.store == user.tenantId"
+          },
+          "Customer": {
+            "read": "record.store == user.tenantId",
+            "create": true,
+            "update": true
+          },
+          "Order": {
+            "read": "record.store == user.tenantId",
+            "create": true,
+            "update": true,
+            "transitions": true,
+            "actions": true
+          },
+          "OrderLine": {
+            "read": true,
+            "create": true,
+            "transitions": true
+          },
+          "BottleKeep": {
+            "read": "record.store == user.tenantId",
+            "create": true,
+            "transitions": true
+          },
+          "Shift": {
+            "read": "record.store == user.tenantId"
+          },
+          "Attendance": {
+            "read": "record.store == user.tenantId",
+            "create": true,
+            "transitions": true
+          },
+          "Notification": {
+            "read": "record.store == user.tenantId"
+          }
+        }
+      }
+    }
+  },
+  "integrations": [
+    {
+      "id": "notify",
+      "kind": "smtp",
+      "label": "责任人通知（邮件）",
+      "config": {
+        "hostEnv": "SMTP_HOST",
+        "portEnv": "SMTP_PORT",
+        "userEnv": "SMTP_USER",
+        "passwordEnv": "SMTP_PASSWORD",
+        "fromEnv": "SMTP_FROM",
+        "recipientFromPayload": true
+      }
+    }
+  ],
+  "actions": [
+    {
+      "id": "open-table",
+      "label": "开台",
+      "entity": "DiningTable",
+      "type": "run_workflow",
+      "workflowId": "wf-open-table"
+    },
+    {
+      "id": "notify-transfer",
+      "label": "通知转入门店验收",
+      "entity": "Transfer",
+      "type": "run_workflow",
+      "workflowId": "wf-notify-transfer"
+    },
+    {
+      "id": "notify-bill",
+      "label": "通知商户账单到期",
+      "entity": "MerchantBill",
+      "type": "run_workflow",
+      "workflowId": "wf-notify-bill"
+    }
+  ],
+  "workflows": [
+    {
+      "id": "wf-open-table",
+      "label": "开台：为空闲桌台创建营业中订单",
+      "enabled": true,
+      "trigger": {
+        "type": "record_command",
+        "entity": "DiningTable",
+        "actionId": "open-table",
+        "label": "开台"
+      },
+      "steps": [
+        {
+          "id": "order",
+          "type": "create_record",
+          "entity": "Order",
+          "values": {
+            "store": "$record.store",
+            "table": "$record.id",
+            "guests": 2,
+            "openedAt": "$now",
+            "status": "营业中"
+          }
+        }
+      ]
+    },
+    {
+      "id": "wf-notify-transfer",
+      "label": "跨店调拨待验收通知",
+      "enabled": true,
+      "trigger": {
+        "type": "record_command",
+        "entity": "Transfer",
+        "actionId": "notify-transfer",
+        "label": "通知转入门店验收"
+      },
+      "steps": [
+        {
+          "id": "mail",
+          "type": "notify",
+          "integration": "notify",
+          "title": "调拨 {{code}} 待验收",
+          "body": "{{fromStore}} → {{toStore}}：{{product}} × {{qty}}，请转入门店验收。"
+        }
+      ]
+    },
+    {
+      "id": "wf-notify-bill",
+      "label": "账单到期提醒",
+      "enabled": true,
+      "trigger": {
+        "type": "record_command",
+        "entity": "MerchantBill",
+        "actionId": "notify-bill",
+        "label": "通知商户账单到期"
+      },
+      "steps": [
+        {
+          "id": "mail",
+          "type": "notify",
+          "integration": "notify",
+          "title": "账单 {{code}} 将于 {{dueOn}} 到期",
+          "body": "结算周期 {{period}}，应付总额 {{amount}} 日元。"
+        }
+      ]
+    }
+  ],
+  "reports": [
+    {
+      "id": "store-monthly",
+      "label": "门店月报：销售、订单、佣金、工资",
+      "roles": [
+        "platform_admin",
+        "merchant_admin",
+        "region_manager",
+        "store_admin",
+        "store_staff"
+      ],
+      "currency": "JPY",
+      "sources": [
+        {
+          "key": "sales",
+          "entity": "Order",
+          "field": "total",
+          "dateField": "closedAt",
+          "where": [
+            {
+              "field": "status",
+              "operator": "==",
+              "value": "已结账"
+            }
+          ]
+        },
+        {
+          "key": "orders",
+          "entity": "Order",
+          "aggregate": "count",
+          "dateField": "closedAt",
+          "where": [
+            {
+              "field": "status",
+              "operator": "==",
+              "value": "已结账"
+            }
+          ]
+        },
+        {
+          "key": "cancelled",
+          "entity": "Order",
+          "aggregate": "count",
+          "dateField": "closedAt",
+          "where": [
+            {
+              "field": "status",
+              "operator": "==",
+              "value": "已取消"
+            }
+          ]
+        },
+        {
+          "key": "commission",
+          "entity": "Order",
+          "field": "commission",
+          "dateField": "closedAt",
+          "where": [
+            {
+              "field": "status",
+              "operator": "==",
+              "value": "已结账"
+            }
+          ]
+        },
+        {
+          "key": "payroll",
+          "entity": "Payroll",
+          "field": "total",
+          "dateField": "confirmedAt",
+          "where": [
+            {
+              "field": "status",
+              "operator": "==",
+              "value": "已确认"
+            }
+          ]
+        }
+      ],
+      "columns": [
+        {
+          "key": "sales",
+          "label": "已结账销售"
+        },
+        {
+          "key": "orders",
+          "label": "订单数"
+        },
+        {
+          "key": "cancelled",
+          "label": "取消订单"
+        },
+        {
+          "key": "commission",
+          "label": "推荐人佣金"
+        },
+        {
+          "key": "payroll",
+          "label": "已确认工资"
+        },
+        {
+          "key": "margin",
+          "label": "销售减人工",
+          "formula": "sales - payroll"
+        }
+      ]
+    }
+  ],
+  "documents": [
+    {
+      "id": "order-receipt",
+      "entity": "Order",
+      "label": "结账凭证",
+      "kind": "receipt",
+      "roles": [
+        "platform_admin",
+        "merchant_admin",
+        "store_admin",
+        "store_staff"
+      ],
+      "fields": [
+        {
+          "label": "订单编号",
+          "field": "code"
+        },
+        {
+          "label": "门店",
+          "field": "store"
+        },
+        {
+          "label": "桌台",
+          "field": "table"
+        },
+        {
+          "label": "客人数",
+          "field": "guests"
+        },
+        {
+          "label": "小计",
+          "field": "subtotal"
+        },
+        {
+          "label": "折扣",
+          "field": "discount"
+        },
+        {
+          "label": "加收",
+          "field": "surcharge"
+        },
+        {
+          "label": "税额",
+          "field": "tax"
+        },
+        {
+          "label": "服务费",
+          "field": "serviceFee"
+        },
+        {
+          "label": "刷卡手续费",
+          "field": "cardFee"
+        },
+        {
+          "label": "总额",
+          "field": "total"
+        },
+        {
+          "label": "现金",
+          "field": "cashPaid"
+        },
+        {
+          "label": "银行卡",
+          "field": "cardPaid"
+        },
+        {
+          "label": "找零",
+          "field": "changeGiven"
+        },
+        {
+          "label": "状态",
+          "field": "status"
+        }
+      ]
+    },
+    {
+      "id": "bill-sheet",
+      "entity": "MerchantBill",
+      "label": "商户账单",
+      "kind": "receipt",
+      "roles": [
+        "platform_admin",
+        "merchant_admin"
+      ],
+      "fields": [
+        {
+          "label": "账单编号",
+          "field": "code"
+        },
+        {
+          "label": "商户",
+          "field": "merchant"
+        },
+        {
+          "label": "结算周期",
+          "field": "period"
+        },
+        {
+          "label": "计费套餐",
+          "field": "planSnapshot"
+        },
+        {
+          "label": "门店费用明细",
+          "field": "storeBreakdown"
+        },
+        {
+          "label": "应付总额",
+          "field": "amount"
+        },
+        {
+          "label": "到期日",
+          "field": "dueOn"
+        },
+        {
+          "label": "状态",
+          "field": "status"
+        }
+      ]
+    }
+  ],
+  "queries": [
+    {
+      "id": "open-orders",
+      "label": "营业中订单",
+      "source": "Order",
+      "where": "record.status == \"营业中\""
+    },
+    {
+      "id": "free-tables",
+      "label": "空闲桌台",
+      "source": "DiningTable",
+      "where": "record.status == \"空闲\""
+    },
+    {
+      "id": "occupied-tables",
+      "label": "占用桌台",
+      "source": "DiningTable",
+      "where": "record.status == \"占用\""
+    },
+    {
+      "id": "transfers-pending",
+      "label": "待处理调拨",
+      "source": "Transfer",
+      "where": "record.status == \"待审批\" || record.status == \"在途\" || record.status == \"差异处理\""
+    },
+    {
+      "id": "keeps-active",
+      "label": "寄存中",
+      "source": "BottleKeep",
+      "where": "record.status == \"寄存中\""
+    },
+    {
+      "id": "attendance-open",
+      "label": "跨日未关闭班次",
+      "source": "Attendance",
+      "where": "record.status == \"跨日未关闭\""
+    },
+    {
+      "id": "stores-open",
+      "label": "营业中门店",
+      "source": "Store",
+      "where": "record.status == \"营业中\""
+    },
+    {
+      "id": "merchants-active",
+      "label": "正常服务商户",
+      "source": "Merchant",
+      "where": "record.status == \"正常服务\""
+    },
+    {
+      "id": "bills-due",
+      "label": "待支付账单",
+      "source": "MerchantBill",
+      "where": "record.status == \"待支付\""
+    },
+    {
+      "id": "unread-notifications",
+      "label": "未读通知",
+      "source": "Notification",
+      "where": "record.status == \"未读\""
+    }
+  ],
+  "rules": {
+    "validation": {
+      "merchant-code-unique": {
+        "type": "validation",
+        "entity": "Merchant",
+        "effect": {
+          "unique": [
+            "code"
+          ],
+          "message": "商户标识重复，保留原有商户不变"
+        }
+      },
+      "store-code-unique": {
+        "type": "validation",
+        "entity": "Store",
+        "effect": {
+          "unique": [
+            "code"
+          ],
+          "message": "门店代码冲突，请更换代码"
+        }
+      },
+      "bill-period-unique": {
+        "type": "validation",
+        "entity": "MerchantBill",
+        "effect": {
+          "unique": [
+            "merchant",
+            "period"
+          ],
+          "message": "同一商户、同一结算周期只能形成一份账单"
+        }
+      },
+      "table-name-unique": {
+        "type": "validation",
+        "entity": "DiningTable",
+        "effect": {
+          "unique": [
+            "store",
+            "name"
+          ],
+          "message": "同一门店桌台名称不能重复"
+        }
+      },
+      "keep-dates": {
+        "type": "validation",
+        "entity": "BottleKeep",
+        "effect": {
+          "refuse": "record.expiresOn <= record.storedOn",
+          "message": "到期日必须晚于寄存日期"
+        }
+      },
+      "transfer-stores": {
+        "type": "validation",
+        "entity": "Transfer",
+        "effect": {
+          "refuse": "record.fromStore == record.toStore",
+          "message": "转出门店与转入门店不能相同"
+        }
+      }
+    }
+  },
+  "views": [
+    {
+      "id": "platform-merchants",
+      "title": "商户与服务状态",
+      "route": "/platform/merchants",
+      "type": "EntityList",
+      "entity": "Merchant",
+      "actions": [
+        "create",
+        "update"
+      ],
+      "columns": [
+        "name",
+        "code",
+        "contractParty",
+        "plan",
+        "serviceStart",
+        "serviceEnd",
+        "status",
+        "storeCount",
+        "billedTotal"
+      ],
+      "filterFields": [
+        "plan",
+        "status"
+      ],
+      "colorField": "status"
+    },
+    {
+      "id": "plans",
+      "title": "套餐",
+      "type": "EntityList",
+      "entity": "Plan",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "name",
+        "monthlyFee",
+        "storeQuota",
+        "staffQuota",
+        "active"
+      ],
+      "filterFields": [
+        "active"
+      ]
+    },
+    {
+      "id": "bills",
+      "title": "商户账单",
+      "type": "EntityList",
+      "entity": "MerchantBill",
+      "actions": [
+        "create",
+        "update"
+      ],
+      "columns": [
+        "code",
+        "merchant",
+        "period",
+        "planSnapshot",
+        "amount",
+        "dueOn",
+        "status",
+        "paidAt"
+      ],
+      "filterFields": [
+        "merchant",
+        "period",
+        "status"
+      ],
+      "colorField": "status"
+    },
+    {
+      "id": "platform-audit",
+      "title": "平台审计",
+      "type": "EntityList",
+      "entity": "PlatformAudit",
+      "actions": [
+        "create"
+      ],
+      "columns": [
+        "occurredAt",
+        "actor",
+        "action",
+        "target",
+        "store",
+        "reason",
+        "result"
+      ],
+      "filterFields": [
+        "action",
+        "store",
+        "result",
+        "occurredAt"
+      ],
+      "colorField": "result"
+    },
+    {
+      "id": "merchant-overview",
+      "title": "多门店经营总览",
+      "route": "/merchant/overview",
+      "type": "Dashboard",
+      "entities": [
+        "Store",
+        "Order",
+        "Transfer",
+        "MerchantBill"
+      ],
+      "metrics": [
+        {
+          "id": "m-stores",
+          "label": "营业中门店",
+          "entity": "Store",
+          "aggregate": "count",
+          "query": "stores-open"
+        },
+        {
+          "id": "m-sales",
+          "label": "已结账销售合计",
+          "entity": "Store",
+          "field": "salesTotal",
+          "aggregate": "sum"
+        },
+        {
+          "id": "m-open",
+          "label": "营业中订单",
+          "entity": "Order",
+          "aggregate": "count",
+          "query": "open-orders"
+        },
+        {
+          "id": "m-transfers",
+          "label": "待处理调拨",
+          "entity": "Transfer",
+          "aggregate": "count",
+          "query": "transfers-pending"
+        },
+        {
+          "id": "m-bills",
+          "label": "待支付账单",
+          "entity": "MerchantBill",
+          "aggregate": "count",
+          "query": "bills-due"
+        },
+        {
+          "id": "m-notify",
+          "label": "未读通知",
+          "entity": "Notification",
+          "aggregate": "count",
+          "query": "unread-notifications"
+        }
+      ],
+      "charts": [
+        {
+          "id": "sales-by-store",
+          "title": "各门店已结账销售",
+          "entity": "Order",
+          "xField": "store",
+          "chartType": "bar",
+          "aggregate": "sum",
+          "yField": "total"
+        },
+        {
+          "id": "orders-by-status",
+          "title": "订单状态分布",
+          "entity": "Order",
+          "xField": "status",
+          "chartType": "donut",
+          "aggregate": "count"
+        }
+      ]
+    },
+    {
+      "id": "stores",
+      "title": "门店目录",
+      "type": "EntityList",
+      "entity": "Store",
+      "actions": [
+        "create",
+        "update"
+      ],
+      "columns": [
+        "name",
+        "code",
+        "merchant",
+        "region",
+        "businessType",
+        "openTime",
+        "closeTime",
+        "taxRate",
+        "serviceRate",
+        "status",
+        "tableCount",
+        "openOrders",
+        "salesTotal"
+      ],
+      "filterFields": [
+        "merchant",
+        "region",
+        "businessType",
+        "status"
+      ],
+      "colorField": "status"
+    },
+    {
+      "id": "regions",
+      "title": "区域",
+      "type": "EntityList",
+      "entity": "Region",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "name",
+        "merchant",
+        "manager",
+        "storeCount"
+      ],
+      "filterFields": [
+        "merchant"
+      ]
+    },
+    {
+      "id": "employees",
+      "title": "人员目录",
+      "type": "EntityList",
+      "entity": "Employee",
+      "actions": [
+        "create",
+        "update"
+      ],
+      "columns": [
+        "name",
+        "merchant",
+        "homeStore",
+        "phone",
+        "category",
+        "hasAccount",
+        "accountStatus",
+        "status",
+        "assignmentCount"
+      ],
+      "filterFields": [
+        "homeStore",
+        "category",
+        "status",
+        "accountStatus"
+      ]
+    },
+    {
+      "id": "assignments",
+      "title": "任职关系与门店授权",
+      "type": "EntityList",
+      "entity": "Assignment",
+      "actions": [
+        "create",
+        "update"
+      ],
+      "columns": [
+        "code",
+        "employee",
+        "store",
+        "position",
+        "storeRole",
+        "startDate",
+        "endDate",
+        "status"
+      ],
+      "filterFields": [
+        "store",
+        "storeRole",
+        "status"
+      ],
+      "colorField": "status"
+    },
+    {
+      "id": "policies",
+      "title": "跨店经营设置下发",
+      "type": "EntityList",
+      "entity": "MerchantPolicy",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "name",
+        "merchant",
+        "item",
+        "value",
+        "mandatory",
+        "effectiveFrom",
+        "appliesTo",
+        "status"
+      ],
+      "filterFields": [
+        "item",
+        "mandatory",
+        "status"
+      ]
+    },
+    {
+      "id": "transfers",
+      "title": "跨店调拨",
+      "type": "EntityList",
+      "entity": "Transfer",
+      "actions": [
+        "create",
+        "update"
+      ],
+      "columns": [
+        "code",
+        "fromStore",
+        "toStore",
+        "product",
+        "qty",
+        "receivedQty",
+        "reason",
+        "approver",
+        "status",
+        "shippedAt",
+        "receivedAt"
+      ],
+      "filterFields": [
+        "fromStore",
+        "toStore",
+        "status"
+      ],
+      "colorField": "status"
+    },
+    {
+      "id": "region-overview",
+      "title": "区域门店汇总（可下钻）",
+      "route": "/region/overview",
+      "type": "EntityList",
+      "entity": "Store",
+      "columns": [
+        "name",
+        "code",
+        "region",
+        "businessType",
+        "status",
+        "tableCount",
+        "openOrders",
+        "salesTotal"
+      ],
+      "filterFields": [
+        "region",
+        "businessType",
+        "status"
+      ],
+      "colorField": "status"
+    },
+    {
+      "id": "store-dashboard",
+      "title": "门店经营看板",
+      "route": "/store/dashboard",
+      "type": "Dashboard",
+      "entities": [
+        "Order",
+        "DiningTable",
+        "BottleKeep",
+        "Attendance"
+      ],
+      "metrics": [
+        {
+          "id": "s-open",
+          "label": "营业中订单",
+          "entity": "Order",
+          "aggregate": "count",
+          "query": "open-orders"
+        },
+        {
+          "id": "s-free",
+          "label": "空闲桌台",
+          "entity": "DiningTable",
+          "aggregate": "count",
+          "query": "free-tables"
+        },
+        {
+          "id": "s-occupied",
+          "label": "占用桌台",
+          "entity": "DiningTable",
+          "aggregate": "count",
+          "query": "occupied-tables"
+        },
+        {
+          "id": "s-sales",
+          "label": "已结账销售",
+          "entity": "Order",
+          "field": "total",
+          "aggregate": "sum"
+        },
+        {
+          "id": "s-keeps",
+          "label": "寄存中",
+          "entity": "BottleKeep",
+          "aggregate": "count",
+          "query": "keeps-active"
+        },
+        {
+          "id": "s-att",
+          "label": "跨日未关闭班次",
+          "entity": "Attendance",
+          "aggregate": "count",
+          "query": "attendance-open"
+        }
+      ],
+      "charts": [
+        {
+          "id": "sales-by-day",
+          "title": "已结账销售按日",
+          "entity": "Order",
+          "xField": "closedAt",
+          "chartType": "bar",
+          "aggregate": "sum",
+          "yField": "total"
+        },
+        {
+          "id": "lines-by-category",
+          "title": "点单金额按分类",
+          "entity": "OrderLine",
+          "xField": "product",
+          "chartType": "donut",
+          "aggregate": "sum",
+          "yField": "amount"
+        }
+      ]
+    },
+    {
+      "id": "pos-floor",
+      "title": "楼面与桌台",
+      "route": "/pos/floor",
+      "type": "KanbanBoard",
+      "entity": "DiningTable",
+      "stateField": "status",
+      "colorField": "status",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "name",
+        "floor",
+        "capacity",
+        "tableType"
+      ]
+    },
+    {
+      "id": "floors",
+      "title": "楼面区域",
+      "type": "EntityList",
+      "entity": "Floor",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "name",
+        "store",
+        "sortOrder",
+        "published",
+        "tableCount"
+      ],
+      "filterFields": [
+        "store",
+        "published"
+      ]
+    },
+    {
+      "id": "orders",
+      "title": "订单（开台 / 结账）",
+      "type": "EntityList",
+      "entity": "Order",
+      "actions": [
+        "create",
+        "update"
+      ],
+      "columns": [
+        "code",
+        "table",
+        "guests",
+        "customer",
+        "referrer",
+        "referrerName",
+        "referrerRate",
+        "openedAt",
+        "subtotal",
+        "total",
+        "cashPaid",
+        "cardPaid",
+        "commission",
+        "status"
+      ],
+      "filterFields": [
+        "table",
+        "customer",
+        "referrer",
+        "status",
+        "openedAt"
+      ],
+      "colorField": "status"
+    },
+    {
+      "id": "order-lines",
+      "title": "点单明细",
+      "type": "EntityList",
+      "entity": "OrderLine",
+      "actions": [
+        "create",
+        "update"
+      ],
+      "columns": [
+        "code",
+        "order",
+        "productName",
+        "unitPrice",
+        "qty",
+        "amount",
+        "batch",
+        "attributedTo",
+        "sharePercent",
+        "status",
+        "submittedAt"
+      ],
+      "filterFields": [
+        "order",
+        "product",
+        "status"
+      ],
+      "colorField": "status"
+    },
+    {
+      "id": "products",
+      "title": "商品目录",
+      "type": "EntityList",
+      "entity": "Product",
+      "actions": [
+        "create",
+        "update"
+      ],
+      "columns": [
+        "name",
+        "store",
+        "category",
+        "price",
+        "priceEffectiveFrom",
+        "trackStock",
+        "keepable",
+        "status",
+        "stockQty"
+      ],
+      "filterFields": [
+        "store",
+        "category",
+        "status",
+        "trackStock"
+      ]
+    },
+    {
+      "id": "referrers",
+      "title": "推荐人与佣金",
+      "type": "EntityList",
+      "entity": "Referrer",
+      "actions": [
+        "create",
+        "update"
+      ],
+      "columns": [
+        "name",
+        "store",
+        "contact",
+        "commissionRate",
+        "status",
+        "commissionTotal"
+      ],
+      "filterFields": [
+        "store",
+        "status"
+      ]
+    },
+    {
+      "id": "customers",
+      "title": "顾客",
+      "type": "EntityList",
+      "entity": "Customer",
+      "actions": [
+        "create",
+        "update"
+      ],
+      "columns": [
+        "name",
+        "store",
+        "phone",
+        "visits",
+        "totalSpend",
+        "points",
+        "lastVisitOn",
+        "orderCount"
+      ],
+      "filterFields": [
+        "store"
+      ]
+    },
+    {
+      "id": "bottle-keeps",
+      "title": "酒瓶寄存",
+      "type": "EntityList",
+      "entity": "BottleKeep",
+      "actions": [
+        "create",
+        "update"
+      ],
+      "columns": [
+        "code",
+        "customer",
+        "product",
+        "qty",
+        "storedOn",
+        "expiresOn",
+        "status"
+      ],
+      "filterFields": [
+        "store",
+        "status",
+        "expiresOn"
+      ],
+      "colorField": "status"
+    },
+    {
+      "id": "stock",
+      "title": "库存流水",
+      "type": "EntityList",
+      "entity": "StockMovement",
+      "actions": [
+        "create"
+      ],
+      "columns": [
+        "code",
+        "store",
+        "product",
+        "kind",
+        "qty",
+        "reference",
+        "occurredAt",
+        "notes"
+      ],
+      "filterFields": [
+        "store",
+        "product",
+        "kind",
+        "occurredAt"
+      ]
+    },
+    {
+      "id": "shifts",
+      "title": "排班",
+      "type": "CalendarView",
+      "entity": "Shift",
+      "actions": [
+        "create",
+        "update"
+      ],
+      "schedule": {
+        "dateField": "workDate",
+        "categoryField": "position",
+        "maxItemsPerDay": 8
+      },
+      "filterFields": [
+        "store",
+        "employee",
+        "status"
+      ],
+      "colorField": "status"
+    },
+    {
+      "id": "attendance",
+      "title": "勤怠（上下班）",
+      "type": "EntityList",
+      "entity": "Attendance",
+      "actions": [
+        "create",
+        "update"
+      ],
+      "columns": [
+        "code",
+        "store",
+        "employee",
+        "clockIn",
+        "clockOut",
+        "status"
+      ],
+      "filterFields": [
+        "store",
+        "employee",
+        "status",
+        "clockIn"
+      ],
+      "colorField": "status"
+    },
+    {
+      "id": "payroll",
+      "title": "工资与提成",
+      "type": "EntityList",
+      "entity": "Payroll",
+      "actions": [
+        "create",
+        "update"
+      ],
+      "columns": [
+        "code",
+        "store",
+        "employee",
+        "period",
+        "hoursWorked",
+        "baseWage",
+        "salesCommission",
+        "nominationBonus",
+        "drinkBack",
+        "total",
+        "status"
+      ],
+      "filterFields": [
+        "store",
+        "period",
+        "status"
+      ],
+      "colorField": "status"
+    },
+    {
+      "id": "notifications",
+      "title": "通知",
+      "type": "EntityList",
+      "entity": "Notification",
+      "actions": [
+        "create",
+        "update"
+      ],
+      "columns": [
+        "sentAt",
+        "kind",
+        "store",
+        "recipient",
+        "title",
+        "status"
+      ],
+      "filterFields": [
+        "kind",
+        "store",
+        "status"
+      ],
+      "colorField": "status"
+    },
+    {
+      "id": "store-report",
+      "title": "门店月报",
+      "type": "Dashboard",
+      "systemResource": "report",
+      "reportId": "store-monthly",
+      "entities": [
+        "Payroll"
+      ]
+    }
+  ],
+  "navigation": [
+    {
+      "label": "商户与服务状态",
+      "view": "platform-merchants",
+      "group": "平台",
+      "roles": [
+        "platform_admin",
+        "merchant_admin",
+        "region_manager"
+      ]
+    },
+    {
+      "label": "套餐",
+      "view": "plans",
+      "group": "平台",
+      "roles": [
+        "platform_admin",
+        "merchant_admin"
+      ]
+    },
+    {
+      "label": "商户账单",
+      "view": "bills",
+      "group": "平台",
+      "roles": [
+        "platform_admin",
+        "merchant_admin"
+      ]
+    },
+    {
+      "label": "平台审计",
+      "view": "platform-audit",
+      "group": "平台",
+      "roles": [
+        "platform_admin",
+        "merchant_admin"
+      ]
+    },
+    {
+      "label": "多门店经营总览",
+      "view": "merchant-overview",
+      "group": "商户",
+      "roles": [
+        "platform_admin",
+        "merchant_admin",
+        "store_staff"
+      ]
+    },
+    {
+      "label": "门店目录",
+      "view": "stores",
+      "group": "商户",
+      "roles": [
+        "platform_admin",
+        "merchant_admin",
+        "region_manager",
+        "store_admin",
+        "store_staff"
+      ]
+    },
+    {
+      "label": "区域",
+      "view": "regions",
+      "group": "商户",
+      "roles": [
+        "platform_admin",
+        "merchant_admin",
+        "region_manager"
+      ]
+    },
+    {
+      "label": "人员目录",
+      "view": "employees",
+      "group": "商户",
+      "roles": [
+        "platform_admin",
+        "merchant_admin",
+        "region_manager",
+        "store_admin",
+        "store_staff"
+      ]
+    },
+    {
+      "label": "任职关系与授权",
+      "view": "assignments",
+      "group": "商户",
+      "roles": [
+        "platform_admin",
+        "merchant_admin",
+        "region_manager",
+        "store_admin"
+      ]
+    },
+    {
+      "label": "跨店经营设置下发",
+      "view": "policies",
+      "group": "商户",
+      "roles": [
+        "platform_admin",
+        "merchant_admin",
+        "region_manager",
+        "store_admin"
+      ]
+    },
+    {
+      "label": "跨店调拨",
+      "view": "transfers",
+      "group": "商户",
+      "roles": [
+        "platform_admin",
+        "merchant_admin",
+        "region_manager",
+        "store_admin"
+      ]
+    },
+    {
+      "label": "区域经营汇总",
+      "view": "region-overview",
+      "group": "区域",
+      "roles": [
+        "merchant_admin",
+        "region_manager",
+        "store_staff"
+      ]
+    },
+    {
+      "label": "门店经营看板",
+      "view": "store-dashboard",
+      "group": "门店",
+      "roles": [
+        "merchant_admin",
+        "region_manager",
+        "store_admin",
+        "store_staff"
+      ]
+    },
+    {
+      "label": "楼面与桌台",
+      "view": "pos-floor",
+      "group": "营业",
+      "roles": [
+        "merchant_admin",
+        "store_admin",
+        "store_staff"
+      ]
+    },
+    {
+      "label": "楼面区域",
+      "view": "floors",
+      "group": "营业",
+      "roles": [
+        "merchant_admin",
+        "store_admin",
+        "store_staff"
+      ]
+    },
+    {
+      "label": "订单",
+      "view": "orders",
+      "group": "营业",
+      "roles": [
+        "merchant_admin",
+        "region_manager",
+        "store_admin",
+        "store_staff"
+      ]
+    },
+    {
+      "label": "点单明细",
+      "view": "order-lines",
+      "group": "营业",
+      "roles": [
+        "merchant_admin",
+        "store_admin",
+        "store_staff"
+      ]
+    },
+    {
+      "label": "商品目录",
+      "view": "products",
+      "group": "营业",
+      "roles": [
+        "merchant_admin",
+        "region_manager",
+        "store_admin",
+        "store_staff"
+      ]
+    },
+    {
+      "label": "推荐人与佣金",
+      "view": "referrers",
+      "group": "营业",
+      "roles": [
+        "merchant_admin",
+        "store_admin",
+        "store_staff"
+      ]
+    },
+    {
+      "label": "顾客",
+      "view": "customers",
+      "group": "营业",
+      "roles": [
+        "merchant_admin",
+        "store_admin",
+        "store_staff"
+      ]
+    },
+    {
+      "label": "酒瓶寄存",
+      "view": "bottle-keeps",
+      "group": "营业",
+      "roles": [
+        "merchant_admin",
+        "store_admin",
+        "store_staff"
+      ]
+    },
+    {
+      "label": "库存流水",
+      "view": "stock",
+      "group": "门店",
+      "roles": [
+        "merchant_admin",
+        "region_manager",
+        "store_admin"
+      ]
+    },
+    {
+      "label": "排班",
+      "view": "shifts",
+      "group": "门店",
+      "roles": [
+        "merchant_admin",
+        "region_manager",
+        "store_admin",
+        "store_staff"
+      ]
+    },
+    {
+      "label": "勤怠",
+      "view": "attendance",
+      "group": "门店",
+      "roles": [
+        "merchant_admin",
+        "region_manager",
+        "store_admin",
+        "store_staff"
+      ]
+    },
+    {
+      "label": "工资与提成",
+      "view": "payroll",
+      "group": "门店",
+      "roles": [
+        "merchant_admin",
+        "store_admin"
+      ]
+    },
+    {
+      "label": "门店月报",
+      "view": "store-report",
+      "group": "门店",
+      "roles": [
+        "platform_admin",
+        "merchant_admin",
+        "region_manager",
+        "store_admin",
+        "store_staff"
+      ]
+    },
+    {
+      "label": "通知",
+      "view": "notifications",
+      "group": "门店",
+      "roles": [
+        "platform_admin",
+        "merchant_admin",
+        "region_manager",
+        "store_admin",
+        "store_staff"
+      ]
+    }
+  ],
+  "roleLandingViews": {
+    "platform_admin": "platform-merchants",
+    "merchant_admin": "merchant-overview",
+    "region_manager": "region-overview",
+    "store_admin": "store-dashboard",
+    "store_staff": "pos-floor"
+  },
+  "entityPresentation": [
+    {
+      "entityName": "Merchant",
+      "preferredPattern": "Contract directory with service state",
+      "rationale": "平台侧"
+    },
+    {
+      "entityName": "Store",
+      "preferredPattern": "Branch directory with lifecycle",
+      "rationale": "筹备/营业/停业/关闭"
+    },
+    {
+      "entityName": "DiningTable",
+      "preferredPattern": "Status board (free / occupied)",
+      "rationale": "开台看板"
+    },
+    {
+      "entityName": "Order",
+      "preferredPattern": "Ticket ledger with snapshot amounts",
+      "rationale": "发生时快照"
+    },
+    {
+      "entityName": "OrderLine",
+      "preferredPattern": "Line ledger with correction trail",
+      "rationale": "更正不无痕"
+    },
+    {
+      "entityName": "Product",
+      "preferredPattern": "Catalogue with stock",
+      "rationale": "库存由流水核对"
+    },
+    {
+      "entityName": "StockMovement",
+      "preferredPattern": "Signed movement ledger",
+      "rationale": "余额可由流水重算"
+    },
+    {
+      "entityName": "Transfer",
+      "preferredPattern": "Approval flow with in-transit state",
+      "rationale": "转出 → 在途 → 验收"
+    },
+    {
+      "entityName": "Shift",
+      "preferredPattern": "Schedule calendar",
+      "rationale": "排班"
+    },
+    {
+      "entityName": "Payroll",
+      "preferredPattern": "Settlement ledger",
+      "rationale": "确认后锁定"
+    }
+  ],
+  "evalAccess": {
+    "passcode": "EvalOnly!2026",
+    "loginPath": "/login",
+    "accounts": [
+      {
+        "identifier": "eval.platform@nightpos.example.test",
+        "role": "platform_admin"
+      },
+      {
+        "identifier": "eval.merchant@nightpos.example.test",
+        "role": "merchant_admin"
+      },
+      {
+        "identifier": "eval.region@nightpos.example.test",
+        "role": "region_manager"
+      },
+      {
+        "identifier": "eval.storeadmin@nightpos.example.test",
+        "role": "store_admin"
+      },
+      {
+        "identifier": "eval.staff@nightpos.example.test",
+        "role": "store_staff"
+      }
+    ]
+  }
+}

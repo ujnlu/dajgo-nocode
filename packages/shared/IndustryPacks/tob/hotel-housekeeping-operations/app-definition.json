@@ -1,0 +1,2207 @@
+{
+  "name": "酒店房务保洁",
+  "description": "面向酒店房务部、工程部和前厅协同团队的客房状态、保洁任务、维修工单、布草车、宾客请求、遗失物和迷你吧稽核工作台",
+  "category": "custom",
+  "archetype": "tob-scheduler",
+  "requiredKeywords": [
+    "酒店房务",
+    "客房保洁",
+    "房态",
+    "翻房",
+    "客房维修",
+    "客需",
+    "hotel housekeeping",
+    "room turnover",
+    "room status",
+    "guest request"
+  ],
+  "keywords": [
+    "前厅",
+    "工程部",
+    "布草车",
+    "迷你吧",
+    "遗失物",
+    "住客",
+    "退房",
+    "查房",
+    "housekeeping task",
+    "maintenance ticket",
+    "linen cart",
+    "lost found",
+    "minibar",
+    "客房楼层棋盘以入住时刻驱动清扫、布草和宾客请求"
+  ],
+  "prioritySignals": [
+    "酒店房务",
+    "客房保洁",
+    "房态翻房",
+    "hotel housekeeping",
+    "room turnover"
+  ],
+  "negativeKeywords": [
+    "酒店官网",
+    "酒店民宿",
+    "旅游预订",
+    "布草租洗",
+    "餐厅官网"
+  ],
+  "primaryGoals": [
+    "manage room status, housekeeping tasks, maintenance tickets, linen carts, guest requests, lost-and-found items, and minibar audits",
+    "coordinate front desk, housekeeping, and engineering teams for room turnover"
+  ],
+  "conversionActions": [
+    "assign room task",
+    "open maintenance ticket",
+    "resolve guest request"
+  ],
+  "modulePacks": [
+    "booking",
+    "proof"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "hotel-housekeeping-operations",
+  "audience": "tob",
+  "app": {
+    "id": "hotel_housekeeping_operations",
+    "name": "酒店房务保洁",
+    "layout": "top-nav",
+    "theme": "minimal",
+    "primaryColor": "#334155",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "Room",
+        "label": "客房",
+        "fields": [
+          {
+            "name": "roomNo",
+            "label": "房号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "floor",
+            "label": "楼层",
+            "type": "text"
+          },
+          {
+            "name": "roomType",
+            "label": "房型",
+            "type": "select",
+            "options": [
+              {
+                "value": "King",
+                "label": "大床房"
+              },
+              {
+                "value": "Twin",
+                "label": "双床房"
+              },
+              {
+                "value": "Suite",
+                "label": "套房"
+              },
+              {
+                "value": "Accessible",
+                "label": "无障碍房"
+              }
+            ]
+          },
+          {
+            "name": "frontDeskNote",
+            "label": "前厅备注",
+            "type": "richText"
+          },
+          {
+            "name": "status",
+            "label": "房态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Vacant dirty",
+                "label": "Vacant dirty",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Cleaning",
+                "label": "Cleaning",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Inspection",
+                "label": "Inspection",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Vacant clean",
+                "label": "Vacant clean",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Out of order",
+                "label": "Out of order",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Vacant dirty",
+                "to": "Cleaning",
+                "label": "开始清扫"
+              },
+              {
+                "from": "Cleaning",
+                "to": "Inspection",
+                "label": "提交查房"
+              },
+              {
+                "from": "Inspection",
+                "to": "Vacant clean",
+                "label": "查房通过",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Vacant dirty",
+                "to": "Out of order",
+                "label": "置为维修房",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Cleaning",
+                "to": "Out of order",
+                "label": "置为维修房",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Inspection",
+                "to": "Out of order",
+                "label": "置为维修房",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "酒店",
+            "type": "text",
+            "semanticRole": "application-display-name",
+            "required": true
+          }
+        ],
+        "primaryField": "roomNo",
+        "stateField": "status"
+      },
+      {
+        "name": "HousekeepingTask",
+        "label": "保洁任务",
+        "fields": [
+          {
+            "name": "taskNo",
+            "label": "任务号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "room",
+            "label": "客房",
+            "type": "relation",
+            "relationEntity": "Room"
+          },
+          {
+            "name": "attendant",
+            "label": "房务员",
+            "type": "user"
+          },
+          {
+            "name": "serviceDate",
+            "label": "服务日期",
+            "type": "date"
+          },
+          {
+            "name": "taskType",
+            "label": "任务类型",
+            "type": "select",
+            "options": [
+              "Checkout clean",
+              "Stayover",
+              "Turndown",
+              "Deep clean"
+            ]
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Queued",
+                "label": "Queued",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Assigned",
+                "label": "Assigned",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Working",
+                "label": "Working",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 60
+              },
+              {
+                "value": "Done",
+                "label": "Done",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Queued",
+                "to": "Assigned",
+                "label": "分派房务员"
+              },
+              {
+                "from": "Assigned",
+                "to": "Working",
+                "label": "开始清扫"
+              },
+              {
+                "from": "Working",
+                "to": "Done",
+                "label": "完成任务",
+                "terminalType": "completed"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "酒店",
+            "type": "text",
+            "semanticRole": "application-display-name",
+            "required": true
+          }
+        ],
+        "primaryField": "taskNo",
+        "stateField": "status"
+      },
+      {
+        "name": "MaintenanceTicket",
+        "label": "客房维修",
+        "fields": [
+          {
+            "name": "ticketNo",
+            "label": "工单号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "room",
+            "label": "客房",
+            "type": "relation",
+            "relationEntity": "Room"
+          },
+          {
+            "name": "issueType",
+            "label": "问题类型",
+            "type": "select",
+            "options": [
+              "HVAC",
+              "Plumbing",
+              "Electrical",
+              "Furniture",
+              "Door lock"
+            ]
+          },
+          {
+            "name": "engineer",
+            "label": "工程人员",
+            "type": "user"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Open",
+                "label": "Open",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Assigned",
+                "label": "Assigned",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Fixing",
+                "label": "Fixing",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Resolved",
+                "label": "Resolved",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Deferred",
+                "label": "Deferred",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Open",
+                "to": "Assigned",
+                "label": "派单工程"
+              },
+              {
+                "from": "Assigned",
+                "to": "Fixing",
+                "label": "开始维修"
+              },
+              {
+                "from": "Fixing",
+                "to": "Resolved",
+                "label": "维修完成",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Open",
+                "to": "Deferred",
+                "label": "延期处理",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Assigned",
+                "to": "Deferred",
+                "label": "延期处理",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Fixing",
+                "to": "Deferred",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "酒店",
+            "type": "text",
+            "semanticRole": "application-display-name",
+            "required": true
+          }
+        ],
+        "primaryField": "ticketNo",
+        "stateField": "status"
+      },
+      {
+        "name": "LinenCart",
+        "label": "布草车",
+        "fields": [
+          {
+            "name": "cartNo",
+            "label": "布草车号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "floor",
+            "label": "楼层",
+            "type": "text"
+          },
+          {
+            "name": "sheetCount",
+            "label": "床单数",
+            "type": "number"
+          },
+          {
+            "name": "towelCount",
+            "label": "毛巾数",
+            "type": "number"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Prepared",
+                "label": "Prepared",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "In use",
+                "label": "In use",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Returned",
+                "label": "Returned",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Shortage",
+                "label": "Shortage",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Prepared",
+                "to": "In use",
+                "label": "发放布草车"
+              },
+              {
+                "from": "In use",
+                "to": "Returned",
+                "label": "回收布草车",
+                "terminalType": "completed"
+              },
+              {
+                "from": "In use",
+                "to": "Shortage",
+                "label": "登记短缺",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Prepared",
+                "to": "Shortage",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "酒店",
+            "type": "text",
+            "semanticRole": "application-display-name",
+            "required": true
+          }
+        ],
+        "primaryField": "cartNo",
+        "stateField": "status"
+      },
+      {
+        "name": "GuestRequest",
+        "label": "宾客请求",
+        "fields": [
+          {
+            "name": "requestNo",
+            "label": "请求号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "room",
+            "label": "客房",
+            "type": "relation",
+            "relationEntity": "Room"
+          },
+          {
+            "name": "requestType",
+            "label": "请求类型",
+            "type": "select",
+            "options": [
+              "Extra towel",
+              "Amenity",
+              "Cleaning",
+              "Noise complaint",
+              "Late checkout"
+            ]
+          },
+          {
+            "name": "priority",
+            "label": "优先级",
+            "type": "status",
+            "options": [
+              "Low",
+              "Normal",
+              "High"
+            ]
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "New",
+                "label": "New",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Acknowledged",
+                "label": "Acknowledged",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "In service",
+                "label": "In service",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 60
+              },
+              {
+                "value": "Resolved",
+                "label": "Resolved",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              }
+            ],
+            "transitions": [
+              {
+                "from": "New",
+                "to": "Acknowledged",
+                "label": "确认请求"
+              },
+              {
+                "from": "Acknowledged",
+                "to": "In service",
+                "label": "开始服务"
+              },
+              {
+                "from": "In service",
+                "to": "Resolved",
+                "label": "完成请求",
+                "terminalType": "completed"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "酒店",
+            "type": "text",
+            "semanticRole": "application-display-name",
+            "required": true
+          }
+        ],
+        "primaryField": "requestNo",
+        "stateField": "status"
+      },
+      {
+        "name": "LostFoundItem",
+        "label": "遗失物",
+        "fields": [
+          {
+            "name": "itemNo",
+            "label": "物品号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "room",
+            "label": "客房",
+            "type": "relation",
+            "relationEntity": "Room"
+          },
+          {
+            "name": "itemName",
+            "label": "物品名称",
+            "type": "text"
+          },
+          {
+            "name": "foundDate",
+            "label": "发现日期",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              "Logged",
+              "Contacted",
+              "Claimed",
+              "Disposed"
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "酒店",
+            "type": "text",
+            "semanticRole": "application-display-name",
+            "required": true
+          }
+        ],
+        "primaryField": "itemNo"
+      },
+      {
+        "name": "MiniBarAudit",
+        "label": "迷你吧稽核",
+        "fields": [
+          {
+            "name": "auditNo",
+            "label": "稽核号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "room",
+            "label": "客房",
+            "type": "relation",
+            "relationEntity": "Room"
+          },
+          {
+            "name": "auditDate",
+            "label": "稽核日期",
+            "type": "date"
+          },
+          {
+            "name": "chargeAmount",
+            "label": "消费金额",
+            "type": "currency",
+            "currencySymbol": "¥"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              "Pending",
+              "Posted",
+              "Disputed"
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "酒店",
+            "type": "text",
+            "semanticRole": "application-display-name",
+            "required": true
+          }
+        ],
+        "primaryField": "auditNo"
+      },
+      {
+        "name": "AuditLog",
+        "label": "审计日志",
+        "fields": [
+          {
+            "name": "message",
+            "label": "事件",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "level",
+            "label": "级别",
+            "type": "status",
+            "options": [
+              "info",
+              "warn",
+              "error"
+            ]
+          },
+          {
+            "name": "actor",
+            "label": "操作者",
+            "type": "user"
+          },
+          {
+            "name": "source",
+            "label": "来源",
+            "type": "select",
+            "options": [
+              "room",
+              "housekeeping",
+              "maintenance",
+              "guest",
+              "linen"
+            ]
+          },
+          {
+            "name": "detail",
+            "label": "详情",
+            "type": "richText"
+          },
+          {
+            "name": "tenant",
+            "label": "酒店",
+            "type": "text",
+            "semanticRole": "application-display-name",
+            "required": true
+          },
+          {
+            "name": "createdAt",
+            "label": "发生时间",
+            "type": "createdTime"
+          }
+        ],
+        "primaryField": "message",
+        "stateField": "level"
+      }
+    ],
+    "relationships": [
+      {
+        "sourceEntity": "HousekeepingTask",
+        "sourceField": "room",
+        "targetEntity": "Room",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "MaintenanceTicket",
+        "sourceField": "room",
+        "targetEntity": "Room",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "GuestRequest",
+        "sourceField": "room",
+        "targetEntity": "Room",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "LostFoundItem",
+        "sourceField": "room",
+        "targetEntity": "Room",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "MiniBarAudit",
+        "sourceField": "room",
+        "targetEntity": "Room",
+        "type": "relation"
+      }
+    ],
+    "actions": [],
+    "queries": [],
+    "roles": {
+      "defaultRole": "operator",
+      "roles": {
+        "admin": {
+          "label": "管理员",
+          "entities": {
+            "Room": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": true,
+              "transitions": [
+                "开始清扫",
+                "提交查房",
+                "查房通过",
+                "置为维修房"
+              ]
+            },
+            "HousekeepingTask": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": true,
+              "transitions": [
+                "分派房务员",
+                "开始清扫",
+                "完成任务"
+              ]
+            },
+            "MaintenanceTicket": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": true,
+              "transitions": [
+                "派单工程",
+                "开始维修",
+                "维修完成",
+                "延期处理",
+                "取消"
+              ]
+            },
+            "LinenCart": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": true,
+              "transitions": [
+                "发放布草车",
+                "回收布草车",
+                "登记短缺",
+                "取消"
+              ]
+            },
+            "GuestRequest": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": true,
+              "transitions": [
+                "确认请求",
+                "开始服务",
+                "完成请求"
+              ]
+            },
+            "LostFoundItem": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": true
+            },
+            "MiniBarAudit": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": true
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": true
+            }
+          }
+        },
+        "manager": {
+          "label": "经理",
+          "entities": {
+            "Room": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false,
+              "transitions": [
+                "开始清扫",
+                "提交查房",
+                "查房通过",
+                "置为维修房"
+              ]
+            },
+            "HousekeepingTask": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false,
+              "transitions": [
+                "分派房务员",
+                "开始清扫",
+                "完成任务"
+              ]
+            },
+            "MaintenanceTicket": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false,
+              "transitions": [
+                "派单工程",
+                "开始维修",
+                "维修完成",
+                "延期处理",
+                "取消"
+              ]
+            },
+            "LinenCart": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false,
+              "transitions": [
+                "发放布草车",
+                "回收布草车",
+                "登记短缺",
+                "取消"
+              ]
+            },
+            "GuestRequest": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false,
+              "transitions": [
+                "确认请求",
+                "开始服务",
+                "完成请求"
+              ]
+            },
+            "LostFoundItem": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "MiniBarAudit": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "operator": {
+          "label": "业务人员",
+          "entities": {
+            "Room": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false,
+              "transitions": [
+                "开始清扫",
+                "提交查房",
+                "查房通过",
+                "置为维修房"
+              ]
+            },
+            "HousekeepingTask": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false,
+              "transitions": [
+                "分派房务员",
+                "开始清扫",
+                "完成任务"
+              ]
+            },
+            "MaintenanceTicket": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false,
+              "transitions": [
+                "派单工程",
+                "开始维修",
+                "维修完成",
+                "延期处理",
+                "取消"
+              ]
+            },
+            "LinenCart": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false,
+              "transitions": [
+                "发放布草车",
+                "回收布草车",
+                "登记短缺",
+                "取消"
+              ]
+            },
+            "GuestRequest": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false,
+              "transitions": [
+                "确认请求",
+                "开始服务",
+                "完成请求"
+              ]
+            },
+            "LostFoundItem": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "MiniBarAudit": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "AuditLog": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            }
+          }
+        },
+        "auditor": {
+          "label": "审计员",
+          "entities": {
+            "Room": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "HousekeepingTask": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "MaintenanceTicket": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "LinenCart": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "GuestRequest": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "LostFoundItem": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "MiniBarAudit": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "tenant_admin": {
+          "label": "租户管理员",
+          "entities": {
+            "Room": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false,
+              "transitions": [
+                "开始清扫",
+                "提交查房",
+                "查房通过",
+                "置为维修房"
+              ]
+            },
+            "HousekeepingTask": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false,
+              "transitions": [
+                "分派房务员",
+                "开始清扫",
+                "完成任务"
+              ]
+            },
+            "MaintenanceTicket": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false,
+              "transitions": [
+                "派单工程",
+                "开始维修",
+                "维修完成",
+                "延期处理",
+                "取消"
+              ]
+            },
+            "LinenCart": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false,
+              "transitions": [
+                "发放布草车",
+                "回收布草车",
+                "登记短缺",
+                "取消"
+              ]
+            },
+            "GuestRequest": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false,
+              "transitions": [
+                "确认请求",
+                "开始服务",
+                "完成请求"
+              ]
+            },
+            "LostFoundItem": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "MiniBarAudit": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "super_admin": {
+          "label": "超级管理员",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "Room_tenant_scope": {
+          "type": "sharing",
+          "entity": "Room",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "HousekeepingTask_tenant_scope": {
+          "type": "sharing",
+          "entity": "HousekeepingTask",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "MaintenanceTicket_tenant_scope": {
+          "type": "sharing",
+          "entity": "MaintenanceTicket",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "LinenCart_tenant_scope": {
+          "type": "sharing",
+          "entity": "LinenCart",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "GuestRequest_tenant_scope": {
+          "type": "sharing",
+          "entity": "GuestRequest",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "LostFoundItem_tenant_scope": {
+          "type": "sharing",
+          "entity": "LostFoundItem",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "MiniBarAudit_tenant_scope": {
+          "type": "sharing",
+          "entity": "MiniBarAudit",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "AuditLog_tenant_scope": {
+          "type": "sharing",
+          "entity": "AuditLog",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        }
+      },
+      "assignment": {
+        "HousekeepingTask_assign_current_user": {
+          "type": "assignment",
+          "label": "保洁任务 owner assignment",
+          "entity": "HousekeepingTask",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "attendant": "$user.id"
+            }
+          }
+        },
+        "MaintenanceTicket_assign_current_user": {
+          "type": "assignment",
+          "label": "客房维修 owner assignment",
+          "entity": "MaintenanceTicket",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "engineer": "$user.id"
+            }
+          }
+        },
+        "AuditLog_assign_current_user": {
+          "type": "assignment",
+          "label": "审计日志 owner assignment",
+          "entity": "AuditLog",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "actor": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {
+        "minibar-audit-list_admin_visibility": {
+          "type": "visibility",
+          "label": "迷你吧稽核 visibility",
+          "roles": [
+            "admin"
+          ],
+          "condition": "user.role == \"admin\"",
+          "effect": {
+            "view": "minibar-audit-list",
+            "visible": true
+          }
+        },
+        "hotelops-audit-log_admin_visibility": {
+          "type": "visibility",
+          "label": "审计日志 visibility",
+          "roles": [
+            "admin"
+          ],
+          "condition": "user.role == \"admin\"",
+          "effect": {
+            "view": "hotelops-audit-log",
+            "visible": true
+          }
+        }
+      },
+      "approval": {},
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_HousekeepingTask_assign_current_user",
+        "label": "保洁任务 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "HousekeepingTask",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "attendant": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_MaintenanceTicket_assign_current_user",
+        "label": "客房维修 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "MaintenanceTicket",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "engineer": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_AuditLog_assign_current_user",
+        "label": "审计日志 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "AuditLog",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "actor": "$user.id"
+            }
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "hotelops-command-center",
+        "type": "CompositeView",
+        "title": "酒店房务中心",
+        "children": [
+          {
+            "inline": {
+              "id": "hotelops-kpi",
+              "type": "StatsGridView",
+              "title": "房务指标",
+              "entity": "Room",
+              "columns": 3,
+              "stats": [
+                {
+                  "label": "待清扫客房",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "bed"
+                },
+                {
+                  "label": "维修工单",
+                  "entity": "MaintenanceTicket",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "wrench"
+                },
+                {
+                  "label": "宾客请求",
+                  "entity": "GuestRequest",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "bell"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "hotel-shift-scheduler",
+              "type": "ShiftSchedulerView",
+              "title": "保洁班次排程",
+              "entity": "HousekeepingTask",
+              "summaryFields": [
+                "tenant"
+              ],
+              "titleField": "taskNo",
+              "dateField": "serviceDate",
+              "categoryField": "taskType",
+              "sourceField": "room",
+              "statusField": "status",
+              "ownerField": "attendant"
+            }
+          },
+          {
+            "inline": {
+              "id": "hotel-sla-monitor",
+              "type": "SLAMonitorView",
+              "title": "宾客请求 SLA",
+              "entity": "GuestRequest",
+              "summaryFields": [
+                "tenant"
+              ],
+              "titleField": "requestNo",
+              "priorityField": "priority",
+              "categoryField": "requestType",
+              "sourceField": "room",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "hotel-resource-utilization",
+              "type": "ResourceUtilizationView",
+              "title": "布草车资源利用",
+              "entity": "LinenCart",
+              "summaryFields": [
+                "tenant"
+              ],
+              "titleField": "cartNo",
+              "metricField": "towelCount",
+              "categoryField": "floor",
+              "valueField": "sheetCount",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "hotelops-tabs",
+              "type": "TabContainerView",
+              "title": "房务对象",
+              "tabs": [
+                {
+                  "label": "客房",
+                  "icon": "bed",
+                  "inline": {
+                    "id": "room-status-list",
+                    "type": "EntityList",
+                    "title": "客房状态",
+                    "entity": "Room",
+                    "columns": [
+                      "roomNo",
+                      "floor",
+                      "roomType",
+                      "status"
+                    ],
+                    "filters": [
+                      "floor",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "保洁",
+                  "icon": "sparkles",
+                  "inline": {
+                    "id": "housekeeping-list",
+                    "type": "EntityList",
+                    "title": "保洁任务",
+                    "entity": "HousekeepingTask",
+                    "columns": [
+                      "taskNo",
+                      "room",
+                      "attendant",
+                      "serviceDate",
+                      "status"
+                    ],
+                    "filters": [
+                      "status",
+                      "attendant"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "维修",
+                  "icon": "wrench",
+                  "inline": {
+                    "id": "maintenance-list",
+                    "type": "EntityList",
+                    "title": "客房维修",
+                    "entity": "MaintenanceTicket",
+                    "columns": [
+                      "ticketNo",
+                      "room",
+                      "issueType",
+                      "engineer",
+                      "status"
+                    ],
+                    "filters": [
+                      "issueType",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "客需",
+                  "icon": "bell",
+                  "inline": {
+                    "id": "guest-request-list",
+                    "type": "EntityList",
+                    "title": "宾客请求",
+                    "entity": "GuestRequest",
+                    "columns": [
+                      "requestNo",
+                      "room",
+                      "requestType",
+                      "priority",
+                      "status"
+                    ],
+                    "filters": [
+                      "priority",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "布草",
+                  "icon": "package",
+                  "inline": {
+                    "id": "linen-cart-list",
+                    "type": "EntityList",
+                    "title": "布草车",
+                    "entity": "LinenCart",
+                    "columns": [
+                      "cartNo",
+                      "floor",
+                      "sheetCount",
+                      "towelCount",
+                      "status"
+                    ],
+                    "filters": [
+                      "floor",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "hotel-guest-service-workspace",
+        "type": "CompositeView",
+        "title": "住客体验与房务服务工作台",
+        "children": [
+          {
+            "inline": {
+              "id": "hotel-customer-360",
+              "type": "Customer360View",
+              "title": "住客房间 360",
+              "entity": "Room",
+              "summaryFields": [
+                "tenant"
+              ],
+              "descriptionField": "frontDeskNote",
+              "groupField": "floor",
+              "categoryField": "roomType",
+              "subjectField": "roomNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "hotel-account-plan",
+              "type": "AccountPlanView",
+              "title": "客房服务计划",
+              "entity": "Room",
+              "summaryFields": [
+                "tenant"
+              ],
+              "descriptionField": "frontDeskNote",
+              "groupField": "floor",
+              "categoryField": "roomType",
+              "subjectField": "roomNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "hotel-customer-success",
+              "type": "CustomerSuccessView",
+              "title": "客房体验健康度",
+              "entity": "Room",
+              "summaryFields": [
+                "tenant"
+              ],
+              "descriptionField": "frontDeskNote",
+              "groupField": "floor",
+              "categoryField": "roomType",
+              "subjectField": "roomNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "hotel-service-console",
+              "type": "ServiceConsoleView",
+              "title": "住客诉求服务台",
+              "entity": "GuestRequest",
+              "summaryFields": [
+                "tenant"
+              ],
+              "priorityField": "priority",
+              "categoryField": "requestType",
+              "sourceField": "room",
+              "subjectField": "requestNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "hotel-knowledge-suggestion",
+              "type": "KnowledgeSuggestionView",
+              "title": "客房维修建议",
+              "entity": "MaintenanceTicket",
+              "summaryFields": [
+                "tenant"
+              ],
+              "categoryField": "issueType",
+              "sourceField": "room",
+              "subjectField": "ticketNo",
+              "statusField": "status",
+              "ownerField": "engineer"
+            }
+          },
+          {
+            "inline": {
+              "id": "hotel-contact-relationship",
+              "type": "ContactRelationshipView",
+              "title": "客房与服务人员关系",
+              "entity": "HousekeepingTask",
+              "summaryFields": [
+                "tenant"
+              ],
+              "dateField": "serviceDate",
+              "targetField": "attendant",
+              "categoryField": "taskType",
+              "sourceField": "room",
+              "subjectField": "taskNo",
+              "statusField": "status",
+              "ownerField": "attendant"
+            }
+          },
+          {
+            "inline": {
+              "id": "hotel-activity-timeline",
+              "type": "ActivityTimelineView",
+              "title": "房务审计时间线",
+              "entity": "AuditLog",
+              "summaryFields": [
+                "tenant"
+              ],
+              "descriptionField": "detail",
+              "dateField": "createdAt",
+              "categoryField": "source",
+              "subjectField": "message",
+              "statusField": "level",
+              "ownerField": "actor"
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "housekeeping-calendar",
+        "type": "CalendarView",
+        "title": "保洁日历",
+        "entity": "HousekeepingTask",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "titleField": "taskNo",
+        "dateField": "serviceDate",
+        "colorField": "status"
+      },
+      {
+        "id": "housekeeping-board",
+        "type": "KanbanBoard",
+        "title": "保洁任务看板",
+        "entity": "HousekeepingTask",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "room",
+          "attendant",
+          "taskType"
+        ]
+      },
+      {
+        "id": "room-status-board",
+        "type": "KanbanBoard",
+        "title": "客房房态看板",
+        "entity": "Room",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "floor",
+          "roomType",
+          "frontDeskNote"
+        ]
+      },
+      {
+        "id": "maintenance-ticket-board",
+        "type": "KanbanBoard",
+        "title": "客房维修看板",
+        "entity": "MaintenanceTicket",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "room",
+          "issueType",
+          "engineer"
+        ]
+      },
+      {
+        "id": "guest-request-board",
+        "type": "KanbanBoard",
+        "title": "宾客请求看板",
+        "entity": "GuestRequest",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "room",
+          "requestType",
+          "priority"
+        ]
+      },
+      {
+        "id": "linen-cart-board",
+        "type": "KanbanBoard",
+        "title": "布草车看板",
+        "entity": "LinenCart",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "floor",
+          "sheetCount",
+          "towelCount"
+        ]
+      },
+      {
+        "id": "lost-found-list",
+        "type": "EntityList",
+        "title": "遗失物",
+        "entity": "LostFoundItem",
+        "columns": [
+          "itemNo",
+          "room",
+          "itemName",
+          "foundDate",
+          "status"
+        ],
+        "filters": [
+          "status",
+          "foundDate"
+        ],
+        "actions": [
+          "export",
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "minibar-audit-list",
+        "type": "EntityList",
+        "title": "迷你吧稽核",
+        "entity": "MiniBarAudit",
+        "columns": [
+          "auditNo",
+          "room",
+          "auditDate",
+          "chargeAmount",
+          "status"
+        ],
+        "filters": [
+          "status",
+          "auditDate"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "export"
+        ]
+      },
+      {
+        "id": "hotelops-audit-log",
+        "type": "LogView",
+        "title": "审计日志",
+        "entity": "AuditLog",
+        "timestampField": "createdAt",
+        "messageField": "message",
+        "levelField": "level",
+        "sourceField": "source",
+        "userField": "actor",
+        "detailField": "detail"
+      },
+      {
+        "id": "hotelops-agent",
+        "type": "AgentPanel",
+        "title": "酒店房务助手",
+        "suggestions": [
+          {
+            "id": "turnover-risk",
+            "title": "识别翻房阻塞",
+            "description": "检查待清扫、查房和维修房对入住的影响",
+            "actionLabel": "查看房态"
+          },
+          {
+            "id": "guest-priority",
+            "title": "排序高优先级客需",
+            "description": "按优先级、房号和服务状态生成跟进清单",
+            "actionLabel": "查看客需"
+          },
+          {
+            "id": "linen-shortage",
+            "title": "补齐布草短缺",
+            "description": "汇总楼层布草车短缺和保洁任务需求",
+            "actionLabel": "查看布草"
+          }
+        ]
+      },
+      {
+        "id": "hotel-housekeeping-operations--enterprise--record-highlights",
+        "type": "RecordHighlightsView",
+        "title": "Record highlights",
+        "entity": "Room",
+        "summaryFields": [
+          "roomNo",
+          "floor",
+          "roomType",
+          "frontDeskNote"
+        ]
+      },
+      {
+        "id": "hotel-housekeeping-operations--enterprise--global-search",
+        "type": "GlobalSearchView",
+        "title": "Global search",
+        "entity": "Room",
+        "summaryFields": [
+          "roomNo",
+          "floor",
+          "roomType",
+          "frontDeskNote"
+        ]
+      },
+      {
+        "id": "hotel-housekeeping-operations--enterprise--quick-action-bar",
+        "type": "QuickActionBarView",
+        "title": "Quick actions",
+        "entity": "Room",
+        "summaryFields": [
+          "roomNo",
+          "floor",
+          "roomType",
+          "frontDeskNote"
+        ]
+      },
+      {
+        "id": "hotel-housekeeping-operations--enterprise--airecord-summary",
+        "type": "AIRecordSummaryView",
+        "title": "AI record summary",
+        "entity": "Room",
+        "summaryFields": [
+          "roomNo",
+          "floor",
+          "roomType",
+          "frontDeskNote"
+        ]
+      },
+      {
+        "id": "hotel-housekeeping-operations--enterprise--approval-panel",
+        "type": "ApprovalPanelView",
+        "title": "Approval panel",
+        "entity": "Room",
+        "summaryFields": [
+          "roomNo",
+          "floor",
+          "roomType",
+          "frontDeskNote"
+        ]
+      },
+      {
+        "id": "hotel-housekeeping-operations--enterprise--bulk-edit",
+        "type": "BulkEditView",
+        "title": "Bulk edit",
+        "entity": "Room",
+        "summaryFields": [
+          "roomNo",
+          "floor",
+          "roomType",
+          "frontDeskNote"
+        ]
+      },
+      {
+        "id": "hotel-housekeeping-operations--enterprise--import-wizard",
+        "type": "ImportWizardView",
+        "title": "Import wizard",
+        "entity": "Room",
+        "summaryFields": [
+          "roomNo",
+          "floor",
+          "roomType",
+          "frontDeskNote"
+        ]
+      },
+      {
+        "id": "hotel-housekeeping-operations--enterprise--process-timeline",
+        "type": "ProcessTimelineView",
+        "title": "Process timeline",
+        "entity": "Room",
+        "summaryFields": [
+          "roomNo",
+          "floor",
+          "roomType",
+          "frontDeskNote"
+        ]
+      },
+      {
+        "id": "hotel-housekeeping-operations--enterprise--data-quality",
+        "type": "DataQualityView",
+        "title": "Data quality",
+        "entity": "Room",
+        "summaryFields": [
+          "roomNo",
+          "floor",
+          "roomType",
+          "frontDeskNote"
+        ]
+      },
+      {
+        "id": "hotel-housekeeping-operations--enterprise--quick-actions",
+        "type": "QuickActionsView",
+        "title": "Quick actions",
+        "entity": "Room",
+        "summaryFields": [
+          "roomNo",
+          "floor",
+          "roomType",
+          "frontDeskNote"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "酒店房务中心",
+        "view": "hotelops-command-center",
+        "roles": [
+          "manager",
+          "admin",
+          "tenant_admin",
+          "auditor",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "住客体验与房务服务工作台",
+        "view": "hotel-guest-service-workspace",
+        "roles": [
+          "manager",
+          "tenant_admin",
+          "auditor",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "保洁日历",
+        "view": "housekeeping-calendar",
+        "roles": [
+          "operator",
+          "admin",
+          "tenant_admin",
+          "auditor",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "保洁任务看板",
+        "view": "housekeeping-board",
+        "roles": [
+          "operator",
+          "manager",
+          "admin",
+          "tenant_admin",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "客房房态看板",
+        "view": "room-status-board",
+        "roles": [
+          "operator",
+          "manager",
+          "admin",
+          "tenant_admin",
+          "auditor",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "客房维修看板",
+        "view": "maintenance-ticket-board",
+        "roles": [
+          "operator",
+          "manager",
+          "admin",
+          "tenant_admin",
+          "auditor",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "宾客请求看板",
+        "view": "guest-request-board",
+        "roles": [
+          "operator",
+          "manager",
+          "admin",
+          "tenant_admin",
+          "auditor",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "布草车看板",
+        "view": "linen-cart-board",
+        "roles": [
+          "operator",
+          "manager",
+          "admin",
+          "auditor",
+          "super_admin"
+        ]
+      }
+    ]
+  }
+}

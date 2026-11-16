@@ -1,0 +1,2297 @@
+{
+  "name": "滑雪场雪道运营",
+  "description": "面向滑雪场、山地度假区和冬季运动运营团队的雪道开放、缆车运行、压雪排班、造雪运行、巡逻事件和风险巡查工作台",
+  "category": "custom",
+  "archetype": "tob-scheduler",
+  "requiredKeywords": [
+    "滑雪场",
+    "雪道",
+    "压雪",
+    "缆车",
+    "风险巡查",
+    "ski resort",
+    "slope",
+    "grooming",
+    "lift"
+  ],
+  "keywords": [
+    "造雪",
+    "雪况",
+    "雪票",
+    "救援",
+    "巡逻",
+    "设备点检",
+    "雪道开放",
+    "snowmaking",
+    "ski patrol",
+    "lift inspection",
+    "avalanche",
+    "雪道地形图与缆车容量轨"
+  ],
+  "prioritySignals": [
+    "滑雪场雪道",
+    "压雪排班",
+    "缆车巡检",
+    "风险巡查",
+    "ski resort operations",
+    "slope grooming"
+  ],
+  "negativeKeywords": [
+    "公园绿道",
+    "气象站",
+    "社区食堂",
+    "影院",
+    "港口"
+  ],
+  "primaryGoals": [
+    "manage slope status, lift operations, grooming tasks, snowmaking runs, and ski patrol incidents",
+    "track lift inspection risks, ticket windows, operational analytics, and audit logs"
+  ],
+  "conversionActions": [
+    "schedule grooming task",
+    "review lift inspection",
+    "open patrol incident"
+  ],
+  "modulePacks": [
+    "booking",
+    "proof"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "ski-resort-operations",
+  "audience": "tob",
+  "app": {
+    "id": "ski_resort_operations",
+    "name": "滑雪场雪道运营",
+    "layout": "top-nav",
+    "theme": "dark",
+    "primaryColor": "#55b5c3",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "Slope",
+        "label": "雪道",
+        "fields": [
+          {
+            "name": "slopeNo",
+            "label": "雪道号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "name",
+            "label": "雪道名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "difficulty",
+            "label": "难度",
+            "type": "select",
+            "options": [
+              "初级",
+              "中级",
+              "高级",
+              "地形公园"
+            ]
+          },
+          {
+            "name": "status",
+            "label": "开放状态",
+            "type": "status",
+            "options": [
+              "开放",
+              "压雪中",
+              "关闭",
+              "巡逻管制"
+            ]
+          },
+          {
+            "name": "snowDepthCm",
+            "label": "雪深",
+            "type": "number"
+          },
+          {
+            "name": "trailMapImage",
+            "label": "雪道图",
+            "type": "image"
+          },
+          {
+            "name": "weather",
+            "label": "山顶天气",
+            "type": "text"
+          },
+          {
+            "name": "windSpeedKph",
+            "label": "风速",
+            "type": "number"
+          },
+          {
+            "name": "visibilityM",
+            "label": "能见度",
+            "type": "number"
+          },
+          {
+            "name": "latitude",
+            "label": "纬度",
+            "type": "number"
+          },
+          {
+            "name": "longitude",
+            "label": "经度",
+            "type": "number"
+          },
+          {
+            "name": "tenant",
+            "label": "雪场",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "name",
+        "stateField": "status"
+      },
+      {
+        "name": "Lift",
+        "label": "缆车",
+        "fields": [
+          {
+            "name": "liftNo",
+            "label": "缆车号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "name",
+            "label": "缆车名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "liftType",
+            "label": "类型",
+            "type": "select",
+            "options": [
+              "厢式缆车",
+              "吊椅缆车",
+              "魔毯",
+              "拖牵"
+            ]
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "运行中",
+                "label": "运行中",
+                "color": "#d97706",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "暂停",
+                "label": "暂停",
+                "color": "#d97706",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "维护中",
+                "label": "维护中",
+                "color": "#d97706",
+                "category": "active",
+                "doneRatio": 60
+              },
+              {
+                "value": "关闭",
+                "label": "关闭"
+              }
+            ],
+            "transitions": [
+              {
+                "from": "运行中",
+                "to": "暂停",
+                "label": "暂停"
+              },
+              {
+                "from": "暂停",
+                "to": "维护中",
+                "label": "开始处理"
+              },
+              {
+                "from": "维护中",
+                "to": "关闭",
+                "label": "流转到关闭"
+              },
+              {
+                "from": "暂停",
+                "to": "运行中",
+                "label": "恢复"
+              }
+            ]
+          },
+          {
+            "name": "capacityPerHour",
+            "label": "小时运力",
+            "type": "number"
+          },
+          {
+            "name": "latitude",
+            "label": "纬度",
+            "type": "number"
+          },
+          {
+            "name": "longitude",
+            "label": "经度",
+            "type": "number"
+          },
+          {
+            "name": "tenant",
+            "label": "雪场",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "name",
+        "stateField": "status"
+      },
+      {
+        "name": "GroomingTask",
+        "label": "压雪任务",
+        "fields": [
+          {
+            "name": "taskNo",
+            "label": "任务号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "slope",
+            "label": "雪道",
+            "type": "relation",
+            "relationEntity": "Slope"
+          },
+          {
+            "name": "machineNo",
+            "label": "压雪车",
+            "type": "text"
+          },
+          {
+            "name": "scheduledDate",
+            "label": "计划日期",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Queued",
+                "label": "待分配",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Assigned",
+                "label": "已分配",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Grooming",
+                "label": "压雪中",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Completed",
+                "label": "已完成",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Cancelled",
+                "label": "已取消",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Queued",
+                "to": "Assigned",
+                "label": "分配压雪车"
+              },
+              {
+                "from": "Assigned",
+                "to": "Grooming",
+                "label": "开始压雪"
+              },
+              {
+                "from": "Grooming",
+                "to": "Completed",
+                "label": "完成压雪",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Queued",
+                "to": "Cancelled",
+                "label": "取消任务",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Assigned",
+                "to": "Cancelled",
+                "label": "取消任务",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Grooming",
+                "to": "Cancelled",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "operator",
+            "label": "操作员",
+            "type": "user"
+          },
+          {
+            "name": "tenant",
+            "label": "雪场",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "taskNo",
+        "stateField": "status"
+      },
+      {
+        "name": "SnowmakingRun",
+        "label": "造雪运行",
+        "fields": [
+          {
+            "name": "runNo",
+            "label": "运行号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "slope",
+            "label": "雪道",
+            "type": "relation",
+            "relationEntity": "Slope"
+          },
+          {
+            "name": "runDate",
+            "label": "运行日期",
+            "type": "date"
+          },
+          {
+            "name": "temperatureC",
+            "label": "温度",
+            "type": "number"
+          },
+          {
+            "name": "waterM3",
+            "label": "用水量",
+            "type": "number"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "已计划",
+                "label": "已计划"
+              },
+              {
+                "value": "运行中",
+                "label": "运行中",
+                "color": "#d97706",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "已完成",
+                "label": "已完成",
+                "color": "#10b981",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "暂停",
+                "label": "暂停",
+                "color": "#d97706",
+                "category": "active",
+                "doneRatio": 90
+              }
+            ],
+            "transitions": [
+              {
+                "from": "已计划",
+                "to": "运行中",
+                "label": "开始处理"
+              },
+              {
+                "from": "运行中",
+                "to": "已完成",
+                "label": "确认完成",
+                "terminalType": "completed"
+              },
+              {
+                "from": "已完成",
+                "to": "暂停",
+                "label": "暂停"
+              },
+              {
+                "from": "运行中",
+                "to": "暂停",
+                "label": "暂停"
+              },
+              {
+                "from": "暂停",
+                "to": "运行中",
+                "label": "恢复"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "雪场",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "runNo",
+        "stateField": "status"
+      },
+      {
+        "name": "LiftInspection",
+        "label": "缆车巡检",
+        "fields": [
+          {
+            "name": "inspectionNo",
+            "label": "巡检号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "lift",
+            "label": "缆车",
+            "type": "relation",
+            "relationEntity": "Lift"
+          },
+          {
+            "name": "inspectionDate",
+            "label": "巡检日期",
+            "type": "date"
+          },
+          {
+            "name": "checklistType",
+            "label": "清单类型",
+            "type": "select",
+            "options": [
+              "开场检查",
+              "午间检查",
+              "天气停运检查",
+              "机械检查"
+            ]
+          },
+          {
+            "name": "riskLevel",
+            "label": "风险等级",
+            "type": "status",
+            "options": [
+              "低",
+              "关注",
+              "高",
+              "紧急"
+            ]
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Open",
+                "label": "待检查",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Reviewing",
+                "label": "复核中",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Passed",
+                "label": "已通过",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Blocked",
+                "label": "已封停",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Open",
+                "to": "Reviewing",
+                "label": "开始复核"
+              },
+              {
+                "from": "Reviewing",
+                "to": "Passed",
+                "label": "确认通过",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Reviewing",
+                "to": "Blocked",
+                "label": "封停缆车",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Open",
+                "to": "Blocked",
+                "label": "搁置",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "inspector",
+            "label": "巡检员",
+            "type": "user"
+          },
+          {
+            "name": "tenant",
+            "label": "雪场",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "inspectionNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_LiftInspection_approval_policy",
+            "label": "缆车巡检审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_LiftInspection_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "PatrolIncident",
+        "label": "巡逻事件",
+        "fields": [
+          {
+            "name": "incidentNo",
+            "label": "事件号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "slope",
+            "label": "雪道",
+            "type": "relation",
+            "relationEntity": "Slope"
+          },
+          {
+            "name": "incidentType",
+            "label": "事件类型",
+            "type": "select",
+            "options": [
+              "雪客受伤",
+              "结冰路段",
+              "越界",
+              "设备问题",
+              "天气风险"
+            ]
+          },
+          {
+            "name": "severity",
+            "label": "严重度",
+            "type": "status",
+            "options": [
+              "低",
+              "中",
+              "高",
+              "紧急"
+            ]
+          },
+          {
+            "name": "reportedAt",
+            "label": "上报时间",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Open",
+                "label": "待响应",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Responding",
+                "label": "处置中",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Resolved",
+                "label": "已解决",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Escalated",
+                "label": "已升级",
+                "color": "red",
+                "category": "active",
+                "doneRatio": 90
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Open",
+                "to": "Responding",
+                "label": "派出巡逻"
+              },
+              {
+                "from": "Responding",
+                "to": "Resolved",
+                "label": "处理完成",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Open",
+                "to": "Escalated",
+                "label": "升级处置"
+              },
+              {
+                "from": "Responding",
+                "to": "Escalated",
+                "label": "升级处置"
+              },
+              {
+                "from": "Resolved",
+                "to": "Escalated",
+                "label": "恢复"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "雪场",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "incidentNo",
+        "stateField": "status"
+      },
+      {
+        "name": "TicketWindow",
+        "label": "雪票窗口",
+        "fields": [
+          {
+            "name": "windowNo",
+            "label": "窗口号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "date",
+            "label": "日期",
+            "type": "date"
+          },
+          {
+            "name": "ticketType",
+            "label": "票种",
+            "type": "select",
+            "options": [
+              "日场票",
+              "夜场票",
+              "课程套票",
+              "季卡"
+            ]
+          },
+          {
+            "name": "soldCount",
+            "label": "售票数",
+            "type": "number"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              "营业中",
+              "繁忙",
+              "已关闭"
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "雪场",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "windowNo",
+        "stateField": "status"
+      },
+      {
+        "name": "AuditLog",
+        "label": "审计日志",
+        "fields": [
+          {
+            "name": "message",
+            "label": "事件",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "level",
+            "label": "级别",
+            "type": "status",
+            "options": [
+              {
+                "value": "info",
+                "label": "信息",
+                "color": "blue",
+                "category": "active"
+              },
+              {
+                "value": "warn",
+                "label": "提醒",
+                "color": "yellow",
+                "category": "open"
+              },
+              {
+                "value": "error",
+                "label": "异常",
+                "color": "red",
+                "category": "cancelled"
+              }
+            ]
+          },
+          {
+            "name": "actor",
+            "label": "操作者",
+            "type": "user"
+          },
+          {
+            "name": "source",
+            "label": "来源",
+            "type": "select",
+            "options": [
+              "雪道",
+              "缆车",
+              "压雪",
+              "巡逻",
+              "票务"
+            ]
+          },
+          {
+            "name": "detail",
+            "label": "详情",
+            "type": "richText"
+          },
+          {
+            "name": "tenant",
+            "label": "雪场",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "createdAt",
+            "label": "发生时间",
+            "type": "createdTime"
+          }
+        ],
+        "primaryField": "message",
+        "stateField": "level"
+      }
+    ],
+    "relationships": [
+      {
+        "sourceEntity": "GroomingTask",
+        "sourceField": "slope",
+        "targetEntity": "Slope",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "SnowmakingRun",
+        "sourceField": "slope",
+        "targetEntity": "Slope",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "LiftInspection",
+        "sourceField": "lift",
+        "targetEntity": "Lift",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "PatrolIncident",
+        "sourceField": "slope",
+        "targetEntity": "Slope",
+        "type": "relation"
+      }
+    ],
+    "actions": [
+      {
+        "entity": "LiftInspection",
+        "id": "submit_LiftInspection_approval_policy",
+        "label": "缆车巡检审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_LiftInspection_approval_policy"
+      }
+    ],
+    "queries": [],
+    "roles": {
+      "defaultRole": "operator",
+      "roles": {
+        "admin": {
+          "label": "管理员",
+          "access": "*"
+        },
+        "manager": {
+          "label": "经理",
+          "entities": {
+            "Slope": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "Lift": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "GroomingTask": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "SnowmakingRun": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "LiftInspection": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "PatrolIncident": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "TicketWindow": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "operator": {
+          "label": "业务人员",
+          "entities": {
+            "Slope": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "Lift": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "GroomingTask": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "SnowmakingRun": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "LiftInspection": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "PatrolIncident": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "TicketWindow": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "AuditLog": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            }
+          }
+        },
+        "auditor": {
+          "label": "审计员",
+          "entities": {
+            "Slope": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "Lift": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "GroomingTask": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "SnowmakingRun": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "LiftInspection": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "PatrolIncident": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "TicketWindow": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "tenant_admin": {
+          "label": "租户管理员",
+          "entities": {
+            "Slope": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "Lift": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "GroomingTask": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "SnowmakingRun": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "LiftInspection": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "PatrolIncident": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "TicketWindow": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "super_admin": {
+          "label": "超级管理员",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "Slope_tenant_scope": {
+          "type": "sharing",
+          "entity": "Slope",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "Lift_tenant_scope": {
+          "type": "sharing",
+          "entity": "Lift",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "GroomingTask_tenant_scope": {
+          "type": "sharing",
+          "entity": "GroomingTask",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "SnowmakingRun_tenant_scope": {
+          "type": "sharing",
+          "entity": "SnowmakingRun",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "LiftInspection_tenant_scope": {
+          "type": "sharing",
+          "entity": "LiftInspection",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "PatrolIncident_tenant_scope": {
+          "type": "sharing",
+          "entity": "PatrolIncident",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "TicketWindow_tenant_scope": {
+          "type": "sharing",
+          "entity": "TicketWindow",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "AuditLog_tenant_scope": {
+          "type": "sharing",
+          "entity": "AuditLog",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        }
+      },
+      "assignment": {
+        "GroomingTask_assign_current_user": {
+          "type": "assignment",
+          "label": "压雪任务 owner assignment",
+          "entity": "GroomingTask",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "operator": "$user.id"
+            }
+          }
+        },
+        "LiftInspection_assign_current_user": {
+          "type": "assignment",
+          "label": "缆车巡检 owner assignment",
+          "entity": "LiftInspection",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "inspector": "$user.id"
+            }
+          }
+        },
+        "AuditLog_assign_current_user": {
+          "type": "assignment",
+          "label": "审计日志 owner assignment",
+          "entity": "AuditLog",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "actor": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {
+        "ski-guest-service-workspace_admin_visibility": {
+          "type": "visibility",
+          "label": "雪场票务与安全服务工作台 visibility",
+          "roles": [
+            "admin"
+          ],
+          "condition": "user.role == \"admin\"",
+          "effect": {
+            "view": "ski-guest-service-workspace",
+            "visible": true
+          }
+        },
+        "ski-audit-log_admin_visibility": {
+          "type": "visibility",
+          "label": "审计日志 visibility",
+          "roles": [
+            "admin"
+          ],
+          "condition": "user.role == \"admin\"",
+          "effect": {
+            "view": "ski-audit-log",
+            "visible": true
+          }
+        }
+      },
+      "approval": {
+        "LiftInspection_approval_policy": {
+          "type": "approval",
+          "label": "缆车巡检审批规则",
+          "entity": "LiftInspection",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "triggerStates": [
+              "Reviewing"
+            ],
+            "approvedState": "Passed"
+          }
+        }
+      },
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_GroomingTask_assign_current_user",
+        "label": "压雪任务 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "GroomingTask",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "operator": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_LiftInspection_assign_current_user",
+        "label": "缆车巡检 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "LiftInspection",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "inspector": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_AuditLog_assign_current_user",
+        "label": "审计日志 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "AuditLog",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "actor": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_LiftInspection_approval_policy",
+        "label": "缆车巡检 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "LiftInspection",
+          "actionId": "submit_LiftInspection_approval_policy",
+          "label": "缆车巡检 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_LiftInspection_approval_policy",
+            "policyId": "policy_LiftInspection_approval_policy",
+            "requiredApprovals": 1
+          },
+          {
+            "id": "mark_approved",
+            "type": "set_state",
+            "field": "status",
+            "to": "Passed"
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "slope-map",
+        "type": "MapView",
+        "title": "雪道状态地图",
+        "entity": "Slope",
+        "titleField": "name",
+        "descriptionField": "weather",
+        "categoryField": "status",
+        "latField": "latitude",
+        "lngField": "longitude"
+      },
+      {
+        "id": "lift-map",
+        "type": "MapView",
+        "title": "缆车运行地图",
+        "entity": "Lift",
+        "titleField": "name",
+        "descriptionField": "status",
+        "categoryField": "liftType",
+        "latField": "latitude",
+        "lngField": "longitude"
+      },
+      {
+        "id": "ski-command-center",
+        "type": "CompositeView",
+        "title": "滑雪场运营中心",
+        "children": [
+          {
+            "inline": {
+              "id": "slope-trail-gallery",
+              "type": "GalleryView",
+              "title": "雪道图与雪况",
+              "entity": "Slope",
+              "columns": 2,
+              "badgeField": "status",
+              "actions": [
+                "create",
+                "update"
+              ],
+              "titleField": "name",
+              "coverField": "trailMapImage",
+              "subtitleField": "weather",
+              "visibleFields": [
+                "difficulty",
+                "snowDepthCm",
+                "windSpeedKph",
+                "visibilityM"
+              ],
+              "imageFit": "cover"
+            }
+          },
+          {
+            "viewId": "slope-map"
+          },
+          {
+            "viewId": "lift-map"
+          },
+          {
+            "inline": {
+              "id": "mountain-weather-panel",
+              "type": "EntityList",
+              "title": "山顶天气与开放判定",
+              "entity": "Slope",
+              "columns": [
+                "name",
+                "weather",
+                "windSpeedKph",
+                "visibilityM",
+                "snowDepthCm",
+                "status"
+              ],
+              "filters": [
+                "difficulty",
+                "status"
+              ],
+              "actions": [
+                "update"
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "ski-kpi",
+              "type": "StatsGridView",
+              "title": "雪场指标",
+              "entity": "Slope",
+              "columns": 3,
+              "stats": [
+                {
+                  "label": "开放雪道",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "map"
+                },
+                {
+                  "label": "缆车",
+                  "entity": "Lift",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "activity"
+                },
+                {
+                  "label": "巡逻事件",
+                  "entity": "PatrolIncident",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "alert-triangle"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "ski-shift-scheduler",
+              "type": "ShiftSchedulerView",
+              "title": "压雪任务排班",
+              "entity": "GroomingTask",
+              "summaryFields": [
+                "machineNo",
+                "tenant"
+              ],
+              "dueField": "scheduledDate",
+              "sourceField": "slope",
+              "subjectField": "taskNo",
+              "statusField": "status",
+              "ownerField": "operator"
+            }
+          },
+          {
+            "inline": {
+              "id": "ski-risk-radar",
+              "type": "RiskRadarView",
+              "title": "缆车巡检风险",
+              "entity": "LiftInspection",
+              "summaryFields": [
+                "inspector",
+                "tenant"
+              ],
+              "dateField": "inspectionDate",
+              "priorityField": "riskLevel",
+              "categoryField": "checklistType",
+              "sourceField": "lift",
+              "subjectField": "inspectionNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "ski-anomaly-detection",
+              "type": "AnomalyDetectionView",
+              "title": "雪道事故异常",
+              "entity": "PatrolIncident",
+              "summaryFields": [
+                "slope",
+                "tenant"
+              ],
+              "dateField": "reportedAt",
+              "priorityField": "severity",
+              "categoryField": "incidentType",
+              "sourceField": "slope",
+              "subjectField": "incidentNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "ski-tabs",
+              "type": "TabContainerView",
+              "title": "运营对象",
+              "tabs": [
+                {
+                  "label": "雪道",
+                  "icon": "map",
+                  "inline": {
+                    "id": "slope-list",
+                    "type": "EntityList",
+                    "title": "雪道台账",
+                    "entity": "Slope",
+                    "columns": [
+                      "slopeNo",
+                      "name",
+                      "difficulty",
+                      "status",
+                      "snowDepthCm"
+                    ],
+                    "filters": [
+                      "difficulty",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "export"
+                    ]
+                  }
+                },
+                {
+                  "label": "缆车",
+                  "icon": "activity",
+                  "inline": {
+                    "id": "lift-list",
+                    "type": "EntityList",
+                    "title": "缆车运行",
+                    "entity": "Lift",
+                    "columns": [
+                      "liftNo",
+                      "name",
+                      "liftType",
+                      "status",
+                      "capacityPerHour"
+                    ],
+                    "filters": [
+                      "status",
+                      "liftType"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "压雪",
+                  "icon": "calendar",
+                  "inline": {
+                    "id": "grooming-list",
+                    "type": "EntityList",
+                    "title": "压雪任务",
+                    "entity": "GroomingTask",
+                    "columns": [
+                      "taskNo",
+                      "slope",
+                      "machineNo",
+                      "scheduledDate",
+                      "status",
+                      "operator"
+                    ],
+                    "filters": [
+                      "status",
+                      "scheduledDate"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "巡逻",
+                  "icon": "shield",
+                  "inline": {
+                    "id": "patrol-list",
+                    "type": "EntityList",
+                    "title": "巡逻事件",
+                    "entity": "PatrolIncident",
+                    "columns": [
+                      "incidentNo",
+                      "slope",
+                      "incidentType",
+                      "severity",
+                      "status"
+                    ],
+                    "filters": [
+                      "severity",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "ski-guest-service-workspace",
+        "type": "CompositeView",
+        "title": "雪场票务与安全服务工作台",
+        "children": [
+          {
+            "inline": {
+              "id": "ski-customer-360",
+              "type": "Customer360View",
+              "title": "票务窗口 360",
+              "entity": "TicketWindow",
+              "summaryFields": [
+                "tenant"
+              ],
+              "dateField": "date",
+              "categoryField": "ticketType",
+              "valueField": "soldCount",
+              "subjectField": "windowNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "ski-account-plan",
+              "type": "AccountPlanView",
+              "title": "雪道运营计划",
+              "entity": "Slope",
+              "summaryFields": [
+                "latitude",
+                "longitude",
+                "tenant"
+              ],
+              "scoreField": "snowDepthCm",
+              "categoryField": "difficulty",
+              "sourceField": "slopeNo",
+              "subjectField": "name",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "ski-customer-success",
+              "type": "CustomerSuccessView",
+              "title": "缆车安检健康度",
+              "entity": "LiftInspection",
+              "summaryFields": [
+                "tenant"
+              ],
+              "dateField": "inspectionDate",
+              "priorityField": "riskLevel",
+              "categoryField": "checklistType",
+              "sourceField": "lift",
+              "subjectField": "inspectionNo",
+              "statusField": "status",
+              "ownerField": "inspector"
+            }
+          },
+          {
+            "inline": {
+              "id": "ski-service-console",
+              "type": "ServiceConsoleView",
+              "title": "雪道安全事件台",
+              "entity": "PatrolIncident",
+              "summaryFields": [
+                "tenant"
+              ],
+              "dateField": "reportedAt",
+              "priorityField": "severity",
+              "categoryField": "incidentType",
+              "sourceField": "slope",
+              "subjectField": "incidentNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "ski-sales-cadence",
+              "type": "SalesCadenceView",
+              "title": "雪道压雪节奏",
+              "entity": "GroomingTask",
+              "summaryFields": [
+                "tenant"
+              ],
+              "dateField": "scheduledDate",
+              "targetField": "machineNo",
+              "sourceField": "slope",
+              "subjectField": "taskNo",
+              "statusField": "status",
+              "ownerField": "operator"
+            }
+          },
+          {
+            "inline": {
+              "id": "ski-forecast-commit",
+              "type": "ForecastCommitView",
+              "title": "雪场票务预测",
+              "entity": "TicketWindow",
+              "summaryFields": [
+                "tenant"
+              ],
+              "dateField": "date",
+              "categoryField": "ticketType",
+              "valueField": "soldCount",
+              "subjectField": "windowNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "ski-territory-board",
+              "type": "TerritoryBoardView",
+              "title": "雪道服务版图",
+              "entity": "Slope",
+              "summaryFields": [
+                "slopeNo",
+                "latitude",
+                "longitude"
+              ],
+              "scoreField": "snowDepthCm",
+              "groupField": "difficulty",
+              "categoryField": "difficulty",
+              "subjectField": "name",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "ski-activity-timeline",
+              "type": "ActivityTimelineView",
+              "title": "雪场运营审计时间线",
+              "entity": "AuditLog",
+              "summaryFields": [
+                "tenant"
+              ],
+              "descriptionField": "detail",
+              "dateField": "createdAt",
+              "categoryField": "source",
+              "subjectField": "message",
+              "statusField": "level",
+              "ownerField": "actor"
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "grooming-calendar",
+        "type": "CalendarView",
+        "title": "压雪排班日历",
+        "entity": "GroomingTask",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "titleField": "taskNo",
+        "dateField": "scheduledDate",
+        "colorField": "status"
+      },
+      {
+        "id": "grooming-board",
+        "type": "KanbanBoard",
+        "title": "压雪执行看板",
+        "entity": "GroomingTask",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "slope",
+          "machineNo",
+          "scheduledDate",
+          "operator"
+        ]
+      },
+      {
+        "id": "lift-inspection-board",
+        "type": "KanbanBoard",
+        "title": "缆车巡检看板",
+        "entity": "LiftInspection",
+        "actions": [
+          "create",
+          "update",
+          "review"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "lift",
+          "inspectionDate",
+          "checklistType",
+          "riskLevel"
+        ]
+      },
+      {
+        "id": "snowmaking-dashboard",
+        "type": "ChartView",
+        "title": "造雪运行分析",
+        "charts": [
+          {
+            "id": "snowmaking-water",
+            "chartType": "bar",
+            "title": "造雪用水",
+            "entity": "SnowmakingRun",
+            "xField": "slope",
+            "yField": "waterM3",
+            "aggregate": "sum"
+          },
+          {
+            "id": "snowmaking-temp",
+            "chartType": "line",
+            "title": "造雪温度",
+            "entity": "SnowmakingRun",
+            "xField": "runDate",
+            "yField": "temperatureC",
+            "aggregate": "average"
+          },
+          {
+            "id": "slope-status",
+            "chartType": "donut",
+            "title": "雪道状态",
+            "entity": "Slope",
+            "xField": "status",
+            "aggregate": "count"
+          }
+        ]
+      },
+      {
+        "id": "patrol-incident-board",
+        "type": "KanbanBoard",
+        "title": "风险巡查事件",
+        "entity": "PatrolIncident",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "slope",
+          "incidentType",
+          "severity",
+          "reportedAt"
+        ]
+      },
+      {
+        "id": "ticket-window-list",
+        "type": "EntityList",
+        "title": "雪票窗口",
+        "entity": "TicketWindow",
+        "columns": [
+          "windowNo",
+          "date",
+          "ticketType",
+          "soldCount",
+          "status"
+        ],
+        "filters": [
+          "ticketType",
+          "status"
+        ],
+        "actions": [
+          "export",
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "ski-analytics",
+        "type": "ChartView",
+        "title": "雪场运营分析",
+        "charts": [
+          {
+            "id": "lift-status",
+            "chartType": "donut",
+            "title": "缆车状态",
+            "entity": "Lift",
+            "xField": "status",
+            "aggregate": "count"
+          },
+          {
+            "id": "ticket-sales",
+            "chartType": "bar",
+            "title": "售票数",
+            "entity": "TicketWindow",
+            "xField": "ticketType",
+            "yField": "soldCount",
+            "aggregate": "sum"
+          },
+          {
+            "id": "incident-severity",
+            "chartType": "bar",
+            "title": "事件严重度",
+            "entity": "PatrolIncident",
+            "xField": "severity",
+            "aggregate": "count"
+          }
+        ]
+      },
+      {
+        "id": "ski-audit-log",
+        "type": "LogView",
+        "title": "审计日志",
+        "entity": "AuditLog",
+        "timestampField": "createdAt",
+        "messageField": "message",
+        "levelField": "level",
+        "sourceField": "source",
+        "userField": "actor",
+        "detailField": "detail"
+      },
+      {
+        "id": "ski-agent",
+        "type": "AgentPanel",
+        "title": "雪场运营助手",
+        "suggestions": [
+          {
+            "id": "grooming-plan",
+            "title": "整理压雪排班",
+            "description": "按雪道状态、雪深和压雪车排班推荐今晚任务顺序",
+            "actionLabel": "查看压雪"
+          },
+          {
+            "id": "lift-risk",
+            "title": "检查缆车风险",
+            "description": "汇总高风险巡检、封停和天气影响缆车",
+            "actionLabel": "查看巡检"
+          },
+          {
+            "id": "patrol-hotspot",
+            "title": "定位巡逻热点",
+            "description": "按雪道、事件类型和严重度整理风险巡查清单",
+            "actionLabel": "查看巡逻"
+          }
+        ]
+      },
+      {
+        "id": "ski-resort-operations--enterprise--record-highlights",
+        "type": "RecordHighlightsView",
+        "title": "Record highlights",
+        "entity": "Slope",
+        "summaryFields": [
+          "slopeNo",
+          "name",
+          "difficulty",
+          "status"
+        ]
+      },
+      {
+        "id": "ski-resort-operations--enterprise--global-search",
+        "type": "GlobalSearchView",
+        "title": "Global search",
+        "entity": "Slope",
+        "summaryFields": [
+          "slopeNo",
+          "name",
+          "difficulty",
+          "status"
+        ]
+      },
+      {
+        "id": "ski-resort-operations--enterprise--quick-action-bar",
+        "type": "QuickActionBarView",
+        "title": "Quick actions",
+        "entity": "Slope",
+        "summaryFields": [
+          "slopeNo",
+          "name",
+          "difficulty",
+          "status"
+        ]
+      },
+      {
+        "id": "ski-resort-operations--enterprise--airecord-summary",
+        "type": "AIRecordSummaryView",
+        "title": "AI record summary",
+        "entity": "Slope",
+        "summaryFields": [
+          "slopeNo",
+          "name",
+          "difficulty",
+          "status"
+        ]
+      },
+      {
+        "id": "ski-resort-operations--enterprise--approval-panel",
+        "type": "ApprovalPanelView",
+        "title": "Approval panel",
+        "entity": "Slope",
+        "summaryFields": [
+          "slopeNo",
+          "name",
+          "difficulty",
+          "status"
+        ]
+      },
+      {
+        "id": "ski-resort-operations--enterprise--bulk-edit",
+        "type": "BulkEditView",
+        "title": "Bulk edit",
+        "entity": "Slope",
+        "summaryFields": [
+          "slopeNo",
+          "name",
+          "difficulty",
+          "status"
+        ]
+      },
+      {
+        "id": "ski-resort-operations--enterprise--import-wizard",
+        "type": "ImportWizardView",
+        "title": "Import wizard",
+        "entity": "Slope",
+        "summaryFields": [
+          "slopeNo",
+          "name",
+          "difficulty",
+          "status"
+        ]
+      },
+      {
+        "id": "ski-resort-operations--enterprise--process-timeline",
+        "type": "ProcessTimelineView",
+        "title": "Process timeline",
+        "entity": "Slope",
+        "summaryFields": [
+          "slopeNo",
+          "name",
+          "difficulty",
+          "status"
+        ]
+      },
+      {
+        "id": "ski-resort-operations--enterprise--data-quality",
+        "type": "DataQualityView",
+        "title": "Data quality",
+        "entity": "Slope",
+        "summaryFields": [
+          "slopeNo",
+          "name",
+          "difficulty",
+          "status"
+        ]
+      },
+      {
+        "id": "ski-resort-operations--enterprise--quick-actions",
+        "type": "QuickActionsView",
+        "title": "Quick actions",
+        "entity": "Slope",
+        "summaryFields": [
+          "slopeNo",
+          "name",
+          "difficulty",
+          "status"
+        ]
+      },
+      {
+        "id": "snowmaking-run-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "造雪运行管理",
+        "entity": "SnowmakingRun",
+        "columns": [
+          "runNo",
+          "slope",
+          "runDate",
+          "temperatureC",
+          "waterM3",
+          "status"
+        ],
+        "search": [
+          "runNo",
+          "tenant"
+        ],
+        "filters": [
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "lift-inspection-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "缆车巡检管理",
+        "entity": "LiftInspection",
+        "columns": [
+          "inspectionNo",
+          "lift",
+          "inspectionDate",
+          "checklistType",
+          "riskLevel",
+          "status"
+        ],
+        "search": [
+          "inspectionNo",
+          "tenant"
+        ],
+        "filters": [
+          "checklistType",
+          "riskLevel",
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "雪道状态地图",
+        "view": "slope-map",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "滑雪场运营中心",
+        "view": "ski-command-center",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "雪场票务与安全服务工作台",
+        "view": "ski-guest-service-workspace",
+        "roles": [
+          "admin",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "压雪排班日历",
+        "view": "grooming-calendar",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "压雪执行看板",
+        "view": "grooming-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "缆车巡检看板",
+        "view": "lift-inspection-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "造雪运行分析",
+        "view": "snowmaking-dashboard",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "风险巡查事件",
+        "view": "patrol-incident-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      }
+    ]
+  }
+}

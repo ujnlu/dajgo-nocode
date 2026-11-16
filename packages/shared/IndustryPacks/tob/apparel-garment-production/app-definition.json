@@ -1,0 +1,2783 @@
+{
+  "name": "服装生产跟单",
+  "description": "面向服装品牌、贸易跟单和成衣工厂的款式版单、样衣打样、面辅料预订、大货生产、在线质检、质量问题和出货批次工作台",
+  "category": "custom",
+  "archetype": "tob-pipeline",
+  "requiredKeywords": [
+    "服装跟单",
+    "成衣",
+    "款式",
+    "版单",
+    "样衣",
+    "大货",
+    "garment production",
+    "apparel merchandising",
+    "style order"
+  ],
+  "keywords": [
+    "面辅料",
+    "打样",
+    "工厂",
+    "产线",
+    "中期检",
+    "尾期检",
+    "返修",
+    "出货",
+    "装柜",
+    "sample request",
+    "material booking",
+    "production order",
+    "inline inspection",
+    "shipment batch",
+    "款式样卡与物料、样衣、产线、巡检形成服装跟单双页"
+  ],
+  "prioritySignals": [
+    "服装跟单",
+    "成衣生产",
+    "大货生产",
+    "garment production",
+    "apparel merchandising"
+  ],
+  "negativeKeywords": [
+    "零售商品",
+    "电商",
+    "MES",
+    "离散制造",
+    "口腔义齿",
+    "鞋店官网"
+  ],
+  "primaryGoals": [
+    "manage brand customers, style specs, sample requests, material bookings, production orders, inline inspections, quality issues, and shipment batches",
+    "make apparel merchandising and garment production follow-up visible from style brief to shipment"
+  ],
+  "conversionActions": [
+    "submit sample request",
+    "book materials",
+    "release production order"
+  ],
+  "modulePacks": [
+    "proof",
+    "booking"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "apparel-garment-production",
+  "audience": "tob",
+  "app": {
+    "id": "apparel_garment_production",
+    "name": "服装生产跟单",
+    "locale": "zh-CN",
+    "currency": "CNY",
+    "timezone": "Asia/Shanghai",
+    "layout": "top-nav",
+    "theme": "minimal",
+    "primaryColor": "#be123c",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "BrandCustomer",
+        "label": "品牌客户",
+        "fields": [
+          {
+            "name": "name",
+            "label": "客户名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "market",
+            "label": "市场",
+            "type": "select",
+            "options": [
+              "US",
+              "EU",
+              "Japan",
+              "Domestic"
+            ]
+          },
+          {
+            "name": "owner",
+            "label": "跟单负责人",
+            "type": "user"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "name"
+      },
+      {
+        "name": "StyleSpec",
+        "label": "款式版单",
+        "fields": [
+          {
+            "name": "styleNo",
+            "label": "款号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "customer",
+            "label": "品牌客户",
+            "type": "relation",
+            "relationEntity": "BrandCustomer"
+          },
+          {
+            "name": "season",
+            "label": "季节",
+            "type": "select",
+            "options": [
+              "SS",
+              "FW",
+              "Holiday",
+              "Capsule"
+            ]
+          },
+          {
+            "name": "category",
+            "label": "品类",
+            "type": "select",
+            "options": [
+              "Knit top",
+              "Woven shirt",
+              "Pants",
+              "Outerwear",
+              "Footwear"
+            ]
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Briefed",
+                "label": "Briefed",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Tech pack ready",
+                "label": "Tech pack ready",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Costed",
+                "label": "Costed",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Approved",
+                "label": "Approved",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Dropped",
+                "label": "Dropped",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Briefed",
+                "to": "Tech pack ready",
+                "label": "完成版单"
+              },
+              {
+                "from": "Tech pack ready",
+                "to": "Costed",
+                "label": "核价"
+              },
+              {
+                "from": "Costed",
+                "to": "Approved",
+                "label": "款式确认",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Briefed",
+                "to": "Dropped",
+                "label": "取消款式",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Tech pack ready",
+                "to": "Dropped",
+                "label": "取消款式",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Costed",
+                "to": "Dropped",
+                "label": "取消款式",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "styleNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_StyleSpec_approval_policy",
+            "label": "款式版单审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_StyleSpec_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "SampleRequest",
+        "label": "样衣打样",
+        "fields": [
+          {
+            "name": "sampleNo",
+            "label": "样衣单号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "style",
+            "label": "款式",
+            "type": "relation",
+            "relationEntity": "StyleSpec"
+          },
+          {
+            "name": "sampleType",
+            "label": "样衣类型",
+            "type": "select",
+            "options": [
+              "Proto",
+              "Fit",
+              "Size set",
+              "PP sample",
+              "Photo sample"
+            ]
+          },
+          {
+            "name": "dueDate",
+            "label": "交样日期",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Requested",
+                "label": "Requested",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Cutting",
+                "label": "Cutting",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Submitted",
+                "label": "Submitted",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Approved",
+                "label": "Approved",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Rejected",
+                "label": "Rejected",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Requested",
+                "to": "Cutting",
+                "label": "开始打样"
+              },
+              {
+                "from": "Cutting",
+                "to": "Submitted",
+                "label": "提交样衣"
+              },
+              {
+                "from": "Submitted",
+                "to": "Approved",
+                "label": "样衣通过",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Submitted",
+                "to": "Rejected",
+                "label": "样衣退回",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Requested",
+                "to": "Rejected",
+                "label": "拒绝",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Cutting",
+                "to": "Rejected",
+                "label": "拒绝",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "sampleNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_SampleRequest_approval_policy",
+            "label": "样衣打样审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_SampleRequest_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "MaterialBooking",
+        "label": "面辅料预订",
+        "fields": [
+          {
+            "name": "bookingNo",
+            "label": "预订单号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "style",
+            "label": "款式",
+            "type": "relation",
+            "relationEntity": "StyleSpec"
+          },
+          {
+            "name": "materialType",
+            "label": "物料类型",
+            "type": "select",
+            "options": [
+              "Fabric",
+              "Lining",
+              "Zipper",
+              "Button",
+              "Packaging"
+            ]
+          },
+          {
+            "name": "supplier",
+            "label": "供应商",
+            "type": "text"
+          },
+          {
+            "name": "quantity",
+            "label": "数量",
+            "type": "number"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Need booking",
+                "label": "Need booking",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Booked",
+                "label": "Booked",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "In transit",
+                "label": "In transit",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Arrived",
+                "label": "Arrived",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Shortage",
+                "label": "Shortage",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Need booking",
+                "to": "Booked",
+                "label": "锁定供应商"
+              },
+              {
+                "from": "Booked",
+                "to": "In transit",
+                "label": "物料发运"
+              },
+              {
+                "from": "In transit",
+                "to": "Arrived",
+                "label": "到厂入库",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Booked",
+                "to": "Shortage",
+                "label": "登记短缺",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "In transit",
+                "to": "Shortage",
+                "label": "登记短缺",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Need booking",
+                "to": "Shortage",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "bookingNo",
+        "stateField": "status"
+      },
+      {
+        "name": "FactoryLine",
+        "label": "工厂产线",
+        "fields": [
+          {
+            "name": "lineName",
+            "label": "产线名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "factory",
+            "label": "工厂",
+            "type": "text"
+          },
+          {
+            "name": "capacityPerDay",
+            "label": "日产能",
+            "type": "number"
+          },
+          {
+            "name": "lineLead",
+            "label": "线长",
+            "type": "user"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "lineName"
+      },
+      {
+        "name": "ProductionOrder",
+        "label": "大货生产",
+        "fields": [
+          {
+            "name": "orderNo",
+            "label": "生产单号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "style",
+            "label": "款式",
+            "type": "relation",
+            "relationEntity": "StyleSpec"
+          },
+          {
+            "name": "line",
+            "label": "产线",
+            "type": "relation",
+            "relationEntity": "FactoryLine"
+          },
+          {
+            "name": "orderQty",
+            "label": "订单数量",
+            "type": "number"
+          },
+          {
+            "name": "cutQty",
+            "label": "裁剪数量",
+            "type": "number"
+          },
+          {
+            "name": "sewnQty",
+            "label": "车缝数量",
+            "type": "number"
+          },
+          {
+            "name": "shipDate",
+            "label": "目标出货",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Planned",
+                "label": "Planned",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Cutting",
+                "label": "Cutting",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Sewing",
+                "label": "Sewing",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Packed",
+                "label": "Packed",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Delayed",
+                "label": "Delayed",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Planned",
+                "to": "Cutting",
+                "label": "裁剪上线"
+              },
+              {
+                "from": "Cutting",
+                "to": "Sewing",
+                "label": "车缝生产"
+              },
+              {
+                "from": "Sewing",
+                "to": "Packed",
+                "label": "包装完成",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Cutting",
+                "to": "Delayed",
+                "label": "生产延期",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Sewing",
+                "to": "Delayed",
+                "label": "生产延期",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Planned",
+                "to": "Delayed",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "orderNo",
+        "stateField": "status"
+      },
+      {
+        "name": "InlineInspection",
+        "label": "在线质检",
+        "fields": [
+          {
+            "name": "inspectionNo",
+            "label": "质检单号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "productionOrder",
+            "label": "大货订单",
+            "type": "relation",
+            "relationEntity": "ProductionOrder"
+          },
+          {
+            "name": "inspectionType",
+            "label": "检查类型",
+            "type": "select",
+            "options": [
+              "Inline",
+              "Midline",
+              "Final",
+              "Needle check"
+            ]
+          },
+          {
+            "name": "aqlLevel",
+            "label": "AQL",
+            "type": "select",
+            "options": [
+              "1.5",
+              "2.5",
+              "4.0"
+            ]
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Scheduled",
+                "label": "Scheduled",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Inspecting",
+                "label": "Inspecting",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Passed",
+                "label": "Passed",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Failed",
+                "label": "Failed",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Scheduled",
+                "to": "Inspecting",
+                "label": "开始检验"
+              },
+              {
+                "from": "Inspecting",
+                "to": "Passed",
+                "label": "检验通过",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Inspecting",
+                "to": "Failed",
+                "label": "检验不通过",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Scheduled",
+                "to": "Failed",
+                "label": "标记失败",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "inspectionNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_InlineInspection_approval_policy",
+            "label": "在线质检审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_InlineInspection_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "QualityIssue",
+        "label": "质量问题",
+        "fields": [
+          {
+            "name": "issueNo",
+            "label": "问题单号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "inspection",
+            "label": "质检单",
+            "type": "relation",
+            "relationEntity": "InlineInspection"
+          },
+          {
+            "name": "defectType",
+            "label": "缺陷类型",
+            "type": "select",
+            "options": [
+              "Stain",
+              "Measurement",
+              "Stitching",
+              "Color shade",
+              "Packaging"
+            ]
+          },
+          {
+            "name": "affectedQty",
+            "label": "影响件数",
+            "type": "number"
+          },
+          {
+            "name": "owner",
+            "label": "负责人",
+            "type": "user"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Open",
+                "label": "Open",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Repairing",
+                "label": "Repairing",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Rechecked",
+                "label": "Rechecked",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Closed",
+                "label": "Closed",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Escalated",
+                "label": "Escalated",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Open",
+                "to": "Repairing",
+                "label": "返修处理"
+              },
+              {
+                "from": "Repairing",
+                "to": "Rechecked",
+                "label": "复检"
+              },
+              {
+                "from": "Rechecked",
+                "to": "Closed",
+                "label": "关闭问题",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Open",
+                "to": "Escalated",
+                "label": "升级客户",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Repairing",
+                "to": "Escalated",
+                "label": "升级客户",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Rechecked",
+                "to": "Escalated",
+                "label": "升级客户",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "issueNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_QualityIssue_approval_policy",
+            "label": "质量问题审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_QualityIssue_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "ShipmentBatch",
+        "label": "出货批次",
+        "fields": [
+          {
+            "name": "shipmentNo",
+            "label": "出货批号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "productionOrder",
+            "label": "大货订单",
+            "type": "relation",
+            "relationEntity": "ProductionOrder"
+          },
+          {
+            "name": "cartonQty",
+            "label": "箱数",
+            "type": "number"
+          },
+          {
+            "name": "etd",
+            "label": "预计离港",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Packing",
+                "label": "Packing",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Booked vessel",
+                "label": "Booked vessel",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Loaded",
+                "label": "Loaded",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Shipped",
+                "label": "Shipped",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Held",
+                "label": "Held",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Packing",
+                "to": "Booked vessel",
+                "label": "订舱"
+              },
+              {
+                "from": "Booked vessel",
+                "to": "Loaded",
+                "label": "装柜"
+              },
+              {
+                "from": "Loaded",
+                "to": "Shipped",
+                "label": "出货完成",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Packing",
+                "to": "Held",
+                "label": "暂停出货",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Booked vessel",
+                "to": "Held",
+                "label": "暂停出货",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Loaded",
+                "to": "Held",
+                "label": "暂停出货",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "shipmentNo",
+        "stateField": "status"
+      },
+      {
+        "name": "AuditLog",
+        "label": "审计日志",
+        "fields": [
+          {
+            "name": "message",
+            "label": "事件",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "level",
+            "label": "级别",
+            "type": "status",
+            "options": [
+              "info",
+              "warn",
+              "error"
+            ]
+          },
+          {
+            "name": "actor",
+            "label": "操作者",
+            "type": "user"
+          },
+          {
+            "name": "source",
+            "label": "来源",
+            "type": "select",
+            "options": [
+              "style",
+              "sample",
+              "material",
+              "production",
+              "quality",
+              "shipment"
+            ]
+          },
+          {
+            "name": "detail",
+            "label": "详情",
+            "type": "richText"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "createdAt",
+            "label": "发生时间",
+            "type": "createdTime"
+          }
+        ],
+        "primaryField": "message",
+        "stateField": "level"
+      }
+    ],
+    "relationships": [
+      {
+        "sourceEntity": "StyleSpec",
+        "sourceField": "customer",
+        "targetEntity": "BrandCustomer",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "SampleRequest",
+        "sourceField": "style",
+        "targetEntity": "StyleSpec",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "MaterialBooking",
+        "sourceField": "style",
+        "targetEntity": "StyleSpec",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "ProductionOrder",
+        "sourceField": "style",
+        "targetEntity": "StyleSpec",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "ProductionOrder",
+        "sourceField": "line",
+        "targetEntity": "FactoryLine",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "InlineInspection",
+        "sourceField": "productionOrder",
+        "targetEntity": "ProductionOrder",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "QualityIssue",
+        "sourceField": "inspection",
+        "targetEntity": "InlineInspection",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "ShipmentBatch",
+        "sourceField": "productionOrder",
+        "targetEntity": "ProductionOrder",
+        "type": "relation"
+      }
+    ],
+    "actions": [
+      {
+        "entity": "StyleSpec",
+        "id": "submit_StyleSpec_approval_policy",
+        "label": "款式版单审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_StyleSpec_approval_policy"
+      },
+      {
+        "entity": "SampleRequest",
+        "id": "submit_SampleRequest_approval_policy",
+        "label": "样衣打样审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_SampleRequest_approval_policy"
+      },
+      {
+        "entity": "InlineInspection",
+        "id": "submit_InlineInspection_approval_policy",
+        "label": "在线质检审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_InlineInspection_approval_policy"
+      },
+      {
+        "entity": "QualityIssue",
+        "id": "submit_QualityIssue_approval_policy",
+        "label": "质量问题审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_QualityIssue_approval_policy"
+      }
+    ],
+    "queries": [],
+    "roles": {
+      "defaultRole": "operator",
+      "roles": {
+        "admin": {
+          "label": "管理员",
+          "access": "*"
+        },
+        "manager": {
+          "label": "经理",
+          "entities": {
+            "BrandCustomer": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "StyleSpec": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false,
+              "transitions": true
+            },
+            "SampleRequest": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false,
+              "transitions": true
+            },
+            "MaterialBooking": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false,
+              "transitions": true
+            },
+            "FactoryLine": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ProductionOrder": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false,
+              "transitions": true
+            },
+            "InlineInspection": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false,
+              "transitions": true
+            },
+            "QualityIssue": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false,
+              "transitions": true
+            },
+            "ShipmentBatch": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false,
+              "transitions": true
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "operator": {
+          "label": "业务人员",
+          "entities": {
+            "BrandCustomer": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "StyleSpec": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false,
+              "transitions": true
+            },
+            "SampleRequest": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false,
+              "transitions": true
+            },
+            "MaterialBooking": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false,
+              "transitions": true
+            },
+            "FactoryLine": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "ProductionOrder": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false,
+              "transitions": true
+            },
+            "InlineInspection": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false,
+              "transitions": true
+            },
+            "QualityIssue": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false,
+              "transitions": true
+            },
+            "ShipmentBatch": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false,
+              "transitions": true
+            },
+            "AuditLog": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            }
+          }
+        },
+        "auditor": {
+          "label": "审计员",
+          "entities": {
+            "BrandCustomer": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "StyleSpec": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "SampleRequest": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "MaterialBooking": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "FactoryLine": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "ProductionOrder": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "InlineInspection": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "QualityIssue": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "ShipmentBatch": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "tenant_admin": {
+          "label": "租户管理员",
+          "entities": {
+            "BrandCustomer": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "StyleSpec": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false,
+              "transitions": true
+            },
+            "SampleRequest": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false,
+              "transitions": true
+            },
+            "MaterialBooking": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false,
+              "transitions": true
+            },
+            "FactoryLine": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ProductionOrder": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false,
+              "transitions": true
+            },
+            "InlineInspection": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false,
+              "transitions": true
+            },
+            "QualityIssue": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false,
+              "transitions": true
+            },
+            "ShipmentBatch": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false,
+              "transitions": true
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "super_admin": {
+          "label": "超级管理员",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "BrandCustomer_tenant_scope": {
+          "type": "sharing",
+          "entity": "BrandCustomer",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "StyleSpec_tenant_scope": {
+          "type": "sharing",
+          "entity": "StyleSpec",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "SampleRequest_tenant_scope": {
+          "type": "sharing",
+          "entity": "SampleRequest",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "MaterialBooking_tenant_scope": {
+          "type": "sharing",
+          "entity": "MaterialBooking",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "FactoryLine_tenant_scope": {
+          "type": "sharing",
+          "entity": "FactoryLine",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "ProductionOrder_tenant_scope": {
+          "type": "sharing",
+          "entity": "ProductionOrder",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "InlineInspection_tenant_scope": {
+          "type": "sharing",
+          "entity": "InlineInspection",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "QualityIssue_tenant_scope": {
+          "type": "sharing",
+          "entity": "QualityIssue",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "ShipmentBatch_tenant_scope": {
+          "type": "sharing",
+          "entity": "ShipmentBatch",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "AuditLog_tenant_scope": {
+          "type": "sharing",
+          "entity": "AuditLog",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        }
+      },
+      "assignment": {
+        "BrandCustomer_assign_current_user": {
+          "type": "assignment",
+          "label": "品牌客户 owner assignment",
+          "entity": "BrandCustomer",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "owner": "$user.id"
+            }
+          }
+        },
+        "FactoryLine_assign_current_user": {
+          "type": "assignment",
+          "label": "工厂产线 owner assignment",
+          "entity": "FactoryLine",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "lineLead": "$user.id"
+            }
+          }
+        },
+        "QualityIssue_assign_current_user": {
+          "type": "assignment",
+          "label": "质量问题 owner assignment",
+          "entity": "QualityIssue",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "owner": "$user.id"
+            }
+          }
+        },
+        "AuditLog_assign_current_user": {
+          "type": "assignment",
+          "label": "审计日志 owner assignment",
+          "entity": "AuditLog",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "actor": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {
+        "apparel-audit-log_admin_visibility": {
+          "type": "visibility",
+          "label": "审计日志 visibility",
+          "roles": [
+            "admin"
+          ],
+          "condition": "user.role == \"admin\"",
+          "effect": {
+            "view": "apparel-audit-log",
+            "visible": true
+          }
+        }
+      },
+      "approval": {
+        "StyleSpec_approval_policy": {
+          "type": "approval",
+          "label": "款式版单审批规则",
+          "entity": "StyleSpec",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "approvedState": "Approved"
+          }
+        },
+        "SampleRequest_approval_policy": {
+          "type": "approval",
+          "label": "样衣打样审批规则",
+          "entity": "SampleRequest",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "triggerStates": [
+              "Submitted"
+            ],
+            "approvedState": "Approved"
+          }
+        },
+        "InlineInspection_approval_policy": {
+          "type": "approval",
+          "label": "在线质检审批规则",
+          "entity": "InlineInspection",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "approvedState": "Passed"
+          }
+        },
+        "QualityIssue_approval_policy": {
+          "type": "approval",
+          "label": "质量问题审批规则",
+          "entity": "QualityIssue",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "approvedState": "Closed"
+          }
+        }
+      },
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_BrandCustomer_assign_current_user",
+        "label": "品牌客户 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "BrandCustomer",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "owner": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_FactoryLine_assign_current_user",
+        "label": "工厂产线 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "FactoryLine",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "lineLead": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_QualityIssue_assign_current_user",
+        "label": "质量问题 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "QualityIssue",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "owner": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_AuditLog_assign_current_user",
+        "label": "审计日志 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "AuditLog",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "actor": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_StyleSpec_approval_policy",
+        "label": "款式版单 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "StyleSpec",
+          "actionId": "submit_StyleSpec_approval_policy",
+          "label": "款式版单 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_StyleSpec_approval_policy",
+            "policyId": "policy_StyleSpec_approval_policy",
+            "requiredApprovals": 1
+          },
+          {
+            "id": "mark_approved",
+            "type": "set_state",
+            "field": "status",
+            "to": "Approved"
+          }
+        ]
+      },
+      {
+        "id": "rule_SampleRequest_approval_policy",
+        "label": "样衣打样 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "SampleRequest",
+          "actionId": "submit_SampleRequest_approval_policy",
+          "label": "样衣打样 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_SampleRequest_approval_policy",
+            "policyId": "policy_SampleRequest_approval_policy",
+            "requiredApprovals": 1
+          },
+          {
+            "id": "mark_approved",
+            "type": "set_state",
+            "field": "status",
+            "to": "Approved"
+          }
+        ]
+      },
+      {
+        "id": "rule_InlineInspection_approval_policy",
+        "label": "在线质检 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "InlineInspection",
+          "actionId": "submit_InlineInspection_approval_policy",
+          "label": "在线质检 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_InlineInspection_approval_policy",
+            "policyId": "policy_InlineInspection_approval_policy",
+            "requiredApprovals": 1
+          },
+          {
+            "id": "mark_approved",
+            "type": "set_state",
+            "field": "status",
+            "to": "Passed"
+          }
+        ]
+      },
+      {
+        "id": "rule_QualityIssue_approval_policy",
+        "label": "质量问题 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "QualityIssue",
+          "actionId": "submit_QualityIssue_approval_policy",
+          "label": "质量问题 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_QualityIssue_approval_policy",
+            "policyId": "policy_QualityIssue_approval_policy",
+            "requiredApprovals": 1
+          },
+          {
+            "id": "mark_approved",
+            "type": "set_state",
+            "field": "status",
+            "to": "Closed"
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "apparel-command-center",
+        "type": "CompositeView",
+        "title": "服装跟单中心",
+        "children": [
+          {
+            "inline": {
+              "id": "apparel-kpi",
+              "type": "StatsGridView",
+              "title": "生产跟单指标",
+              "entity": "ProductionOrder",
+              "columns": 3,
+              "stats": [
+                {
+                  "label": "大货订单",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "shirt"
+                },
+                {
+                  "label": "质检单",
+                  "entity": "InlineInspection",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "clipboard-check"
+                },
+                {
+                  "label": "出货批次",
+                  "entity": "ShipmentBatch",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "ship"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "apparel-tabs",
+              "type": "TabContainerView",
+              "title": "跟单对象",
+              "tabs": [
+                {
+                  "label": "款式",
+                  "icon": "file-text",
+                  "inline": {
+                    "id": "style-spec-list-inline",
+                    "type": "EntityList",
+                    "title": "款式版单",
+                    "entity": "StyleSpec",
+                    "columns": [
+                      "styleNo",
+                      "customer",
+                      "season",
+                      "category",
+                      "status"
+                    ],
+                    "filters": [
+                      "season",
+                      "category",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "review"
+                    ]
+                  }
+                },
+                {
+                  "label": "样衣",
+                  "icon": "scissors",
+                  "inline": {
+                    "id": "sample-request-list",
+                    "type": "EntityList",
+                    "title": "样衣打样",
+                    "entity": "SampleRequest",
+                    "columns": [
+                      "sampleNo",
+                      "style",
+                      "sampleType",
+                      "dueDate",
+                      "status"
+                    ],
+                    "filters": [
+                      "sampleType",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "面辅料",
+                  "icon": "layers",
+                  "inline": {
+                    "id": "material-booking-list",
+                    "type": "EntityList",
+                    "title": "面辅料预订",
+                    "entity": "MaterialBooking",
+                    "columns": [
+                      "bookingNo",
+                      "style",
+                      "materialType",
+                      "supplier",
+                      "quantity",
+                      "status"
+                    ],
+                    "filters": [
+                      "materialType",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "大货",
+                  "icon": "factory",
+                  "inline": {
+                    "id": "production-order-list",
+                    "type": "EntityList",
+                    "title": "大货生产",
+                    "entity": "ProductionOrder",
+                    "columns": [
+                      "orderNo",
+                      "style",
+                      "line",
+                      "orderQty",
+                      "shipDate",
+                      "status"
+                    ],
+                    "filters": [
+                      "line",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "质检",
+                  "icon": "badge-check",
+                  "inline": {
+                    "id": "quality-issue-list",
+                    "type": "EntityList",
+                    "title": "质量问题",
+                    "entity": "QualityIssue",
+                    "columns": [
+                      "issueNo",
+                      "inspection",
+                      "defectType",
+                      "owner",
+                      "status"
+                    ],
+                    "filters": [
+                      "defectType",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "review"
+                    ]
+                  }
+                },
+                {
+                  "label": "出货",
+                  "icon": "container",
+                  "inline": {
+                    "id": "shipment-batch-list",
+                    "type": "EntityList",
+                    "title": "出货批次",
+                    "entity": "ShipmentBatch",
+                    "columns": [
+                      "shipmentNo",
+                      "productionOrder",
+                      "cartonQty",
+                      "etd",
+                      "status"
+                    ],
+                    "filters": [
+                      "status",
+                      "etd"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "export"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "apparel-brand-workspace",
+        "type": "CompositeView",
+        "title": "品牌客户与订单交付工作台",
+        "children": [
+          {
+            "inline": {
+              "id": "apparel-customer-360",
+              "type": "Customer360View",
+              "title": "品牌客户 360",
+              "entity": "BrandCustomer",
+              "summaryFields": [
+                "tenant"
+              ],
+              "categoryField": "market",
+              "subjectField": "name",
+              "ownerField": "owner"
+            }
+          },
+          {
+            "inline": {
+              "id": "apparel-account-plan",
+              "type": "AccountPlanView",
+              "title": "品牌客户经营计划",
+              "entity": "BrandCustomer",
+              "summaryFields": [
+                "tenant"
+              ],
+              "categoryField": "market",
+              "subjectField": "name",
+              "ownerField": "owner"
+            }
+          },
+          {
+            "inline": {
+              "id": "apparel-opportunity-stage",
+              "type": "OpportunityStageView",
+              "title": "款式开发阶段",
+              "entity": "StyleSpec",
+              "summaryFields": [
+                "tenant"
+              ],
+              "groupField": "category",
+              "categoryField": "season",
+              "stageField": "status",
+              "sourceField": "customer",
+              "subjectField": "styleNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "apparel-sales-cadence",
+              "type": "SalesCadenceView",
+              "title": "样衣交付节奏",
+              "entity": "SampleRequest",
+              "summaryFields": [
+                "tenant"
+              ],
+              "dueField": "dueDate",
+              "categoryField": "sampleType",
+              "sourceField": "style",
+              "subjectField": "sampleNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "apparel-partner-pipeline",
+              "type": "PartnerPipelineView",
+              "title": "面辅料伙伴管道",
+              "entity": "MaterialBooking",
+              "summaryFields": [
+                "tenant"
+              ],
+              "targetField": "style",
+              "categoryField": "materialType",
+              "stageField": "status",
+              "valueField": "quantity",
+              "sourceField": "supplier",
+              "subjectField": "bookingNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "apparel-forecast-commit",
+              "type": "ForecastCommitView",
+              "title": "生产交付预测",
+              "entity": "ProductionOrder",
+              "summaryFields": [
+                "tenant"
+              ],
+              "dateField": "shipDate",
+              "targetField": "line",
+              "valueField": "orderQty",
+              "sourceField": "style",
+              "subjectField": "orderNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "apparel-customer-success",
+              "type": "CustomerSuccessView",
+              "title": "订单质量健康度",
+              "entity": "QualityIssue",
+              "summaryFields": [
+                "tenant"
+              ],
+              "categoryField": "defectType",
+              "sourceField": "inspection",
+              "subjectField": "issueNo",
+              "statusField": "status",
+              "ownerField": "owner"
+            }
+          },
+          {
+            "inline": {
+              "id": "apparel-activity-timeline",
+              "type": "ActivityTimelineView",
+              "title": "服装跟单审计时间线",
+              "entity": "AuditLog",
+              "summaryFields": [
+                "tenant"
+              ],
+              "descriptionField": "detail",
+              "dateField": "createdAt",
+              "categoryField": "source",
+              "subjectField": "message",
+              "statusField": "level",
+              "ownerField": "actor"
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "style-spec-list",
+        "type": "KanbanBoard",
+        "title": "款式版单",
+        "entity": "StyleSpec",
+        "actions": [
+          "create",
+          "update",
+          "review"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "customer",
+          "season",
+          "category"
+        ]
+      },
+      {
+        "id": "sample-request-board",
+        "type": "EntityList",
+        "variant": "queue",
+        "title": "样衣打样看板",
+        "entity": "SampleRequest",
+        "columns": [
+          "sampleNo",
+          "style",
+          "sampleType",
+          "dueDate",
+          "status"
+        ],
+        "filters": [
+          "sampleType",
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "material-booking-board",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "面辅料预订看板",
+        "entity": "MaterialBooking",
+        "columns": [
+          "bookingNo",
+          "style",
+          "materialType",
+          "supplier",
+          "quantity",
+          "status"
+        ],
+        "filters": [
+          "materialType",
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "production-order-board",
+        "type": "CompositeView",
+        "title": "大货生产看板",
+        "children": [
+          {
+            "inline": {
+              "id": "production-order-metrics",
+              "type": "Dashboard",
+              "title": "生产进度",
+              "entity": "ProductionOrder",
+              "metrics": [
+                {
+                  "id": "production-order-qty",
+                  "label": "订单数量",
+                  "field": "orderQty",
+                  "aggregate": "sum"
+                },
+                {
+                  "id": "production-cut-qty",
+                  "label": "裁剪数量",
+                  "field": "cutQty",
+                  "aggregate": "sum"
+                },
+                {
+                  "id": "production-sewn-qty",
+                  "label": "车缝数量",
+                  "field": "sewnQty",
+                  "aggregate": "sum"
+                },
+                {
+                  "id": "production-repair-qty",
+                  "label": "返修数量",
+                  "entity": "QualityIssue",
+                  "field": "affectedQty",
+                  "aggregate": "sum"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "production-factory-lines",
+              "type": "EntityList",
+              "variant": "compact",
+              "title": "工厂产线",
+              "entity": "FactoryLine",
+              "columns": [
+                "lineName",
+                "factory",
+                "capacityPerDay",
+                "lineLead"
+              ],
+              "actions": [
+                "create",
+                "update"
+              ]
+            }
+          }
+        ],
+        "spacing": "compact"
+      },
+      {
+        "id": "inline-inspection-board",
+        "type": "EntityList",
+        "variant": "queue",
+        "title": "在线质检看板",
+        "entity": "InlineInspection",
+        "columns": [
+          "inspectionNo",
+          "productionOrder",
+          "inspectionType",
+          "aqlLevel",
+          "status"
+        ],
+        "filters": [
+          "inspectionType",
+          "status"
+        ],
+        "actions": [
+          "review",
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "quality-issue-board",
+        "type": "KanbanBoard",
+        "title": "质量问题看板",
+        "entity": "QualityIssue",
+        "actions": [
+          "create",
+          "update",
+          "review"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "inspection",
+          "defectType",
+          "owner"
+        ]
+      },
+      {
+        "id": "shipment-batch-board",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "出货批次看板",
+        "entity": "ShipmentBatch",
+        "columns": [
+          "shipmentNo",
+          "productionOrder",
+          "cartonQty",
+          "etd",
+          "status"
+        ],
+        "filters": [
+          "status",
+          "etd"
+        ],
+        "actions": [
+          "export",
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "apparel-audit-log",
+        "type": "LogView",
+        "title": "审计日志",
+        "entity": "AuditLog",
+        "timestampField": "createdAt",
+        "messageField": "message",
+        "levelField": "level",
+        "sourceField": "source",
+        "userField": "actor",
+        "detailField": "detail"
+      },
+      {
+        "id": "apparel-agent",
+        "type": "AgentPanel",
+        "title": "服装跟单助手",
+        "suggestions": [
+          {
+            "id": "style-risk",
+            "title": "识别版单风险",
+            "description": "检查未核价、样衣未批和大货前置条件",
+            "actionLabel": "查看款式"
+          },
+          {
+            "id": "material-shortage",
+            "title": "跟进面辅料短缺",
+            "description": "汇总预订、在途和短缺物料",
+            "actionLabel": "查看物料"
+          },
+          {
+            "id": "shipment-readiness",
+            "title": "评估出货就绪",
+            "description": "关联大货、质检问题和装柜计划",
+            "actionLabel": "查看出货"
+          }
+        ]
+      },
+      {
+        "id": "apparel-garment-production--enterprise--record-highlights",
+        "type": "RecordHighlightsView",
+        "title": "Record highlights",
+        "entity": "BrandCustomer",
+        "summaryFields": [
+          "name",
+          "market",
+          "owner",
+          "tenant"
+        ]
+      },
+      {
+        "id": "apparel-garment-production--enterprise--global-search",
+        "type": "GlobalSearchView",
+        "title": "Global search",
+        "entity": "BrandCustomer",
+        "summaryFields": [
+          "name",
+          "market",
+          "owner",
+          "tenant"
+        ]
+      },
+      {
+        "id": "apparel-garment-production--enterprise--quick-action-bar",
+        "type": "QuickActionBarView",
+        "title": "Quick actions",
+        "entity": "BrandCustomer",
+        "summaryFields": [
+          "name",
+          "market",
+          "owner",
+          "tenant"
+        ]
+      },
+      {
+        "id": "apparel-garment-production--enterprise--airecord-summary",
+        "type": "AIRecordSummaryView",
+        "title": "AI record summary",
+        "entity": "BrandCustomer",
+        "summaryFields": [
+          "name",
+          "market",
+          "owner",
+          "tenant"
+        ]
+      },
+      {
+        "id": "apparel-garment-production--enterprise--approval-panel",
+        "type": "ApprovalPanelView",
+        "title": "Approval panel",
+        "entity": "BrandCustomer",
+        "summaryFields": [
+          "name",
+          "market",
+          "owner",
+          "tenant"
+        ]
+      },
+      {
+        "id": "apparel-garment-production--enterprise--bulk-edit",
+        "type": "BulkEditView",
+        "title": "Bulk edit",
+        "entity": "BrandCustomer",
+        "summaryFields": [
+          "name",
+          "market",
+          "owner",
+          "tenant"
+        ]
+      },
+      {
+        "id": "apparel-garment-production--enterprise--import-wizard",
+        "type": "ImportWizardView",
+        "title": "Import wizard",
+        "entity": "BrandCustomer",
+        "summaryFields": [
+          "name",
+          "market",
+          "owner",
+          "tenant"
+        ]
+      },
+      {
+        "id": "apparel-garment-production--enterprise--process-timeline",
+        "type": "ProcessTimelineView",
+        "title": "Process timeline",
+        "entity": "BrandCustomer",
+        "summaryFields": [
+          "name",
+          "market",
+          "owner",
+          "tenant"
+        ]
+      },
+      {
+        "id": "apparel-garment-production--enterprise--data-quality",
+        "type": "DataQualityView",
+        "title": "Data quality",
+        "entity": "BrandCustomer",
+        "summaryFields": [
+          "name",
+          "market",
+          "owner",
+          "tenant"
+        ]
+      },
+      {
+        "id": "apparel-garment-production--enterprise--quick-actions",
+        "type": "QuickActionsView",
+        "title": "Quick actions",
+        "entity": "BrandCustomer",
+        "summaryFields": [
+          "name",
+          "market",
+          "owner",
+          "tenant"
+        ]
+      },
+      {
+        "id": "brand-customer-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "品牌客户管理",
+        "entity": "BrandCustomer",
+        "columns": [
+          "name",
+          "market",
+          "owner",
+          "tenant"
+        ],
+        "search": [
+          "name",
+          "tenant"
+        ],
+        "filters": [
+          "market"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "服装跟单中心",
+        "view": "apparel-command-center",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "auditor",
+          "tenant_admin",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "品牌客户与订单交付工作台",
+        "view": "apparel-brand-workspace",
+        "roles": [
+          "admin",
+          "manager",
+          "tenant_admin",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "款式版单",
+        "view": "style-spec-list",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "样衣打样看板",
+        "view": "sample-request-board",
+        "roles": [
+          "operator",
+          "tenant_admin",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "面辅料预订看板",
+        "view": "material-booking-board",
+        "roles": [
+          "manager",
+          "operator",
+          "auditor",
+          "tenant_admin",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "大货生产看板",
+        "view": "production-order-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "在线质检看板",
+        "view": "inline-inspection-board",
+        "roles": [
+          "manager",
+          "operator",
+          "auditor",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "质量问题看板",
+        "view": "quality-issue-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "auditor",
+          "tenant_admin",
+          "super_admin"
+        ]
+      }
+    ]
+  }
+}

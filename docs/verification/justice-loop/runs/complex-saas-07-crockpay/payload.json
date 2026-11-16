@@ -1,0 +1,1226 @@
+{
+  "name": "Crockpay 支付与债务催收平台",
+  "subtitle": "付款请求、智能钱包按优先级自动支付、收据与通知、账户关闭",
+  "audience": "tob",
+  "locale": "zh-CN",
+  "currency": "EUR",
+  "entities": [
+    {
+      "name": "Tenant",
+      "label": "经销商",
+      "requestTerm": "经销商/租户",
+      "primaryField": "name",
+      "fields": [
+        {
+          "name": "name",
+          "label": "经销商名称",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "brandName",
+          "label": "品牌名（付款页展示）",
+          "type": "text"
+        },
+        {
+          "name": "logo",
+          "label": "Logo",
+          "type": "image"
+        },
+        {
+          "name": "brandColor",
+          "label": "品牌色",
+          "type": "text"
+        },
+        {
+          "name": "contactEmail",
+          "label": "联系邮箱",
+          "type": "text"
+        },
+        {
+          "name": "contactPhone",
+          "label": "联系电话",
+          "type": "text"
+        },
+        {
+          "name": "status",
+          "label": "状态",
+          "type": "status",
+          "options": [
+            {
+              "value": "启用",
+              "category": "positive"
+            },
+            {
+              "value": "停用",
+              "category": "negative"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "启用",
+              "to": "停用",
+              "label": "停用",
+              "allowedRoles": [
+                "admin"
+              ]
+            },
+            {
+              "from": "停用",
+              "to": "启用",
+              "label": "启用",
+              "allowedRoles": [
+                "admin"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Payer",
+      "label": "付款人",
+      "requestTerm": "付款人",
+      "primaryField": "fullName",
+      "fields": [
+        {
+          "name": "fullName",
+          "label": "姓名",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "firstName",
+          "label": "名（nome）",
+          "type": "text"
+        },
+        {
+          "name": "lastName",
+          "label": "姓（cognome）",
+          "type": "text"
+        },
+        {
+          "name": "companyName",
+          "label": "公司名（nome società）",
+          "type": "text"
+        },
+        {
+          "name": "vatNumber",
+          "label": "增值税号（P.IVA）",
+          "type": "text"
+        },
+        {
+          "name": "tenant",
+          "label": "所属经销商",
+          "type": "relation",
+          "relationEntity": "Tenant",
+          "required": true
+        },
+        {
+          "name": "accountStatus",
+          "label": "账户状态",
+          "type": "status",
+          "options": [
+            {
+              "value": "正常",
+              "category": "positive"
+            },
+            {
+              "value": "待关闭",
+              "category": "warning"
+            },
+            {
+              "value": "已关闭",
+              "category": "negative"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "正常",
+              "to": "待关闭",
+              "label": "延迟关闭账户",
+              "allowedRoles": [
+                "payer",
+                "admin"
+              ],
+              "requireFields": [
+                "closeAfterMonths"
+              ],
+              "sideEffects": {
+                "closeRequestedAt": "$now"
+              }
+            },
+            {
+              "from": "正常",
+              "to": "已关闭",
+              "label": "立即关闭账户",
+              "allowedRoles": [
+                "payer",
+                "admin"
+              ],
+              "sideEffects": {
+                "closedAt": "$now"
+              }
+            },
+            {
+              "from": "待关闭",
+              "to": "已关闭",
+              "label": "执行关闭",
+              "allowedRoles": [
+                "admin"
+              ],
+              "sideEffects": {
+                "closedAt": "$now"
+              }
+            },
+            {
+              "from": "待关闭",
+              "to": "正常",
+              "label": "撤销关闭申请",
+              "allowedRoles": [
+                "payer",
+                "admin"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "closeAfterMonths",
+          "label": "延迟关闭（个月）",
+          "type": "number",
+          "options": [
+            {
+              "value": "1"
+            },
+            {
+              "value": "2"
+            },
+            {
+              "value": "3"
+            }
+          ]
+        },
+        {
+          "name": "closeRequestedAt",
+          "label": "关闭申请时间",
+          "type": "datetime"
+        },
+        {
+          "name": "closedAt",
+          "label": "关闭时间",
+          "type": "datetime"
+        }
+      ]
+    },
+    {
+      "name": "PaymentSource",
+      "label": "支付来源",
+      "requestTerm": "钱包支付来源",
+      "primaryField": "label",
+      "fields": [
+        {
+          "name": "label",
+          "label": "来源名称",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "payer",
+          "label": "付款人",
+          "type": "relation",
+          "relationEntity": "Payer",
+          "required": true
+        },
+        {
+          "name": "kind",
+          "label": "类型",
+          "type": "text",
+          "required": true,
+          "options": [
+            {
+              "value": "Stripe 银行卡"
+            },
+            {
+              "value": "Apple Pay"
+            },
+            {
+              "value": "Google Pay"
+            },
+            {
+              "value": "PayPal"
+            },
+            {
+              "value": "NFC"
+            }
+          ]
+        },
+        {
+          "name": "priority",
+          "label": "优先级（1 最先尝试）",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": 1,
+            "max": 9
+          }
+        },
+        {
+          "name": "status",
+          "label": "状态",
+          "type": "status",
+          "options": [
+            {
+              "value": "启用",
+              "category": "positive"
+            },
+            {
+              "value": "停用",
+              "category": "neutral"
+            },
+            {
+              "value": "失效",
+              "category": "negative"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "启用",
+              "to": "停用",
+              "label": "停用",
+              "allowedRoles": [
+                "payer",
+                "admin"
+              ]
+            },
+            {
+              "from": "停用",
+              "to": "启用",
+              "label": "启用",
+              "allowedRoles": [
+                "payer",
+                "admin"
+              ]
+            },
+            {
+              "from": "失效",
+              "to": "启用",
+              "label": "重新验证",
+              "allowedRoles": [
+                "payer",
+                "admin"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "PaymentRequest",
+      "label": "付款请求",
+      "requestTerm": "付款请求",
+      "primaryField": "requestNo",
+      "fields": [
+        {
+          "name": "requestNo",
+          "label": "请求编号",
+          "type": "autonumber",
+          "autonumberFormat": {
+            "prefix": "PR-",
+            "date": "YYYYMM",
+            "padding": 4,
+            "separator": "-"
+          }
+        },
+        {
+          "name": "tenant",
+          "label": "债权人（经销商）",
+          "type": "relation",
+          "relationEntity": "Tenant",
+          "required": true
+        },
+        {
+          "name": "payer",
+          "label": "付款人",
+          "type": "relation",
+          "relationEntity": "Payer",
+          "required": true
+        },
+        {
+          "name": "requestType",
+          "label": "类型",
+          "type": "text",
+          "required": true,
+          "options": [
+            {
+              "value": "普通"
+            },
+            {
+              "value": "分期"
+            },
+            {
+              "value": "订阅"
+            }
+          ]
+        },
+        {
+          "name": "amount",
+          "label": "金额",
+          "type": "currency",
+          "required": true,
+          "validation": {
+            "min": 0.01
+          }
+        },
+        {
+          "name": "installments",
+          "label": "分期期数",
+          "type": "number",
+          "validation": {
+            "min": 1,
+            "max": 36
+          }
+        },
+        {
+          "name": "dueDate",
+          "label": "到期日",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "description",
+          "label": "说明",
+          "type": "text"
+        },
+        {
+          "name": "status",
+          "label": "支付状态",
+          "type": "status",
+          "options": [
+            {
+              "value": "待支付",
+              "category": "pending"
+            },
+            {
+              "value": "支付中",
+              "category": "info"
+            },
+            {
+              "value": "已支付",
+              "category": "positive"
+            },
+            {
+              "value": "未支付",
+              "category": "negative"
+            },
+            {
+              "value": "已取消",
+              "category": "neutral"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "待支付",
+              "to": "支付中",
+              "label": "确认并支付",
+              "allowedRoles": [
+                "payer",
+                "admin"
+              ]
+            },
+            {
+              "from": "未支付",
+              "to": "支付中",
+              "label": "手动重试支付",
+              "allowedRoles": [
+                "payer",
+                "admin"
+              ]
+            },
+            {
+              "from": "待支付",
+              "to": "已取消",
+              "label": "取消请求",
+              "allowedRoles": [
+                "tenant",
+                "admin"
+              ]
+            },
+            {
+              "from": "未支付",
+              "to": "已取消",
+              "label": "取消请求",
+              "allowedRoles": [
+                "tenant",
+                "admin"
+              ]
+            },
+            {
+              "from": "支付中",
+              "to": "已支付",
+              "label": "记录支付成功",
+              "allowedRoles": [
+                "admin"
+              ],
+              "sideEffects": {
+                "paidAt": "$now"
+              }
+            }
+          ]
+        },
+        {
+          "name": "payLinkToken",
+          "label": "支付链接 token（7 天有效）",
+          "type": "text",
+          "derived": true
+        },
+        {
+          "name": "linkExpiresAt",
+          "label": "链接失效时间",
+          "type": "datetime",
+          "derived": true
+        },
+        {
+          "name": "paidAt",
+          "label": "支付时间",
+          "type": "datetime"
+        },
+        {
+          "name": "paymentReference",
+          "label": "支付参考号",
+          "type": "text",
+          "derived": true
+        },
+        {
+          "name": "payoutDate",
+          "label": "payout 日期",
+          "type": "date"
+        },
+        {
+          "name": "attemptLog",
+          "label": "钱包尝试记录",
+          "type": "longText",
+          "derived": true
+        }
+      ]
+    },
+    {
+      "name": "PaymentRecord",
+      "label": "支付记录",
+      "requestTerm": "支付记录",
+      "primaryField": "reference",
+      "fields": [
+        {
+          "name": "reference",
+          "label": "支付参考",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "request",
+          "label": "付款请求",
+          "type": "relation",
+          "relationEntity": "PaymentRequest",
+          "required": true
+        },
+        {
+          "name": "payer",
+          "label": "付款人",
+          "type": "relation",
+          "relationEntity": "Payer",
+          "required": true
+        },
+        {
+          "name": "tenant",
+          "label": "债权人（经销商）",
+          "type": "relation",
+          "relationEntity": "Tenant",
+          "required": true
+        },
+        {
+          "name": "source",
+          "label": "支付来源",
+          "type": "relation",
+          "relationEntity": "PaymentSource"
+        },
+        {
+          "name": "amount",
+          "label": "金额",
+          "type": "currency",
+          "required": true
+        },
+        {
+          "name": "paidAt",
+          "label": "支付日期",
+          "type": "datetime",
+          "required": true
+        },
+        {
+          "name": "dueDate",
+          "label": "到期日",
+          "type": "date"
+        },
+        {
+          "name": "payoutDate",
+          "label": "payout 日期",
+          "type": "date"
+        },
+        {
+          "name": "outcome",
+          "label": "结果",
+          "type": "text",
+          "options": [
+            {
+              "value": "成功"
+            },
+            {
+              "value": "失败"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "CommunicationTemplate",
+      "label": "通信模板",
+      "requestTerm": "通信模板",
+      "primaryField": "name",
+      "fields": [
+        {
+          "name": "name",
+          "label": "模板名称",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "tenant",
+          "label": "经销商",
+          "type": "relation",
+          "relationEntity": "Tenant",
+          "required": true
+        },
+        {
+          "name": "channel",
+          "label": "通道",
+          "type": "text",
+          "required": true,
+          "options": [
+            {
+              "value": "邮件"
+            },
+            {
+              "value": "短信"
+            },
+            {
+              "value": "WhatsApp"
+            },
+            {
+              "value": "推送"
+            },
+            {
+              "value": "App 内通知"
+            }
+          ]
+        },
+        {
+          "name": "subject",
+          "label": "标题",
+          "type": "text"
+        },
+        {
+          "name": "body",
+          "label": "正文（可用 {{payer}} {{amount}} {{dueDate}}）",
+          "type": "longText"
+        },
+        {
+          "name": "sendDate",
+          "label": "请求支付日期",
+          "type": "date"
+        },
+        {
+          "name": "sendTime",
+          "label": "发送时间",
+          "type": "text"
+        },
+        {
+          "name": "active",
+          "label": "启用",
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "name": "NotificationLog",
+      "label": "通知日志",
+      "requestTerm": "通知",
+      "primaryField": "title",
+      "fields": [
+        {
+          "name": "title",
+          "label": "标题",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "channel",
+          "label": "通道",
+          "type": "text",
+          "required": true,
+          "options": [
+            {
+              "value": "邮件"
+            },
+            {
+              "value": "短信"
+            },
+            {
+              "value": "WhatsApp"
+            },
+            {
+              "value": "推送"
+            },
+            {
+              "value": "App 内通知"
+            }
+          ]
+        },
+        {
+          "name": "payer",
+          "label": "付款人",
+          "type": "relation",
+          "relationEntity": "Payer"
+        },
+        {
+          "name": "tenant",
+          "label": "经销商",
+          "type": "relation",
+          "relationEntity": "Tenant"
+        },
+        {
+          "name": "request",
+          "label": "付款请求",
+          "type": "relation",
+          "relationEntity": "PaymentRequest"
+        },
+        {
+          "name": "body",
+          "label": "内容",
+          "type": "longText"
+        },
+        {
+          "name": "sentAt",
+          "label": "发送时间",
+          "type": "datetime"
+        },
+        {
+          "name": "delivery",
+          "label": "投递状态",
+          "type": "text",
+          "options": [
+            {
+              "value": "已发送"
+            },
+            {
+              "value": "失败"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "PlatformFee",
+      "label": "平台费用",
+      "requestTerm": "平台费用",
+      "primaryField": "name",
+      "fields": [
+        {
+          "name": "name",
+          "label": "费用名称",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "appliesTo",
+          "label": "适用类型",
+          "type": "text",
+          "options": [
+            {
+              "value": "普通"
+            },
+            {
+              "value": "分期"
+            },
+            {
+              "value": "订阅"
+            }
+          ]
+        },
+        {
+          "name": "feePercent",
+          "label": "费率（%）",
+          "type": "percent",
+          "validation": {
+            "min": 0,
+            "max": 100
+          }
+        },
+        {
+          "name": "fixedFee",
+          "label": "固定费用",
+          "type": "currency",
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "active",
+          "label": "启用",
+          "type": "boolean"
+        }
+      ]
+    }
+  ],
+  "roles": {
+    "admin": {
+      "label": "系统管理员",
+      "access": "*"
+    },
+    "tenant": {
+      "label": "经销商/租户",
+      "subject": {
+        "entity": "Tenant",
+        "activeWhen": {
+          "field": "status",
+          "values": [
+            "启用"
+          ]
+        }
+      },
+      "entities": {
+        "Tenant": {
+          "read": "record.id == user.subjectId",
+          "update": "record.id == user.subjectId"
+        },
+        "Payer": {
+          "read": "record.tenant == user.subjectId",
+          "create": true,
+          "update": "record.tenant == user.subjectId"
+        },
+        "PaymentRequest": {
+          "read": "record.tenant == user.subjectId",
+          "create": true,
+          "update": "record.tenant == user.subjectId",
+          "delete": "record.tenant == user.subjectId"
+        },
+        "PaymentRecord": {
+          "read": "record.tenant == user.subjectId"
+        },
+        "CommunicationTemplate": {
+          "read": "record.tenant == user.subjectId",
+          "create": true,
+          "update": "record.tenant == user.subjectId",
+          "delete": "record.tenant == user.subjectId"
+        },
+        "NotificationLog": {
+          "read": "record.tenant == user.subjectId"
+        },
+        "PlatformFee": {
+          "read": true
+        }
+      }
+    },
+    "payer": {
+      "label": "付款人",
+      "subject": {
+        "entity": "Payer",
+        "activeWhen": {
+          "field": "accountStatus",
+          "values": [
+            "正常",
+            "待关闭"
+          ]
+        }
+      },
+      "entities": {
+        "Payer": {
+          "read": "record.id == user.subjectId",
+          "update": "record.id == user.subjectId"
+        },
+        "Tenant": {
+          "read": true
+        },
+        "PaymentSource": {
+          "read": "record.payer == user.subjectId",
+          "create": true,
+          "update": "record.payer == user.subjectId",
+          "delete": "record.payer == user.subjectId"
+        },
+        "PaymentRequest": {
+          "read": "record.payer == user.subjectId",
+          "update": "record.payer == user.subjectId"
+        },
+        "PaymentRecord": {
+          "read": "record.payer == user.subjectId"
+        },
+        "NotificationLog": {
+          "read": "record.payer == user.subjectId"
+        }
+      }
+    }
+  },
+  "views": [
+    {
+      "id": "dashboard",
+      "type": "Dashboard",
+      "title": "工作台",
+      "entities": [
+        "PaymentRequest",
+        "PaymentRecord",
+        "NotificationLog"
+      ],
+      "quickCreate": [
+        "PaymentRequest"
+      ],
+      "metrics": [
+        {
+          "id": "request-count",
+          "label": "付款请求",
+          "entity": "PaymentRequest",
+          "aggregate": "count"
+        },
+        {
+          "id": "paid-sum",
+          "label": "已收款金额",
+          "entity": "PaymentRecord",
+          "field": "amount",
+          "aggregate": "sum"
+        },
+        {
+          "id": "record-count",
+          "label": "支付记录",
+          "entity": "PaymentRecord",
+          "aggregate": "count"
+        },
+        {
+          "id": "notice-count",
+          "label": "通知",
+          "entity": "NotificationLog",
+          "aggregate": "count"
+        }
+      ]
+    },
+    {
+      "id": "payment-requests",
+      "type": "EntityList",
+      "title": "付款请求",
+      "entity": "PaymentRequest",
+      "columns": [
+        "requestNo",
+        "tenant",
+        "payer",
+        "requestType",
+        "amount",
+        "dueDate",
+        "description",
+        "status",
+        "paidAt",
+        "payoutDate"
+      ],
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "filterFields": [
+        "status",
+        "requestType",
+        "tenant"
+      ]
+    },
+    {
+      "id": "payment-board",
+      "type": "KanbanBoard",
+      "title": "支付看板",
+      "entity": "PaymentRequest",
+      "stateField": "status"
+    },
+    {
+      "id": "payment-records",
+      "type": "EntityList",
+      "title": "历史支付",
+      "entity": "PaymentRecord",
+      "columns": [
+        "reference",
+        "request",
+        "payer",
+        "tenant",
+        "source",
+        "amount",
+        "paidAt",
+        "dueDate",
+        "payoutDate",
+        "outcome"
+      ],
+      "filterFields": [
+        "outcome",
+        "tenant",
+        "payer"
+      ]
+    },
+    {
+      "id": "payment-calendar",
+      "type": "CalendarView",
+      "title": "支付日历",
+      "entity": "PaymentRecord",
+      "schedule": {
+        "dateField": "paidAt"
+      }
+    },
+    {
+      "id": "payment-sources",
+      "type": "EntityList",
+      "title": "智能钱包（支付来源）",
+      "entity": "PaymentSource",
+      "columns": [
+        "label",
+        "payer",
+        "kind",
+        "priority",
+        "status"
+      ],
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "filterFields": [
+        "status",
+        "kind"
+      ]
+    },
+    {
+      "id": "payers",
+      "type": "EntityList",
+      "title": "付款人账户",
+      "entity": "Payer",
+      "columns": [
+        "fullName",
+        "companyName",
+        "vatNumber",
+        "tenant",
+        "accountStatus",
+        "closeAfterMonths",
+        "closedAt"
+      ],
+      "actions": [
+        "create",
+        "update"
+      ],
+      "filterFields": [
+        "accountStatus",
+        "tenant"
+      ]
+    },
+    {
+      "id": "templates",
+      "type": "EntityList",
+      "title": "通信模板",
+      "entity": "CommunicationTemplate",
+      "columns": [
+        "name",
+        "tenant",
+        "channel",
+        "subject",
+        "sendDate",
+        "sendTime",
+        "active"
+      ],
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "filterFields": [
+        "channel",
+        "tenant"
+      ]
+    },
+    {
+      "id": "notifications",
+      "type": "EntityList",
+      "title": "通知日志",
+      "entity": "NotificationLog",
+      "columns": [
+        "title",
+        "channel",
+        "payer",
+        "tenant",
+        "request",
+        "sentAt",
+        "delivery"
+      ],
+      "filterFields": [
+        "channel",
+        "delivery"
+      ]
+    },
+    {
+      "id": "tenants",
+      "type": "EntityList",
+      "title": "经销商",
+      "entity": "Tenant",
+      "columns": [
+        "name",
+        "brandName",
+        "contactEmail",
+        "contactPhone",
+        "status"
+      ],
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ]
+    },
+    {
+      "id": "platform-fees",
+      "type": "EntityList",
+      "title": "平台费用",
+      "entity": "PlatformFee",
+      "columns": [
+        "name",
+        "appliesTo",
+        "feePercent",
+        "fixedFee",
+        "active"
+      ],
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ]
+    }
+  ],
+  "navigation": [
+    {
+      "label": "工作台",
+      "view": "dashboard",
+      "group": "总览"
+    },
+    {
+      "label": "付款请求",
+      "view": "payment-requests",
+      "group": "收付款"
+    },
+    {
+      "label": "支付看板",
+      "view": "payment-board",
+      "group": "收付款"
+    },
+    {
+      "label": "历史支付",
+      "view": "payment-records",
+      "group": "收付款"
+    },
+    {
+      "label": "支付日历",
+      "view": "payment-calendar",
+      "group": "收付款"
+    },
+    {
+      "label": "智能钱包",
+      "view": "payment-sources",
+      "group": "付款人"
+    },
+    {
+      "label": "付款人账户",
+      "view": "payers",
+      "group": "付款人"
+    },
+    {
+      "label": "通信模板",
+      "view": "templates",
+      "group": "经销商"
+    },
+    {
+      "label": "通知日志",
+      "view": "notifications",
+      "group": "经销商"
+    },
+    {
+      "label": "经销商",
+      "view": "tenants",
+      "group": "管理"
+    },
+    {
+      "label": "平台费用",
+      "view": "platform-fees",
+      "group": "管理"
+    }
+  ],
+  "roleLandingViews": {
+    "admin": "dashboard",
+    "tenant": "dashboard",
+    "payer": "dashboard"
+  },
+  "evalAccess": {
+    "passcode": "EvalOnly!2026",
+    "accounts": [
+      {
+        "identifier": "eval.role1@example.test",
+        "role": "payer",
+        "subject": {
+          "entity": "Payer",
+          "id": "initial-payer-1"
+        }
+      },
+      {
+        "identifier": "eval.role2@example.test",
+        "role": "tenant",
+        "subject": {
+          "entity": "Tenant",
+          "id": "initial-tenant-1"
+        }
+      },
+      {
+        "identifier": "eval.role3@example.test",
+        "role": "admin"
+      }
+    ]
+  },
+  "integrations": [
+    {
+      "id": "stripe",
+      "kind": "mock",
+      "label": "Stripe 支付（mock 模式：无凭据时模拟扣款，凭据走环境变量 STRIPE_SECRET_KEY）",
+      "config": {
+        "credentialsEnv": "STRIPE_SECRET_KEY",
+        "mode": "mock"
+      }
+    },
+    {
+      "id": "paypal",
+      "kind": "mock",
+      "label": "PayPal（mock 模式，凭据走环境变量 PAYPAL_CLIENT_SECRET）",
+      "config": {
+        "credentialsEnv": "PAYPAL_CLIENT_SECRET",
+        "mode": "mock"
+      }
+    },
+    {
+      "id": "mail",
+      "kind": "smtp",
+      "label": "邮件通知（SMTP，凭据走环境变量 SMTP_URL；缺席时发件箱待投递）",
+      "config": {
+        "credentialsEnv": "SMTP_URL"
+      }
+    },
+    {
+      "id": "sms",
+      "kind": "sms",
+      "label": "短信通知（短信网关，凭据走环境变量 SMS_API_KEY；缺席时发件箱待投递）",
+      "config": {
+        "credentialsEnv": "SMS_API_KEY"
+      }
+    }
+  ]
+}

@@ -1,0 +1,3059 @@
+{
+  "name": "住院手术排程",
+  "description": "面向医院住院部、手术室和护理团队的病区床位、住院收治、手术病例、手术间排程、术前清单、护理交班、用药医嘱和出院计划工作台",
+  "category": "custom",
+  "archetype": "tob-scheduler",
+  "requiredKeywords": [
+    "住院",
+    "手术排程",
+    "手术室",
+    "术前",
+    "床位",
+    "inpatient",
+    "surgery scheduling",
+    "operating room",
+    "pre-op"
+  ],
+  "keywords": [
+    "病区",
+    "入院",
+    "手术病例",
+    "麻醉",
+    "护理交班",
+    "医嘱",
+    "出院计划",
+    "ward",
+    "bed occupancy",
+    "surgery case",
+    "nursing handover",
+    "discharge plan",
+    "病床带与手术日程交叉，术前核查和出院准备随患者推进"
+  ],
+  "prioritySignals": [
+    "住院手术",
+    "手术排程",
+    "手术室排班",
+    "inpatient surgery",
+    "operating room scheduling"
+  ],
+  "negativeKeywords": [
+    "诊所预约",
+    "门诊挂号",
+    "宠物医院",
+    "养老院",
+    "医美"
+  ],
+  "primaryGoals": [
+    "manage wards, beds, inpatient admissions, surgery cases, operating rooms, surgery schedules, pre-op checklists, nursing handovers, medication orders, and discharge plans",
+    "make inpatient flow and surgery readiness visible"
+  ],
+  "conversionActions": [
+    "admit patient",
+    "schedule surgery",
+    "complete pre-op checklist"
+  ],
+  "modulePacks": [
+    "proof",
+    "booking"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "hospital-inpatient-surgery-operations",
+  "audience": "tob",
+  "app": {
+    "id": "hospital_inpatient_surgery_operations",
+    "name": "住院手术排程",
+    "layout": "mixed",
+    "theme": "minimal",
+    "primaryColor": "#0369a1",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "Ward",
+        "label": "病区",
+        "fields": [
+          {
+            "name": "wardName",
+            "label": "病区名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "department",
+            "label": "科室",
+            "type": "select",
+            "options": [
+              {
+                "value": "General surgery",
+                "label": "普通外科"
+              },
+              {
+                "value": "Orthopedics",
+                "label": "骨科"
+              },
+              {
+                "value": "Cardiology",
+                "label": "心内科"
+              },
+              {
+                "value": "Neurology",
+                "label": "神经内科"
+              },
+              {
+                "value": "Obstetrics",
+                "label": "产科"
+              }
+            ]
+          },
+          {
+            "name": "headNurse",
+            "label": "护士长",
+            "type": "user"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "wardName"
+      },
+      {
+        "name": "Bed",
+        "label": "床位",
+        "fields": [
+          {
+            "name": "bedNo",
+            "label": "床位号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "ward",
+            "label": "病区",
+            "type": "relation",
+            "relationEntity": "Ward"
+          },
+          {
+            "name": "bedType",
+            "label": "床位类型",
+            "type": "select",
+            "options": [
+              {
+                "value": "General",
+                "label": "普通床位"
+              },
+              {
+                "value": "ICU",
+                "label": "重症监护"
+              },
+              {
+                "value": "Isolation",
+                "label": "隔离床位"
+              },
+              {
+                "value": "Recovery",
+                "label": "复苏床位"
+              }
+            ]
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Available",
+                "label": "可用",
+                "color": "green",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Reserved",
+                "label": "已预留",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Occupied",
+                "label": "已占用",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Cleaning",
+                "label": "清洁中",
+                "color": "gray",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Blocked",
+                "label": "已停用",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Available",
+                "to": "Reserved",
+                "label": "预留床位"
+              },
+              {
+                "from": "Reserved",
+                "to": "Occupied",
+                "label": "患者入住"
+              },
+              {
+                "from": "Occupied",
+                "to": "Cleaning",
+                "label": "出院清洁",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Available",
+                "to": "Blocked",
+                "label": "床位停用",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Reserved",
+                "to": "Blocked",
+                "label": "床位停用",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Available",
+                "to": "Occupied",
+                "label": "开始处理"
+              },
+              {
+                "from": "Occupied",
+                "to": "Available",
+                "label": "流转到Available"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "bedNo",
+        "stateField": "status"
+      },
+      {
+        "name": "InpatientAdmission",
+        "label": "住院收治",
+        "fields": [
+          {
+            "name": "admissionNo",
+            "label": "住院号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "ward",
+            "label": "病区",
+            "type": "relation",
+            "relationEntity": "Ward"
+          },
+          {
+            "name": "bed",
+            "label": "床位",
+            "type": "relation",
+            "relationEntity": "Bed"
+          },
+          {
+            "name": "patientName",
+            "label": "患者",
+            "type": "text"
+          },
+          {
+            "name": "admissionDate",
+            "label": "入院日期",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Planned",
+                "label": "待收治",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Admitted",
+                "label": "已入院",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "In treatment",
+                "label": "治疗中",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Discharged",
+                "label": "已出院",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Transferred",
+                "label": "已转院",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Planned",
+                "to": "Admitted",
+                "label": "办理入院"
+              },
+              {
+                "from": "Admitted",
+                "to": "In treatment",
+                "label": "进入治疗"
+              },
+              {
+                "from": "In treatment",
+                "to": "Discharged",
+                "label": "出院结算",
+                "terminalType": "completed"
+              },
+              {
+                "from": "In treatment",
+                "to": "Transferred",
+                "label": "转科转院",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Planned",
+                "to": "Transferred",
+                "label": "取消",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Admitted",
+                "to": "Transferred",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "admissionNo",
+        "stateField": "status"
+      },
+      {
+        "name": "SurgeryCase",
+        "label": "手术病例",
+        "fields": [
+          {
+            "name": "caseNo",
+            "label": "病例号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "admission",
+            "label": "住院收治",
+            "type": "relation",
+            "relationEntity": "InpatientAdmission"
+          },
+          {
+            "name": "procedureName",
+            "label": "手术名称",
+            "type": "text"
+          },
+          {
+            "name": "surgeon",
+            "label": "主刀医生",
+            "type": "user"
+          },
+          {
+            "name": "anesthesiaType",
+            "label": "麻醉方式",
+            "type": "select",
+            "options": [
+              {
+                "value": "General",
+                "label": "全身麻醉"
+              },
+              {
+                "value": "Regional",
+                "label": "区域麻醉"
+              },
+              {
+                "value": "Local",
+                "label": "局部麻醉"
+              },
+              {
+                "value": "Sedation",
+                "label": "镇静"
+              }
+            ]
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Proposed",
+                "label": "已提出",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Pre-op",
+                "label": "术前准备",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Scheduled",
+                "label": "已排程",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Completed",
+                "label": "已完成",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Cancelled",
+                "label": "已取消",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Proposed",
+                "to": "Pre-op",
+                "label": "进入术前准备"
+              },
+              {
+                "from": "Pre-op",
+                "to": "Scheduled",
+                "label": "确认排程"
+              },
+              {
+                "from": "Scheduled",
+                "to": "Completed",
+                "label": "手术完成",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Pre-op",
+                "to": "Cancelled",
+                "label": "取消手术",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Scheduled",
+                "to": "Cancelled",
+                "label": "取消手术",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Proposed",
+                "to": "Cancelled",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "caseNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_SurgeryCase_approval_policy",
+            "label": "手术病例审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_SurgeryCase_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "OperatingRoom",
+        "label": "手术间",
+        "fields": [
+          {
+            "name": "roomNo",
+            "label": "手术间",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "roomType",
+            "label": "类型",
+            "type": "select",
+            "options": [
+              {
+                "value": "General",
+                "label": "普通手术间"
+              },
+              {
+                "value": "Orthopedic",
+                "label": "骨科手术间"
+              },
+              {
+                "value": "Hybrid",
+                "label": "复合手术间"
+              },
+              {
+                "value": "Emergency",
+                "label": "急诊手术间"
+              }
+            ]
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Available",
+                "label": "可用"
+              },
+              {
+                "value": "In use",
+                "label": "使用中"
+              },
+              {
+                "value": "Cleaning",
+                "label": "清洁中"
+              },
+              {
+                "value": "Blocked",
+                "label": "已停用"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "roomNo"
+      },
+      {
+        "name": "SurgerySchedule",
+        "label": "手术排程",
+        "fields": [
+          {
+            "name": "scheduleNo",
+            "label": "排程号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "surgeryCase",
+            "label": "手术病例",
+            "type": "relation",
+            "relationEntity": "SurgeryCase"
+          },
+          {
+            "name": "operatingRoom",
+            "label": "手术间",
+            "type": "relation",
+            "relationEntity": "OperatingRoom"
+          },
+          {
+            "name": "scheduledDate",
+            "label": "手术日期",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Booked",
+                "label": "已预约",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Ready",
+                "label": "已就绪",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "In surgery",
+                "label": "手术中",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Recovered",
+                "label": "已复苏",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Delayed",
+                "label": "已延迟",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Booked",
+                "to": "Ready",
+                "label": "术前就绪"
+              },
+              {
+                "from": "Ready",
+                "to": "In surgery",
+                "label": "入室手术"
+              },
+              {
+                "from": "In surgery",
+                "to": "Recovered",
+                "label": "复苏完成",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Booked",
+                "to": "Delayed",
+                "label": "手术延迟",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Ready",
+                "to": "Delayed",
+                "label": "手术延迟",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "In surgery",
+                "to": "Delayed",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "scheduleNo",
+        "stateField": "status"
+      },
+      {
+        "name": "PreOpChecklist",
+        "label": "术前清单",
+        "fields": [
+          {
+            "name": "checkNo",
+            "label": "清单号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "surgeryCase",
+            "label": "手术病例",
+            "type": "relation",
+            "relationEntity": "SurgeryCase"
+          },
+          {
+            "name": "checkType",
+            "label": "清单类型",
+            "type": "select",
+            "options": [
+              {
+                "value": "Consent",
+                "label": "知情同意"
+              },
+              {
+                "value": "Lab",
+                "label": "检验"
+              },
+              {
+                "value": "Anesthesia",
+                "label": "麻醉评估"
+              },
+              {
+                "value": "Imaging",
+                "label": "影像检查"
+              },
+              {
+                "value": "Blood prep",
+                "label": "备血"
+              }
+            ]
+          },
+          {
+            "name": "owner",
+            "label": "负责人",
+            "type": "user"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Open",
+                "label": "待核对",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Checking",
+                "label": "核对中",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Complete",
+                "label": "已完成",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Missing",
+                "label": "材料缺失",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Open",
+                "to": "Checking",
+                "label": "开始核对"
+              },
+              {
+                "from": "Checking",
+                "to": "Complete",
+                "label": "清单完成",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Checking",
+                "to": "Missing",
+                "label": "材料缺失",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Open",
+                "to": "Missing",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "checkNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_PreOpChecklist_approval_policy",
+            "label": "术前清单审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_PreOpChecklist_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "NursingHandover",
+        "label": "护理交班",
+        "fields": [
+          {
+            "name": "handoverNo",
+            "label": "交班号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "admission",
+            "label": "住院收治",
+            "type": "relation",
+            "relationEntity": "InpatientAdmission"
+          },
+          {
+            "name": "shiftDate",
+            "label": "交班日期",
+            "type": "date"
+          },
+          {
+            "name": "fromNurse",
+            "label": "交班护士",
+            "type": "user"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Draft",
+                "label": "草稿",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Submitted",
+                "label": "已提交",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Acknowledged",
+                "label": "已确认",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Clarify",
+                "label": "待澄清",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Draft",
+                "to": "Submitted",
+                "label": "提交交班"
+              },
+              {
+                "from": "Submitted",
+                "to": "Acknowledged",
+                "label": "接班确认",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Submitted",
+                "to": "Clarify",
+                "label": "补充说明",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Draft",
+                "to": "Clarify",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "handoverNo",
+        "stateField": "status"
+      },
+      {
+        "name": "MedicationOrder",
+        "label": "用药医嘱",
+        "fields": [
+          {
+            "name": "orderNo",
+            "label": "医嘱号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "admission",
+            "label": "住院收治",
+            "type": "relation",
+            "relationEntity": "InpatientAdmission"
+          },
+          {
+            "name": "medicationName",
+            "label": "药品",
+            "type": "text"
+          },
+          {
+            "name": "dose",
+            "label": "剂量",
+            "type": "text"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Ordered",
+                "label": "已开立",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Verified",
+                "label": "已核验",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Administered",
+                "label": "已执行",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Held",
+                "label": "已暂停",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Ordered",
+                "to": "Verified",
+                "label": "药师核对"
+              },
+              {
+                "from": "Verified",
+                "to": "Administered",
+                "label": "执行给药",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Verified",
+                "to": "Held",
+                "label": "暂停用药",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Ordered",
+                "to": "Held",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "orderNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_MedicationOrder_approval_policy",
+            "label": "用药医嘱审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_MedicationOrder_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "DischargePlan",
+        "label": "出院计划",
+        "fields": [
+          {
+            "name": "planNo",
+            "label": "计划号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "admission",
+            "label": "住院收治",
+            "type": "relation",
+            "relationEntity": "InpatientAdmission"
+          },
+          {
+            "name": "plannedDate",
+            "label": "计划出院",
+            "type": "date"
+          },
+          {
+            "name": "followUpOwner",
+            "label": "随访负责人",
+            "type": "user"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Draft",
+                "label": "草稿",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Reviewing",
+                "label": "审核中",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Ready",
+                "label": "可出院",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Delayed",
+                "label": "已延迟",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Draft",
+                "to": "Reviewing",
+                "label": "提交出院复核"
+              },
+              {
+                "from": "Reviewing",
+                "to": "Ready",
+                "label": "出院就绪",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Reviewing",
+                "to": "Delayed",
+                "label": "延迟出院",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Draft",
+                "to": "Delayed",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "planNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_DischargePlan_approval_policy",
+            "label": "出院计划审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_DischargePlan_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "AuditLog",
+        "label": "审计日志",
+        "fields": [
+          {
+            "name": "message",
+            "label": "事件",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "level",
+            "label": "级别",
+            "type": "status",
+            "options": [
+              {
+                "value": "info",
+                "label": "信息"
+              },
+              {
+                "value": "warn",
+                "label": "警告"
+              },
+              {
+                "value": "error",
+                "label": "错误"
+              }
+            ]
+          },
+          {
+            "name": "actor",
+            "label": "操作者",
+            "type": "user"
+          },
+          {
+            "name": "source",
+            "label": "来源",
+            "type": "select",
+            "options": [
+              {
+                "value": "bed",
+                "label": "床位"
+              },
+              {
+                "value": "admission",
+                "label": "住院收治"
+              },
+              {
+                "value": "surgery",
+                "label": "手术"
+              },
+              {
+                "value": "pre-op",
+                "label": "术前核查"
+              },
+              {
+                "value": "handover",
+                "label": "护理交班"
+              },
+              {
+                "value": "medication",
+                "label": "用药"
+              },
+              {
+                "value": "discharge",
+                "label": "出院"
+              }
+            ]
+          },
+          {
+            "name": "detail",
+            "label": "详情",
+            "type": "richText"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "createdAt",
+            "label": "发生时间",
+            "type": "createdTime"
+          }
+        ],
+        "primaryField": "message",
+        "stateField": "level"
+      }
+    ],
+    "relationships": [
+      {
+        "sourceEntity": "Bed",
+        "sourceField": "ward",
+        "targetEntity": "Ward",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "InpatientAdmission",
+        "sourceField": "ward",
+        "targetEntity": "Ward",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "InpatientAdmission",
+        "sourceField": "bed",
+        "targetEntity": "Bed",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "SurgeryCase",
+        "sourceField": "admission",
+        "targetEntity": "InpatientAdmission",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "SurgerySchedule",
+        "sourceField": "surgeryCase",
+        "targetEntity": "SurgeryCase",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "SurgerySchedule",
+        "sourceField": "operatingRoom",
+        "targetEntity": "OperatingRoom",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "PreOpChecklist",
+        "sourceField": "surgeryCase",
+        "targetEntity": "SurgeryCase",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "NursingHandover",
+        "sourceField": "admission",
+        "targetEntity": "InpatientAdmission",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "MedicationOrder",
+        "sourceField": "admission",
+        "targetEntity": "InpatientAdmission",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "DischargePlan",
+        "sourceField": "admission",
+        "targetEntity": "InpatientAdmission",
+        "type": "relation"
+      }
+    ],
+    "actions": [
+      {
+        "entity": "SurgeryCase",
+        "id": "submit_SurgeryCase_approval_policy",
+        "label": "手术病例审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_SurgeryCase_approval_policy"
+      },
+      {
+        "entity": "PreOpChecklist",
+        "id": "submit_PreOpChecklist_approval_policy",
+        "label": "术前清单审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_PreOpChecklist_approval_policy"
+      },
+      {
+        "entity": "MedicationOrder",
+        "id": "submit_MedicationOrder_approval_policy",
+        "label": "用药医嘱审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_MedicationOrder_approval_policy"
+      },
+      {
+        "entity": "DischargePlan",
+        "id": "submit_DischargePlan_approval_policy",
+        "label": "出院计划审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_DischargePlan_approval_policy"
+      }
+    ],
+    "queries": [],
+    "roles": {
+      "defaultRole": "operator",
+      "roles": {
+        "admin": {
+          "label": "管理员",
+          "access": "*"
+        },
+        "manager": {
+          "label": "经理",
+          "entities": {
+            "Ward": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "Bed": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "InpatientAdmission": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "SurgeryCase": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "OperatingRoom": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "SurgerySchedule": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "PreOpChecklist": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "NursingHandover": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "MedicationOrder": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "DischargePlan": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "operator": {
+          "label": "业务人员",
+          "entities": {
+            "Ward": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "Bed": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "InpatientAdmission": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "SurgeryCase": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "OperatingRoom": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "SurgerySchedule": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "PreOpChecklist": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "NursingHandover": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "MedicationOrder": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "DischargePlan": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "AuditLog": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            }
+          }
+        },
+        "auditor": {
+          "label": "审计员",
+          "entities": {
+            "Ward": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "Bed": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "InpatientAdmission": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "SurgeryCase": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "OperatingRoom": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "SurgerySchedule": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "PreOpChecklist": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "NursingHandover": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "MedicationOrder": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "DischargePlan": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "tenant_admin": {
+          "label": "租户管理员",
+          "entities": {
+            "Ward": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "Bed": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "InpatientAdmission": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "SurgeryCase": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "OperatingRoom": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "SurgerySchedule": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "PreOpChecklist": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "NursingHandover": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "MedicationOrder": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "DischargePlan": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "super_admin": {
+          "label": "超级管理员",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "Ward_tenant_scope": {
+          "type": "sharing",
+          "entity": "Ward",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "Bed_tenant_scope": {
+          "type": "sharing",
+          "entity": "Bed",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "InpatientAdmission_tenant_scope": {
+          "type": "sharing",
+          "entity": "InpatientAdmission",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "SurgeryCase_tenant_scope": {
+          "type": "sharing",
+          "entity": "SurgeryCase",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "OperatingRoom_tenant_scope": {
+          "type": "sharing",
+          "entity": "OperatingRoom",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "SurgerySchedule_tenant_scope": {
+          "type": "sharing",
+          "entity": "SurgerySchedule",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "PreOpChecklist_tenant_scope": {
+          "type": "sharing",
+          "entity": "PreOpChecklist",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "NursingHandover_tenant_scope": {
+          "type": "sharing",
+          "entity": "NursingHandover",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "MedicationOrder_tenant_scope": {
+          "type": "sharing",
+          "entity": "MedicationOrder",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "DischargePlan_tenant_scope": {
+          "type": "sharing",
+          "entity": "DischargePlan",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "AuditLog_tenant_scope": {
+          "type": "sharing",
+          "entity": "AuditLog",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        }
+      },
+      "assignment": {
+        "Ward_assign_current_user": {
+          "type": "assignment",
+          "label": "病区 owner assignment",
+          "entity": "Ward",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "headNurse": "$user.id"
+            }
+          }
+        },
+        "SurgeryCase_assign_current_user": {
+          "type": "assignment",
+          "label": "手术病例 owner assignment",
+          "entity": "SurgeryCase",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "surgeon": "$user.id"
+            }
+          }
+        },
+        "PreOpChecklist_assign_current_user": {
+          "type": "assignment",
+          "label": "术前清单 owner assignment",
+          "entity": "PreOpChecklist",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "owner": "$user.id"
+            }
+          }
+        },
+        "NursingHandover_assign_current_user": {
+          "type": "assignment",
+          "label": "护理交班 owner assignment",
+          "entity": "NursingHandover",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "fromNurse": "$user.id"
+            }
+          }
+        },
+        "DischargePlan_assign_current_user": {
+          "type": "assignment",
+          "label": "出院计划 owner assignment",
+          "entity": "DischargePlan",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "followUpOwner": "$user.id"
+            }
+          }
+        },
+        "AuditLog_assign_current_user": {
+          "type": "assignment",
+          "label": "审计日志 owner assignment",
+          "entity": "AuditLog",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "actor": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {
+        "inpatient-audit-log_admin_visibility": {
+          "type": "visibility",
+          "label": "审计日志 visibility",
+          "roles": [
+            "admin"
+          ],
+          "condition": "user.role == \"admin\"",
+          "effect": {
+            "view": "inpatient-audit-log",
+            "visible": true
+          }
+        }
+      },
+      "approval": {
+        "SurgeryCase_approval_policy": {
+          "type": "approval",
+          "label": "手术病例审批规则",
+          "entity": "SurgeryCase",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "approvedState": "Completed"
+          }
+        },
+        "PreOpChecklist_approval_policy": {
+          "type": "approval",
+          "label": "术前清单审批规则",
+          "entity": "PreOpChecklist",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "approvedState": "Complete"
+          }
+        },
+        "MedicationOrder_approval_policy": {
+          "type": "approval",
+          "label": "用药医嘱审批规则",
+          "entity": "MedicationOrder",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status"
+          }
+        },
+        "DischargePlan_approval_policy": {
+          "type": "approval",
+          "label": "出院计划审批规则",
+          "entity": "DischargePlan",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "triggerStates": [
+              "Reviewing"
+            ]
+          }
+        }
+      },
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_Ward_assign_current_user",
+        "label": "病区 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "Ward",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "headNurse": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_SurgeryCase_assign_current_user",
+        "label": "手术病例 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "SurgeryCase",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "surgeon": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_PreOpChecklist_assign_current_user",
+        "label": "术前清单 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "PreOpChecklist",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "owner": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_NursingHandover_assign_current_user",
+        "label": "护理交班 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "NursingHandover",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "fromNurse": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_DischargePlan_assign_current_user",
+        "label": "出院计划 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "DischargePlan",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "followUpOwner": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_AuditLog_assign_current_user",
+        "label": "审计日志 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "AuditLog",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "actor": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_SurgeryCase_approval_policy",
+        "label": "手术病例 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "SurgeryCase",
+          "actionId": "submit_SurgeryCase_approval_policy",
+          "label": "手术病例 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_SurgeryCase_approval_policy",
+            "policyId": "policy_SurgeryCase_approval_policy",
+            "requiredApprovals": 1
+          },
+          {
+            "id": "mark_approved",
+            "type": "set_state",
+            "field": "status",
+            "to": "Completed"
+          }
+        ]
+      },
+      {
+        "id": "rule_PreOpChecklist_approval_policy",
+        "label": "术前清单 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "PreOpChecklist",
+          "actionId": "submit_PreOpChecklist_approval_policy",
+          "label": "术前清单 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_PreOpChecklist_approval_policy",
+            "policyId": "policy_PreOpChecklist_approval_policy",
+            "requiredApprovals": 1
+          },
+          {
+            "id": "mark_approved",
+            "type": "set_state",
+            "field": "status",
+            "to": "Complete"
+          }
+        ]
+      },
+      {
+        "id": "rule_MedicationOrder_approval_policy",
+        "label": "用药医嘱 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "MedicationOrder",
+          "actionId": "submit_MedicationOrder_approval_policy",
+          "label": "用药医嘱 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_MedicationOrder_approval_policy",
+            "policyId": "policy_MedicationOrder_approval_policy",
+            "requiredApprovals": 1
+          }
+        ]
+      },
+      {
+        "id": "rule_DischargePlan_approval_policy",
+        "label": "出院计划 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "DischargePlan",
+          "actionId": "submit_DischargePlan_approval_policy",
+          "label": "出院计划 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_DischargePlan_approval_policy",
+            "policyId": "policy_DischargePlan_approval_policy",
+            "requiredApprovals": 1
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "inpatient-command-center",
+        "type": "CompositeView",
+        "title": "住院手术运营中心",
+        "children": [
+          {
+            "inline": {
+              "id": "inpatient-kpi",
+              "type": "StatsGridView",
+              "title": "住院手术指标",
+              "entity": "InpatientAdmission",
+              "columns": 3,
+              "stats": [
+                {
+                  "label": "住院收治",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "bed"
+                },
+                {
+                  "label": "手术排程",
+                  "entity": "SurgerySchedule",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "calendar-clock"
+                },
+                {
+                  "label": "术前清单",
+                  "entity": "PreOpChecklist",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "clipboard-check"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "surgery-sla-monitor",
+              "type": "SLAMonitorView",
+              "title": "手术排程 SLA",
+              "entity": "SurgerySchedule",
+              "summaryFields": [
+                "tenant"
+              ],
+              "titleField": "scheduleNo",
+              "dateField": "scheduledDate",
+              "targetField": "operatingRoom",
+              "sourceField": "surgeryCase",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "preop-approval-center",
+              "type": "ApprovalCenterView",
+              "title": "术前清单审批",
+              "entity": "PreOpChecklist",
+              "summaryFields": [
+                "tenant"
+              ],
+              "titleField": "checkNo",
+              "categoryField": "checkType",
+              "sourceField": "surgeryCase",
+              "statusField": "status",
+              "ownerField": "owner"
+            }
+          },
+          {
+            "inline": {
+              "id": "nursing-shift-scheduler",
+              "type": "ShiftSchedulerView",
+              "title": "护理交班排班",
+              "entity": "NursingHandover",
+              "summaryFields": [
+                "tenant"
+              ],
+              "titleField": "handoverNo",
+              "dateField": "shiftDate",
+              "sourceField": "admission",
+              "statusField": "status",
+              "ownerField": "fromNurse"
+            }
+          },
+          {
+            "inline": {
+              "id": "inpatient-tabs",
+              "type": "TabContainerView",
+              "title": "住院对象",
+              "tabs": [
+                {
+                  "label": "床位",
+                  "icon": "bed",
+                  "inline": {
+                    "id": "bed-list",
+                    "type": "EntityList",
+                    "title": "床位",
+                    "entity": "Bed",
+                    "columns": [
+                      "bedNo",
+                      "ward",
+                      "bedType",
+                      "status"
+                    ],
+                    "filters": [
+                      "bedType",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "住院",
+                  "icon": "clipboard-plus",
+                  "inline": {
+                    "id": "admission-list",
+                    "type": "EntityList",
+                    "title": "住院收治",
+                    "entity": "InpatientAdmission",
+                    "columns": [
+                      "admissionNo",
+                      "ward",
+                      "bed",
+                      "patientName",
+                      "admissionDate",
+                      "status"
+                    ],
+                    "filters": [
+                      "ward",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "手术",
+                  "icon": "calendar-clock",
+                  "inline": {
+                    "id": "surgery-schedule-list",
+                    "type": "EntityList",
+                    "title": "手术排程",
+                    "entity": "SurgerySchedule",
+                    "columns": [
+                      "scheduleNo",
+                      "surgeryCase",
+                      "operatingRoom",
+                      "scheduledDate",
+                      "status"
+                    ],
+                    "filters": [
+                      "status",
+                      "scheduledDate"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "术前",
+                  "icon": "clipboard-check",
+                  "inline": {
+                    "id": "preop-list",
+                    "type": "EntityList",
+                    "title": "术前清单",
+                    "entity": "PreOpChecklist",
+                    "columns": [
+                      "checkNo",
+                      "surgeryCase",
+                      "checkType",
+                      "owner",
+                      "status"
+                    ],
+                    "filters": [
+                      "checkType",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "review"
+                    ]
+                  }
+                },
+                {
+                  "label": "护理",
+                  "icon": "heart-pulse",
+                  "inline": {
+                    "id": "handover-list",
+                    "type": "EntityList",
+                    "title": "护理交班",
+                    "entity": "NursingHandover",
+                    "columns": [
+                      "handoverNo",
+                      "admission",
+                      "shiftDate",
+                      "fromNurse",
+                      "status"
+                    ],
+                    "filters": [
+                      "shiftDate",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "inpatient-patient-workspace",
+        "type": "CompositeView",
+        "title": "住院患者与手术服务工作台",
+        "children": [
+          {
+            "inline": {
+              "id": "inpatient-customer-360",
+              "type": "Customer360View",
+              "title": "住院患者 360",
+              "entity": "InpatientAdmission",
+              "summaryFields": [
+                "admissionNo",
+                "tenant"
+              ],
+              "dateField": "admissionDate",
+              "targetField": "bed",
+              "sourceField": "ward",
+              "subjectField": "patientName",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "inpatient-account-plan",
+              "type": "AccountPlanView",
+              "title": "住院诊疗计划",
+              "entity": "InpatientAdmission",
+              "summaryFields": [
+                "admissionNo",
+                "tenant"
+              ],
+              "dateField": "admissionDate",
+              "targetField": "bed",
+              "sourceField": "ward",
+              "subjectField": "patientName",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "inpatient-customer-success",
+              "type": "CustomerSuccessView",
+              "title": "出院随访健康度",
+              "entity": "DischargePlan",
+              "summaryFields": [
+                "tenant"
+              ],
+              "dateField": "plannedDate",
+              "sourceField": "admission",
+              "subjectField": "planNo",
+              "statusField": "status",
+              "ownerField": "followUpOwner"
+            }
+          },
+          {
+            "inline": {
+              "id": "inpatient-service-console",
+              "type": "ServiceConsoleView",
+              "title": "手术病例服务台",
+              "entity": "SurgeryCase",
+              "summaryFields": [
+                "procedureName",
+                "tenant"
+              ],
+              "categoryField": "anesthesiaType",
+              "sourceField": "admission",
+              "subjectField": "caseNo",
+              "statusField": "status",
+              "ownerField": "surgeon"
+            }
+          },
+          {
+            "inline": {
+              "id": "inpatient-sales-cadence",
+              "type": "SalesCadenceView",
+              "title": "手术排程节奏",
+              "entity": "SurgerySchedule",
+              "summaryFields": [
+                "tenant"
+              ],
+              "dateField": "scheduledDate",
+              "targetField": "operatingRoom",
+              "sourceField": "surgeryCase",
+              "subjectField": "scheduleNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "inpatient-contact-relationship",
+              "type": "ContactRelationshipView",
+              "title": "患者与主刀医生关系",
+              "entity": "SurgeryCase",
+              "summaryFields": [
+                "procedureName",
+                "tenant"
+              ],
+              "targetField": "surgeon",
+              "categoryField": "anesthesiaType",
+              "sourceField": "admission",
+              "subjectField": "caseNo",
+              "statusField": "status",
+              "ownerField": "surgeon"
+            }
+          },
+          {
+            "inline": {
+              "id": "inpatient-territory-board",
+              "type": "TerritoryBoardView",
+              "title": "病区服务版图",
+              "entity": "Ward",
+              "summaryFields": [
+                "tenant"
+              ],
+              "categoryField": "department",
+              "subjectField": "wardName",
+              "ownerField": "headNurse"
+            }
+          },
+          {
+            "inline": {
+              "id": "inpatient-activity-timeline",
+              "type": "ActivityTimelineView",
+              "title": "住院服务审计时间线",
+              "entity": "AuditLog",
+              "summaryFields": [
+                "tenant"
+              ],
+              "descriptionField": "detail",
+              "dateField": "createdAt",
+              "categoryField": "source",
+              "subjectField": "message",
+              "statusField": "level",
+              "ownerField": "actor"
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "bed-occupancy-board",
+        "type": "KanbanBoard",
+        "title": "床位占用看板",
+        "entity": "Bed",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "ward",
+          "bedType"
+        ]
+      },
+      {
+        "id": "admission-board",
+        "type": "KanbanBoard",
+        "title": "住院收治看板",
+        "entity": "InpatientAdmission",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "ward",
+          "bed",
+          "patientName",
+          "admissionDate"
+        ]
+      },
+      {
+        "id": "surgery-calendar",
+        "type": "CalendarView",
+        "title": "手术排程日历",
+        "entity": "SurgerySchedule",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "titleField": "scheduleNo",
+        "dateField": "scheduledDate",
+        "colorField": "status"
+      },
+      {
+        "id": "surgery-case-board",
+        "type": "KanbanBoard",
+        "title": "手术病例看板",
+        "entity": "SurgeryCase",
+        "actions": [
+          "create",
+          "update",
+          "review"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "admission",
+          "procedureName",
+          "surgeon",
+          "anesthesiaType"
+        ]
+      },
+      {
+        "id": "surgery-schedule-board",
+        "type": "KanbanBoard",
+        "title": "手术排程看板",
+        "entity": "SurgerySchedule",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "surgeryCase",
+          "operatingRoom",
+          "scheduledDate"
+        ]
+      },
+      {
+        "id": "preop-checklist-board",
+        "type": "KanbanBoard",
+        "title": "术前清单看板",
+        "entity": "PreOpChecklist",
+        "actions": [
+          "create",
+          "update",
+          "review"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "surgeryCase",
+          "checkType",
+          "owner"
+        ]
+      },
+      {
+        "id": "nursing-handover-list",
+        "type": "EntityList",
+        "title": "护理交班",
+        "entity": "NursingHandover",
+        "columns": [
+          "handoverNo",
+          "admission",
+          "shiftDate",
+          "fromNurse",
+          "status"
+        ],
+        "filters": [
+          "shiftDate",
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "medication-order-list",
+        "type": "EntityList",
+        "title": "用药医嘱",
+        "entity": "MedicationOrder",
+        "columns": [
+          "orderNo",
+          "admission",
+          "medicationName",
+          "dose",
+          "status"
+        ],
+        "filters": [
+          "status",
+          "medicationName"
+        ],
+        "actions": [
+          "review",
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "discharge-plan-board",
+        "type": "KanbanBoard",
+        "title": "出院计划看板",
+        "entity": "DischargePlan",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "admission",
+          "plannedDate",
+          "followUpOwner"
+        ]
+      },
+      {
+        "id": "inpatient-audit-log",
+        "type": "LogView",
+        "title": "审计日志",
+        "entity": "AuditLog",
+        "timestampField": "createdAt",
+        "messageField": "message",
+        "levelField": "level",
+        "sourceField": "source",
+        "userField": "actor",
+        "detailField": "detail"
+      },
+      {
+        "id": "inpatient-agent",
+        "type": "AgentPanel",
+        "title": "住院手术助手",
+        "suggestions": [
+          {
+            "id": "or-readiness",
+            "title": "检查手术就绪",
+            "description": "汇总术前清单、麻醉方式和手术间排程",
+            "actionLabel": "查看手术"
+          },
+          {
+            "id": "bed-pressure",
+            "title": "识别床位压力",
+            "description": "按病区、床位状态和出院计划评估可用床位",
+            "actionLabel": "查看床位"
+          },
+          {
+            "id": "handover-gap",
+            "title": "补齐护理交班",
+            "description": "检查住院患者交班、医嘱和术后护理重点",
+            "actionLabel": "查看护理"
+          }
+        ]
+      },
+      {
+        "id": "hospital-inpatient-surgery-operations--enterprise--record-highlights",
+        "type": "RecordHighlightsView",
+        "title": "Record highlights",
+        "entity": "Ward",
+        "summaryFields": [
+          "wardName",
+          "department",
+          "headNurse",
+          "tenant"
+        ]
+      },
+      {
+        "id": "hospital-inpatient-surgery-operations--enterprise--global-search",
+        "type": "GlobalSearchView",
+        "title": "Global search",
+        "entity": "Ward",
+        "summaryFields": [
+          "wardName",
+          "department",
+          "headNurse",
+          "tenant"
+        ]
+      },
+      {
+        "id": "hospital-inpatient-surgery-operations--enterprise--quick-action-bar",
+        "type": "QuickActionBarView",
+        "title": "Quick actions",
+        "entity": "Ward",
+        "summaryFields": [
+          "wardName",
+          "department",
+          "headNurse",
+          "tenant"
+        ]
+      },
+      {
+        "id": "hospital-inpatient-surgery-operations--enterprise--airecord-summary",
+        "type": "AIRecordSummaryView",
+        "title": "AI record summary",
+        "entity": "Ward",
+        "summaryFields": [
+          "wardName",
+          "department",
+          "headNurse",
+          "tenant"
+        ]
+      },
+      {
+        "id": "hospital-inpatient-surgery-operations--enterprise--approval-panel",
+        "type": "ApprovalPanelView",
+        "title": "Approval panel",
+        "entity": "Ward",
+        "summaryFields": [
+          "wardName",
+          "department",
+          "headNurse",
+          "tenant"
+        ]
+      },
+      {
+        "id": "hospital-inpatient-surgery-operations--enterprise--bulk-edit",
+        "type": "BulkEditView",
+        "title": "Bulk edit",
+        "entity": "Ward",
+        "summaryFields": [
+          "wardName",
+          "department",
+          "headNurse",
+          "tenant"
+        ]
+      },
+      {
+        "id": "hospital-inpatient-surgery-operations--enterprise--import-wizard",
+        "type": "ImportWizardView",
+        "title": "Import wizard",
+        "entity": "Ward",
+        "summaryFields": [
+          "wardName",
+          "department",
+          "headNurse",
+          "tenant"
+        ]
+      },
+      {
+        "id": "hospital-inpatient-surgery-operations--enterprise--process-timeline",
+        "type": "ProcessTimelineView",
+        "title": "Process timeline",
+        "entity": "Ward",
+        "summaryFields": [
+          "wardName",
+          "department",
+          "headNurse",
+          "tenant"
+        ]
+      },
+      {
+        "id": "hospital-inpatient-surgery-operations--enterprise--data-quality",
+        "type": "DataQualityView",
+        "title": "Data quality",
+        "entity": "Ward",
+        "summaryFields": [
+          "wardName",
+          "department",
+          "headNurse",
+          "tenant"
+        ]
+      },
+      {
+        "id": "hospital-inpatient-surgery-operations--enterprise--quick-actions",
+        "type": "QuickActionsView",
+        "title": "Quick actions",
+        "entity": "Ward",
+        "summaryFields": [
+          "wardName",
+          "department",
+          "headNurse",
+          "tenant"
+        ]
+      },
+      {
+        "id": "ward-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "病区管理",
+        "entity": "Ward",
+        "columns": [
+          "wardName",
+          "department",
+          "headNurse",
+          "tenant"
+        ],
+        "search": [
+          "wardName",
+          "tenant"
+        ],
+        "filters": [
+          "department"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "surgery-case-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "手术病例管理",
+        "entity": "SurgeryCase",
+        "columns": [
+          "caseNo",
+          "admission",
+          "procedureName",
+          "surgeon",
+          "anesthesiaType",
+          "status"
+        ],
+        "search": [
+          "caseNo",
+          "procedureName",
+          "tenant"
+        ],
+        "filters": [
+          "anesthesiaType",
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "operating-room-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "手术间管理",
+        "entity": "OperatingRoom",
+        "columns": [
+          "roomNo",
+          "roomType",
+          "status",
+          "tenant"
+        ],
+        "search": [
+          "roomNo",
+          "tenant"
+        ],
+        "filters": [
+          "roomType",
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "discharge-plan-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "出院计划管理",
+        "entity": "DischargePlan",
+        "columns": [
+          "planNo",
+          "admission",
+          "plannedDate",
+          "followUpOwner",
+          "status",
+          "tenant"
+        ],
+        "search": [
+          "planNo",
+          "tenant"
+        ],
+        "filters": [
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "住院手术运营中心",
+        "view": "inpatient-command-center",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "住院患者与手术服务工作台",
+        "view": "inpatient-patient-workspace",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "床位占用看板",
+        "view": "bed-occupancy-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "住院收治看板",
+        "view": "admission-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "手术排程日历",
+        "view": "surgery-calendar",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "手术病例看板",
+        "view": "surgery-case-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "手术排程看板",
+        "view": "surgery-schedule-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "术前清单看板",
+        "view": "preop-checklist-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      }
+    ]
+  }
+}

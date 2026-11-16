@@ -1,0 +1,2160 @@
+{
+  "name": "布草租洗工厂",
+  "description": "面向酒店布草租赁、中央洗涤工厂和物流交接团队的客户酒店、布草库存、回收批次、洗涤工单、质检、配送和丢损赔付工作台",
+  "category": "custom",
+  "archetype": "tob-workspace",
+  "requiredKeywords": [
+    "布草",
+    "租洗",
+    "洗涤",
+    "酒店布草",
+    "分拣",
+    "交接",
+    "linen",
+    "laundry rental",
+    "wash plant",
+    "hotel linen"
+  ],
+  "keywords": [
+    "回收",
+    "配送",
+    "丢损",
+    "赔付",
+    "烘干",
+    "折叠",
+    "床单",
+    "毛巾",
+    "污染",
+    "pickup batch",
+    "wash run",
+    "quality check",
+    "delivery order",
+    "loss claim",
+    "收取—洗涤—质检—配送闭环与布草周转损耗盘"
+  ],
+  "prioritySignals": [
+    "布草租洗",
+    "洗涤工厂",
+    "酒店布草",
+    "丢损",
+    "赔付",
+    "linen laundry",
+    "laundry rental",
+    "loss claim"
+  ],
+  "negativeKeywords": [
+    "服装电商",
+    "婚纱礼服",
+    "社区食堂",
+    "冷链园区",
+    "酒店官网"
+  ],
+  "primaryGoals": [
+    "manage client hotels, linen inventory, pickup batches, wash runs, quality checks, delivery orders, and loss claims",
+    "track rental laundry handoff evidence, wash quality, and compensation decisions by customer"
+  ],
+  "conversionActions": [
+    "schedule pickup",
+    "release wash run",
+    "close loss claim"
+  ],
+  "modulePacks": [
+    "booking",
+    "proof"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "linen-laundry-rental",
+  "audience": "tob",
+  "app": {
+    "id": "linen_laundry_rental",
+    "name": "布草租洗工厂",
+    "layout": "mixed",
+    "theme": "minimal",
+    "primaryColor": "#0369a1",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "ClientHotel",
+        "label": "客户酒店",
+        "fields": [
+          {
+            "name": "name",
+            "label": "酒店名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "hotelCode",
+            "label": "客户编码",
+            "type": "text"
+          },
+          {
+            "name": "city",
+            "label": "城市",
+            "type": "text"
+          },
+          {
+            "name": "accountManager",
+            "label": "客户经理",
+            "type": "user"
+          },
+          {
+            "name": "tenant",
+            "label": "洗涤工厂",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "name"
+      },
+      {
+        "name": "LinenItem",
+        "label": "布草库存",
+        "fields": [
+          {
+            "name": "sku",
+            "label": "SKU",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "hotel",
+            "label": "客户酒店",
+            "type": "relation",
+            "relationEntity": "ClientHotel"
+          },
+          {
+            "name": "itemType",
+            "label": "品类",
+            "type": "select",
+            "options": [
+              "Sheet",
+              "Duvet cover",
+              "Pillowcase",
+              "Bath towel",
+              "Robe"
+            ]
+          },
+          {
+            "name": "quantity",
+            "label": "库存数量",
+            "type": "number"
+          },
+          {
+            "name": "condition",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              "Clean",
+              "Soiled",
+              "Damaged",
+              "Lost"
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "洗涤工厂",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "sku"
+      },
+      {
+        "name": "PickupBatch",
+        "label": "回收批次",
+        "fields": [
+          {
+            "name": "batchNo",
+            "label": "批次号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "hotel",
+            "label": "客户酒店",
+            "type": "relation",
+            "relationEntity": "ClientHotel"
+          },
+          {
+            "name": "pickupDate",
+            "label": "回收日期",
+            "type": "date"
+          },
+          {
+            "name": "bagCount",
+            "label": "袋数",
+            "type": "number"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Scheduled",
+                "label": "Scheduled",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Collected",
+                "label": "Collected",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Counted",
+                "label": "Counted",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Accepted",
+                "label": "Accepted",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Disputed",
+                "label": "Disputed",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Scheduled",
+                "to": "Collected",
+                "label": "完成回收"
+              },
+              {
+                "from": "Collected",
+                "to": "Counted",
+                "label": "完成清点"
+              },
+              {
+                "from": "Counted",
+                "to": "Accepted",
+                "label": "客户确认",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Counted",
+                "to": "Disputed",
+                "label": "发起差异",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Scheduled",
+                "to": "Disputed",
+                "label": "取消",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Collected",
+                "to": "Disputed",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "洗涤工厂",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "batchNo",
+        "stateField": "status"
+      },
+      {
+        "name": "WashRun",
+        "label": "洗涤工单",
+        "fields": [
+          {
+            "name": "runNo",
+            "label": "工单号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "pickupBatch",
+            "label": "回收批次",
+            "type": "relation",
+            "relationEntity": "PickupBatch"
+          },
+          {
+            "name": "line",
+            "label": "洗涤线",
+            "type": "select",
+            "options": [
+              "Tunnel washer",
+              "Washer 1",
+              "Washer 2",
+              "Dryer line"
+            ]
+          },
+          {
+            "name": "runDate",
+            "label": "生产日期",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Queued",
+                "label": "Queued",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Washing",
+                "label": "Washing",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Drying folding",
+                "label": "Drying folding",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Packed",
+                "label": "Packed",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Rewash",
+                "label": "Rewash",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Queued",
+                "to": "Washing",
+                "label": "开始洗涤"
+              },
+              {
+                "from": "Washing",
+                "to": "Drying folding",
+                "label": "进入烘干折叠"
+              },
+              {
+                "from": "Drying folding",
+                "to": "Packed",
+                "label": "打包完成",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Drying folding",
+                "to": "Rewash",
+                "label": "返洗",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Queued",
+                "to": "Rewash",
+                "label": "取消",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Washing",
+                "to": "Rewash",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "洗涤工厂",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "runNo",
+        "stateField": "status"
+      },
+      {
+        "name": "QualityCheck",
+        "label": "质检记录",
+        "fields": [
+          {
+            "name": "checkNo",
+            "label": "质检号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "washRun",
+            "label": "洗涤工单",
+            "type": "relation",
+            "relationEntity": "WashRun"
+          },
+          {
+            "name": "defectType",
+            "label": "问题类型",
+            "type": "select",
+            "options": [
+              "Stain",
+              "Tear",
+              "Foreign object",
+              "Short count"
+            ]
+          },
+          {
+            "name": "inspector",
+            "label": "质检员",
+            "type": "user"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Pending",
+                "label": "Pending",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Checking",
+                "label": "Checking",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Passed",
+                "label": "Passed",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Rejected",
+                "label": "Rejected",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Pending",
+                "to": "Checking",
+                "label": "开始质检"
+              },
+              {
+                "from": "Checking",
+                "to": "Passed",
+                "label": "质检通过",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Checking",
+                "to": "Rejected",
+                "label": "质检拒收",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Pending",
+                "to": "Rejected",
+                "label": "拒绝",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "洗涤工厂",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "checkNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_QualityCheck_approval_policy",
+            "label": "质检记录审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_QualityCheck_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "DeliveryOrder",
+        "label": "配送订单",
+        "fields": [
+          {
+            "name": "orderNo",
+            "label": "配送单号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "hotel",
+            "label": "客户酒店",
+            "type": "relation",
+            "relationEntity": "ClientHotel"
+          },
+          {
+            "name": "deliveryDate",
+            "label": "配送日期",
+            "type": "date"
+          },
+          {
+            "name": "cartonCount",
+            "label": "箱数",
+            "type": "number"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Ready",
+                "label": "Ready",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Loaded",
+                "label": "Loaded",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Delivered",
+                "label": "Delivered",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Rejected",
+                "label": "Rejected",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Ready",
+                "to": "Loaded",
+                "label": "装车"
+              },
+              {
+                "from": "Loaded",
+                "to": "Delivered",
+                "label": "客户签收",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Loaded",
+                "to": "Rejected",
+                "label": "客户拒收",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Ready",
+                "to": "Rejected",
+                "label": "拒绝",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "洗涤工厂",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "orderNo",
+        "stateField": "status"
+      },
+      {
+        "name": "LossClaim",
+        "label": "丢损赔付",
+        "fields": [
+          {
+            "name": "claimNo",
+            "label": "赔付单号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "hotel",
+            "label": "客户酒店",
+            "type": "relation",
+            "relationEntity": "ClientHotel"
+          },
+          {
+            "name": "itemType",
+            "label": "品类",
+            "type": "select",
+            "options": [
+              "Sheet",
+              "Duvet cover",
+              "Pillowcase",
+              "Bath towel",
+              "Robe"
+            ]
+          },
+          {
+            "name": "amount",
+            "label": "赔付金额",
+            "type": "currency",
+            "currencySymbol": "¥"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Open",
+                "label": "Open",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Investigating",
+                "label": "Investigating",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Approved",
+                "label": "Approved",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Rejected",
+                "label": "Rejected",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Open",
+                "to": "Investigating",
+                "label": "启动核查"
+              },
+              {
+                "from": "Investigating",
+                "to": "Approved",
+                "label": "批准赔付",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Investigating",
+                "to": "Rejected",
+                "label": "驳回赔付",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Open",
+                "to": "Rejected",
+                "label": "拒绝",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "洗涤工厂",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "claimNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_LossClaim_approval_policy",
+            "label": "丢损赔付审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_LossClaim_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "AuditLog",
+        "label": "审计日志",
+        "fields": [
+          {
+            "name": "message",
+            "label": "事件",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "level",
+            "label": "级别",
+            "type": "status",
+            "options": [
+              "info",
+              "warn",
+              "error"
+            ]
+          },
+          {
+            "name": "actor",
+            "label": "操作者",
+            "type": "user"
+          },
+          {
+            "name": "source",
+            "label": "来源",
+            "type": "select",
+            "options": [
+              "pickup",
+              "wash",
+              "quality",
+              "delivery",
+              "claim"
+            ]
+          },
+          {
+            "name": "detail",
+            "label": "详情",
+            "type": "richText"
+          },
+          {
+            "name": "tenant",
+            "label": "洗涤工厂",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "createdAt",
+            "label": "发生时间",
+            "type": "createdTime"
+          }
+        ],
+        "primaryField": "message",
+        "stateField": "level"
+      }
+    ],
+    "relationships": [
+      {
+        "sourceEntity": "LinenItem",
+        "sourceField": "hotel",
+        "targetEntity": "ClientHotel",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "PickupBatch",
+        "sourceField": "hotel",
+        "targetEntity": "ClientHotel",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "WashRun",
+        "sourceField": "pickupBatch",
+        "targetEntity": "PickupBatch",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "QualityCheck",
+        "sourceField": "washRun",
+        "targetEntity": "WashRun",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "DeliveryOrder",
+        "sourceField": "hotel",
+        "targetEntity": "ClientHotel",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "LossClaim",
+        "sourceField": "hotel",
+        "targetEntity": "ClientHotel",
+        "type": "relation"
+      }
+    ],
+    "actions": [
+      {
+        "entity": "QualityCheck",
+        "id": "submit_QualityCheck_approval_policy",
+        "label": "质检记录审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_QualityCheck_approval_policy"
+      },
+      {
+        "entity": "LossClaim",
+        "id": "submit_LossClaim_approval_policy",
+        "label": "丢损赔付审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_LossClaim_approval_policy"
+      }
+    ],
+    "queries": [],
+    "roles": {
+      "defaultRole": "operator",
+      "roles": {
+        "admin": {
+          "label": "管理员",
+          "access": "*"
+        },
+        "manager": {
+          "label": "经理",
+          "entities": {
+            "ClientHotel": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "LinenItem": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "PickupBatch": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "WashRun": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "QualityCheck": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "DeliveryOrder": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "LossClaim": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "operator": {
+          "label": "业务人员",
+          "entities": {
+            "ClientHotel": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "LinenItem": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "PickupBatch": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "WashRun": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "QualityCheck": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "DeliveryOrder": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "LossClaim": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "AuditLog": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            }
+          }
+        },
+        "auditor": {
+          "label": "审计员",
+          "entities": {
+            "ClientHotel": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "LinenItem": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "PickupBatch": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "WashRun": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "QualityCheck": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "DeliveryOrder": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "LossClaim": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "tenant_admin": {
+          "label": "租户管理员",
+          "entities": {
+            "ClientHotel": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "LinenItem": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "PickupBatch": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "WashRun": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "QualityCheck": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "DeliveryOrder": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "LossClaim": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "super_admin": {
+          "label": "超级管理员",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "ClientHotel_tenant_scope": {
+          "type": "sharing",
+          "entity": "ClientHotel",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "LinenItem_tenant_scope": {
+          "type": "sharing",
+          "entity": "LinenItem",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "PickupBatch_tenant_scope": {
+          "type": "sharing",
+          "entity": "PickupBatch",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "WashRun_tenant_scope": {
+          "type": "sharing",
+          "entity": "WashRun",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "QualityCheck_tenant_scope": {
+          "type": "sharing",
+          "entity": "QualityCheck",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "DeliveryOrder_tenant_scope": {
+          "type": "sharing",
+          "entity": "DeliveryOrder",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "LossClaim_tenant_scope": {
+          "type": "sharing",
+          "entity": "LossClaim",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "AuditLog_tenant_scope": {
+          "type": "sharing",
+          "entity": "AuditLog",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        }
+      },
+      "assignment": {
+        "ClientHotel_assign_current_user": {
+          "type": "assignment",
+          "label": "客户酒店 owner assignment",
+          "entity": "ClientHotel",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "accountManager": "$user.id"
+            }
+          }
+        },
+        "QualityCheck_assign_current_user": {
+          "type": "assignment",
+          "label": "质检记录 owner assignment",
+          "entity": "QualityCheck",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "inspector": "$user.id"
+            }
+          }
+        },
+        "AuditLog_assign_current_user": {
+          "type": "assignment",
+          "label": "审计日志 owner assignment",
+          "entity": "AuditLog",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "actor": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {
+        "linen-audit-log_admin_visibility": {
+          "type": "visibility",
+          "label": "审计日志 visibility",
+          "roles": [
+            "admin"
+          ],
+          "condition": "user.role == \"admin\"",
+          "effect": {
+            "view": "linen-audit-log",
+            "visible": true
+          }
+        }
+      },
+      "approval": {
+        "QualityCheck_approval_policy": {
+          "type": "approval",
+          "label": "质检记录审批规则",
+          "entity": "QualityCheck",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "triggerStates": [
+              "Pending"
+            ],
+            "approvedState": "Passed"
+          }
+        },
+        "LossClaim_approval_policy": {
+          "type": "approval",
+          "label": "丢损赔付审批规则",
+          "entity": "LossClaim",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "approvedState": "Approved"
+          }
+        }
+      },
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_ClientHotel_assign_current_user",
+        "label": "客户酒店 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "ClientHotel",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "accountManager": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_QualityCheck_assign_current_user",
+        "label": "质检记录 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "QualityCheck",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "inspector": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_AuditLog_assign_current_user",
+        "label": "审计日志 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "AuditLog",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "actor": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_QualityCheck_approval_policy",
+        "label": "质检记录 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "QualityCheck",
+          "actionId": "submit_QualityCheck_approval_policy",
+          "label": "质检记录 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_QualityCheck_approval_policy",
+            "policyId": "policy_QualityCheck_approval_policy",
+            "requiredApprovals": 1
+          },
+          {
+            "id": "mark_approved",
+            "type": "set_state",
+            "field": "status",
+            "to": "Passed"
+          }
+        ]
+      },
+      {
+        "id": "rule_LossClaim_approval_policy",
+        "label": "丢损赔付 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "LossClaim",
+          "actionId": "submit_LossClaim_approval_policy",
+          "label": "丢损赔付 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_LossClaim_approval_policy",
+            "policyId": "policy_LossClaim_approval_policy",
+            "requiredApprovals": 1
+          },
+          {
+            "id": "mark_approved",
+            "type": "set_state",
+            "field": "status",
+            "to": "Approved"
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "linen-command-center",
+        "type": "CompositeView",
+        "title": "布草租洗中心",
+        "children": [
+          {
+            "inline": {
+              "id": "linen-kpi",
+              "type": "StatsGridView",
+              "title": "租洗指标",
+              "entity": "PickupBatch",
+              "columns": 3,
+              "stats": [
+                {
+                  "label": "回收批次",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "truck"
+                },
+                {
+                  "label": "洗涤工单",
+                  "entity": "WashRun",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "waves"
+                },
+                {
+                  "label": "丢损赔付",
+                  "entity": "LossClaim",
+                  "aggregation": "sum",
+                  "field": "amount",
+                  "format": "currency",
+                  "icon": "receipt"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "linen-sla-monitor",
+              "type": "SLAMonitorView",
+              "title": "配送 SLA",
+              "entity": "DeliveryOrder",
+              "summaryFields": [
+                "hotel",
+                "tenant"
+              ],
+              "dueField": "deliveryDate",
+              "groupField": "hotel",
+              "metricField": "cartonCount",
+              "subjectField": "orderNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "linen-resource-utilization",
+              "type": "ResourceUtilizationView",
+              "title": "洗涤线利用率",
+              "entity": "WashRun",
+              "summaryFields": [
+                "pickupBatch",
+                "tenant"
+              ],
+              "dateField": "runDate",
+              "categoryField": "line",
+              "sourceField": "pickupBatch",
+              "subjectField": "runNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "linen-anomaly-detection",
+              "type": "AnomalyDetectionView",
+              "title": "质检异常",
+              "entity": "QualityCheck",
+              "summaryFields": [
+                "washRun",
+                "tenant"
+              ],
+              "categoryField": "defectType",
+              "sourceField": "washRun",
+              "subjectField": "checkNo",
+              "statusField": "status",
+              "ownerField": "inspector"
+            }
+          },
+          {
+            "inline": {
+              "id": "linen-tabs",
+              "type": "TabContainerView",
+              "title": "租洗对象",
+              "tabs": [
+                {
+                  "label": "库存",
+                  "icon": "boxes",
+                  "inline": {
+                    "id": "linen-item-list",
+                    "type": "EntityList",
+                    "title": "布草库存",
+                    "entity": "LinenItem",
+                    "columns": [
+                      "sku",
+                      "hotel",
+                      "itemType",
+                      "quantity",
+                      "condition"
+                    ],
+                    "filters": [
+                      "itemType",
+                      "condition"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "export"
+                    ]
+                  }
+                },
+                {
+                  "label": "回收",
+                  "icon": "truck",
+                  "inline": {
+                    "id": "pickup-list",
+                    "type": "EntityList",
+                    "title": "回收批次",
+                    "entity": "PickupBatch",
+                    "columns": [
+                      "batchNo",
+                      "hotel",
+                      "pickupDate",
+                      "bagCount",
+                      "status"
+                    ],
+                    "filters": [
+                      "status",
+                      "hotel"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "洗涤",
+                  "icon": "waves",
+                  "inline": {
+                    "id": "wash-run-list",
+                    "type": "EntityList",
+                    "title": "洗涤工单",
+                    "entity": "WashRun",
+                    "columns": [
+                      "runNo",
+                      "pickupBatch",
+                      "line",
+                      "runDate",
+                      "status"
+                    ],
+                    "filters": [
+                      "status",
+                      "line"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "配送",
+                  "icon": "package-check",
+                  "inline": {
+                    "id": "delivery-list",
+                    "type": "EntityList",
+                    "title": "配送订单",
+                    "entity": "DeliveryOrder",
+                    "columns": [
+                      "orderNo",
+                      "hotel",
+                      "deliveryDate",
+                      "cartonCount",
+                      "status"
+                    ],
+                    "filters": [
+                      "status",
+                      "hotel"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "丢损",
+                  "icon": "receipt",
+                  "inline": {
+                    "id": "loss-claim-list",
+                    "type": "EntityList",
+                    "title": "丢损赔付",
+                    "entity": "LossClaim",
+                    "columns": [
+                      "claimNo",
+                      "hotel",
+                      "itemType",
+                      "amount",
+                      "status"
+                    ],
+                    "filters": [
+                      "status",
+                      "itemType"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "review"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "linen-client-workspace",
+        "type": "CompositeView",
+        "title": "酒店客户与租洗服务工作台",
+        "children": [
+          {
+            "inline": {
+              "id": "linen-customer-360",
+              "type": "Customer360View",
+              "title": "酒店客户 360",
+              "entity": "ClientHotel",
+              "summaryFields": [
+                "hotelCode",
+                "tenant"
+              ],
+              "categoryField": "city",
+              "subjectField": "name",
+              "ownerField": "accountManager"
+            }
+          },
+          {
+            "inline": {
+              "id": "linen-account-plan",
+              "type": "AccountPlanView",
+              "title": "酒店客户经营计划",
+              "entity": "ClientHotel",
+              "summaryFields": [
+                "hotelCode",
+                "tenant"
+              ],
+              "categoryField": "city",
+              "subjectField": "name",
+              "ownerField": "accountManager"
+            }
+          },
+          {
+            "inline": {
+              "id": "linen-contact-relationship",
+              "type": "ContactRelationshipView",
+              "title": "客户与经理关系",
+              "entity": "ClientHotel",
+              "summaryFields": [
+                "tenant"
+              ],
+              "targetField": "accountManager",
+              "categoryField": "city",
+              "sourceField": "hotelCode",
+              "subjectField": "name",
+              "ownerField": "accountManager"
+            }
+          },
+          {
+            "inline": {
+              "id": "linen-partner-pipeline",
+              "type": "PartnerPipelineView",
+              "title": "酒店交付管道",
+              "entity": "DeliveryOrder",
+              "summaryFields": [
+                "cartonCount",
+                "tenant"
+              ],
+              "dateField": "deliveryDate",
+              "stageField": "status",
+              "sourceField": "hotel",
+              "subjectField": "orderNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "linen-service-console",
+              "type": "ServiceConsoleView",
+              "title": "布草损耗理赔台",
+              "entity": "LossClaim",
+              "summaryFields": [
+                "tenant"
+              ],
+              "categoryField": "itemType",
+              "valueField": "amount",
+              "sourceField": "hotel",
+              "subjectField": "claimNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "linen-customer-success",
+              "type": "CustomerSuccessView",
+              "title": "洗涤质量健康度",
+              "entity": "QualityCheck",
+              "summaryFields": [
+                "tenant"
+              ],
+              "categoryField": "defectType",
+              "sourceField": "washRun",
+              "subjectField": "checkNo",
+              "statusField": "status",
+              "ownerField": "inspector"
+            }
+          },
+          {
+            "inline": {
+              "id": "linen-activity-timeline",
+              "type": "ActivityTimelineView",
+              "title": "租洗审计时间线",
+              "entity": "AuditLog",
+              "summaryFields": [
+                "tenant"
+              ],
+              "descriptionField": "detail",
+              "dateField": "createdAt",
+              "categoryField": "source",
+              "subjectField": "message",
+              "statusField": "level",
+              "ownerField": "actor"
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "pickup-calendar",
+        "type": "CalendarView",
+        "title": "回收日历",
+        "entity": "PickupBatch",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "titleField": "batchNo",
+        "dateField": "pickupDate",
+        "colorField": "status"
+      },
+      {
+        "id": "pickup-board",
+        "type": "KanbanBoard",
+        "title": "回收批次看板",
+        "entity": "PickupBatch",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "hotel",
+          "pickupDate",
+          "bagCount"
+        ]
+      },
+      {
+        "id": "wash-run-board",
+        "type": "KanbanBoard",
+        "title": "洗涤工单看板",
+        "entity": "WashRun",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "pickupBatch",
+          "line",
+          "runDate"
+        ]
+      },
+      {
+        "id": "quality-board",
+        "type": "KanbanBoard",
+        "title": "质检看板",
+        "entity": "QualityCheck",
+        "actions": [
+          "create",
+          "update",
+          "review"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "washRun",
+          "defectType",
+          "inspector"
+        ]
+      },
+      {
+        "id": "linen-inventory",
+        "type": "InventoryView",
+        "title": "布草库存",
+        "entity": "LinenItem",
+        "categoryField": "itemType",
+        "nameField": "sku",
+        "quantityField": "quantity",
+        "skuField": "sku",
+        "locationField": "hotel"
+      },
+      {
+        "id": "delivery-board",
+        "type": "KanbanBoard",
+        "title": "配送订单看板",
+        "entity": "DeliveryOrder",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "hotel",
+          "deliveryDate",
+          "cartonCount"
+        ]
+      },
+      {
+        "id": "loss-claim-board",
+        "type": "KanbanBoard",
+        "title": "丢损赔付看板",
+        "entity": "LossClaim",
+        "actions": [
+          "create",
+          "update",
+          "review"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "hotel",
+          "itemType",
+          "amount"
+        ]
+      },
+      {
+        "id": "linen-audit-log",
+        "type": "LogView",
+        "title": "审计日志",
+        "entity": "AuditLog",
+        "timestampField": "createdAt",
+        "messageField": "message",
+        "levelField": "level",
+        "sourceField": "source",
+        "userField": "actor",
+        "detailField": "detail"
+      },
+      {
+        "id": "linen-agent",
+        "type": "AgentPanel",
+        "title": "布草租洗助手",
+        "suggestions": [
+          {
+            "id": "pickup-gap",
+            "title": "检查回收交接差异",
+            "description": "按酒店、袋数和状态识别未确认回收批次",
+            "actionLabel": "查看回收"
+          },
+          {
+            "id": "wash-priority",
+            "title": "排序洗涤产线",
+            "description": "根据配送日期、返洗和质检拒收调整工单顺序",
+            "actionLabel": "查看洗涤"
+          },
+          {
+            "id": "claim-risk",
+            "title": "复盘丢损赔付",
+            "description": "汇总高金额赔付、争议批次和责任酒店",
+            "actionLabel": "查看丢损"
+          }
+        ]
+      },
+      {
+        "id": "linen-laundry-rental--enterprise--record-highlights",
+        "type": "RecordHighlightsView",
+        "title": "Record highlights",
+        "entity": "ClientHotel",
+        "summaryFields": [
+          "name",
+          "hotelCode",
+          "city",
+          "accountManager"
+        ]
+      },
+      {
+        "id": "linen-laundry-rental--enterprise--global-search",
+        "type": "GlobalSearchView",
+        "title": "Global search",
+        "entity": "ClientHotel",
+        "summaryFields": [
+          "name",
+          "hotelCode",
+          "city",
+          "accountManager"
+        ]
+      },
+      {
+        "id": "linen-laundry-rental--enterprise--quick-action-bar",
+        "type": "QuickActionBarView",
+        "title": "Quick actions",
+        "entity": "ClientHotel",
+        "summaryFields": [
+          "name",
+          "hotelCode",
+          "city",
+          "accountManager"
+        ]
+      },
+      {
+        "id": "linen-laundry-rental--enterprise--airecord-summary",
+        "type": "AIRecordSummaryView",
+        "title": "AI record summary",
+        "entity": "ClientHotel",
+        "summaryFields": [
+          "name",
+          "hotelCode",
+          "city",
+          "accountManager"
+        ]
+      },
+      {
+        "id": "linen-laundry-rental--enterprise--approval-panel",
+        "type": "ApprovalPanelView",
+        "title": "Approval panel",
+        "entity": "ClientHotel",
+        "summaryFields": [
+          "name",
+          "hotelCode",
+          "city",
+          "accountManager"
+        ]
+      },
+      {
+        "id": "linen-laundry-rental--enterprise--bulk-edit",
+        "type": "BulkEditView",
+        "title": "Bulk edit",
+        "entity": "ClientHotel",
+        "summaryFields": [
+          "name",
+          "hotelCode",
+          "city",
+          "accountManager"
+        ]
+      },
+      {
+        "id": "linen-laundry-rental--enterprise--import-wizard",
+        "type": "ImportWizardView",
+        "title": "Import wizard",
+        "entity": "ClientHotel",
+        "summaryFields": [
+          "name",
+          "hotelCode",
+          "city",
+          "accountManager"
+        ]
+      },
+      {
+        "id": "linen-laundry-rental--enterprise--process-timeline",
+        "type": "ProcessTimelineView",
+        "title": "Process timeline",
+        "entity": "ClientHotel",
+        "summaryFields": [
+          "name",
+          "hotelCode",
+          "city",
+          "accountManager"
+        ]
+      },
+      {
+        "id": "linen-laundry-rental--enterprise--data-quality",
+        "type": "DataQualityView",
+        "title": "Data quality",
+        "entity": "ClientHotel",
+        "summaryFields": [
+          "name",
+          "hotelCode",
+          "city",
+          "accountManager"
+        ]
+      },
+      {
+        "id": "linen-laundry-rental--enterprise--quick-actions",
+        "type": "QuickActionsView",
+        "title": "Quick actions",
+        "entity": "ClientHotel",
+        "summaryFields": [
+          "name",
+          "hotelCode",
+          "city",
+          "accountManager"
+        ]
+      },
+      {
+        "id": "client-hotel-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "客户酒店管理",
+        "entity": "ClientHotel",
+        "columns": [
+          "name",
+          "hotelCode",
+          "city",
+          "accountManager",
+          "tenant"
+        ],
+        "search": [
+          "name",
+          "hotelCode",
+          "city",
+          "tenant"
+        ],
+        "filters": [],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "quality-check-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "质检记录管理",
+        "entity": "QualityCheck",
+        "columns": [
+          "checkNo",
+          "washRun",
+          "defectType",
+          "inspector",
+          "status",
+          "tenant"
+        ],
+        "search": [
+          "checkNo",
+          "tenant"
+        ],
+        "filters": [
+          "defectType",
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "布草租洗中心",
+        "view": "linen-command-center",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "酒店客户与租洗服务工作台",
+        "view": "linen-client-workspace",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "回收日历",
+        "view": "pickup-calendar",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "回收批次看板",
+        "view": "pickup-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "洗涤工单看板",
+        "view": "wash-run-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "质检看板",
+        "view": "quality-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "布草库存",
+        "view": "linen-inventory",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "配送订单看板",
+        "view": "delivery-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      }
+    ]
+  }
+}

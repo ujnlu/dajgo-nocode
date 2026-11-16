@@ -1,0 +1,2140 @@
+{
+  "name": "海关查验堆场",
+  "description": "面向海关监管区、查验堆场和口岸运营团队的报关单、集装箱、查验指令、关封核验、布控放行和堆场库位工作台",
+  "category": "custom",
+  "archetype": "tob-pipeline",
+  "requiredKeywords": [
+    "海关",
+    "查验",
+    "堆场",
+    "关封",
+    "布控",
+    "放行",
+    "customs",
+    "inspection",
+    "container yard",
+    "release"
+  ],
+  "keywords": [
+    "报关单",
+    "集装箱",
+    "舱单",
+    "监管区",
+    "查验指令",
+    "卡口",
+    "风险规则",
+    "declaration",
+    "container",
+    "seal",
+    "manifest",
+    "yard slot",
+    "risk control"
+  ],
+  "prioritySignals": [
+    "海关查验堆场",
+    "关封核验",
+    "布控放行",
+    "customs inspection",
+    "container yard"
+  ],
+  "negativeKeywords": [
+    "泊位调度",
+    "引航",
+    "拖轮",
+    "潮汐",
+    "影院",
+    "剧院"
+  ],
+  "primaryGoals": [
+    "manage customs declarations, containers, inspection orders, seal checks, and release permits",
+    "track yard slots, risk controls, gate movements, and audit logs for bonded inspection yards"
+  ],
+  "conversionActions": [
+    "open inspection order",
+    "verify seal",
+    "approve release permit"
+  ],
+  "modulePacks": [
+    "proof"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "customs-inspection-yard",
+  "audience": "tob",
+  "app": {
+    "id": "customs_inspection_yard",
+    "name": "海关查验堆场",
+    "layout": "sidebar-left",
+    "theme": "minimal",
+    "primaryColor": "#1d4ed8",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "Declaration",
+        "label": "报关单",
+        "fields": [
+          {
+            "name": "declarationNo",
+            "label": "报关单号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "traderName",
+            "label": "收发货人",
+            "type": "text"
+          },
+          {
+            "name": "goodsName",
+            "label": "品名",
+            "type": "text"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              "已申报",
+              "已布控",
+              "查验中",
+              "已放行",
+              "已扣留"
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "监管区",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "declarationNo",
+        "stateField": "status"
+      },
+      {
+        "name": "Container",
+        "label": "集装箱",
+        "fields": [
+          {
+            "name": "containerNo",
+            "label": "箱号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "declaration",
+            "label": "报关单",
+            "type": "relation",
+            "relationEntity": "Declaration"
+          },
+          {
+            "name": "sealNo",
+            "label": "关封号",
+            "type": "text"
+          },
+          {
+            "name": "yardSlot",
+            "label": "堆场库位",
+            "type": "relation",
+            "relationEntity": "YardSlot"
+          },
+          {
+            "name": "photo",
+            "label": "箱体与堆场影像",
+            "type": "image"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              "已进场",
+              "已选查",
+              "查验中",
+              "已放行",
+              "已扣留"
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "监管区",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "containerNo",
+        "stateField": "status"
+      },
+      {
+        "name": "InspectionOrder",
+        "label": "查验指令",
+        "fields": [
+          {
+            "name": "orderNo",
+            "label": "指令号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "container",
+            "label": "集装箱",
+            "type": "relation",
+            "relationEntity": "Container"
+          },
+          {
+            "name": "inspectionType",
+            "label": "查验类型",
+            "type": "select",
+            "options": [
+              "机检查验",
+              "开箱查验",
+              "取样送检",
+              "单证审核"
+            ]
+          },
+          {
+            "name": "scheduledDate",
+            "label": "计划日期",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Queued",
+                "label": "待分配",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Assigned",
+                "label": "已分配",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Inspecting",
+                "label": "查验中",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Completed",
+                "label": "查验完成",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Suspended",
+                "label": "已暂停",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Queued",
+                "to": "Assigned",
+                "label": "分配查验"
+              },
+              {
+                "from": "Assigned",
+                "to": "Inspecting",
+                "label": "开始查验"
+              },
+              {
+                "from": "Inspecting",
+                "to": "Completed",
+                "label": "查验完成",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Queued",
+                "to": "Suspended",
+                "label": "暂停查验",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Assigned",
+                "to": "Suspended",
+                "label": "暂停查验",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Inspecting",
+                "to": "Suspended",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "officer",
+            "label": "查验员",
+            "type": "user"
+          },
+          {
+            "name": "tenant",
+            "label": "监管区",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "orderNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_InspectionOrder_approval_policy",
+            "label": "查验指令审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_InspectionOrder_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "YardSlot",
+        "label": "堆场库位",
+        "fields": [
+          {
+            "name": "slotCode",
+            "label": "库位号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "zone",
+            "label": "分区",
+            "type": "select",
+            "options": [
+              "A 区",
+              "B 区",
+              "C 区",
+              "查验通道",
+              "扣留区"
+            ]
+          },
+          {
+            "name": "latitude",
+            "label": "纬度",
+            "type": "number"
+          },
+          {
+            "name": "longitude",
+            "label": "经度",
+            "type": "number"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "空闲",
+                "label": "空闲",
+                "color": "#94a3b8",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "占用",
+                "label": "占用",
+                "color": "#d97706",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "预留",
+                "label": "预留"
+              },
+              {
+                "value": "封锁",
+                "label": "封锁"
+              }
+            ],
+            "transitions": [
+              {
+                "from": "空闲",
+                "to": "占用",
+                "label": "开始处理"
+              },
+              {
+                "from": "占用",
+                "to": "空闲",
+                "label": "流转到空闲"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "监管区",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "slotCode",
+        "stateField": "status"
+      },
+      {
+        "name": "SealCheck",
+        "label": "关封核验",
+        "fields": [
+          {
+            "name": "checkNo",
+            "label": "核验号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "container",
+            "label": "集装箱",
+            "type": "relation",
+            "relationEntity": "Container"
+          },
+          {
+            "name": "sealNo",
+            "label": "关封号",
+            "type": "text"
+          },
+          {
+            "name": "checkDate",
+            "label": "核验日期",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              "待核验",
+              "一致",
+              "不一致",
+              "破损"
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "监管区",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "checkNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_SealCheck_approval_policy",
+            "label": "关封核验审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_SealCheck_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "RiskControl",
+        "label": "布控规则",
+        "fields": [
+          {
+            "name": "controlNo",
+            "label": "布控号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "declaration",
+            "label": "报关单",
+            "type": "relation",
+            "relationEntity": "Declaration"
+          },
+          {
+            "name": "controlReason",
+            "label": "布控原因",
+            "type": "select",
+            "options": [
+              "商品编码风险",
+              "企业信用风险",
+              "随机抽查",
+              "舱单不符"
+            ]
+          },
+          {
+            "name": "riskLevel",
+            "label": "风险",
+            "type": "status",
+            "options": [
+              "低",
+              "中",
+              "高",
+              "紧急"
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "监管区",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "controlNo",
+        "stateField": "riskLevel",
+        "actions": [
+          {
+            "id": "submit_RiskControl_approval_policy",
+            "label": "布控规则审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_RiskControl_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "ReleasePermit",
+        "label": "放行凭证",
+        "fields": [
+          {
+            "name": "permitNo",
+            "label": "凭证号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "declaration",
+            "label": "报关单",
+            "type": "relation",
+            "relationEntity": "Declaration"
+          },
+          {
+            "name": "issuedDate",
+            "label": "签发日期",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "草稿",
+                "label": "草稿",
+                "color": "#94a3b8",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "审批中",
+                "label": "审批中",
+                "color": "#d97706",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "已放行",
+                "label": "已放行"
+              },
+              {
+                "value": "已撤销",
+                "label": "已撤销"
+              }
+            ],
+            "transitions": [
+              {
+                "from": "草稿",
+                "to": "审批中",
+                "label": "提交审批"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "监管区",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "permitNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_ReleasePermit_approval_policy",
+            "label": "放行凭证审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_ReleasePermit_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "AuditLog",
+        "label": "审计日志",
+        "fields": [
+          {
+            "name": "message",
+            "label": "事件",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "level",
+            "label": "级别",
+            "type": "status",
+            "options": [
+              {
+                "value": "info",
+                "label": "信息",
+                "color": "blue",
+                "category": "active"
+              },
+              {
+                "value": "warn",
+                "label": "提醒",
+                "color": "yellow",
+                "category": "open"
+              },
+              {
+                "value": "error",
+                "label": "异常",
+                "color": "red",
+                "category": "cancelled"
+              }
+            ]
+          },
+          {
+            "name": "actor",
+            "label": "操作者",
+            "type": "user"
+          },
+          {
+            "name": "source",
+            "label": "来源",
+            "type": "select",
+            "options": [
+              "报关单",
+              "集装箱",
+              "查验",
+              "关封",
+              "放行"
+            ]
+          },
+          {
+            "name": "detail",
+            "label": "详情",
+            "type": "richText"
+          },
+          {
+            "name": "tenant",
+            "label": "监管区",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "createdAt",
+            "label": "发生时间",
+            "type": "createdTime"
+          }
+        ],
+        "primaryField": "message",
+        "stateField": "level"
+      }
+    ],
+    "relationships": [
+      {
+        "sourceEntity": "Container",
+        "sourceField": "declaration",
+        "targetEntity": "Declaration",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "Container",
+        "sourceField": "yardSlot",
+        "targetEntity": "YardSlot",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "InspectionOrder",
+        "sourceField": "container",
+        "targetEntity": "Container",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "SealCheck",
+        "sourceField": "container",
+        "targetEntity": "Container",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "RiskControl",
+        "sourceField": "declaration",
+        "targetEntity": "Declaration",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "ReleasePermit",
+        "sourceField": "declaration",
+        "targetEntity": "Declaration",
+        "type": "relation"
+      }
+    ],
+    "actions": [
+      {
+        "entity": "InspectionOrder",
+        "id": "submit_InspectionOrder_approval_policy",
+        "label": "查验指令审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_InspectionOrder_approval_policy"
+      },
+      {
+        "entity": "SealCheck",
+        "id": "submit_SealCheck_approval_policy",
+        "label": "关封核验审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_SealCheck_approval_policy"
+      },
+      {
+        "entity": "RiskControl",
+        "id": "submit_RiskControl_approval_policy",
+        "label": "布控规则审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_RiskControl_approval_policy"
+      },
+      {
+        "entity": "ReleasePermit",
+        "id": "submit_ReleasePermit_approval_policy",
+        "label": "放行凭证审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_ReleasePermit_approval_policy"
+      }
+    ],
+    "queries": [],
+    "roles": {
+      "defaultRole": "operator",
+      "roles": {
+        "admin": {
+          "label": "管理员",
+          "access": "*"
+        },
+        "manager": {
+          "label": "经理",
+          "entities": {
+            "Declaration": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "Container": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "InspectionOrder": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "YardSlot": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "SealCheck": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "RiskControl": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ReleasePermit": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "operator": {
+          "label": "业务人员",
+          "entities": {
+            "Declaration": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "Container": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "InspectionOrder": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "YardSlot": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "SealCheck": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "RiskControl": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "ReleasePermit": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "AuditLog": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            }
+          }
+        },
+        "auditor": {
+          "label": "审计员",
+          "entities": {
+            "Declaration": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "Container": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "InspectionOrder": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "YardSlot": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "SealCheck": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "RiskControl": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "ReleasePermit": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "tenant_admin": {
+          "label": "租户管理员",
+          "entities": {
+            "Declaration": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "Container": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "InspectionOrder": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "YardSlot": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "SealCheck": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "RiskControl": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ReleasePermit": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "super_admin": {
+          "label": "超级管理员",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "Declaration_tenant_scope": {
+          "type": "sharing",
+          "entity": "Declaration",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "Container_tenant_scope": {
+          "type": "sharing",
+          "entity": "Container",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "InspectionOrder_tenant_scope": {
+          "type": "sharing",
+          "entity": "InspectionOrder",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "YardSlot_tenant_scope": {
+          "type": "sharing",
+          "entity": "YardSlot",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "SealCheck_tenant_scope": {
+          "type": "sharing",
+          "entity": "SealCheck",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "RiskControl_tenant_scope": {
+          "type": "sharing",
+          "entity": "RiskControl",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "ReleasePermit_tenant_scope": {
+          "type": "sharing",
+          "entity": "ReleasePermit",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "AuditLog_tenant_scope": {
+          "type": "sharing",
+          "entity": "AuditLog",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        }
+      },
+      "assignment": {
+        "InspectionOrder_assign_current_user": {
+          "type": "assignment",
+          "label": "查验指令 owner assignment",
+          "entity": "InspectionOrder",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "officer": "$user.id"
+            }
+          }
+        },
+        "AuditLog_assign_current_user": {
+          "type": "assignment",
+          "label": "审计日志 owner assignment",
+          "entity": "AuditLog",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "actor": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {
+        "customs-audit-log_admin_visibility": {
+          "type": "visibility",
+          "label": "审计日志 visibility",
+          "roles": [
+            "admin"
+          ],
+          "condition": "user.role == \"admin\"",
+          "effect": {
+            "view": "customs-audit-log",
+            "visible": true
+          }
+        }
+      },
+      "approval": {
+        "InspectionOrder_approval_policy": {
+          "type": "approval",
+          "label": "查验指令审批规则",
+          "entity": "InspectionOrder",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "approvedState": "Completed"
+          }
+        },
+        "SealCheck_approval_policy": {
+          "type": "approval",
+          "label": "关封核验审批规则",
+          "entity": "SealCheck",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "triggerStates": [
+              "待核验"
+            ]
+          }
+        },
+        "RiskControl_approval_policy": {
+          "type": "approval",
+          "label": "布控规则审批规则",
+          "entity": "RiskControl",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "riskLevel"
+          }
+        },
+        "ReleasePermit_approval_policy": {
+          "type": "approval",
+          "label": "放行凭证审批规则",
+          "entity": "ReleasePermit",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "triggerStates": [
+              "审批中"
+            ]
+          }
+        }
+      },
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_InspectionOrder_assign_current_user",
+        "label": "查验指令 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "InspectionOrder",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "officer": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_AuditLog_assign_current_user",
+        "label": "审计日志 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "AuditLog",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "actor": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_InspectionOrder_approval_policy",
+        "label": "查验指令 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "InspectionOrder",
+          "actionId": "submit_InspectionOrder_approval_policy",
+          "label": "查验指令 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_InspectionOrder_approval_policy",
+            "policyId": "policy_InspectionOrder_approval_policy",
+            "requiredApprovals": 1
+          },
+          {
+            "id": "mark_approved",
+            "type": "set_state",
+            "field": "status",
+            "to": "Completed"
+          }
+        ]
+      },
+      {
+        "id": "rule_SealCheck_approval_policy",
+        "label": "关封核验 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "SealCheck",
+          "actionId": "submit_SealCheck_approval_policy",
+          "label": "关封核验 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_SealCheck_approval_policy",
+            "policyId": "policy_SealCheck_approval_policy",
+            "requiredApprovals": 1
+          }
+        ]
+      },
+      {
+        "id": "rule_RiskControl_approval_policy",
+        "label": "布控规则 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "RiskControl",
+          "actionId": "submit_RiskControl_approval_policy",
+          "label": "布控规则 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_RiskControl_approval_policy",
+            "policyId": "policy_RiskControl_approval_policy",
+            "requiredApprovals": 1
+          }
+        ]
+      },
+      {
+        "id": "rule_ReleasePermit_approval_policy",
+        "label": "放行凭证 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "ReleasePermit",
+          "actionId": "submit_ReleasePermit_approval_policy",
+          "label": "放行凭证 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_ReleasePermit_approval_policy",
+            "policyId": "policy_ReleasePermit_approval_policy",
+            "requiredApprovals": 1
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "customs-command-center",
+        "type": "CompositeView",
+        "title": "海关查验中心",
+        "children": [
+          {
+            "inline": {
+              "id": "container-yard-gallery",
+              "type": "GalleryView",
+              "title": "集装箱与查验堆场影像",
+              "entity": "Container",
+              "columns": 2,
+              "badgeField": "status",
+              "actions": [
+                "create",
+                "update"
+              ],
+              "titleField": "containerNo",
+              "coverField": "photo",
+              "subtitleField": "yardSlot",
+              "visibleFields": [
+                "declaration",
+                "sealNo"
+              ],
+              "imageFit": "cover"
+            }
+          },
+          {
+            "inline": {
+              "id": "yard-slot-grid",
+              "type": "EntityList",
+              "variant": "cards",
+              "title": "堆场箱位网格",
+              "entity": "YardSlot",
+              "columns": [
+                "slotCode",
+                "zone",
+                "status"
+              ],
+              "filters": [
+                "zone",
+                "status"
+              ],
+              "actions": [
+                "update"
+              ]
+            }
+          },
+          {
+            "viewId": "yard-slot-map"
+          },
+          {
+            "inline": {
+              "id": "customs-approval-center",
+              "type": "ApprovalCenterView",
+              "title": "放行许可审批",
+              "entity": "ReleasePermit",
+              "summaryFields": [
+                "declaration",
+                "tenant"
+              ],
+              "dateField": "issuedDate",
+              "sourceField": "declaration",
+              "subjectField": "permitNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "customs-kpi",
+              "type": "StatsGridView",
+              "title": "查验指标",
+              "entity": "InspectionOrder",
+              "columns": 3,
+              "stats": [
+                {
+                  "label": "查验指令",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "shield"
+                },
+                {
+                  "label": "集装箱",
+                  "entity": "Container",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "package"
+                },
+                {
+                  "label": "放行凭证",
+                  "entity": "ReleasePermit",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "check-circle"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "customs-risk-radar",
+              "type": "RiskRadarView",
+              "title": "查验风险雷达",
+              "entity": "RiskControl",
+              "summaryFields": [
+                "declaration",
+                "tenant"
+              ],
+              "priorityField": "riskLevel",
+              "categoryField": "controlReason",
+              "sourceField": "declaration",
+              "subjectField": "controlNo",
+              "statusField": "riskLevel"
+            }
+          },
+          {
+            "inline": {
+              "id": "customs-sla-monitor",
+              "type": "SLAMonitorView",
+              "title": "查验排期 SLA",
+              "entity": "InspectionOrder",
+              "summaryFields": [
+                "container",
+                "tenant"
+              ],
+              "dueField": "scheduledDate",
+              "categoryField": "inspectionType",
+              "sourceField": "container",
+              "subjectField": "orderNo",
+              "statusField": "status",
+              "ownerField": "officer"
+            }
+          },
+          {
+            "inline": {
+              "id": "customs-tabs",
+              "type": "TabContainerView",
+              "title": "监管对象",
+              "tabs": [
+                {
+                  "label": "报关单",
+                  "icon": "file-text",
+                  "inline": {
+                    "id": "declaration-list",
+                    "type": "EntityList",
+                    "title": "报关单",
+                    "entity": "Declaration",
+                    "columns": [
+                      "declarationNo",
+                      "traderName",
+                      "goodsName",
+                      "status"
+                    ],
+                    "filters": [
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "export"
+                    ]
+                  }
+                },
+                {
+                  "label": "集装箱",
+                  "icon": "package",
+                  "inline": {
+                    "id": "container-list",
+                    "type": "EntityList",
+                    "title": "集装箱",
+                    "entity": "Container",
+                    "columns": [
+                      "containerNo",
+                      "declaration",
+                      "sealNo",
+                      "yardSlot",
+                      "status"
+                    ],
+                    "filters": [
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "查验",
+                  "icon": "search",
+                  "inline": {
+                    "id": "inspection-list",
+                    "type": "EntityList",
+                    "title": "查验指令",
+                    "entity": "InspectionOrder",
+                    "columns": [
+                      "orderNo",
+                      "container",
+                      "inspectionType",
+                      "scheduledDate",
+                      "status",
+                      "officer"
+                    ],
+                    "filters": [
+                      "status",
+                      "inspectionType"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "放行",
+                  "icon": "check-circle",
+                  "inline": {
+                    "id": "release-list",
+                    "type": "EntityList",
+                    "title": "放行凭证",
+                    "entity": "ReleasePermit",
+                    "columns": [
+                      "permitNo",
+                      "declaration",
+                      "issuedDate",
+                      "status"
+                    ],
+                    "filters": [
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "approve"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "customs-trader-workspace",
+        "type": "CompositeView",
+        "title": "贸易商与海关查验服务工作台",
+        "children": [
+          {
+            "inline": {
+              "id": "customs-customer-360",
+              "type": "Customer360View",
+              "title": "贸易商申报 360",
+              "entity": "Declaration",
+              "summaryFields": [
+                "tenant"
+              ],
+              "targetField": "goodsName",
+              "sourceField": "declarationNo",
+              "subjectField": "traderName",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "customs-account-plan",
+              "type": "AccountPlanView",
+              "title": "贸易商通关计划",
+              "entity": "Declaration",
+              "summaryFields": [
+                "tenant"
+              ],
+              "targetField": "goodsName",
+              "sourceField": "declarationNo",
+              "subjectField": "traderName",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "customs-opportunity-stage",
+              "type": "OpportunityStageView",
+              "title": "申报通关阶段",
+              "entity": "Declaration",
+              "summaryFields": [
+                "tenant"
+              ],
+              "targetField": "goodsName",
+              "stageField": "status",
+              "sourceField": "traderName",
+              "subjectField": "declarationNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "customs-lead-routing",
+              "type": "LeadRoutingView",
+              "title": "查验指令分流",
+              "entity": "InspectionOrder",
+              "summaryFields": [
+                "tenant"
+              ],
+              "dateField": "scheduledDate",
+              "categoryField": "inspectionType",
+              "sourceField": "container",
+              "subjectField": "orderNo",
+              "statusField": "status",
+              "ownerField": "officer"
+            }
+          },
+          {
+            "inline": {
+              "id": "customs-sales-cadence",
+              "type": "SalesCadenceView",
+              "title": "海关查验节奏",
+              "entity": "InspectionOrder",
+              "summaryFields": [
+                "tenant"
+              ],
+              "dateField": "scheduledDate",
+              "categoryField": "inspectionType",
+              "sourceField": "container",
+              "subjectField": "orderNo",
+              "statusField": "status",
+              "ownerField": "officer"
+            }
+          },
+          {
+            "inline": {
+              "id": "customs-service-console",
+              "type": "ServiceConsoleView",
+              "title": "风险布控服务台",
+              "entity": "RiskControl",
+              "summaryFields": [
+                "tenant"
+              ],
+              "categoryField": "controlReason",
+              "sourceField": "declaration",
+              "subjectField": "controlNo",
+              "statusField": "riskLevel"
+            }
+          },
+          {
+            "inline": {
+              "id": "customs-territory-board",
+              "type": "TerritoryBoardView",
+              "title": "海关堆场版图",
+              "entity": "YardSlot",
+              "summaryFields": [
+                "latitude",
+                "longitude",
+                "tenant"
+              ],
+              "groupField": "zone",
+              "categoryField": "zone",
+              "subjectField": "slotCode",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "customs-activity-timeline",
+              "type": "ActivityTimelineView",
+              "title": "海关查验审计时间线",
+              "entity": "AuditLog",
+              "summaryFields": [
+                "tenant"
+              ],
+              "descriptionField": "detail",
+              "dateField": "createdAt",
+              "categoryField": "source",
+              "subjectField": "message",
+              "statusField": "level",
+              "ownerField": "actor"
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "inspection-board",
+        "type": "KanbanBoard",
+        "title": "查验指令看板",
+        "entity": "InspectionOrder",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "container",
+          "inspectionType",
+          "scheduledDate",
+          "officer"
+        ]
+      },
+      {
+        "id": "yard-slot-map",
+        "type": "MapView",
+        "title": "堆场库位地图",
+        "entity": "YardSlot",
+        "titleField": "slotCode",
+        "descriptionField": "status",
+        "latField": "latitude",
+        "lngField": "longitude"
+      },
+      {
+        "id": "seal-check-board",
+        "type": "KanbanBoard",
+        "title": "关封核验看板",
+        "entity": "SealCheck",
+        "actions": [
+          "create",
+          "update",
+          "review"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "container",
+          "sealNo",
+          "checkDate"
+        ]
+      },
+      {
+        "id": "risk-control-board",
+        "type": "KanbanBoard",
+        "title": "布控风险看板",
+        "entity": "RiskControl",
+        "actions": [
+          "create",
+          "update",
+          "review"
+        ],
+        "stateField": "riskLevel",
+        "cardFields": [
+          "declaration",
+          "controlReason"
+        ]
+      },
+      {
+        "id": "release-permit-board",
+        "type": "KanbanBoard",
+        "title": "放行凭证看板",
+        "entity": "ReleasePermit",
+        "actions": [
+          "create",
+          "update",
+          "approve"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "declaration",
+          "issuedDate"
+        ]
+      },
+      {
+        "id": "customs-analytics",
+        "type": "ChartView",
+        "title": "查验分析",
+        "charts": [
+          {
+            "id": "inspection-status",
+            "chartType": "funnel",
+            "title": "查验状态",
+            "entity": "InspectionOrder",
+            "xField": "status",
+            "aggregate": "count"
+          },
+          {
+            "id": "risk-level",
+            "chartType": "donut",
+            "title": "风险等级",
+            "entity": "RiskControl",
+            "xField": "riskLevel",
+            "aggregate": "count"
+          },
+          {
+            "id": "seal-status",
+            "chartType": "bar",
+            "title": "关封核验",
+            "entity": "SealCheck",
+            "xField": "status",
+            "aggregate": "count"
+          }
+        ]
+      },
+      {
+        "id": "customs-audit-log",
+        "type": "LogView",
+        "title": "审计日志",
+        "entity": "AuditLog",
+        "timestampField": "createdAt",
+        "messageField": "message",
+        "levelField": "level",
+        "sourceField": "source",
+        "userField": "actor",
+        "detailField": "detail"
+      },
+      {
+        "id": "customs-agent",
+        "type": "AgentPanel",
+        "title": "查验调度助手",
+        "suggestions": [
+          {
+            "id": "seal-risk",
+            "title": "核对关封异常",
+            "description": "汇总关封不符、破损和待核验集装箱",
+            "actionLabel": "查看关封"
+          },
+          {
+            "id": "control-release",
+            "title": "检查布控放行",
+            "description": "按布控原因和查验状态整理可放行清单",
+            "actionLabel": "查看放行"
+          },
+          {
+            "id": "yard-pressure",
+            "title": "分析堆场压力",
+            "description": "按库位、查验状态和滞留箱整理堆场负载",
+            "actionLabel": "查看堆场"
+          }
+        ]
+      },
+      {
+        "id": "customs-inspection-yard--enterprise--record-highlights",
+        "type": "RecordHighlightsView",
+        "title": "Record highlights",
+        "entity": "Declaration",
+        "summaryFields": [
+          "declarationNo",
+          "traderName",
+          "goodsName",
+          "status"
+        ]
+      },
+      {
+        "id": "customs-inspection-yard--enterprise--global-search",
+        "type": "GlobalSearchView",
+        "title": "Global search",
+        "entity": "Declaration",
+        "summaryFields": [
+          "declarationNo",
+          "traderName",
+          "goodsName",
+          "status"
+        ]
+      },
+      {
+        "id": "customs-inspection-yard--enterprise--quick-action-bar",
+        "type": "QuickActionBarView",
+        "title": "Quick actions",
+        "entity": "Declaration",
+        "summaryFields": [
+          "declarationNo",
+          "traderName",
+          "goodsName",
+          "status"
+        ]
+      },
+      {
+        "id": "customs-inspection-yard--enterprise--airecord-summary",
+        "type": "AIRecordSummaryView",
+        "title": "AI record summary",
+        "entity": "Declaration",
+        "summaryFields": [
+          "declarationNo",
+          "traderName",
+          "goodsName",
+          "status"
+        ]
+      },
+      {
+        "id": "customs-inspection-yard--enterprise--approval-panel",
+        "type": "ApprovalPanelView",
+        "title": "Approval panel",
+        "entity": "Declaration",
+        "summaryFields": [
+          "declarationNo",
+          "traderName",
+          "goodsName",
+          "status"
+        ]
+      },
+      {
+        "id": "customs-inspection-yard--enterprise--bulk-edit",
+        "type": "BulkEditView",
+        "title": "Bulk edit",
+        "entity": "Declaration",
+        "summaryFields": [
+          "declarationNo",
+          "traderName",
+          "goodsName",
+          "status"
+        ]
+      },
+      {
+        "id": "customs-inspection-yard--enterprise--import-wizard",
+        "type": "ImportWizardView",
+        "title": "Import wizard",
+        "entity": "Declaration",
+        "summaryFields": [
+          "declarationNo",
+          "traderName",
+          "goodsName",
+          "status"
+        ]
+      },
+      {
+        "id": "customs-inspection-yard--enterprise--process-timeline",
+        "type": "ProcessTimelineView",
+        "title": "Process timeline",
+        "entity": "Declaration",
+        "summaryFields": [
+          "declarationNo",
+          "traderName",
+          "goodsName",
+          "status"
+        ]
+      },
+      {
+        "id": "customs-inspection-yard--enterprise--data-quality",
+        "type": "DataQualityView",
+        "title": "Data quality",
+        "entity": "Declaration",
+        "summaryFields": [
+          "declarationNo",
+          "traderName",
+          "goodsName",
+          "status"
+        ]
+      },
+      {
+        "id": "customs-inspection-yard--enterprise--quick-actions",
+        "type": "QuickActionsView",
+        "title": "Quick actions",
+        "entity": "Declaration",
+        "summaryFields": [
+          "declarationNo",
+          "traderName",
+          "goodsName",
+          "status"
+        ]
+      },
+      {
+        "id": "yard-slot-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "堆场库位管理",
+        "entity": "YardSlot",
+        "columns": [
+          "slotCode",
+          "zone",
+          "latitude",
+          "longitude",
+          "status",
+          "tenant"
+        ],
+        "search": [
+          "slotCode",
+          "tenant"
+        ],
+        "filters": [
+          "zone",
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "seal-check-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "关封核验管理",
+        "entity": "SealCheck",
+        "columns": [
+          "checkNo",
+          "container",
+          "sealNo",
+          "checkDate",
+          "status",
+          "tenant"
+        ],
+        "search": [
+          "checkNo",
+          "sealNo",
+          "tenant"
+        ],
+        "filters": [
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "risk-control-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "布控规则管理",
+        "entity": "RiskControl",
+        "columns": [
+          "controlNo",
+          "declaration",
+          "controlReason",
+          "riskLevel",
+          "tenant"
+        ],
+        "search": [
+          "controlNo",
+          "tenant"
+        ],
+        "filters": [
+          "controlReason",
+          "riskLevel"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "海关查验中心",
+        "view": "customs-command-center",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "贸易商与海关查验服务工作台",
+        "view": "customs-trader-workspace",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "查验指令看板",
+        "view": "inspection-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "堆场库位地图",
+        "view": "yard-slot-map",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "关封核验看板",
+        "view": "seal-check-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "布控风险看板",
+        "view": "risk-control-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "放行凭证看板",
+        "view": "release-permit-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "查验分析",
+        "view": "customs-analytics",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      }
+    ]
+  }
+}

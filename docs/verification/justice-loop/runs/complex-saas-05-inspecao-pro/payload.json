@@ -1,0 +1,1482 @@
+{
+  "name": "Inspeção Pro",
+  "subtitle": "Inspeção da rede elétrica em campo: mapa dos equipamentos, defeitos, podas, chaves e comunicação da equipe",
+  "audience": "tob",
+  "locale": "pt-BR",
+  "currency": "BRL",
+  "entities": [
+    {
+      "name": "AppUser",
+      "label": "Usuário",
+      "requestTerm": "用户",
+      "primaryField": "displayName",
+      "stateField": "presence",
+      "fields": [
+        {
+          "name": "displayName",
+          "label": "Nome exibido",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "uid",
+          "label": "UID anônimo",
+          "type": "text",
+          "required": true,
+          "validation": {
+            "pattern": "^anon-[a-z0-9]{8}$"
+          }
+        },
+        {
+          "name": "city",
+          "label": "Cidade",
+          "type": "select",
+          "required": true,
+          "options": [
+            "Bebedouro",
+            "Barretos",
+            "Jaboticabal",
+            "Catanduva",
+            "Olímpia",
+            "Monte Alto"
+          ]
+        },
+        {
+          "name": "roleTitle",
+          "label": "Função",
+          "type": "select",
+          "required": true,
+          "options": [
+            "eletricista",
+            "coordenador"
+          ]
+        },
+        {
+          "name": "notificationsGranted",
+          "label": "Notificações autorizadas",
+          "type": "boolean"
+        },
+        {
+          "name": "presence",
+          "label": "Presença (radar)",
+          "type": "select",
+          "required": true,
+          "options": [
+            {
+              "value": "Online",
+              "category": "positive"
+            },
+            {
+              "value": "Offline",
+              "category": "neutral"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "Offline",
+              "to": "Online",
+              "label": "Entrar em campo",
+              "allowedRoles": [
+                "eletricista",
+                "coordenador"
+              ],
+              "sideEffects": {
+                "lastSeenAt": "{{ $now }}"
+              }
+            },
+            {
+              "from": "Online",
+              "to": "Offline",
+              "label": "Sair de campo",
+              "allowedRoles": [
+                "eletricista",
+                "coordenador"
+              ],
+              "sideEffects": {
+                "lastSeenAt": "{{ $now }}"
+              }
+            }
+          ]
+        },
+        {
+          "name": "lastSeenAt",
+          "label": "Visto por último",
+          "type": "datetime",
+          "filledBy": "transition"
+        },
+        {
+          "name": "messageCount",
+          "label": "Mensagens enviadas",
+          "type": "number",
+          "rollup": {
+            "entity": "ChatMessage",
+            "via": "sender",
+            "aggregate": "count"
+          }
+        }
+      ]
+    },
+    {
+      "name": "MapFile",
+      "label": "Arquivo KML/KMZ",
+      "requestTerm": "文件元数据",
+      "primaryField": "fileName",
+      "stateField": "status",
+      "fields": [
+        {
+          "name": "fileName",
+          "label": "Nome do arquivo",
+          "type": "text",
+          "required": true,
+          "validation": {
+            "pattern": "^[A-Za-z0-9_.\\- ]+\\.(kml|kmz)$"
+          }
+        },
+        {
+          "name": "uploadedBy",
+          "label": "Enviado por",
+          "type": "relation",
+          "relationEntity": "AppUser",
+          "required": true
+        },
+        {
+          "name": "visibility",
+          "label": "Visibilidade",
+          "type": "select",
+          "required": true,
+          "options": [
+            "Pública",
+            "Somente coordenação"
+          ]
+        },
+        {
+          "name": "city",
+          "label": "Cidade",
+          "type": "select",
+          "required": true,
+          "options": [
+            "Bebedouro",
+            "Barretos",
+            "Jaboticabal",
+            "Catanduva",
+            "Olímpia",
+            "Monte Alto"
+          ]
+        },
+        {
+          "name": "uploadedAt",
+          "label": "Enviado em",
+          "type": "datetime",
+          "required": true
+        },
+        {
+          "name": "sizeKb",
+          "label": "Tamanho (KB)",
+          "type": "number",
+          "validation": {
+            "min": 1
+          }
+        },
+        {
+          "name": "featureCount",
+          "label": "Equipamentos no arquivo",
+          "type": "number",
+          "rollup": {
+            "entity": "Device",
+            "via": "file",
+            "aggregate": "count"
+          }
+        },
+        {
+          "name": "status",
+          "label": "Situação",
+          "type": "select",
+          "required": true,
+          "options": [
+            {
+              "value": "Processando",
+              "category": "pending"
+            },
+            {
+              "value": "Carregado",
+              "category": "positive"
+            },
+            {
+              "value": "Falha na leitura",
+              "category": "negative"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "Processando",
+              "to": "Carregado",
+              "label": "Concluir importação",
+              "allowedRoles": [
+                "eletricista",
+                "coordenador"
+              ],
+              "sideEffects": {
+                "parsedAt": "{{ $now }}"
+              }
+            },
+            {
+              "from": "Processando",
+              "to": "Falha na leitura",
+              "label": "Marcar falha (fallback do parser)",
+              "allowedRoles": [
+                "eletricista",
+                "coordenador"
+              ],
+              "requireFields": [
+                "parseNote"
+              ]
+            },
+            {
+              "from": "Falha na leitura",
+              "to": "Processando",
+              "label": "Reprocessar",
+              "allowedRoles": [
+                "eletricista",
+                "coordenador"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "parsedAt",
+          "label": "Processado em",
+          "type": "datetime",
+          "filledBy": "transition"
+        },
+        {
+          "name": "parseNote",
+          "label": "Observação da leitura",
+          "type": "longText"
+        }
+      ]
+    },
+    {
+      "name": "Device",
+      "label": "Equipamento da rede",
+      "requestTerm": "Feature",
+      "primaryField": "name",
+      "stateField": "status",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Nome",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "deviceType",
+          "label": "Tipo",
+          "type": "select",
+          "required": true,
+          "options": [
+            "FU (chave fusível)",
+            "FA (chave faca)",
+            "RE (religador)",
+            "KVA (transformador)",
+            "RT (regulador)",
+            "BC (banco de capacitores)"
+          ]
+        },
+        {
+          "name": "file",
+          "label": "Arquivo de origem",
+          "type": "relation",
+          "relationEntity": "MapFile",
+          "required": true
+        },
+        {
+          "name": "city",
+          "label": "Cidade",
+          "type": "select",
+          "required": true,
+          "options": [
+            "Bebedouro",
+            "Barretos",
+            "Jaboticabal",
+            "Catanduva",
+            "Olímpia",
+            "Monte Alto"
+          ]
+        },
+        {
+          "name": "feeder",
+          "label": "Alimentador",
+          "type": "text",
+          "required": true,
+          "validation": {
+            "pattern": "^[A-Z]{3}-[0-9]{2}$"
+          }
+        },
+        {
+          "name": "operativeNumber",
+          "label": "CPFL_NUM_OPERATIVO",
+          "type": "text"
+        },
+        {
+          "name": "longitude",
+          "label": "Longitude",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": -75,
+            "max": -34
+          }
+        },
+        {
+          "name": "latitude",
+          "label": "Latitude",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": -34,
+            "max": 6
+          }
+        },
+        {
+          "name": "geometry",
+          "label": "Geometria",
+          "type": "text",
+          "valueTemplate": "{\"type\":\"Point\",\"coordinates\":[{{ $record.longitude }},{{ $record.latitude }}]}"
+        },
+        {
+          "name": "description",
+          "label": "Descrição (KML)",
+          "type": "longText"
+        },
+        {
+          "name": "status",
+          "label": "Situação (NA/NF)",
+          "type": "select",
+          "required": true,
+          "options": [
+            {
+              "value": "NA (aberta)",
+              "category": "positive"
+            },
+            {
+              "value": "NF (fechada)",
+              "category": "negative"
+            },
+            {
+              "value": "Desconhecida",
+              "category": "warning"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "Desconhecida",
+              "to": "NA (aberta)",
+              "label": "Corrigir para NA",
+              "allowedRoles": [
+                "eletricista",
+                "coordenador"
+              ]
+            },
+            {
+              "from": "Desconhecida",
+              "to": "NF (fechada)",
+              "label": "Corrigir para NF",
+              "allowedRoles": [
+                "eletricista",
+                "coordenador"
+              ]
+            },
+            {
+              "from": "NA (aberta)",
+              "to": "NF (fechada)",
+              "label": "Fechar equipamento",
+              "allowedRoles": [
+                "eletricista",
+                "coordenador"
+              ]
+            },
+            {
+              "from": "NF (fechada)",
+              "to": "NA (aberta)",
+              "label": "Abrir equipamento",
+              "allowedRoles": [
+                "eletricista",
+                "coordenador"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "commentCount",
+          "label": "Comentários",
+          "type": "number",
+          "rollup": {
+            "entity": "DeviceComment",
+            "via": "device",
+            "aggregate": "count"
+          }
+        }
+      ]
+    },
+    {
+      "name": "DeviceComment",
+      "label": "Comentário no equipamento",
+      "requestTerm": "评论列表",
+      "primaryField": "code",
+      "fields": [
+        {
+          "name": "code",
+          "label": "Código",
+          "type": "text",
+          "sourceType": "autonumber",
+          "autonumberFormat": {
+            "prefix": "COM",
+            "date": "YYYYMMDD",
+            "padding": 3,
+            "separator": "-"
+          }
+        },
+        {
+          "name": "device",
+          "label": "Equipamento",
+          "type": "relation",
+          "relationEntity": "Device",
+          "required": true
+        },
+        {
+          "name": "author",
+          "label": "Autor",
+          "type": "relation",
+          "relationEntity": "AppUser",
+          "required": true
+        },
+        {
+          "name": "text",
+          "label": "Comentário",
+          "type": "longText",
+          "required": true
+        },
+        {
+          "name": "photo",
+          "label": "Referência da foto",
+          "type": "text"
+        },
+        {
+          "name": "recordedAt",
+          "label": "Registrado em",
+          "type": "datetime",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "NetworkKey",
+      "label": "Chave",
+      "requestTerm": "钥匙",
+      "primaryField": "code",
+      "stateField": "status",
+      "fields": [
+        {
+          "name": "code",
+          "label": "Identificação",
+          "type": "text",
+          "required": true,
+          "validation": {
+            "pattern": "^CH-[0-9]{4}$"
+          }
+        },
+        {
+          "name": "number",
+          "label": "Número",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": 1,
+            "max": 9999
+          }
+        },
+        {
+          "name": "device",
+          "label": "Equipamento",
+          "type": "relation",
+          "relationEntity": "Device"
+        },
+        {
+          "name": "city",
+          "label": "Cidade",
+          "type": "select",
+          "required": true,
+          "options": [
+            "Bebedouro",
+            "Barretos",
+            "Jaboticabal",
+            "Catanduva",
+            "Olímpia",
+            "Monte Alto"
+          ]
+        },
+        {
+          "name": "status",
+          "label": "Situação",
+          "type": "select",
+          "required": true,
+          "options": [
+            {
+              "value": "Em uso",
+              "category": "info"
+            },
+            {
+              "value": "Disponível",
+              "category": "positive"
+            },
+            {
+              "value": "Extraviada",
+              "category": "negative"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "Disponível",
+              "to": "Em uso",
+              "label": "Retirar chave",
+              "allowedRoles": [
+                "eletricista",
+                "coordenador"
+              ],
+              "sideEffects": {
+                "movedAt": "{{ $now }}"
+              }
+            },
+            {
+              "from": "Em uso",
+              "to": "Disponível",
+              "label": "Devolver chave",
+              "allowedRoles": [
+                "eletricista",
+                "coordenador"
+              ],
+              "sideEffects": {
+                "movedAt": "{{ $now }}"
+              }
+            },
+            {
+              "from": "Em uso",
+              "to": "Extraviada",
+              "label": "Registrar extravio",
+              "allowedRoles": [
+                "coordenador"
+              ],
+              "requireFields": [
+                "note"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "movedAt",
+          "label": "Última movimentação",
+          "type": "datetime",
+          "filledBy": "transition"
+        },
+        {
+          "name": "note",
+          "label": "Observação",
+          "type": "longText"
+        }
+      ]
+    },
+    {
+      "name": "DefectMarker",
+      "label": "Defeito na rede",
+      "requestTerm": "缺陷标记",
+      "primaryField": "code",
+      "stateField": "status",
+      "fields": [
+        {
+          "name": "code",
+          "label": "Código",
+          "type": "text",
+          "sourceType": "autonumber",
+          "autonumberFormat": {
+            "prefix": "DEF",
+            "date": "YYYYMMDD",
+            "padding": 3,
+            "separator": "-"
+          }
+        },
+        {
+          "name": "creator",
+          "label": "Criado por",
+          "type": "relation",
+          "relationEntity": "AppUser",
+          "required": true
+        },
+        {
+          "name": "city",
+          "label": "Cidade",
+          "type": "select",
+          "required": true,
+          "options": [
+            "Bebedouro",
+            "Barretos",
+            "Jaboticabal",
+            "Catanduva",
+            "Olímpia",
+            "Monte Alto"
+          ]
+        },
+        {
+          "name": "feeder",
+          "label": "Alimentador",
+          "type": "text",
+          "required": true,
+          "validation": {
+            "pattern": "^[A-Z]{3}-[0-9]{2}$"
+          }
+        },
+        {
+          "name": "geometry",
+          "label": "Traçado (GeoJSON)",
+          "type": "longText",
+          "required": true
+        },
+        {
+          "name": "color",
+          "label": "Cor",
+          "type": "select",
+          "required": true,
+          "options": [
+            "Laranja"
+          ]
+        },
+        {
+          "name": "description",
+          "label": "Descrição do defeito",
+          "type": "longText",
+          "required": true
+        },
+        {
+          "name": "recordedAt",
+          "label": "Marcado em",
+          "type": "datetime",
+          "required": true
+        },
+        {
+          "name": "mqttTopic",
+          "label": "Tópico MQTT",
+          "type": "text",
+          "filledBy": "server"
+        },
+        {
+          "name": "status",
+          "label": "Situação",
+          "type": "select",
+          "required": true,
+          "options": [
+            {
+              "value": "Aberto",
+              "category": "negative"
+            },
+            {
+              "value": "Em atendimento",
+              "category": "pending"
+            },
+            {
+              "value": "Resolvido",
+              "category": "positive"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "Aberto",
+              "to": "Em atendimento",
+              "label": "Assumir atendimento",
+              "allowedRoles": [
+                "eletricista",
+                "coordenador"
+              ]
+            },
+            {
+              "from": "Em atendimento",
+              "to": "Resolvido",
+              "label": "Concluir",
+              "allowedRoles": [
+                "eletricista",
+                "coordenador"
+              ],
+              "requireFields": [
+                "resolutionNote"
+              ],
+              "sideEffects": {
+                "resolvedAt": "{{ $now }}"
+              }
+            }
+          ]
+        },
+        {
+          "name": "resolutionNote",
+          "label": "Como foi resolvido",
+          "type": "longText"
+        },
+        {
+          "name": "resolvedAt",
+          "label": "Resolvido em",
+          "type": "datetime",
+          "filledBy": "transition"
+        }
+      ]
+    },
+    {
+      "name": "PruningRecord",
+      "label": "Poda",
+      "requestTerm": "修剪记录",
+      "primaryField": "code",
+      "stateField": "status",
+      "fields": [
+        {
+          "name": "code",
+          "label": "Código",
+          "type": "text",
+          "sourceType": "autonumber",
+          "autonumberFormat": {
+            "prefix": "POD",
+            "date": "YYYYMM",
+            "padding": 3,
+            "separator": "-"
+          }
+        },
+        {
+          "name": "city",
+          "label": "Cidade",
+          "type": "select",
+          "required": true,
+          "options": [
+            "Bebedouro",
+            "Barretos",
+            "Jaboticabal",
+            "Catanduva",
+            "Olímpia",
+            "Monte Alto"
+          ]
+        },
+        {
+          "name": "feeder",
+          "label": "Alimentador",
+          "type": "text",
+          "validation": {
+            "pattern": "^[A-Z]{3}-[0-9]{2}$"
+          }
+        },
+        {
+          "name": "registeredBy",
+          "label": "Registrado por",
+          "type": "relation",
+          "relationEntity": "AppUser",
+          "required": true
+        },
+        {
+          "name": "longitude",
+          "label": "Longitude",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": -75,
+            "max": -34
+          }
+        },
+        {
+          "name": "latitude",
+          "label": "Latitude",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": -34,
+            "max": 6
+          }
+        },
+        {
+          "name": "geometry",
+          "label": "Geometria",
+          "type": "text",
+          "valueTemplate": "{\"type\":\"Point\",\"coordinates\":[{{ $record.longitude }},{{ $record.latitude }}]}"
+        },
+        {
+          "name": "mapsLink",
+          "label": "Abrir no Google Maps",
+          "type": "url",
+          "valueTemplate": "https://www.google.com/maps?q={{ $record.latitude }},{{ $record.longitude }}"
+        },
+        {
+          "name": "snapshot",
+          "label": "Referência do registro fotográfico",
+          "type": "text"
+        },
+        {
+          "name": "report",
+          "label": "Relatório",
+          "type": "longText",
+          "required": true
+        },
+        {
+          "name": "registeredAt",
+          "label": "Registrado em",
+          "type": "datetime",
+          "required": true
+        },
+        {
+          "name": "status",
+          "label": "Situação",
+          "type": "select",
+          "required": true,
+          "options": [
+            {
+              "value": "Pendente",
+              "category": "pending"
+            },
+            {
+              "value": "Executada",
+              "category": "positive"
+            },
+            {
+              "value": "Cancelada",
+              "category": "negative"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "Pendente",
+              "to": "Executada",
+              "label": "Marcar executada",
+              "allowedRoles": [
+                "eletricista",
+                "coordenador"
+              ],
+              "sideEffects": {
+                "executedAt": "{{ $now }}"
+              }
+            },
+            {
+              "from": "Pendente",
+              "to": "Cancelada",
+              "label": "Cancelar",
+              "allowedRoles": [
+                "coordenador"
+              ],
+              "requireFields": [
+                "report"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "executedAt",
+          "label": "Executada em",
+          "type": "datetime",
+          "filledBy": "transition"
+        }
+      ]
+    },
+    {
+      "name": "ChatMessage",
+      "label": "Mensagem",
+      "requestTerm": "聊天消息",
+      "primaryField": "dedupeKey",
+      "fields": [
+        {
+          "name": "dedupeKey",
+          "label": "Chave de deduplicação",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "kind",
+          "label": "Tipo",
+          "type": "select",
+          "required": true,
+          "options": [
+            "Sistema",
+            "Público",
+            "Privado"
+          ]
+        },
+        {
+          "name": "sender",
+          "label": "Remetente",
+          "type": "relation",
+          "relationEntity": "AppUser",
+          "required": true
+        },
+        {
+          "name": "recipient",
+          "label": "Destinatário (privado)",
+          "type": "relation",
+          "relationEntity": "AppUser"
+        },
+        {
+          "name": "content",
+          "label": "Conteúdo",
+          "type": "longText",
+          "required": true
+        },
+        {
+          "name": "sentAt",
+          "label": "Enviada em",
+          "type": "datetime",
+          "required": false,
+          "filledBy": "server"
+        },
+        {
+          "name": "topic",
+          "label": "Tópico MQTT",
+          "type": "select",
+          "options": [
+            "poda",
+            "chave",
+            "comentario",
+            "interligacao",
+            "defeito_rede",
+            "chat"
+          ]
+        }
+      ]
+    }
+  ],
+  "roles": {
+    "defaultRole": "eletricista",
+    "roles": {
+      "coordenador": {
+        "label": "Coordenador / Supervisor",
+        "access": "*",
+        "subject": {
+          "entity": "AppUser",
+          "roleField": "roleTitle",
+          "bindRelations": false
+        }
+      },
+      "eletricista": {
+        "label": "Eletricista (inspeção)",
+        "subject": {
+          "entity": "AppUser",
+          "roleField": "roleTitle",
+          "bindRelations": false
+        },
+        "entities": {
+          "AppUser": {
+            "read": true,
+            "update": "record.id == user.subjectId",
+            "transitions": true
+          },
+          "MapFile": {
+            "read": "record.visibility == \"Pública\"",
+            "create": true,
+            "update": true,
+            "transitions": true
+          },
+          "Device": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "transitions": true
+          },
+          "DeviceComment": {
+            "read": true,
+            "create": true,
+            "update": "record.author == user.subjectId",
+            "delete": "record.author == user.subjectId"
+          },
+          "NetworkKey": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "transitions": true
+          },
+          "DefectMarker": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "delete": "record.creator == user.subjectId",
+            "transitions": true
+          },
+          "PruningRecord": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "transitions": true
+          },
+          "ChatMessage": {
+            "read": true,
+            "create": true
+          }
+        }
+      }
+    }
+  },
+  "views": [
+    {
+      "id": "dashboard",
+      "type": "Dashboard",
+      "title": "Painel",
+      "entity": "DefectMarker"
+    },
+    {
+      "id": "network-map",
+      "type": "Map",
+      "title": "Mapa da rede",
+      "entity": "Device",
+      "map": {
+        "geometryField": "geometry",
+        "labelField": "name",
+        "categoryField": "deviceType",
+        "statusField": "status",
+        "clusterThreshold": 50,
+        "statuses": [
+          {
+            "value": "NA (aberta)",
+            "color": "#16a34a",
+            "shape": "square"
+          },
+          {
+            "value": "NF (fechada)",
+            "color": "#dc2626",
+            "shape": "square"
+          },
+          {
+            "value": "Desconhecida",
+            "color": "#6b7280",
+            "shape": "square"
+          }
+        ],
+        "categories": [
+          {
+            "value": "KVA (transformador)",
+            "color": "#eab308",
+            "shape": "triangle"
+          },
+          {
+            "value": "RT (regulador)",
+            "color": "#2563eb",
+            "shape": "circle"
+          },
+          {
+            "value": "BC (banco de capacitores)",
+            "color": "#111827",
+            "shape": "circle"
+          }
+        ]
+      }
+    },
+    {
+      "id": "pruning-map",
+      "type": "Map",
+      "title": "Mapa das podas",
+      "entity": "PruningRecord",
+      "map": {
+        "geometryField": "geometry",
+        "labelField": "code",
+        "categoryField": "city",
+        "statusField": "status",
+        "clusterThreshold": 50
+      }
+    },
+    {
+      "id": "devices",
+      "type": "EntityList",
+      "title": "Equipamentos",
+      "entity": "Device",
+      "columns": [
+        "name",
+        "deviceType",
+        "file",
+        "city",
+        "feeder",
+        "operativeNumber",
+        "status",
+        "commentCount"
+      ]
+    },
+    {
+      "id": "device-comments",
+      "type": "EntityList",
+      "title": "Comentários",
+      "entity": "DeviceComment",
+      "columns": [
+        "code",
+        "device",
+        "author",
+        "text",
+        "recordedAt"
+      ]
+    },
+    {
+      "id": "defects",
+      "type": "EntityList",
+      "title": "Defeitos na rede",
+      "entity": "DefectMarker",
+      "columns": [
+        "code",
+        "creator",
+        "city",
+        "feeder",
+        "description",
+        "recordedAt",
+        "status",
+        "resolvedAt"
+      ]
+    },
+    {
+      "id": "defect-board",
+      "type": "KanbanBoard",
+      "title": "Defeitos por situação",
+      "entity": "DefectMarker",
+      "stateField": "status"
+    },
+    {
+      "id": "pruning",
+      "type": "EntityList",
+      "title": "Podas",
+      "entity": "PruningRecord",
+      "columns": [
+        "code",
+        "city",
+        "feeder",
+        "registeredBy",
+        "latitude",
+        "longitude",
+        "mapsLink",
+        "registeredAt",
+        "status"
+      ]
+    },
+    {
+      "id": "keys",
+      "type": "EntityList",
+      "title": "Chaves",
+      "entity": "NetworkKey",
+      "columns": [
+        "code",
+        "number",
+        "device",
+        "city",
+        "status",
+        "movedAt"
+      ]
+    },
+    {
+      "id": "files",
+      "type": "EntityList",
+      "title": "Arquivos KML/KMZ",
+      "entity": "MapFile",
+      "columns": [
+        "fileName",
+        "uploadedBy",
+        "city",
+        "visibility",
+        "sizeKb",
+        "featureCount",
+        "uploadedAt",
+        "status"
+      ]
+    },
+    {
+      "id": "chat",
+      "type": "EntityList",
+      "title": "Chat da equipe",
+      "entity": "ChatMessage",
+      "columns": [
+        "sentAt",
+        "kind",
+        "sender",
+        "recipient",
+        "topic",
+        "content"
+      ]
+    },
+    {
+      "id": "team",
+      "type": "EntityList",
+      "title": "Equipe (radar)",
+      "entity": "AppUser",
+      "columns": [
+        "displayName",
+        "roleTitle",
+        "city",
+        "presence",
+        "lastSeenAt",
+        "notificationsGranted",
+        "messageCount"
+      ]
+    },
+    {
+      "id": "reports",
+      "type": "ChartView",
+      "title": "Relatórios de poda",
+      "entity": "PruningRecord",
+      "charts": [
+        {
+          "id": "by-city",
+          "type": "bar",
+          "title": "Podas por cidade",
+          "groupBy": "city",
+          "aggregate": "count"
+        },
+        {
+          "id": "by-status",
+          "type": "bar",
+          "title": "Podas por situação",
+          "groupBy": "status",
+          "aggregate": "count"
+        },
+        {
+          "id": "by-month",
+          "type": "line",
+          "title": "Podas por mês",
+          "groupBy": "registeredAt",
+          "aggregate": "count"
+        }
+      ]
+    },
+    {
+      "id": "defect-reports",
+      "type": "ChartView",
+      "title": "Defeitos por alimentador",
+      "entity": "DefectMarker",
+      "charts": [
+        {
+          "id": "by-feeder",
+          "type": "bar",
+          "title": "Defeitos por alimentador",
+          "groupBy": "feeder",
+          "aggregate": "count"
+        },
+        {
+          "id": "defect-status",
+          "type": "bar",
+          "title": "Defeitos por situação",
+          "groupBy": "status",
+          "aggregate": "count"
+        }
+      ]
+    }
+  ],
+  "navigation": [
+    {
+      "view": "dashboard",
+      "label": "Painel"
+    },
+    {
+      "view": "network-map",
+      "label": "Mapa da rede",
+      "group": "Mapa"
+    },
+    {
+      "view": "pruning-map",
+      "label": "Mapa das podas",
+      "group": "Mapa"
+    },
+    {
+      "view": "devices",
+      "label": "Equipamentos",
+      "group": "Rede"
+    },
+    {
+      "view": "device-comments",
+      "label": "Comentários",
+      "group": "Rede"
+    },
+    {
+      "view": "keys",
+      "label": "Chaves",
+      "group": "Rede"
+    },
+    {
+      "view": "defects",
+      "label": "Defeitos na rede",
+      "group": "Campo"
+    },
+    {
+      "view": "defect-board",
+      "label": "Defeitos por situação",
+      "group": "Campo"
+    },
+    {
+      "view": "pruning",
+      "label": "Podas",
+      "group": "Campo"
+    },
+    {
+      "view": "chat",
+      "label": "Chat da equipe",
+      "group": "Equipe"
+    },
+    {
+      "view": "team",
+      "label": "Equipe (radar)",
+      "group": "Equipe"
+    },
+    {
+      "view": "files",
+      "label": "Arquivos KML/KMZ",
+      "group": "Dados",
+      "roles": [
+        "coordenador",
+        "eletricista"
+      ]
+    },
+    {
+      "view": "reports",
+      "label": "Relatórios de poda",
+      "group": "Dados"
+    },
+    {
+      "view": "defect-reports",
+      "label": "Defeitos por alimentador",
+      "group": "Dados",
+      "roles": [
+        "coordenador"
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "id": "broadcast",
+      "label": "Avisar a equipe no chat",
+      "entity": "DefectMarker",
+      "type": "run_workflow",
+      "workflow": "broadcast-defect",
+      "roles": [
+        "eletricista",
+        "coordenador"
+      ]
+    }
+  ],
+  "workflows": [
+    {
+      "id": "broadcast-defect",
+      "label": "Aviso do defeito no chat",
+      "enabled": true,
+      "trigger": {
+        "type": "record_command",
+        "entity": "DefectMarker",
+        "actionId": "broadcast",
+        "label": "Avisar a equipe no chat"
+      },
+      "steps": [
+        {
+          "id": "message",
+          "type": "create_record",
+          "entity": "ChatMessage",
+          "values": {
+            "kind": "Sistema",
+            "sender": "$record.creator",
+            "content": "$record.description",
+            "topic": "defeito_rede",
+            "dedupeKey": "$record.code"
+          }
+        },
+        {
+          "id": "notify",
+          "type": "notify",
+          "integration": "inapp",
+          "title": "Defeito marcado na rede",
+          "body": "Defeito $record.code em $record.city (alimentador $record.feeder) publicado no tópico defeito_rede."
+        }
+      ]
+    }
+  ],
+  "integrations": [
+    {
+      "id": "inapp",
+      "kind": "in_app",
+      "label": "Notificações no app"
+    },
+    {
+      "id": "mqtt",
+      "kind": "webhook",
+      "label": "MQTT inspecao_pro_podas_bebedouro_oficial",
+      "config": {
+        "urlEnv": "MQTT_BRIDGE_URL"
+      }
+    }
+  ],
+  "documents": [
+    {
+      "id": "pruning-report",
+      "entity": "PruningRecord",
+      "label": "Relatório de poda (PDF)",
+      "kind": "receipt",
+      "fields": [
+        {
+          "label": "Código",
+          "field": "code"
+        },
+        {
+          "label": "Cidade",
+          "field": "city"
+        },
+        {
+          "label": "Alimentador",
+          "field": "feeder"
+        },
+        {
+          "label": "Registrado por",
+          "field": "registeredBy"
+        },
+        {
+          "label": "Latitude",
+          "field": "latitude"
+        },
+        {
+          "label": "Longitude",
+          "field": "longitude"
+        },
+        {
+          "label": "Google Maps",
+          "field": "mapsLink"
+        },
+        {
+          "label": "Relatório",
+          "field": "report"
+        },
+        {
+          "label": "Situação",
+          "field": "status"
+        }
+      ],
+      "filename": {
+        "fields": [
+          {
+            "field": "code"
+          },
+          {
+            "field": "city"
+          }
+        ]
+      }
+    }
+  ],
+  "roleLandingViews": {
+    "coordenador": "dashboard",
+    "eletricista": "dashboard"
+  },
+  "evalAccess": {
+    "passcode": "EvalOnly!2026",
+    "accounts": [
+      {
+        "identifier": "eval.role1@example.test",
+        "role": "eletricista",
+        "subject": {
+          "entity": "AppUser",
+          "id": "Rafael Souza"
+        }
+      },
+      {
+        "identifier": "eval.role2@example.test",
+        "role": "coordenador",
+        "subject": {
+          "entity": "AppUser",
+          "id": "Camila Nogueira"
+        }
+      }
+    ]
+  }
+}

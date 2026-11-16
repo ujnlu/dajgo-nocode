@@ -1,0 +1,2272 @@
+{
+  "name": "口腔义齿加工",
+  "description": "面向义齿加工厂、数字化牙科技工所和口腔连锁供应链的病例接收、口扫扫描、CAD 设计、CAM 加工、烧结上釉、比色质检和出库发运工作台",
+  "category": "custom",
+  "archetype": "tob-pipeline",
+  "requiredKeywords": [
+    "义齿",
+    "口腔",
+    "扫描",
+    "设计",
+    "烧结",
+    "出库",
+    "dental lab",
+    "prosthesis",
+    "cad cam",
+    "sintering"
+  ],
+  "keywords": [
+    "牙冠",
+    "桥体",
+    "种植",
+    "口扫",
+    "比色",
+    "上釉",
+    "模型",
+    "氧化锆",
+    "crown",
+    "bridge",
+    "zirconia",
+    "shade check",
+    "milling",
+    "扫描件主视窗贯穿设计、烧结、比色与发运工序"
+  ],
+  "prioritySignals": [
+    "口腔义齿加工",
+    "扫描设计烧结",
+    "义齿出库",
+    "dental prosthesis lab",
+    "dental cad cam"
+  ],
+  "negativeKeywords": [
+    "宠物医院",
+    "医疗诊所",
+    "盐场",
+    "马术",
+    "充电桩"
+  ],
+  "primaryGoals": [
+    "track clinic cases, impression scans, design orders, prosthesis units, sintering runs, shade checks, material inventory, and shipping orders",
+    "coordinate digital dental manufacturing with QA and dispatch visibility"
+  ],
+  "conversionActions": [
+    "intake dental case",
+    "review CAD design",
+    "release shipment"
+  ],
+  "modulePacks": [
+    "proof"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "dental-prosthesis-lab",
+  "audience": "tob",
+  "app": {
+    "id": "dental_prosthesis_lab",
+    "name": "口腔义齿加工",
+    "layout": "sidebar-right",
+    "theme": "minimal",
+    "primaryColor": "#6d28d9",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "Clinic",
+        "label": "诊所",
+        "fields": [
+          {
+            "name": "name",
+            "label": "诊所名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "clinicCode",
+            "label": "诊所编码",
+            "type": "text"
+          },
+          {
+            "name": "doctor",
+            "label": "医生",
+            "type": "text"
+          },
+          {
+            "name": "tenant",
+            "label": "加工中心",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "name"
+      },
+      {
+        "name": "PatientCase",
+        "label": "病例",
+        "fields": [
+          {
+            "name": "caseNo",
+            "label": "病例号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "clinic",
+            "label": "诊所",
+            "type": "relation",
+            "relationEntity": "Clinic"
+          },
+          {
+            "name": "patientAlias",
+            "label": "患者代号",
+            "type": "text"
+          },
+          {
+            "name": "toothPosition",
+            "label": "牙位",
+            "type": "text"
+          },
+          {
+            "name": "dueDate",
+            "label": "交付日期",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "New",
+                "label": "New",
+                "color": "#94a3b8",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "In production",
+                "label": "In production"
+              },
+              {
+                "value": "QA hold",
+                "label": "QA hold"
+              },
+              {
+                "value": "Ready to ship",
+                "label": "Ready to ship"
+              },
+              {
+                "value": "Closed",
+                "label": "Closed",
+                "color": "#10b981",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Cancelled",
+                "label": "Cancelled",
+                "color": "#e11d48",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "New",
+                "to": "In production",
+                "label": "流转到In production"
+              },
+              {
+                "from": "In production",
+                "to": "QA hold",
+                "label": "流转到QA hold"
+              },
+              {
+                "from": "QA hold",
+                "to": "Ready to ship",
+                "label": "流转到Ready to ship"
+              },
+              {
+                "from": "Ready to ship",
+                "to": "Closed",
+                "label": "确认完成",
+                "terminalType": "completed"
+              },
+              {
+                "from": "New",
+                "to": "Cancelled",
+                "label": "取消",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "In production",
+                "to": "Cancelled",
+                "label": "取消",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "QA hold",
+                "to": "Cancelled",
+                "label": "取消",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Ready to ship",
+                "to": "Cancelled",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "加工中心",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "caseNo",
+        "stateField": "status"
+      },
+      {
+        "name": "ImpressionScan",
+        "label": "扫描件",
+        "fields": [
+          {
+            "name": "scanNo",
+            "label": "扫描号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "case",
+            "label": "病例",
+            "type": "relation",
+            "relationEntity": "PatientCase"
+          },
+          {
+            "name": "scanDate",
+            "label": "扫描日期",
+            "type": "date"
+          },
+          {
+            "name": "scanType",
+            "label": "扫描类型",
+            "type": "select",
+            "options": [
+              "Intraoral",
+              "Model scan",
+              "CBCT",
+              "Analog impression"
+            ]
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              "Received",
+              "Validated",
+              "Needs rescan",
+              "Archived"
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "加工中心",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "scanNo",
+        "stateField": "status"
+      },
+      {
+        "name": "DesignOrder",
+        "label": "设计工单",
+        "fields": [
+          {
+            "name": "orderNo",
+            "label": "工单号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "case",
+            "label": "病例",
+            "type": "relation",
+            "relationEntity": "PatientCase"
+          },
+          {
+            "name": "scan",
+            "label": "扫描件",
+            "type": "relation",
+            "relationEntity": "ImpressionScan"
+          },
+          {
+            "name": "designer",
+            "label": "设计师",
+            "type": "user"
+          },
+          {
+            "name": "material",
+            "label": "材料",
+            "type": "select",
+            "options": [
+              "Zirconia",
+              "Lithium disilicate",
+              "PMMA",
+              "Metal ceramic",
+              "Titanium"
+            ]
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Intake",
+                "label": "Intake",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Scanning",
+                "label": "Scanning",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Designing",
+                "label": "Designing",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 26
+              },
+              {
+                "value": "CAM queued",
+                "label": "CAM queued",
+                "color": "purple",
+                "category": "active",
+                "doneRatio": 39
+              },
+              {
+                "value": "Sintering",
+                "label": "Sintering",
+                "color": "orange",
+                "category": "active",
+                "doneRatio": 51
+              },
+              {
+                "value": "Finished",
+                "label": "Finished",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Shipped",
+                "label": "Shipped",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Rejected",
+                "label": "Rejected",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Intake",
+                "to": "Scanning",
+                "label": "进入扫描"
+              },
+              {
+                "from": "Scanning",
+                "to": "Designing",
+                "label": "开始设计"
+              },
+              {
+                "from": "Designing",
+                "to": "CAM queued",
+                "label": "提交加工"
+              },
+              {
+                "from": "CAM queued",
+                "to": "Sintering",
+                "label": "进入烧结"
+              },
+              {
+                "from": "Sintering",
+                "to": "Finished",
+                "label": "完成精修",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Finished",
+                "to": "Shipped",
+                "label": "出库发运",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Scanning",
+                "to": "Rejected",
+                "label": "退回重做",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Designing",
+                "to": "Rejected",
+                "label": "退回重做",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "CAM queued",
+                "to": "Rejected",
+                "label": "退回重做",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Sintering",
+                "to": "Rejected",
+                "label": "退回重做",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Intake",
+                "to": "Rejected",
+                "label": "拒绝",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "加工中心",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "orderNo",
+        "stateField": "status"
+      },
+      {
+        "name": "ProsthesisUnit",
+        "label": "义齿单元",
+        "fields": [
+          {
+            "name": "unitNo",
+            "label": "单元号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "designOrder",
+            "label": "设计工单",
+            "type": "relation",
+            "relationEntity": "DesignOrder"
+          },
+          {
+            "name": "unitType",
+            "label": "类型",
+            "type": "select",
+            "options": [
+              "Crown",
+              "Bridge",
+              "Implant crown",
+              "Inlay",
+              "Veneer"
+            ]
+          },
+          {
+            "name": "shade",
+            "label": "色号",
+            "type": "text"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              "Planned",
+              "Milled",
+              "Sintered",
+              "Glazed",
+              "QA hold",
+              "Packed"
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "加工中心",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "unitNo",
+        "stateField": "status"
+      },
+      {
+        "name": "SinteringRun",
+        "label": "烧结炉次",
+        "fields": [
+          {
+            "name": "runNo",
+            "label": "炉次号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "runDate",
+            "label": "炉次日期",
+            "type": "date"
+          },
+          {
+            "name": "furnaceNo",
+            "label": "炉号",
+            "type": "text"
+          },
+          {
+            "name": "material",
+            "label": "材料",
+            "type": "select",
+            "options": [
+              "Zirconia",
+              "Lithium disilicate",
+              "PMMA"
+            ]
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Planned",
+                "label": "Planned",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Running",
+                "label": "Running",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Cooling",
+                "label": "Cooling",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Released",
+                "label": "Released",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Failed",
+                "label": "Failed",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Planned",
+                "to": "Running",
+                "label": "开始烧结"
+              },
+              {
+                "from": "Running",
+                "to": "Cooling",
+                "label": "进入冷却"
+              },
+              {
+                "from": "Cooling",
+                "to": "Released",
+                "label": "炉次放行",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Running",
+                "to": "Failed",
+                "label": "烧结失败",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Planned",
+                "to": "Failed",
+                "label": "标记失败",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Cooling",
+                "to": "Failed",
+                "label": "标记失败",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "加工中心",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "runNo",
+        "stateField": "status"
+      },
+      {
+        "name": "ShadeCheck",
+        "label": "比色质检",
+        "fields": [
+          {
+            "name": "checkNo",
+            "label": "质检号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "unit",
+            "label": "义齿单元",
+            "type": "relation",
+            "relationEntity": "ProsthesisUnit"
+          },
+          {
+            "name": "checkDate",
+            "label": "质检日期",
+            "type": "date"
+          },
+          {
+            "name": "targetShade",
+            "label": "目标色号",
+            "type": "text"
+          },
+          {
+            "name": "deltaE",
+            "label": "色差",
+            "type": "number"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              "Pending",
+              "Pass",
+              "Remake"
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "加工中心",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "checkNo",
+        "stateField": "status"
+      },
+      {
+        "name": "ShippingOrder",
+        "label": "出库单",
+        "fields": [
+          {
+            "name": "shipNo",
+            "label": "出库号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "case",
+            "label": "病例",
+            "type": "relation",
+            "relationEntity": "PatientCase"
+          },
+          {
+            "name": "clinic",
+            "label": "诊所",
+            "type": "relation",
+            "relationEntity": "Clinic"
+          },
+          {
+            "name": "shipDate",
+            "label": "出库日期",
+            "type": "date"
+          },
+          {
+            "name": "carrier",
+            "label": "承运方",
+            "type": "text"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Draft",
+                "label": "Draft",
+                "color": "#94a3b8",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Packed",
+                "label": "Packed"
+              },
+              {
+                "value": "Shipped",
+                "label": "Shipped",
+                "color": "#d97706",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Delivered",
+                "label": "Delivered",
+                "color": "#10b981",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Returned",
+                "label": "Returned"
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Draft",
+                "to": "Packed",
+                "label": "流转到Packed"
+              },
+              {
+                "from": "Packed",
+                "to": "Shipped",
+                "label": "发货"
+              },
+              {
+                "from": "Shipped",
+                "to": "Delivered",
+                "label": "确认签收",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Delivered",
+                "to": "Returned",
+                "label": "流转到Returned"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "加工中心",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "shipNo",
+        "stateField": "status"
+      },
+      {
+        "name": "MaterialInventory",
+        "label": "材料库存",
+        "fields": [
+          {
+            "name": "sku",
+            "label": "材料 SKU",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "name",
+            "label": "材料名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "materialType",
+            "label": "材料类型",
+            "type": "select",
+            "options": [
+              "Zirconia blank",
+              "Stain",
+              "Glaze",
+              "Implant part",
+              "PMMA disk"
+            ]
+          },
+          {
+            "name": "stockQty",
+            "label": "库存数量",
+            "type": "number"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              "Available",
+              "Low stock",
+              "Reserved",
+              "Blocked"
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "加工中心",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "sku",
+        "stateField": "status"
+      },
+      {
+        "name": "AuditLog",
+        "label": "审计日志",
+        "fields": [
+          {
+            "name": "message",
+            "label": "事件",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "level",
+            "label": "级别",
+            "type": "status",
+            "options": [
+              "info",
+              "warn",
+              "error"
+            ]
+          },
+          {
+            "name": "actor",
+            "label": "操作者",
+            "type": "user"
+          },
+          {
+            "name": "source",
+            "label": "来源",
+            "type": "select",
+            "options": [
+              "case",
+              "scan",
+              "design",
+              "sintering",
+              "shipping"
+            ]
+          },
+          {
+            "name": "detail",
+            "label": "详情",
+            "type": "richText"
+          },
+          {
+            "name": "tenant",
+            "label": "加工中心",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "createdAt",
+            "label": "发生时间",
+            "type": "createdTime"
+          }
+        ],
+        "primaryField": "message",
+        "stateField": "level"
+      }
+    ],
+    "relationships": [
+      {
+        "sourceEntity": "PatientCase",
+        "sourceField": "clinic",
+        "targetEntity": "Clinic",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "ImpressionScan",
+        "sourceField": "case",
+        "targetEntity": "PatientCase",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "DesignOrder",
+        "sourceField": "case",
+        "targetEntity": "PatientCase",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "DesignOrder",
+        "sourceField": "scan",
+        "targetEntity": "ImpressionScan",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "ProsthesisUnit",
+        "sourceField": "designOrder",
+        "targetEntity": "DesignOrder",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "ShadeCheck",
+        "sourceField": "unit",
+        "targetEntity": "ProsthesisUnit",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "ShippingOrder",
+        "sourceField": "case",
+        "targetEntity": "PatientCase",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "ShippingOrder",
+        "sourceField": "clinic",
+        "targetEntity": "Clinic",
+        "type": "relation"
+      }
+    ],
+    "actions": [],
+    "queries": [],
+    "roles": {
+      "defaultRole": "operator",
+      "roles": {
+        "admin": {
+          "label": "管理员",
+          "access": "*"
+        },
+        "manager": {
+          "label": "经理",
+          "entities": {
+            "Clinic": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "PatientCase": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ImpressionScan": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "DesignOrder": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ProsthesisUnit": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "SinteringRun": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ShadeCheck": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ShippingOrder": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "MaterialInventory": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "operator": {
+          "label": "业务人员",
+          "entities": {
+            "Clinic": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "PatientCase": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "ImpressionScan": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "DesignOrder": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "ProsthesisUnit": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "SinteringRun": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "ShadeCheck": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "ShippingOrder": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "MaterialInventory": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "AuditLog": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            }
+          }
+        },
+        "auditor": {
+          "label": "审计员",
+          "entities": {
+            "Clinic": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "PatientCase": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "ImpressionScan": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "DesignOrder": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "ProsthesisUnit": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "SinteringRun": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "ShadeCheck": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "ShippingOrder": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "MaterialInventory": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "tenant_admin": {
+          "label": "租户管理员",
+          "entities": {
+            "Clinic": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "PatientCase": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ImpressionScan": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "DesignOrder": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ProsthesisUnit": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "SinteringRun": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ShadeCheck": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ShippingOrder": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "MaterialInventory": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "super_admin": {
+          "label": "超级管理员",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "Clinic_tenant_scope": {
+          "type": "sharing",
+          "entity": "Clinic",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "PatientCase_tenant_scope": {
+          "type": "sharing",
+          "entity": "PatientCase",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "ImpressionScan_tenant_scope": {
+          "type": "sharing",
+          "entity": "ImpressionScan",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "DesignOrder_tenant_scope": {
+          "type": "sharing",
+          "entity": "DesignOrder",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "ProsthesisUnit_tenant_scope": {
+          "type": "sharing",
+          "entity": "ProsthesisUnit",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "SinteringRun_tenant_scope": {
+          "type": "sharing",
+          "entity": "SinteringRun",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "ShadeCheck_tenant_scope": {
+          "type": "sharing",
+          "entity": "ShadeCheck",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "ShippingOrder_tenant_scope": {
+          "type": "sharing",
+          "entity": "ShippingOrder",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "MaterialInventory_tenant_scope": {
+          "type": "sharing",
+          "entity": "MaterialInventory",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "AuditLog_tenant_scope": {
+          "type": "sharing",
+          "entity": "AuditLog",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        }
+      },
+      "assignment": {
+        "DesignOrder_assign_current_user": {
+          "type": "assignment",
+          "label": "设计工单 owner assignment",
+          "entity": "DesignOrder",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "designer": "$user.id"
+            }
+          }
+        },
+        "AuditLog_assign_current_user": {
+          "type": "assignment",
+          "label": "审计日志 owner assignment",
+          "entity": "AuditLog",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "actor": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {
+        "dental-audit-log_admin_visibility": {
+          "type": "visibility",
+          "label": "审计日志 visibility",
+          "roles": [
+            "admin"
+          ],
+          "condition": "user.role == \"admin\"",
+          "effect": {
+            "view": "dental-audit-log",
+            "visible": true
+          }
+        }
+      },
+      "approval": {},
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_DesignOrder_assign_current_user",
+        "label": "设计工单 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "DesignOrder",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "designer": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_AuditLog_assign_current_user",
+        "label": "审计日志 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "AuditLog",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "actor": "$user.id"
+            }
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "dental-command-center",
+        "type": "CompositeView",
+        "title": "义齿加工中心",
+        "children": [
+          {
+            "inline": {
+              "id": "dental-kpi",
+              "type": "StatsGridView",
+              "title": "生产指标",
+              "entity": "DesignOrder",
+              "columns": 3,
+              "stats": [
+                {
+                  "label": "设计工单",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "scan-line"
+                },
+                {
+                  "label": "烧结炉次",
+                  "entity": "SinteringRun",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "flame"
+                },
+                {
+                  "label": "出库单",
+                  "entity": "ShippingOrder",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "package-check"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "dental-tabs",
+              "type": "TabContainerView",
+              "title": "加工对象",
+              "tabs": [
+                {
+                  "label": "病例",
+                  "icon": "folder-open",
+                  "inline": {
+                    "id": "patient-case-list",
+                    "type": "EntityList",
+                    "title": "病例",
+                    "entity": "PatientCase",
+                    "columns": [
+                      "caseNo",
+                      "clinic",
+                      "patientAlias",
+                      "toothPosition",
+                      "dueDate",
+                      "status"
+                    ],
+                    "filters": [
+                      "clinic",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "扫描",
+                  "icon": "scan-line",
+                  "inline": {
+                    "id": "scan-list",
+                    "type": "EntityList",
+                    "title": "扫描件",
+                    "entity": "ImpressionScan",
+                    "columns": [
+                      "scanNo",
+                      "case",
+                      "scanDate",
+                      "scanType",
+                      "status"
+                    ],
+                    "filters": [
+                      "scanType",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "设计",
+                  "icon": "pen-tool",
+                  "inline": {
+                    "id": "design-order-list",
+                    "type": "EntityList",
+                    "title": "设计工单",
+                    "entity": "DesignOrder",
+                    "columns": [
+                      "orderNo",
+                      "case",
+                      "designer",
+                      "material",
+                      "status"
+                    ],
+                    "filters": [
+                      "material",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "烧结",
+                  "icon": "flame",
+                  "inline": {
+                    "id": "sintering-run-list",
+                    "type": "EntityList",
+                    "title": "烧结炉次",
+                    "entity": "SinteringRun",
+                    "columns": [
+                      "runNo",
+                      "runDate",
+                      "furnaceNo",
+                      "material",
+                      "status"
+                    ],
+                    "filters": [
+                      "material",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "dental-clinic-workspace",
+        "type": "CompositeView",
+        "title": "诊所客户与义齿交付工作台",
+        "children": [
+          {
+            "inline": {
+              "id": "dental-customer-360",
+              "type": "Customer360View",
+              "title": "合作诊所 360",
+              "entity": "Clinic",
+              "summaryFields": [
+                "tenant"
+              ],
+              "targetField": "doctor",
+              "sourceField": "clinicCode",
+              "subjectField": "name"
+            }
+          },
+          {
+            "inline": {
+              "id": "dental-account-plan",
+              "type": "AccountPlanView",
+              "title": "诊所合作计划",
+              "entity": "Clinic",
+              "summaryFields": [
+                "tenant"
+              ],
+              "targetField": "doctor",
+              "sourceField": "clinicCode",
+              "subjectField": "name"
+            }
+          },
+          {
+            "inline": {
+              "id": "dental-customer-success",
+              "type": "CustomerSuccessView",
+              "title": "病例交付健康度",
+              "entity": "PatientCase",
+              "summaryFields": [
+                "caseNo",
+                "tenant"
+              ],
+              "dueField": "dueDate",
+              "categoryField": "toothPosition",
+              "sourceField": "clinic",
+              "subjectField": "patientAlias",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "dental-opportunity-stage",
+              "type": "OpportunityStageView",
+              "title": "义齿病例阶段",
+              "entity": "PatientCase",
+              "summaryFields": [
+                "patientAlias",
+                "tenant"
+              ],
+              "dueField": "dueDate",
+              "categoryField": "toothPosition",
+              "stageField": "status",
+              "sourceField": "clinic",
+              "subjectField": "caseNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "dental-service-console",
+              "type": "ServiceConsoleView",
+              "title": "义齿病例服务台",
+              "entity": "PatientCase",
+              "summaryFields": [
+                "tenant"
+              ],
+              "targetField": "patientAlias",
+              "dueField": "dueDate",
+              "categoryField": "toothPosition",
+              "sourceField": "clinic",
+              "subjectField": "caseNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "dental-contact-relationship",
+              "type": "ContactRelationshipView",
+              "title": "诊所与病例关系",
+              "entity": "PatientCase",
+              "summaryFields": [
+                "dueDate",
+                "tenant"
+              ],
+              "targetField": "patientAlias",
+              "categoryField": "toothPosition",
+              "sourceField": "clinic",
+              "subjectField": "caseNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "dental-partner-pipeline",
+              "type": "PartnerPipelineView",
+              "title": "诊所交付管道",
+              "entity": "ShippingOrder",
+              "summaryFields": [
+                "tenant"
+              ],
+              "dateField": "shipDate",
+              "targetField": "carrier",
+              "categoryField": "case",
+              "stageField": "status",
+              "sourceField": "clinic",
+              "subjectField": "shipNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "dental-activity-timeline",
+              "type": "ActivityTimelineView",
+              "title": "义齿加工审计时间线",
+              "entity": "AuditLog",
+              "summaryFields": [
+                "tenant"
+              ],
+              "descriptionField": "detail",
+              "dateField": "createdAt",
+              "categoryField": "source",
+              "subjectField": "message",
+              "statusField": "level",
+              "ownerField": "actor"
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "scan-board",
+        "type": "KanbanBoard",
+        "title": "扫描接收看板",
+        "entity": "ImpressionScan",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "case",
+          "scanDate",
+          "scanType"
+        ]
+      },
+      {
+        "id": "design-board",
+        "type": "KanbanBoard",
+        "title": "设计加工看板",
+        "entity": "DesignOrder",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "case",
+          "designer",
+          "material"
+        ]
+      },
+      {
+        "id": "sintering-calendar",
+        "type": "CalendarView",
+        "title": "烧结炉次日历",
+        "entity": "SinteringRun",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "titleField": "runNo",
+        "dateField": "runDate",
+        "colorField": "status"
+      },
+      {
+        "id": "sintering-board",
+        "type": "KanbanBoard",
+        "title": "烧结炉次看板",
+        "entity": "SinteringRun",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "runDate",
+          "furnaceNo",
+          "material"
+        ]
+      },
+      {
+        "id": "shade-qc-board",
+        "type": "KanbanBoard",
+        "title": "比色质检看板",
+        "entity": "ShadeCheck",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "unit",
+          "targetShade",
+          "deltaE"
+        ]
+      },
+      {
+        "id": "material-inventory",
+        "type": "InventoryView",
+        "title": "材料库存",
+        "entity": "MaterialInventory",
+        "categoryField": "materialType",
+        "nameField": "name",
+        "quantityField": "stockQty",
+        "skuField": "sku",
+        "locationField": "status"
+      },
+      {
+        "id": "shipping-board",
+        "type": "KanbanBoard",
+        "title": "出库发运看板",
+        "entity": "ShippingOrder",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "case",
+          "clinic",
+          "shipDate",
+          "carrier"
+        ]
+      },
+      {
+        "id": "dental-analytics",
+        "type": "ChartView",
+        "title": "加工分析",
+        "charts": [
+          {
+            "id": "order-status",
+            "chartType": "bar",
+            "title": "工单状态",
+            "entity": "DesignOrder",
+            "xField": "status",
+            "yField": "orderNo",
+            "aggregate": "count"
+          },
+          {
+            "id": "material-stock",
+            "chartType": "bar",
+            "title": "材料库存",
+            "entity": "MaterialInventory",
+            "xField": "materialType",
+            "yField": "stockQty",
+            "aggregate": "sum"
+          }
+        ]
+      },
+      {
+        "id": "dental-audit-log",
+        "type": "LogView",
+        "title": "审计日志",
+        "entity": "AuditLog",
+        "timestampField": "createdAt",
+        "messageField": "message",
+        "levelField": "level",
+        "sourceField": "source",
+        "userField": "actor",
+        "detailField": "detail"
+      },
+      {
+        "id": "dental-agent",
+        "type": "AgentPanel",
+        "title": "义齿加工助手",
+        "suggestions": [
+          {
+            "id": "scan-rescan",
+            "title": "检查重扫风险",
+            "description": "找出待验证、需重扫和临期病例",
+            "actionLabel": "查看扫描"
+          },
+          {
+            "id": "design-bottleneck",
+            "title": "梳理设计瓶颈",
+            "description": "按设计师、材料和状态整理待加工工单",
+            "actionLabel": "查看设计"
+          },
+          {
+            "id": "ship-ready",
+            "title": "准备出库发运",
+            "description": "核对烧结、比色和包装状态后生成发运清单",
+            "actionLabel": "查看出库"
+          }
+        ]
+      },
+      {
+        "id": "dental-prosthesis-lab--enterprise--record-highlights",
+        "type": "RecordHighlightsView",
+        "title": "Record highlights",
+        "entity": "Clinic",
+        "summaryFields": [
+          "name",
+          "clinicCode",
+          "doctor",
+          "tenant"
+        ]
+      },
+      {
+        "id": "dental-prosthesis-lab--enterprise--global-search",
+        "type": "GlobalSearchView",
+        "title": "Global search",
+        "entity": "Clinic",
+        "summaryFields": [
+          "name",
+          "clinicCode",
+          "doctor",
+          "tenant"
+        ]
+      },
+      {
+        "id": "dental-prosthesis-lab--enterprise--quick-action-bar",
+        "type": "QuickActionBarView",
+        "title": "Quick actions",
+        "entity": "Clinic",
+        "summaryFields": [
+          "name",
+          "clinicCode",
+          "doctor",
+          "tenant"
+        ]
+      },
+      {
+        "id": "dental-prosthesis-lab--enterprise--airecord-summary",
+        "type": "AIRecordSummaryView",
+        "title": "AI record summary",
+        "entity": "Clinic",
+        "summaryFields": [
+          "name",
+          "clinicCode",
+          "doctor",
+          "tenant"
+        ]
+      },
+      {
+        "id": "dental-prosthesis-lab--enterprise--approval-panel",
+        "type": "ApprovalPanelView",
+        "title": "Approval panel",
+        "entity": "Clinic",
+        "summaryFields": [
+          "name",
+          "clinicCode",
+          "doctor",
+          "tenant"
+        ]
+      },
+      {
+        "id": "dental-prosthesis-lab--enterprise--bulk-edit",
+        "type": "BulkEditView",
+        "title": "Bulk edit",
+        "entity": "Clinic",
+        "summaryFields": [
+          "name",
+          "clinicCode",
+          "doctor",
+          "tenant"
+        ]
+      },
+      {
+        "id": "dental-prosthesis-lab--enterprise--import-wizard",
+        "type": "ImportWizardView",
+        "title": "Import wizard",
+        "entity": "Clinic",
+        "summaryFields": [
+          "name",
+          "clinicCode",
+          "doctor",
+          "tenant"
+        ]
+      },
+      {
+        "id": "dental-prosthesis-lab--enterprise--process-timeline",
+        "type": "ProcessTimelineView",
+        "title": "Process timeline",
+        "entity": "Clinic",
+        "summaryFields": [
+          "name",
+          "clinicCode",
+          "doctor",
+          "tenant"
+        ]
+      },
+      {
+        "id": "dental-prosthesis-lab--enterprise--data-quality",
+        "type": "DataQualityView",
+        "title": "Data quality",
+        "entity": "Clinic",
+        "summaryFields": [
+          "name",
+          "clinicCode",
+          "doctor",
+          "tenant"
+        ]
+      },
+      {
+        "id": "dental-prosthesis-lab--enterprise--quick-actions",
+        "type": "QuickActionsView",
+        "title": "Quick actions",
+        "entity": "Clinic",
+        "summaryFields": [
+          "name",
+          "clinicCode",
+          "doctor",
+          "tenant"
+        ]
+      },
+      {
+        "id": "clinic-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "诊所管理",
+        "entity": "Clinic",
+        "columns": [
+          "name",
+          "clinicCode",
+          "doctor",
+          "tenant"
+        ],
+        "search": [
+          "name",
+          "clinicCode",
+          "doctor",
+          "tenant"
+        ],
+        "filters": [],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "prosthesis-unit-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "义齿单元管理",
+        "entity": "ProsthesisUnit",
+        "columns": [
+          "unitNo",
+          "designOrder",
+          "unitType",
+          "shade",
+          "status",
+          "tenant"
+        ],
+        "search": [
+          "unitNo",
+          "shade",
+          "tenant"
+        ],
+        "filters": [
+          "unitType",
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "shade-check-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "比色质检管理",
+        "entity": "ShadeCheck",
+        "columns": [
+          "checkNo",
+          "unit",
+          "checkDate",
+          "targetShade",
+          "deltaE",
+          "status"
+        ],
+        "search": [
+          "checkNo",
+          "targetShade",
+          "tenant"
+        ],
+        "filters": [
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "shipping-order-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "出库单管理",
+        "entity": "ShippingOrder",
+        "columns": [
+          "shipNo",
+          "case",
+          "clinic",
+          "shipDate",
+          "carrier",
+          "status"
+        ],
+        "search": [
+          "shipNo",
+          "carrier",
+          "tenant"
+        ],
+        "filters": [
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "material-inventory-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "材料库存管理",
+        "entity": "MaterialInventory",
+        "columns": [
+          "sku",
+          "name",
+          "materialType",
+          "stockQty",
+          "status",
+          "tenant"
+        ],
+        "search": [
+          "sku",
+          "name",
+          "tenant"
+        ],
+        "filters": [
+          "materialType",
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "义齿加工中心",
+        "view": "dental-command-center",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "诊所客户与义齿交付工作台",
+        "view": "dental-clinic-workspace",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "扫描接收看板",
+        "view": "scan-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "设计加工看板",
+        "view": "design-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "烧结炉次日历",
+        "view": "sintering-calendar",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "烧结炉次看板",
+        "view": "sintering-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "比色质检看板",
+        "view": "shade-qc-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "材料库存",
+        "view": "material-inventory",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      }
+    ]
+  }
+}

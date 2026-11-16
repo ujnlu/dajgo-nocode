@@ -1,0 +1,2054 @@
+{
+  "name": "污水处理厂运行",
+  "description": "面向污水处理厂运行、化验、设备和环保合规团队的工艺单元、在线数据、水样化验、药剂投加、污泥外运、维修和排放报表工作台",
+  "category": "custom",
+  "archetype": "tob-dashboard",
+  "requiredKeywords": [
+    "污水处理",
+    "污水厂",
+    "曝气",
+    "出水",
+    "水样化验",
+    "污泥",
+    "wastewater",
+    "treatment plant",
+    "effluent",
+    "aeration",
+    "sludge"
+  ],
+  "keywords": [
+    "进水",
+    "COD",
+    "氨氮",
+    "总磷",
+    "药剂",
+    "在线监测",
+    "排污许可",
+    "脱水",
+    "influent",
+    "lab sample",
+    "chemical dose",
+    "compliance report",
+    "dewatering",
+    "进水到出水的工艺流线穿插加药、化验、污泥与排放点"
+  ],
+  "prioritySignals": [
+    "污水处理厂",
+    "污水厂运行",
+    "排放达标",
+    "wastewater treatment",
+    "effluent compliance"
+  ],
+  "negativeKeywords": [
+    "自来水管网",
+    "垃圾焚烧",
+    "光伏电站",
+    "社区食堂",
+    "水族馆"
+  ],
+  "primaryGoals": [
+    "manage treatment plants, process units, sensor readings, lab samples, chemical dosing, sludge hauls, maintenance work, and compliance reports",
+    "keep wastewater operations, lab evidence, and discharge compliance traceable"
+  ],
+  "conversionActions": [
+    "review process dashboard",
+    "submit lab sample",
+    "issue compliance report"
+  ],
+  "modulePacks": [
+    "proof",
+    "booking"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "wastewater-treatment-operations",
+  "audience": "tob",
+  "app": {
+    "id": "wastewater_treatment_operations",
+    "name": "污水处理厂运行",
+    "layout": "top-nav",
+    "theme": "minimal",
+    "primaryColor": "#0f766e",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "TreatmentPlant",
+        "label": "处理厂",
+        "fields": [
+          {
+            "name": "name",
+            "label": "厂站名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "plantCode",
+            "label": "厂站编码",
+            "type": "text"
+          },
+          {
+            "name": "designCapacity",
+            "label": "设计规模",
+            "type": "number"
+          },
+          {
+            "name": "operator",
+            "label": "运行单位",
+            "type": "text"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "name"
+      },
+      {
+        "name": "ProcessUnit",
+        "label": "工艺单元",
+        "fields": [
+          {
+            "name": "unitName",
+            "label": "单元名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "plant",
+            "label": "处理厂",
+            "type": "relation",
+            "relationEntity": "TreatmentPlant"
+          },
+          {
+            "name": "unitType",
+            "label": "单元类型",
+            "type": "select",
+            "options": [
+              "Influent",
+              "Aeration",
+              "Clarifier",
+              "Disinfection",
+              "Sludge dewatering"
+            ]
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              "Normal",
+              "Watch",
+              "Abnormal",
+              "Offline"
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "unitName"
+      },
+      {
+        "name": "SensorReading",
+        "label": "在线数据",
+        "fields": [
+          {
+            "name": "readingNo",
+            "label": "读数号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "unit",
+            "label": "工艺单元",
+            "type": "relation",
+            "relationEntity": "ProcessUnit"
+          },
+          {
+            "name": "metric",
+            "label": "指标",
+            "type": "select",
+            "options": [
+              "COD",
+              "NH3-N",
+              "TP",
+              "DO",
+              "Flow"
+            ]
+          },
+          {
+            "name": "value",
+            "label": "数值",
+            "type": "number"
+          },
+          {
+            "name": "readingTime",
+            "label": "时间",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Normal",
+                "label": "Normal",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Warning",
+                "label": "Warning",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Exceeded",
+                "label": "Exceeded",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              },
+              {
+                "value": "Invalid",
+                "label": "Invalid",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Invalid",
+                "to": "Normal",
+                "label": "确认有效",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Normal",
+                "to": "Warning",
+                "label": "预警复核"
+              },
+              {
+                "from": "Warning",
+                "to": "Exceeded",
+                "label": "登记超标",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Warning",
+                "to": "Invalid",
+                "label": "流转到Invalid"
+              },
+              {
+                "from": "Invalid",
+                "to": "Exceeded",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "readingNo",
+        "stateField": "status"
+      },
+      {
+        "name": "LabSample",
+        "label": "水样化验",
+        "fields": [
+          {
+            "name": "sampleNo",
+            "label": "样本号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "plant",
+            "label": "处理厂",
+            "type": "relation",
+            "relationEntity": "TreatmentPlant"
+          },
+          {
+            "name": "samplePoint",
+            "label": "采样点",
+            "type": "select",
+            "options": [
+              "Influent",
+              "Aeration tank",
+              "Effluent",
+              "Sludge"
+            ]
+          },
+          {
+            "name": "sampleDate",
+            "label": "采样日期",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Collected",
+                "label": "Collected",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Testing",
+                "label": "Testing",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Reviewed",
+                "label": "Reviewed",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Retest",
+                "label": "Retest",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Collected",
+                "to": "Testing",
+                "label": "开始化验"
+              },
+              {
+                "from": "Testing",
+                "to": "Reviewed",
+                "label": "复核通过",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Testing",
+                "to": "Retest",
+                "label": "复测",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Collected",
+                "to": "Retest",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "sampleNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_LabSample_approval_policy",
+            "label": "水样化验审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_LabSample_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "ChemicalDose",
+        "label": "药剂投加",
+        "fields": [
+          {
+            "name": "doseNo",
+            "label": "投加记录号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "unit",
+            "label": "工艺单元",
+            "type": "relation",
+            "relationEntity": "ProcessUnit"
+          },
+          {
+            "name": "chemical",
+            "label": "药剂",
+            "type": "select",
+            "options": [
+              "PAC",
+              "PAM",
+              "Carbon source",
+              "Sodium hypochlorite"
+            ]
+          },
+          {
+            "name": "doseAmount",
+            "label": "投加量",
+            "type": "number"
+          },
+          {
+            "name": "doseDate",
+            "label": "投加日期",
+            "type": "date"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "doseNo"
+      },
+      {
+        "name": "SludgeHaul",
+        "label": "污泥外运",
+        "fields": [
+          {
+            "name": "haulNo",
+            "label": "外运单号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "plant",
+            "label": "处理厂",
+            "type": "relation",
+            "relationEntity": "TreatmentPlant"
+          },
+          {
+            "name": "weightTon",
+            "label": "吨数",
+            "type": "number"
+          },
+          {
+            "name": "haulDate",
+            "label": "外运日期",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Scheduled",
+                "label": "Scheduled",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Loaded",
+                "label": "Loaded",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Disposed",
+                "label": "Disposed",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Rejected",
+                "label": "Rejected",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Scheduled",
+                "to": "Loaded",
+                "label": "装车过磅"
+              },
+              {
+                "from": "Loaded",
+                "to": "Disposed",
+                "label": "处置确认",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Loaded",
+                "to": "Rejected",
+                "label": "处置拒收",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Scheduled",
+                "to": "Rejected",
+                "label": "拒绝",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "haulNo",
+        "stateField": "status"
+      },
+      {
+        "name": "MaintenanceWorkOrder",
+        "label": "维修工单",
+        "fields": [
+          {
+            "name": "orderNo",
+            "label": "工单号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "unit",
+            "label": "工艺单元",
+            "type": "relation",
+            "relationEntity": "ProcessUnit"
+          },
+          {
+            "name": "faultType",
+            "label": "故障类型",
+            "type": "select",
+            "options": [
+              "Pump",
+              "Blower",
+              "Mixer",
+              "Sensor",
+              "Valve"
+            ]
+          },
+          {
+            "name": "owner",
+            "label": "负责人",
+            "type": "user"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Open",
+                "label": "Open",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Assigned",
+                "label": "Assigned",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Repairing",
+                "label": "Repairing",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 60
+              },
+              {
+                "value": "Closed",
+                "label": "Closed",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Open",
+                "to": "Assigned",
+                "label": "派发维修"
+              },
+              {
+                "from": "Assigned",
+                "to": "Repairing",
+                "label": "开始维修"
+              },
+              {
+                "from": "Repairing",
+                "to": "Closed",
+                "label": "关闭工单",
+                "terminalType": "completed"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "orderNo",
+        "stateField": "status"
+      },
+      {
+        "name": "ComplianceReport",
+        "label": "排放报表",
+        "fields": [
+          {
+            "name": "reportNo",
+            "label": "报表号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "plant",
+            "label": "处理厂",
+            "type": "relation",
+            "relationEntity": "TreatmentPlant"
+          },
+          {
+            "name": "period",
+            "label": "周期",
+            "type": "text"
+          },
+          {
+            "name": "submittedDate",
+            "label": "提交日期",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Draft",
+                "label": "Draft",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Reviewing",
+                "label": "Reviewing",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Submitted",
+                "label": "Submitted",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Returned",
+                "label": "Returned",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Draft",
+                "to": "Reviewing",
+                "label": "提交复核"
+              },
+              {
+                "from": "Reviewing",
+                "to": "Submitted",
+                "label": "提交监管",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Reviewing",
+                "to": "Returned",
+                "label": "退回补正",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Draft",
+                "to": "Returned",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "reportNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_ComplianceReport_approval_policy",
+            "label": "排放报表审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_ComplianceReport_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "AuditLog",
+        "label": "审计日志",
+        "fields": [
+          {
+            "name": "message",
+            "label": "事件",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "level",
+            "label": "级别",
+            "type": "status",
+            "options": [
+              "info",
+              "warn",
+              "error"
+            ]
+          },
+          {
+            "name": "actor",
+            "label": "操作者",
+            "type": "user"
+          },
+          {
+            "name": "source",
+            "label": "来源",
+            "type": "select",
+            "options": [
+              "process",
+              "lab",
+              "chemical",
+              "sludge",
+              "compliance"
+            ]
+          },
+          {
+            "name": "detail",
+            "label": "详情",
+            "type": "richText"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "createdAt",
+            "label": "发生时间",
+            "type": "createdTime"
+          }
+        ],
+        "primaryField": "message",
+        "stateField": "level"
+      }
+    ],
+    "relationships": [
+      {
+        "sourceEntity": "ProcessUnit",
+        "sourceField": "plant",
+        "targetEntity": "TreatmentPlant",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "SensorReading",
+        "sourceField": "unit",
+        "targetEntity": "ProcessUnit",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "LabSample",
+        "sourceField": "plant",
+        "targetEntity": "TreatmentPlant",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "ChemicalDose",
+        "sourceField": "unit",
+        "targetEntity": "ProcessUnit",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "SludgeHaul",
+        "sourceField": "plant",
+        "targetEntity": "TreatmentPlant",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "MaintenanceWorkOrder",
+        "sourceField": "unit",
+        "targetEntity": "ProcessUnit",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "ComplianceReport",
+        "sourceField": "plant",
+        "targetEntity": "TreatmentPlant",
+        "type": "relation"
+      }
+    ],
+    "actions": [
+      {
+        "entity": "LabSample",
+        "id": "submit_LabSample_approval_policy",
+        "label": "水样化验审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_LabSample_approval_policy"
+      },
+      {
+        "entity": "ComplianceReport",
+        "id": "submit_ComplianceReport_approval_policy",
+        "label": "排放报表审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_ComplianceReport_approval_policy"
+      }
+    ],
+    "queries": [],
+    "roles": {
+      "defaultRole": "operator",
+      "roles": {
+        "admin": {
+          "label": "管理员",
+          "access": "*"
+        },
+        "manager": {
+          "label": "经理",
+          "entities": {
+            "TreatmentPlant": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ProcessUnit": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "SensorReading": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "LabSample": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ChemicalDose": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "SludgeHaul": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "MaintenanceWorkOrder": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ComplianceReport": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "operator": {
+          "label": "业务人员",
+          "entities": {
+            "TreatmentPlant": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "ProcessUnit": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "SensorReading": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "LabSample": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "ChemicalDose": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "SludgeHaul": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "MaintenanceWorkOrder": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "ComplianceReport": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "AuditLog": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            }
+          }
+        },
+        "auditor": {
+          "label": "审计员",
+          "entities": {
+            "TreatmentPlant": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "ProcessUnit": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "SensorReading": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "LabSample": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "ChemicalDose": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "SludgeHaul": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "MaintenanceWorkOrder": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "ComplianceReport": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "tenant_admin": {
+          "label": "租户管理员",
+          "entities": {
+            "TreatmentPlant": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ProcessUnit": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "SensorReading": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "LabSample": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ChemicalDose": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "SludgeHaul": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "MaintenanceWorkOrder": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ComplianceReport": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "super_admin": {
+          "label": "超级管理员",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "TreatmentPlant_tenant_scope": {
+          "type": "sharing",
+          "entity": "TreatmentPlant",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "ProcessUnit_tenant_scope": {
+          "type": "sharing",
+          "entity": "ProcessUnit",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "SensorReading_tenant_scope": {
+          "type": "sharing",
+          "entity": "SensorReading",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "LabSample_tenant_scope": {
+          "type": "sharing",
+          "entity": "LabSample",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "ChemicalDose_tenant_scope": {
+          "type": "sharing",
+          "entity": "ChemicalDose",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "SludgeHaul_tenant_scope": {
+          "type": "sharing",
+          "entity": "SludgeHaul",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "MaintenanceWorkOrder_tenant_scope": {
+          "type": "sharing",
+          "entity": "MaintenanceWorkOrder",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "ComplianceReport_tenant_scope": {
+          "type": "sharing",
+          "entity": "ComplianceReport",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "AuditLog_tenant_scope": {
+          "type": "sharing",
+          "entity": "AuditLog",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        }
+      },
+      "assignment": {
+        "MaintenanceWorkOrder_assign_current_user": {
+          "type": "assignment",
+          "label": "维修工单 owner assignment",
+          "entity": "MaintenanceWorkOrder",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "owner": "$user.id"
+            }
+          }
+        },
+        "AuditLog_assign_current_user": {
+          "type": "assignment",
+          "label": "审计日志 owner assignment",
+          "entity": "AuditLog",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "actor": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {
+        "wastewater-audit-log_admin_visibility": {
+          "type": "visibility",
+          "label": "审计日志 visibility",
+          "roles": [
+            "admin"
+          ],
+          "condition": "user.role == \"admin\"",
+          "effect": {
+            "view": "wastewater-audit-log",
+            "visible": true
+          }
+        }
+      },
+      "approval": {
+        "LabSample_approval_policy": {
+          "type": "approval",
+          "label": "水样化验审批规则",
+          "entity": "LabSample",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "triggerStates": [
+              "Reviewed"
+            ]
+          }
+        },
+        "ComplianceReport_approval_policy": {
+          "type": "approval",
+          "label": "排放报表审批规则",
+          "entity": "ComplianceReport",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "triggerStates": [
+              "Reviewing"
+            ]
+          }
+        }
+      },
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_MaintenanceWorkOrder_assign_current_user",
+        "label": "维修工单 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "MaintenanceWorkOrder",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "owner": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_AuditLog_assign_current_user",
+        "label": "审计日志 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "AuditLog",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "actor": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_LabSample_approval_policy",
+        "label": "水样化验 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "LabSample",
+          "actionId": "submit_LabSample_approval_policy",
+          "label": "水样化验 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_LabSample_approval_policy",
+            "policyId": "policy_LabSample_approval_policy",
+            "requiredApprovals": 1
+          }
+        ]
+      },
+      {
+        "id": "rule_ComplianceReport_approval_policy",
+        "label": "排放报表 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "ComplianceReport",
+          "actionId": "submit_ComplianceReport_approval_policy",
+          "label": "排放报表 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_ComplianceReport_approval_policy",
+            "policyId": "policy_ComplianceReport_approval_policy",
+            "requiredApprovals": 1
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "wastewater-command-center",
+        "type": "CompositeView",
+        "title": "污水厂运行中心",
+        "children": [
+          {
+            "inline": {
+              "id": "wastewater-kpi",
+              "type": "StatsGridView",
+              "title": "运行指标",
+              "entity": "SensorReading",
+              "columns": 3,
+              "stats": [
+                {
+                  "label": "在线读数",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "activity"
+                },
+                {
+                  "label": "水样化验",
+                  "entity": "LabSample",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "flask-conical"
+                },
+                {
+                  "label": "污泥外运",
+                  "entity": "SludgeHaul",
+                  "aggregation": "sum",
+                  "field": "weightTon",
+                  "format": "number",
+                  "icon": "truck"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "wastewater-anomaly-detection",
+              "type": "AnomalyDetectionView",
+              "title": "在线指标异常",
+              "entity": "SensorReading",
+              "summaryFields": [
+                "unit",
+                "tenant"
+              ],
+              "dateField": "readingTime",
+              "metricField": "value",
+              "categoryField": "metric",
+              "sourceField": "unit",
+              "subjectField": "readingNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "wastewater-sla-monitor",
+              "type": "SLAMonitorView",
+              "title": "维修工单 SLA",
+              "entity": "MaintenanceWorkOrder",
+              "summaryFields": [
+                "unit",
+                "tenant"
+              ],
+              "categoryField": "faultType",
+              "sourceField": "unit",
+              "subjectField": "orderNo",
+              "statusField": "status",
+              "ownerField": "owner"
+            }
+          },
+          {
+            "inline": {
+              "id": "wastewater-approval-center",
+              "type": "ApprovalCenterView",
+              "title": "合规报告审批",
+              "entity": "ComplianceReport",
+              "summaryFields": [
+                "plant",
+                "tenant"
+              ],
+              "dateField": "submittedDate",
+              "categoryField": "period",
+              "sourceField": "plant",
+              "subjectField": "reportNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "wastewater-tabs",
+              "type": "TabContainerView",
+              "title": "运行对象",
+              "tabs": [
+                {
+                  "label": "工艺",
+                  "icon": "activity",
+                  "inline": {
+                    "id": "process-unit-list",
+                    "type": "EntityList",
+                    "title": "工艺单元",
+                    "entity": "ProcessUnit",
+                    "columns": [
+                      "unitName",
+                      "plant",
+                      "unitType",
+                      "status"
+                    ],
+                    "filters": [
+                      "unitType",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "化验",
+                  "icon": "flask-conical",
+                  "inline": {
+                    "id": "lab-sample-list",
+                    "type": "EntityList",
+                    "title": "水样化验",
+                    "entity": "LabSample",
+                    "columns": [
+                      "sampleNo",
+                      "plant",
+                      "samplePoint",
+                      "sampleDate",
+                      "status"
+                    ],
+                    "filters": [
+                      "samplePoint",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "review"
+                    ]
+                  }
+                },
+                {
+                  "label": "污泥",
+                  "icon": "truck",
+                  "inline": {
+                    "id": "sludge-haul-list",
+                    "type": "EntityList",
+                    "title": "污泥外运",
+                    "entity": "SludgeHaul",
+                    "columns": [
+                      "haulNo",
+                      "plant",
+                      "weightTon",
+                      "haulDate",
+                      "status"
+                    ],
+                    "filters": [
+                      "status",
+                      "haulDate"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "合规",
+                  "icon": "file-check",
+                  "inline": {
+                    "id": "compliance-list",
+                    "type": "EntityList",
+                    "title": "排放报表",
+                    "entity": "ComplianceReport",
+                    "columns": [
+                      "reportNo",
+                      "plant",
+                      "period",
+                      "submittedDate",
+                      "status"
+                    ],
+                    "filters": [
+                      "status",
+                      "period"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "export"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "process-dashboard",
+        "type": "ChartView",
+        "title": "工艺运行仪表盘",
+        "charts": [
+          {
+            "id": "sensor-status-chart",
+            "chartType": "donut",
+            "title": "在线状态",
+            "entity": "SensorReading",
+            "xField": "status",
+            "aggregate": "count"
+          },
+          {
+            "id": "metric-chart",
+            "chartType": "bar",
+            "title": "指标分布",
+            "entity": "SensorReading",
+            "xField": "metric",
+            "yField": "value",
+            "aggregate": "average"
+          }
+        ]
+      },
+      {
+        "id": "sensor-reading-list",
+        "type": "EntityList",
+        "title": "在线数据",
+        "entity": "SensorReading",
+        "columns": [
+          "readingNo",
+          "unit",
+          "metric",
+          "value",
+          "readingTime",
+          "status"
+        ],
+        "filters": [
+          "metric",
+          "status"
+        ],
+        "actions": [
+          "export",
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "lab-sample-board",
+        "type": "KanbanBoard",
+        "title": "水样化验看板",
+        "entity": "LabSample",
+        "actions": [
+          "create",
+          "update",
+          "review"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "plant",
+          "samplePoint",
+          "sampleDate"
+        ]
+      },
+      {
+        "id": "chemical-dose-list",
+        "type": "EntityList",
+        "title": "药剂投加",
+        "entity": "ChemicalDose",
+        "columns": [
+          "doseNo",
+          "unit",
+          "chemical",
+          "doseAmount",
+          "doseDate"
+        ],
+        "filters": [
+          "chemical",
+          "doseDate"
+        ],
+        "actions": [
+          "export",
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "sludge-haul-board",
+        "type": "KanbanBoard",
+        "title": "污泥外运看板",
+        "entity": "SludgeHaul",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "plant",
+          "weightTon",
+          "haulDate"
+        ]
+      },
+      {
+        "id": "wastewater-maintenance-board",
+        "type": "KanbanBoard",
+        "title": "维修工单看板",
+        "entity": "MaintenanceWorkOrder",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "unit",
+          "faultType",
+          "owner"
+        ]
+      },
+      {
+        "id": "compliance-report-list",
+        "type": "EntityList",
+        "title": "排放报表",
+        "entity": "ComplianceReport",
+        "columns": [
+          "reportNo",
+          "plant",
+          "period",
+          "submittedDate",
+          "status"
+        ],
+        "filters": [
+          "status",
+          "period"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "export"
+        ]
+      },
+      {
+        "id": "wastewater-audit-log",
+        "type": "LogView",
+        "title": "审计日志",
+        "entity": "AuditLog",
+        "timestampField": "createdAt",
+        "messageField": "message",
+        "levelField": "level",
+        "sourceField": "source",
+        "userField": "actor",
+        "detailField": "detail"
+      },
+      {
+        "id": "wastewater-agent",
+        "type": "AgentPanel",
+        "title": "污水厂运行助手",
+        "suggestions": [
+          {
+            "id": "process-alert",
+            "title": "识别出水风险",
+            "description": "汇总在线预警、化验结果和药剂投加变化",
+            "actionLabel": "查看工艺"
+          },
+          {
+            "id": "sludge-schedule",
+            "title": "安排污泥外运",
+            "description": "按库存、外运日期和处置状态排序外运单",
+            "actionLabel": "查看污泥"
+          },
+          {
+            "id": "permit-pack",
+            "title": "生成排放报表包",
+            "description": "整理在线数据、水样化验和审计记录",
+            "actionLabel": "查看合规"
+          }
+        ]
+      },
+      {
+        "id": "wastewater-treatment-operations--enterprise--record-highlights",
+        "type": "RecordHighlightsView",
+        "title": "Record highlights",
+        "entity": "TreatmentPlant",
+        "summaryFields": [
+          "name",
+          "plantCode",
+          "designCapacity",
+          "operator"
+        ]
+      },
+      {
+        "id": "wastewater-treatment-operations--enterprise--global-search",
+        "type": "GlobalSearchView",
+        "title": "Global search",
+        "entity": "TreatmentPlant",
+        "summaryFields": [
+          "name",
+          "plantCode",
+          "designCapacity",
+          "operator"
+        ]
+      },
+      {
+        "id": "wastewater-treatment-operations--enterprise--quick-action-bar",
+        "type": "QuickActionBarView",
+        "title": "Quick actions",
+        "entity": "TreatmentPlant",
+        "summaryFields": [
+          "name",
+          "plantCode",
+          "designCapacity",
+          "operator"
+        ]
+      },
+      {
+        "id": "wastewater-treatment-operations--enterprise--airecord-summary",
+        "type": "AIRecordSummaryView",
+        "title": "AI record summary",
+        "entity": "TreatmentPlant",
+        "summaryFields": [
+          "name",
+          "plantCode",
+          "designCapacity",
+          "operator"
+        ]
+      },
+      {
+        "id": "wastewater-treatment-operations--enterprise--approval-panel",
+        "type": "ApprovalPanelView",
+        "title": "Approval panel",
+        "entity": "TreatmentPlant",
+        "summaryFields": [
+          "name",
+          "plantCode",
+          "designCapacity",
+          "operator"
+        ]
+      },
+      {
+        "id": "wastewater-treatment-operations--enterprise--bulk-edit",
+        "type": "BulkEditView",
+        "title": "Bulk edit",
+        "entity": "TreatmentPlant",
+        "summaryFields": [
+          "name",
+          "plantCode",
+          "designCapacity",
+          "operator"
+        ]
+      },
+      {
+        "id": "wastewater-treatment-operations--enterprise--import-wizard",
+        "type": "ImportWizardView",
+        "title": "Import wizard",
+        "entity": "TreatmentPlant",
+        "summaryFields": [
+          "name",
+          "plantCode",
+          "designCapacity",
+          "operator"
+        ]
+      },
+      {
+        "id": "wastewater-treatment-operations--enterprise--process-timeline",
+        "type": "ProcessTimelineView",
+        "title": "Process timeline",
+        "entity": "TreatmentPlant",
+        "summaryFields": [
+          "name",
+          "plantCode",
+          "designCapacity",
+          "operator"
+        ]
+      },
+      {
+        "id": "wastewater-treatment-operations--enterprise--data-quality",
+        "type": "DataQualityView",
+        "title": "Data quality",
+        "entity": "TreatmentPlant",
+        "summaryFields": [
+          "name",
+          "plantCode",
+          "designCapacity",
+          "operator"
+        ]
+      },
+      {
+        "id": "wastewater-treatment-operations--enterprise--quick-actions",
+        "type": "QuickActionsView",
+        "title": "Quick actions",
+        "entity": "TreatmentPlant",
+        "summaryFields": [
+          "name",
+          "plantCode",
+          "designCapacity",
+          "operator"
+        ]
+      },
+      {
+        "id": "treatment-plant-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "处理厂管理",
+        "entity": "TreatmentPlant",
+        "columns": [
+          "name",
+          "plantCode",
+          "designCapacity",
+          "operator",
+          "tenant"
+        ],
+        "search": [
+          "name",
+          "plantCode",
+          "operator",
+          "tenant"
+        ],
+        "filters": [],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "maintenance-work-order-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "维修工单管理",
+        "entity": "MaintenanceWorkOrder",
+        "columns": [
+          "orderNo",
+          "unit",
+          "faultType",
+          "owner",
+          "status",
+          "tenant"
+        ],
+        "search": [
+          "orderNo",
+          "tenant"
+        ],
+        "filters": [
+          "faultType",
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "污水厂运行中心",
+        "view": "wastewater-command-center",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "工艺运行仪表盘",
+        "view": "process-dashboard",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "在线数据",
+        "view": "sensor-reading-list",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "水样化验看板",
+        "view": "lab-sample-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "药剂投加",
+        "view": "chemical-dose-list",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "污泥外运看板",
+        "view": "sludge-haul-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "维修工单看板",
+        "view": "wastewater-maintenance-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "排放报表",
+        "view": "compliance-report-list",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      }
+    ]
+  }
+}

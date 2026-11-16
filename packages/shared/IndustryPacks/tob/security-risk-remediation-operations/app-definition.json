@@ -1,0 +1,814 @@
+{
+  "name": "安全漏洞整改运营台",
+  "description": "统一研判漏洞、分派责任人、跟踪整改并沉淀风险闭环。",
+  "category": "it",
+  "archetype": "tob-pipeline",
+  "requiredKeywords": [
+    "安全风险",
+    "security-risk",
+    "网络安全",
+    "漏洞披露",
+    "漏洞整改",
+    "security risk",
+    "vulnerability disclosure"
+  ],
+  "keywords": [
+    "安全风险",
+    "security-risk",
+    "网络安全",
+    "漏洞披露",
+    "漏洞整改",
+    "security risk",
+    "vulnerability disclosure",
+    "运营后台",
+    "业务受理",
+    "状态机",
+    "operations",
+    "按资产与严重度交叉聚焦的整改雷达"
+  ],
+  "prioritySignals": [
+    "安全风险",
+    "security-risk",
+    "网络安全",
+    "漏洞披露",
+    "漏洞整改"
+  ],
+  "negativeKeywords": [
+    "消防巡检",
+    "保险理赔",
+    "客服工单"
+  ],
+  "primaryGoals": [
+    "运营安全计划",
+    "受理并推进漏洞报告",
+    "监控状态和业务量"
+  ],
+  "conversionActions": [
+    "新建安全计划",
+    "推进漏洞报告",
+    "查看运营分析"
+  ],
+  "modulePacks": [
+    "proof"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "security-risk-remediation-operations",
+  "audience": "tob",
+  "app": {
+    "id": "security_risk_remediation_operations",
+    "name": "安全漏洞整改运营台",
+    "subtitle": "统一研判漏洞、分派责任人、跟踪整改并沉淀风险闭环。",
+    "locale": "zh-CN",
+    "layout": "sidebar-right",
+    "theme": "dark",
+    "primaryColor": "#00a884",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "SecurityProgram",
+        "label": "安全计划",
+        "fields": [
+          {
+            "name": "name",
+            "label": "计划名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "programType",
+            "label": "计划类型",
+            "type": "select",
+            "options": [
+              "负责任披露",
+              "漏洞奖励",
+              "供应商安全评估"
+            ]
+          },
+          {
+            "name": "description",
+            "label": "计划说明",
+            "type": "richText"
+          },
+          {
+            "name": "image",
+            "label": "计划图片",
+            "type": "image"
+          },
+          {
+            "name": "scope",
+            "label": "测试范围",
+            "type": "text"
+          },
+          {
+            "name": "responseSlaHours",
+            "label": "首次响应 SLA（小时）",
+            "type": "number"
+          },
+          {
+            "name": "rewardRange",
+            "label": "奖励范围",
+            "type": "text"
+          }
+        ],
+        "primaryField": "name",
+        "ui": {
+          "compactFields": [
+            "name",
+            "programType"
+          ],
+          "searchFields": [
+            "name",
+            "description"
+          ]
+        }
+      },
+      {
+        "name": "VulnerabilityReport",
+        "label": "漏洞报告",
+        "fields": [
+          {
+            "name": "reportNo",
+            "label": "业务编号",
+            "type": "text",
+            "required": true,
+            "unique": true,
+            "minLength": 6,
+            "maxLength": 40,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{5,39}$"
+          },
+          {
+            "name": "ownerId",
+            "label": "归属用户 ID",
+            "type": "text",
+            "required": true,
+            "readOnly": true
+          },
+          {
+            "name": "customerName",
+            "label": "报告人",
+            "type": "text",
+            "required": true,
+            "dataClassification": "pii",
+            "minLength": 2,
+            "maxLength": 80,
+            "pattern": "^(?![0-9]+$).{2,80}$"
+          },
+          {
+            "name": "email",
+            "label": "联系邮箱",
+            "type": "email",
+            "required": true,
+            "dataClassification": "pii",
+            "maxLength": 254,
+            "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"
+          },
+          {
+            "name": "phone",
+            "label": "联系电话",
+            "type": "phone",
+            "dataClassification": "pii",
+            "minLength": 7,
+            "maxLength": 20,
+            "pattern": "^\\+?[0-9][0-9 ()-]{6,19}$"
+          },
+          {
+            "name": "offering",
+            "label": "所属安全计划",
+            "type": "relation",
+            "required": true,
+            "relationEntity": "SecurityProgram"
+          },
+          {
+            "name": "severity",
+            "label": "建议严重度",
+            "type": "select",
+            "required": true,
+            "options": [
+              "P1 严重",
+              "P2 高",
+              "P3 中",
+              "P4 低"
+            ]
+          },
+          {
+            "name": "affectedAsset",
+            "label": "受影响资产",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "reproductionSteps",
+            "label": "复现步骤",
+            "type": "richText",
+            "required": true,
+            "dataClassification": "restricted"
+          },
+          {
+            "name": "status",
+            "label": "处理状态",
+            "type": "status",
+            "required": true,
+            "options": [
+              {
+                "value": "submitted",
+                "label": "已提交",
+                "color": "#38bdf8",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "triage",
+                "label": "风险研判",
+                "color": "#f59e0b",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "remediation",
+                "label": "整改中",
+                "color": "#a855f7",
+                "category": "active",
+                "doneRatio": 60
+              },
+              {
+                "value": "resolved",
+                "label": "已修复",
+                "color": "#22c55e",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              }
+            ],
+            "transitions": [
+              {
+                "from": "submitted",
+                "to": "triage",
+                "label": "推进至风险研判",
+                "action": "advance_triage"
+              },
+              {
+                "from": "triage",
+                "to": "remediation",
+                "label": "推进至整改中",
+                "action": "advance_remediation"
+              },
+              {
+                "from": "remediation",
+                "to": "resolved",
+                "label": "推进至已修复",
+                "action": "advance_resolved",
+                "terminalType": "completed"
+              }
+            ]
+          },
+          {
+            "name": "submittedAt",
+            "label": "提交时间",
+            "type": "createdTime",
+            "readOnly": true
+          }
+        ],
+        "primaryField": "reportNo",
+        "stateField": "status",
+        "ui": {
+          "compactFields": [
+            "reportNo",
+            "customerName",
+            "offering",
+            "status"
+          ],
+          "searchFields": [
+            "reportNo",
+            "customerName",
+            "email",
+            "phone"
+          ]
+        }
+      }
+    ],
+    "relationships": [
+      {
+        "sourceEntity": "VulnerabilityReport",
+        "sourceField": "offering",
+        "targetEntity": "SecurityProgram",
+        "type": "relation"
+      }
+    ],
+    "actions": [],
+    "queries": [],
+    "roles": {
+      "defaultRole": "operator",
+      "roles": {
+        "admin": {
+          "label": "管理员",
+          "access": "*"
+        },
+        "manager": {
+          "label": "经理",
+          "entities": {
+            "SecurityProgram": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "VulnerabilityReport": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "operator": {
+          "label": "业务人员",
+          "entities": {
+            "SecurityProgram": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "VulnerabilityReport": {
+              "read": "record.ownerId == user.id",
+              "create": true,
+              "update": "record.ownerId == user.id",
+              "delete": false
+            }
+          }
+        },
+        "auditor": {
+          "label": "审计员",
+          "entities": {
+            "SecurityProgram": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "VulnerabilityReport": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "super_admin": {
+          "label": "超级管理员",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "VulnerabilityReport_owner_scope": {
+          "type": "sharing",
+          "entity": "VulnerabilityReport",
+          "roles": [
+            "operator"
+          ],
+          "actions": [
+            "read",
+            "update"
+          ],
+          "condition": "record.ownerId == user.id"
+        }
+      },
+      "assignment": {
+        "VulnerabilityReport_assign_current_user": {
+          "type": "assignment",
+          "label": "漏洞报告 owner assignment",
+          "entity": "VulnerabilityReport",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "ownerId": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {
+        "security-risk-remediation-operations-risk-room_admin_visibility": {
+          "type": "visibility",
+          "label": "漏洞风险研判室 visibility",
+          "roles": [
+            "admin"
+          ],
+          "condition": "user.role == \"admin\"",
+          "effect": {
+            "view": "security-risk-remediation-operations-risk-room",
+            "visible": true
+          }
+        },
+        "security-risk-remediation-operations-dashboard_admin_visibility": {
+          "type": "visibility",
+          "label": "安全风险运营总览 visibility",
+          "roles": [
+            "admin"
+          ],
+          "condition": "user.role == \"admin\"",
+          "effect": {
+            "view": "security-risk-remediation-operations-dashboard",
+            "visible": true
+          }
+        },
+        "security-risk-remediation-operations-workflow_admin_visibility": {
+          "type": "visibility",
+          "label": "漏洞报告工作台 visibility",
+          "roles": [
+            "admin"
+          ],
+          "condition": "user.role == \"admin\"",
+          "effect": {
+            "view": "security-risk-remediation-operations-workflow",
+            "visible": true
+          }
+        },
+        "security-risk-remediation-operations-submissions_admin_visibility": {
+          "type": "visibility",
+          "label": "漏洞报告 visibility",
+          "roles": [
+            "admin"
+          ],
+          "condition": "user.role == \"admin\"",
+          "effect": {
+            "view": "security-risk-remediation-operations-submissions",
+            "visible": true
+          }
+        },
+        "security-risk-remediation-operations-catalog_admin_visibility": {
+          "type": "visibility",
+          "label": "安全计划管理 visibility",
+          "roles": [
+            "admin"
+          ],
+          "condition": "user.role == \"admin\"",
+          "effect": {
+            "view": "security-risk-remediation-operations-catalog",
+            "visible": true
+          }
+        },
+        "security-risk-remediation-operations-detail_admin_visibility": {
+          "type": "visibility",
+          "label": "漏洞报告详情 visibility",
+          "roles": [
+            "admin"
+          ],
+          "condition": "user.role == \"admin\"",
+          "effect": {
+            "view": "security-risk-remediation-operations-detail",
+            "visible": true
+          }
+        }
+      },
+      "approval": {},
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_VulnerabilityReport_assign_current_user",
+        "label": "漏洞报告 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "VulnerabilityReport",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "ownerId": "$user.id"
+            }
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "security-risk-remediation-operations-risk-room",
+        "type": "CompositeView",
+        "title": "漏洞风险研判室",
+        "children": [
+          {
+            "inline": {
+              "id": "security-remediation-risk-radar",
+              "type": "RiskRadarView",
+              "title": "资产风险雷达",
+              "entity": "VulnerabilityReport",
+              "summaryFields": [
+                "reportNo",
+                "customerName"
+              ],
+              "priorityField": "severity",
+              "sourceField": "offering",
+              "subjectField": "affectedAsset",
+              "statusField": "status"
+            }
+          },
+          {
+            "viewId": "security-risk-remediation-operations-workflow"
+          },
+          {
+            "inline": {
+              "id": "security-remediation-audit-trace",
+              "type": "AuditTrailView",
+              "title": "披露与整改证据链",
+              "entity": "VulnerabilityReport",
+              "summaryFields": [
+                "reportNo",
+                "severity",
+                "customerName"
+              ],
+              "titleField": "affectedAsset",
+              "dateField": "submittedAt",
+              "statusField": "status"
+            }
+          }
+        ],
+        "spacing": "compact"
+      },
+      {
+        "id": "security-risk-remediation-operations-dashboard",
+        "type": "Dashboard",
+        "title": "安全风险运营总览",
+        "entity": "VulnerabilityReport",
+        "metrics": [
+          {
+            "id": "security-risk-remediation-operations-requests",
+            "label": "漏洞报告",
+            "entity": "VulnerabilityReport",
+            "aggregate": "count",
+            "trend": "+12.8%"
+          },
+          {
+            "id": "security-risk-remediation-operations-offerings",
+            "label": "安全计划",
+            "entity": "SecurityProgram",
+            "aggregate": "count",
+            "trend": "+4.2%"
+          }
+        ],
+        "charts": [
+          {
+            "id": "security-risk-remediation-operations-status-chart",
+            "chartType": "donut",
+            "title": "状态分布",
+            "entity": "VulnerabilityReport",
+            "xField": "status",
+            "aggregate": "count"
+          }
+        ]
+      },
+      {
+        "id": "security-risk-remediation-operations-workflow",
+        "type": "KanbanBoard",
+        "title": "漏洞报告工作台",
+        "entity": "VulnerabilityReport",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "states": [
+          "submitted",
+          "triage",
+          "remediation",
+          "resolved"
+        ],
+        "cardFields": [
+          "reportNo",
+          "customerName",
+          "offering",
+          "submittedAt"
+        ]
+      },
+      {
+        "id": "security-risk-remediation-operations-submissions",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "漏洞报告",
+        "entity": "VulnerabilityReport",
+        "columns": [
+          "reportNo",
+          "customerName",
+          "offering",
+          "status",
+          "submittedAt"
+        ],
+        "search": [
+          "reportNo",
+          "customerName",
+          "email",
+          "phone"
+        ],
+        "filters": [
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "security-risk-remediation-operations-catalog",
+        "type": "EntityList",
+        "variant": "cards",
+        "title": "安全计划管理",
+        "entity": "SecurityProgram",
+        "columns": [
+          "name",
+          "programType"
+        ],
+        "search": [
+          "name",
+          "description"
+        ],
+        "filters": [
+          "programType"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "security-risk-remediation-operations-detail",
+        "type": "EntityDetail",
+        "title": "漏洞报告详情",
+        "entity": "VulnerabilityReport",
+        "actions": [
+          "update"
+        ],
+        "fields": [
+          "reportNo",
+          "customerName",
+          "email",
+          "phone",
+          "offering",
+          "severity",
+          "affectedAsset",
+          "reproductionSteps",
+          "status",
+          "submittedAt"
+        ]
+      },
+      {
+        "id": "security-risk-remediation-operations--enterprise--record-highlights",
+        "type": "RecordHighlightsView",
+        "title": "记录摘要",
+        "entity": "SecurityProgram",
+        "summaryFields": [
+          "name",
+          "programType",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "security-risk-remediation-operations--enterprise--global-search",
+        "type": "GlobalSearchView",
+        "title": "全局搜索",
+        "entity": "SecurityProgram",
+        "summaryFields": [
+          "name",
+          "programType",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "security-risk-remediation-operations--enterprise--quick-action-bar",
+        "type": "QuickActionBarView",
+        "title": "快捷操作",
+        "entity": "SecurityProgram",
+        "summaryFields": [
+          "name",
+          "programType",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "security-risk-remediation-operations--enterprise--airecord-summary",
+        "type": "AIRecordSummaryView",
+        "title": "智能记录摘要",
+        "entity": "SecurityProgram",
+        "summaryFields": [
+          "name",
+          "programType",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "security-risk-remediation-operations--enterprise--approval-panel",
+        "type": "ApprovalPanelView",
+        "title": "审批面板",
+        "entity": "SecurityProgram",
+        "summaryFields": [
+          "name",
+          "programType",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "security-risk-remediation-operations--enterprise--bulk-edit",
+        "type": "BulkEditView",
+        "title": "批量编辑",
+        "entity": "SecurityProgram",
+        "summaryFields": [
+          "name",
+          "programType",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "security-risk-remediation-operations--enterprise--import-wizard",
+        "type": "ImportWizardView",
+        "title": "导入向导",
+        "entity": "SecurityProgram",
+        "summaryFields": [
+          "name",
+          "programType",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "security-risk-remediation-operations--enterprise--service-console",
+        "type": "ServiceConsoleView",
+        "title": "Service console",
+        "entity": "SecurityProgram",
+        "summaryFields": [
+          "name",
+          "programType",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "security-risk-remediation-operations--enterprise--exception-center",
+        "type": "ExceptionCenterView",
+        "title": "Exception center",
+        "entity": "SecurityProgram",
+        "summaryFields": [
+          "name",
+          "programType",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "security-risk-remediation-operations--enterprise--retry-console",
+        "type": "RetryConsoleView",
+        "title": "Retry console",
+        "entity": "SecurityProgram",
+        "summaryFields": [
+          "name",
+          "programType",
+          "description",
+          "image"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "漏洞风险研判室",
+        "viewId": "security-risk-remediation-operations-risk-room"
+      },
+      {
+        "label": "运营总览",
+        "viewId": "security-risk-remediation-operations-dashboard"
+      },
+      {
+        "label": "业务工作台",
+        "viewId": "security-risk-remediation-operations-workflow"
+      },
+      {
+        "label": "漏洞报告",
+        "viewId": "security-risk-remediation-operations-submissions"
+      },
+      {
+        "label": "安全计划",
+        "viewId": "security-risk-remediation-operations-catalog"
+      }
+    ]
+  }
+}

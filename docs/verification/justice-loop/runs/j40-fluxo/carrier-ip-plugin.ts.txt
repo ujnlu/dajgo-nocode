@@ -1,0 +1,36 @@
+// The page asks for it after the airplane-mode window; a carrier hands out a new
+// address only when the device was actually offline long enough, so this endpoint
+// rotates its answer once `?offline=` reaches the airplane-mode window and repeats the
+// current one otherwise. That is what makes both branches of the request reachable:
+// "IP alterado com sucesso!" and "IP ainda nao mudou."
+// =============================================================================
+const IP_POOL = ["177.42.18.", "187.65.103.", "191.34.220.", "200.150.77.", "179.98.41."];
+let ipIndex = 0;
+let ipSuffix = 31;
+function carrierIpPlugin(): Plugin {
+  return {
+    name: "tasker-carrier-ip",
+    configureServer(server: ViteDevServer) {
+      server.middlewares.use("/tasks/my-ip", (req, res) => {
+        const url = new URL(req.url ?? "/", "http://localhost");
+        const offline = Number(url.searchParams.get("offline") ?? "0");
+        if (Number.isFinite(offline) && offline >= 8) {
+          ipIndex += 1;
+          ipSuffix = 20 + ((ipSuffix + 7) % 200);
+        }
+        res.setHeader("content-type", "application/json; charset=utf-8");
+        res.setHeader("cache-control", "no-store");
+        res.end(JSON.stringify({ ip: `${IP_POOL[ipIndex % IP_POOL.length]}${ipSuffix}`, offlineSeconds: offline }));
+      });
+    },
+  };
+}
+
+const plugins = [react(), tailwindcss(), jsxLocPlugin(), vitePluginManusRuntime(), vitePluginManusDebugCollector(), carrierIpPlugin()];
+
+export default defineConfig({
+  plugins,
+  resolve: {
+    alias: {
+      "@": path.resolve(import.meta.dirname, "client", "src"),
+      "@shared": path.resolve(import.meta.dirname, "shared"),

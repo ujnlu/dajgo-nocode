@@ -1,0 +1,920 @@
+{
+  "name": "度假短租市场平台",
+  "description": "房源目录、住客预订、房东结算、搜索筛选和运营面板的一体化短租平台",
+  "category": "realestate",
+  "archetype": "tob-scheduler",
+  "requiredKeywords": [
+    "rentely",
+    "vacation rental",
+    "短租平台",
+    "度假租赁",
+    "rental marketplace",
+    "民宿市场"
+  ],
+  "keywords": [
+    "房源",
+    "预订",
+    "房东",
+    "住客",
+    "结算",
+    "入住",
+    "booking",
+    "marketplace"
+  ],
+  "prioritySignals": [
+    "rentely",
+    "vacation rental marketplace platform",
+    "rental marketplace"
+  ],
+  "negativeKeywords": [
+    "官网",
+    "网站",
+    "落地页",
+    "landing page",
+    "portfolio"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "lovable-vacation-rental-marketplace",
+  "audience": "tob",
+  "app": {
+    "id": "lovable_vacation_rental_marketplace",
+    "name": "度假短租市场平台",
+    "subtitle": "房源目录、住客预订、房东结算、搜索筛选和运营面板的一体化短租平台",
+    "layout": "sidebar-left",
+    "theme": "minimal",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email",
+        "google"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "RentalProperty",
+        "label": "房源",
+        "fields": [
+          {
+            "name": "propertyName",
+            "label": "房源名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "owner",
+            "label": "负责人",
+            "type": "user"
+          },
+          {
+            "name": "priority",
+            "label": "优先级",
+            "type": "select",
+            "options": [
+              "高",
+              "中",
+              "低"
+            ]
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "待处理",
+                "label": "待处理",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "进行中",
+                "label": "进行中",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "待复核",
+                "label": "待复核",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 60
+              },
+              {
+                "value": "已完成",
+                "label": "已完成",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              }
+            ],
+            "transitions": [
+              {
+                "from": "待处理",
+                "to": "进行中",
+                "label": "开始处理"
+              },
+              {
+                "from": "进行中",
+                "to": "待复核",
+                "label": "提交复核"
+              },
+              {
+                "from": "待复核",
+                "to": "已完成",
+                "label": "确认完成",
+                "terminalType": "completed"
+              }
+            ]
+          },
+          {
+            "name": "dueDate",
+            "label": "截止日期",
+            "type": "date"
+          },
+          {
+            "name": "notes",
+            "label": "备注",
+            "type": "richText"
+          },
+          {
+            "name": "city",
+            "label": "城市",
+            "type": "text"
+          },
+          {
+            "name": "nightlyRate",
+            "label": "每晚价格",
+            "type": "currency",
+            "currencySymbol": "¥"
+          },
+          {
+            "name": "coverImage",
+            "label": "封面图",
+            "type": "image"
+          }
+        ],
+        "primaryField": "propertyName",
+        "stateField": "status"
+      },
+      {
+        "name": "GuestBooking",
+        "label": "预订",
+        "fields": [
+          {
+            "name": "bookingNo",
+            "label": "预订号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "owner",
+            "label": "负责人",
+            "type": "user"
+          },
+          {
+            "name": "priority",
+            "label": "优先级",
+            "type": "select",
+            "options": [
+              "高",
+              "中",
+              "低"
+            ]
+          },
+          {
+            "name": "status",
+            "label": "预订状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "待确认",
+                "label": "待确认",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "已确认",
+                "label": "已确认",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "已取消",
+                "label": "已取消",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "待确认",
+                "to": "已确认",
+                "label": "确认预订",
+                "terminalType": "completed"
+              },
+              {
+                "from": "待确认",
+                "to": "已取消",
+                "label": "取消预订",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "dueDate",
+            "label": "截止日期",
+            "type": "date"
+          },
+          {
+            "name": "notes",
+            "label": "备注",
+            "type": "richText"
+          },
+          {
+            "name": "property",
+            "label": "房源",
+            "type": "relation",
+            "relationEntity": "RentalProperty"
+          },
+          {
+            "name": "guestName",
+            "label": "住客",
+            "type": "text"
+          },
+          {
+            "name": "checkIn",
+            "label": "入住",
+            "type": "date"
+          },
+          {
+            "name": "checkOut",
+            "label": "离店",
+            "type": "date"
+          }
+        ],
+        "primaryField": "bookingNo",
+        "stateField": "status"
+      },
+      {
+        "name": "HostPayout",
+        "label": "房东结算",
+        "fields": [
+          {
+            "name": "payoutNo",
+            "label": "结算号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "owner",
+            "label": "负责人",
+            "type": "user"
+          },
+          {
+            "name": "priority",
+            "label": "优先级",
+            "type": "select",
+            "options": [
+              "高",
+              "中",
+              "低"
+            ]
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "待处理",
+                "label": "待处理",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "进行中",
+                "label": "进行中",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "待复核",
+                "label": "待复核",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 60
+              },
+              {
+                "value": "已完成",
+                "label": "已完成",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              }
+            ],
+            "transitions": [
+              {
+                "from": "待处理",
+                "to": "进行中",
+                "label": "开始处理"
+              },
+              {
+                "from": "进行中",
+                "to": "待复核",
+                "label": "提交复核"
+              },
+              {
+                "from": "待复核",
+                "to": "已完成",
+                "label": "确认完成",
+                "postFunctions": [
+                  {
+                    "type": "set_field",
+                    "config": {
+                      "field": "paidAt",
+                      "value": "$now"
+                    }
+                  }
+                ],
+                "terminalType": "completed"
+              }
+            ]
+          },
+          {
+            "name": "dueDate",
+            "label": "截止日期",
+            "type": "date"
+          },
+          {
+            "name": "notes",
+            "label": "备注",
+            "type": "richText"
+          },
+          {
+            "name": "booking",
+            "label": "预订",
+            "type": "relation",
+            "relationEntity": "GuestBooking"
+          },
+          {
+            "name": "amount",
+            "label": "金额",
+            "type": "currency",
+            "currencySymbol": "¥"
+          },
+          {
+            "name": "paidAt",
+            "label": "打款日期",
+            "type": "date"
+          }
+        ],
+        "primaryField": "payoutNo",
+        "stateField": "status"
+      }
+    ],
+    "relationships": [
+      {
+        "sourceEntity": "GuestBooking",
+        "sourceField": "property",
+        "targetEntity": "RentalProperty",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "HostPayout",
+        "sourceField": "booking",
+        "targetEntity": "GuestBooking",
+        "type": "relation"
+      }
+    ],
+    "actions": [],
+    "queries": [],
+    "roles": {
+      "defaultRole": "operator",
+      "roles": {
+        "admin": {
+          "label": "管理员",
+          "access": "*"
+        },
+        "manager": {
+          "label": "经理",
+          "entities": {
+            "RentalProperty": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "GuestBooking": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "HostPayout": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "operator": {
+          "label": "业务人员",
+          "entities": {
+            "RentalProperty": {
+              "read": "record.owner == user.id",
+              "create": true,
+              "update": "record.owner == user.id",
+              "delete": false
+            },
+            "GuestBooking": {
+              "read": "record.owner == user.id",
+              "create": true,
+              "update": "record.owner == user.id",
+              "delete": false
+            },
+            "HostPayout": {
+              "read": "record.owner == user.id",
+              "create": true,
+              "update": "record.owner == user.id",
+              "delete": false
+            }
+          }
+        },
+        "auditor": {
+          "label": "审计员",
+          "entities": {
+            "RentalProperty": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "GuestBooking": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "HostPayout": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "super_admin": {
+          "label": "超级管理员",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "RentalProperty_owner_scope": {
+          "type": "sharing",
+          "entity": "RentalProperty",
+          "roles": [
+            "operator"
+          ],
+          "actions": [
+            "read",
+            "update"
+          ],
+          "condition": "record.owner == user.id"
+        },
+        "GuestBooking_owner_scope": {
+          "type": "sharing",
+          "entity": "GuestBooking",
+          "roles": [
+            "operator"
+          ],
+          "actions": [
+            "read",
+            "update"
+          ],
+          "condition": "record.owner == user.id"
+        },
+        "HostPayout_owner_scope": {
+          "type": "sharing",
+          "entity": "HostPayout",
+          "roles": [
+            "operator"
+          ],
+          "actions": [
+            "read",
+            "update"
+          ],
+          "condition": "record.owner == user.id"
+        }
+      },
+      "assignment": {
+        "RentalProperty_assign_current_user": {
+          "type": "assignment",
+          "label": "房源 owner assignment",
+          "entity": "RentalProperty",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "owner": "$user.id"
+            }
+          }
+        },
+        "GuestBooking_assign_current_user": {
+          "type": "assignment",
+          "label": "预订 owner assignment",
+          "entity": "GuestBooking",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "owner": "$user.id"
+            }
+          }
+        },
+        "HostPayout_assign_current_user": {
+          "type": "assignment",
+          "label": "房东结算 owner assignment",
+          "entity": "HostPayout",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "owner": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {},
+      "approval": {},
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_RentalProperty_assign_current_user",
+        "label": "房源 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "RentalProperty",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "owner": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_GuestBooking_assign_current_user",
+        "label": "预订 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "GuestBooking",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "owner": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_HostPayout_assign_current_user",
+        "label": "房东结算 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "HostPayout",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "owner": "$user.id"
+            }
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "property-gallery",
+        "type": "GalleryView",
+        "title": "房源目录",
+        "entity": "RentalProperty",
+        "columns": 3,
+        "badgeField": "status",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "titleField": "propertyName",
+        "coverField": "coverImage",
+        "subtitleField": "city",
+        "visibleFields": [
+          "nightlyRate"
+        ]
+      },
+      {
+        "id": "booking-calendar",
+        "type": "CalendarView",
+        "title": "入住日历",
+        "entity": "GuestBooking",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "titleField": "bookingNo",
+        "dateField": "checkIn",
+        "colorField": "status"
+      },
+      {
+        "id": "payout-list",
+        "type": "EntityList",
+        "title": "房东结算",
+        "entity": "HostPayout",
+        "columns": [
+          "payoutNo",
+          "booking",
+          "amount",
+          "paidAt",
+          "status"
+        ],
+        "actions": [
+          "export",
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "lovable-vacation-rental-marketplace-agent",
+        "type": "AgentPanel",
+        "title": "AI 助手",
+        "suggestions": [
+          {
+            "id": "summarize",
+            "title": "总结当前工作区",
+            "description": "根据表格、看板和状态生成本周摘要。"
+          },
+          {
+            "id": "next-actions",
+            "title": "生成下一步动作",
+            "description": "识别阻塞项、负责人和优先级。"
+          },
+          {
+            "id": "draft-update",
+            "title": "生成对外更新",
+            "description": "把内部状态整理成客户、团队或管理层可读的说明。"
+          }
+        ]
+      },
+      {
+        "id": "lovable-vacation-rental-marketplace--enterprise--record-highlights",
+        "type": "RecordHighlightsView",
+        "title": "Record highlights",
+        "entity": "RentalProperty",
+        "summaryFields": [
+          "propertyName",
+          "owner",
+          "priority",
+          "status"
+        ]
+      },
+      {
+        "id": "lovable-vacation-rental-marketplace--enterprise--global-search",
+        "type": "GlobalSearchView",
+        "title": "Global search",
+        "entity": "RentalProperty",
+        "summaryFields": [
+          "propertyName",
+          "owner",
+          "priority",
+          "status"
+        ]
+      },
+      {
+        "id": "lovable-vacation-rental-marketplace--enterprise--quick-action-bar",
+        "type": "QuickActionBarView",
+        "title": "Quick actions",
+        "entity": "RentalProperty",
+        "summaryFields": [
+          "propertyName",
+          "owner",
+          "priority",
+          "status"
+        ]
+      },
+      {
+        "id": "lovable-vacation-rental-marketplace--enterprise--airecord-summary",
+        "type": "AIRecordSummaryView",
+        "title": "AI record summary",
+        "entity": "RentalProperty",
+        "summaryFields": [
+          "propertyName",
+          "owner",
+          "priority",
+          "status"
+        ]
+      },
+      {
+        "id": "lovable-vacation-rental-marketplace--enterprise--approval-panel",
+        "type": "ApprovalPanelView",
+        "title": "Approval panel",
+        "entity": "RentalProperty",
+        "summaryFields": [
+          "propertyName",
+          "owner",
+          "priority",
+          "status"
+        ]
+      },
+      {
+        "id": "lovable-vacation-rental-marketplace--enterprise--bulk-edit",
+        "type": "BulkEditView",
+        "title": "Bulk edit",
+        "entity": "RentalProperty",
+        "summaryFields": [
+          "propertyName",
+          "owner",
+          "priority",
+          "status"
+        ]
+      },
+      {
+        "id": "lovable-vacation-rental-marketplace--enterprise--import-wizard",
+        "type": "ImportWizardView",
+        "title": "Import wizard",
+        "entity": "RentalProperty",
+        "summaryFields": [
+          "propertyName",
+          "owner",
+          "priority",
+          "status"
+        ]
+      },
+      {
+        "id": "lovable-vacation-rental-marketplace--enterprise--relationship-graph",
+        "type": "RelationshipGraphView",
+        "title": "Relationship map",
+        "entity": "RentalProperty",
+        "summaryFields": [
+          "propertyName",
+          "owner",
+          "priority",
+          "status"
+        ]
+      },
+      {
+        "id": "lovable-vacation-rental-marketplace--enterprise--booking-grid",
+        "type": "BookingGridView",
+        "title": "Viewing schedule",
+        "entity": "RentalProperty",
+        "summaryFields": [
+          "propertyName",
+          "owner",
+          "priority",
+          "status"
+        ]
+      },
+      {
+        "id": "lovable-vacation-rental-marketplace--enterprise--document-to-object",
+        "type": "DocumentToObjectView",
+        "title": "Document intake",
+        "entity": "RentalProperty",
+        "summaryFields": [
+          "propertyName",
+          "owner",
+          "priority",
+          "status"
+        ]
+      },
+      {
+        "id": "rental-property-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "房源管理",
+        "entity": "RentalProperty",
+        "columns": [
+          "propertyName",
+          "owner",
+          "priority",
+          "status",
+          "dueDate",
+          "notes"
+        ],
+        "search": [
+          "propertyName",
+          "city"
+        ],
+        "filters": [
+          "priority",
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "guest-booking-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "预订管理",
+        "entity": "GuestBooking",
+        "columns": [
+          "bookingNo",
+          "owner",
+          "priority",
+          "status",
+          "dueDate",
+          "notes"
+        ],
+        "search": [
+          "bookingNo",
+          "guestName"
+        ],
+        "filters": [
+          "priority",
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "房源目录",
+        "view": "property-gallery",
+        "roles": [
+          "admin",
+          "manager",
+          "operator"
+        ]
+      },
+      {
+        "label": "入住日历",
+        "view": "booking-calendar",
+        "roles": [
+          "admin",
+          "manager",
+          "operator"
+        ]
+      },
+      {
+        "label": "房东结算",
+        "view": "payout-list",
+        "roles": [
+          "admin",
+          "manager",
+          "operator"
+        ]
+      },
+      {
+        "label": "AI 助手",
+        "view": "lovable-vacation-rental-marketplace-agent",
+        "roles": [
+          "admin",
+          "manager",
+          "operator"
+        ]
+      }
+    ]
+  }
+}

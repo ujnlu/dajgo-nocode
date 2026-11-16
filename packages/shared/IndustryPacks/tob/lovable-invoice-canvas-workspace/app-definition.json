@@ -1,0 +1,994 @@
+{
+  "name": "可视化发票画布",
+  "description": "空间化发票预览、客户管理、PDF 导出、收款状态和 PIN 分享的一体化发票工作台",
+  "category": "finance",
+  "archetype": "tob-workspace",
+  "requiredKeywords": [
+    "invoice generator",
+    "发票生成器",
+    "invoice canvas",
+    "visual invoice",
+    "pdf export invoice",
+    "发票管理"
+  ],
+  "keywords": [
+    "发票",
+    "客户",
+    "PDF",
+    "收款",
+    "line item",
+    "payment terms",
+    "pin sharing",
+    "cash flow"
+  ],
+  "prioritySignals": [
+    "invoice generator",
+    "visual invoice management workspace",
+    "pdf export client management",
+    "client management cash flow",
+    "spatial invoice canvas"
+  ],
+  "negativeKeywords": [
+    "官网",
+    "网站",
+    "落地页",
+    "landing page",
+    "portfolio"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "lovable-invoice-canvas-workspace",
+  "audience": "tob",
+  "app": {
+    "id": "lovable_invoice_canvas_workspace",
+    "name": "可视化发票画布",
+    "subtitle": "空间化发票预览、客户管理、PDF 导出、收款状态和 PIN 分享的一体化发票工作台",
+    "layout": "sidebar-left",
+    "theme": "minimal",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email",
+        "google"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "InvoiceRecord",
+        "label": "发票",
+        "fields": [
+          {
+            "name": "invoiceNo",
+            "label": "发票号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "owner",
+            "label": "负责人",
+            "type": "user"
+          },
+          {
+            "name": "priority",
+            "label": "优先级",
+            "type": "select",
+            "options": [
+              "高",
+              "中",
+              "低"
+            ]
+          },
+          {
+            "name": "status",
+            "label": "发票状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "草稿",
+                "label": "草稿",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "待审批",
+                "label": "待审批",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "已批准",
+                "label": "已批准",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "已拒绝",
+                "label": "已拒绝",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "草稿",
+                "to": "待审批",
+                "label": "发送发票"
+              },
+              {
+                "from": "待审批",
+                "to": "已批准",
+                "label": "确认收款",
+                "terminalType": "completed"
+              },
+              {
+                "from": "待审批",
+                "to": "已拒绝",
+                "label": "作废/重开",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "已拒绝",
+                "to": "草稿",
+                "label": "重新打开到草稿"
+              }
+            ]
+          },
+          {
+            "name": "notes",
+            "label": "备注",
+            "type": "richText"
+          },
+          {
+            "name": "client",
+            "label": "客户",
+            "type": "text"
+          },
+          {
+            "name": "issueDate",
+            "label": "开票日期",
+            "type": "date"
+          },
+          {
+            "name": "dueDate",
+            "label": "付款截止",
+            "type": "date"
+          },
+          {
+            "name": "totalAmount",
+            "label": "总金额",
+            "type": "currency",
+            "currencySymbol": "¥"
+          }
+        ],
+        "primaryField": "invoiceNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_InvoiceRecord_approval_policy",
+            "label": "发票审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_InvoiceRecord_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "InvoiceLineItem",
+        "label": "发票明细",
+        "fields": [
+          {
+            "name": "itemName",
+            "label": "项目",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "owner",
+            "label": "负责人",
+            "type": "user"
+          },
+          {
+            "name": "priority",
+            "label": "优先级",
+            "type": "select",
+            "options": [
+              "高",
+              "中",
+              "低"
+            ]
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "待处理",
+                "label": "待处理",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "进行中",
+                "label": "进行中",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "待复核",
+                "label": "待复核",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 60
+              },
+              {
+                "value": "已完成",
+                "label": "已完成",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              }
+            ],
+            "transitions": [
+              {
+                "from": "待处理",
+                "to": "进行中",
+                "label": "开始处理"
+              },
+              {
+                "from": "进行中",
+                "to": "待复核",
+                "label": "提交复核"
+              },
+              {
+                "from": "待复核",
+                "to": "已完成",
+                "label": "确认完成",
+                "terminalType": "completed"
+              }
+            ]
+          },
+          {
+            "name": "dueDate",
+            "label": "截止日期",
+            "type": "date"
+          },
+          {
+            "name": "notes",
+            "label": "备注",
+            "type": "richText"
+          },
+          {
+            "name": "invoice",
+            "label": "发票",
+            "type": "relation",
+            "relationEntity": "InvoiceRecord"
+          },
+          {
+            "name": "quantity",
+            "label": "数量",
+            "type": "number"
+          },
+          {
+            "name": "unitPrice",
+            "label": "单价",
+            "type": "currency",
+            "currencySymbol": "¥"
+          },
+          {
+            "name": "taxRate",
+            "label": "税率",
+            "type": "percent"
+          }
+        ],
+        "primaryField": "itemName",
+        "stateField": "status"
+      },
+      {
+        "name": "PaymentTemplate",
+        "label": "付款模板",
+        "fields": [
+          {
+            "name": "templateName",
+            "label": "模板名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "owner",
+            "label": "负责人",
+            "type": "user"
+          },
+          {
+            "name": "priority",
+            "label": "优先级",
+            "type": "select",
+            "options": [
+              "高",
+              "中",
+              "低"
+            ]
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "待处理",
+                "label": "待处理",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "进行中",
+                "label": "进行中",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "待复核",
+                "label": "待复核",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 60
+              },
+              {
+                "value": "已完成",
+                "label": "已完成",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              }
+            ],
+            "transitions": [
+              {
+                "from": "待处理",
+                "to": "进行中",
+                "label": "开始处理"
+              },
+              {
+                "from": "进行中",
+                "to": "待复核",
+                "label": "提交复核"
+              },
+              {
+                "from": "待复核",
+                "to": "已完成",
+                "label": "确认完成",
+                "terminalType": "completed"
+              }
+            ]
+          },
+          {
+            "name": "dueDate",
+            "label": "截止日期",
+            "type": "date"
+          },
+          {
+            "name": "notes",
+            "label": "备注",
+            "type": "richText"
+          },
+          {
+            "name": "paymentTerms",
+            "label": "付款条款",
+            "type": "richText"
+          },
+          {
+            "name": "currency",
+            "label": "币种",
+            "type": "select",
+            "options": [
+              "CNY",
+              "USD",
+              "EUR",
+              "GBP"
+            ]
+          },
+          {
+            "name": "sharePin",
+            "label": "分享 PIN",
+            "type": "text"
+          }
+        ],
+        "primaryField": "templateName",
+        "stateField": "status"
+      }
+    ],
+    "relationships": [
+      {
+        "sourceEntity": "InvoiceLineItem",
+        "sourceField": "invoice",
+        "targetEntity": "InvoiceRecord",
+        "type": "relation"
+      }
+    ],
+    "actions": [
+      {
+        "entity": "InvoiceRecord",
+        "id": "submit_InvoiceRecord_approval_policy",
+        "label": "发票审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_InvoiceRecord_approval_policy"
+      }
+    ],
+    "queries": [],
+    "roles": {
+      "defaultRole": "operator",
+      "roles": {
+        "admin": {
+          "label": "管理员",
+          "access": "*"
+        },
+        "manager": {
+          "label": "经理",
+          "entities": {
+            "InvoiceRecord": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "InvoiceLineItem": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "PaymentTemplate": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "operator": {
+          "label": "业务人员",
+          "entities": {
+            "InvoiceRecord": {
+              "read": "record.owner == user.id",
+              "create": true,
+              "update": "record.owner == user.id",
+              "delete": false
+            },
+            "InvoiceLineItem": {
+              "read": "record.owner == user.id",
+              "create": true,
+              "update": "record.owner == user.id",
+              "delete": false
+            },
+            "PaymentTemplate": {
+              "read": "record.owner == user.id",
+              "create": true,
+              "update": "record.owner == user.id",
+              "delete": false
+            }
+          }
+        },
+        "auditor": {
+          "label": "审计员",
+          "entities": {
+            "InvoiceRecord": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "InvoiceLineItem": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "PaymentTemplate": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "super_admin": {
+          "label": "超级管理员",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "InvoiceRecord_owner_scope": {
+          "type": "sharing",
+          "entity": "InvoiceRecord",
+          "roles": [
+            "operator"
+          ],
+          "actions": [
+            "read",
+            "update"
+          ],
+          "condition": "record.owner == user.id"
+        },
+        "InvoiceLineItem_owner_scope": {
+          "type": "sharing",
+          "entity": "InvoiceLineItem",
+          "roles": [
+            "operator"
+          ],
+          "actions": [
+            "read",
+            "update"
+          ],
+          "condition": "record.owner == user.id"
+        },
+        "PaymentTemplate_owner_scope": {
+          "type": "sharing",
+          "entity": "PaymentTemplate",
+          "roles": [
+            "operator"
+          ],
+          "actions": [
+            "read",
+            "update"
+          ],
+          "condition": "record.owner == user.id"
+        }
+      },
+      "assignment": {
+        "InvoiceRecord_assign_current_user": {
+          "type": "assignment",
+          "label": "发票 owner assignment",
+          "entity": "InvoiceRecord",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "owner": "$user.id"
+            }
+          }
+        },
+        "InvoiceLineItem_assign_current_user": {
+          "type": "assignment",
+          "label": "发票明细 owner assignment",
+          "entity": "InvoiceLineItem",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "owner": "$user.id"
+            }
+          }
+        },
+        "PaymentTemplate_assign_current_user": {
+          "type": "assignment",
+          "label": "付款模板 owner assignment",
+          "entity": "PaymentTemplate",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "owner": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {},
+      "approval": {
+        "InvoiceRecord_approval_policy": {
+          "type": "approval",
+          "label": "发票审批规则",
+          "entity": "InvoiceRecord",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "triggerStates": [
+              "待审批"
+            ],
+            "approvedState": "已批准"
+          }
+        }
+      },
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_InvoiceRecord_assign_current_user",
+        "label": "发票 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "InvoiceRecord",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "owner": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_InvoiceLineItem_assign_current_user",
+        "label": "发票明细 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "InvoiceLineItem",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "owner": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_PaymentTemplate_assign_current_user",
+        "label": "付款模板 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "PaymentTemplate",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "owner": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_InvoiceRecord_approval_policy",
+        "label": "发票 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "InvoiceRecord",
+          "actionId": "submit_InvoiceRecord_approval_policy",
+          "label": "发票 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_InvoiceRecord_approval_policy",
+            "policyId": "policy_InvoiceRecord_approval_policy",
+            "requiredApprovals": 1
+          },
+          {
+            "id": "mark_approved",
+            "type": "set_state",
+            "field": "status",
+            "to": "已批准"
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "invoice-preview",
+        "type": "InvoiceView",
+        "title": "A4 发票预览",
+        "entity": "InvoiceRecord",
+        "dateField": "issueDate",
+        "itemEntity": "InvoiceLineItem",
+        "itemNameField": "itemName",
+        "itemPriceField": "unitPrice",
+        "itemQuantityField": "quantity",
+        "currency": "¥",
+        "customerField": "client"
+      },
+      {
+        "id": "invoice-board",
+        "type": "KanbanBoard",
+        "title": "发票流转",
+        "entity": "InvoiceRecord",
+        "actions": [
+          "create",
+          "update",
+          "export"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "client",
+          "totalAmount",
+          "dueDate",
+          "owner"
+        ]
+      },
+      {
+        "id": "payment-templates",
+        "type": "EntityList",
+        "title": "付款模板",
+        "entity": "PaymentTemplate",
+        "columns": [
+          "templateName",
+          "currency",
+          "sharePin",
+          "status"
+        ],
+        "actions": [
+          "export",
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "lovable-invoice-canvas-workspace-agent",
+        "type": "AgentPanel",
+        "title": "AI 助手",
+        "suggestions": [
+          {
+            "id": "summarize",
+            "title": "总结当前工作区",
+            "description": "根据表格、看板和状态生成本周摘要。"
+          },
+          {
+            "id": "next-actions",
+            "title": "生成下一步动作",
+            "description": "识别阻塞项、负责人和优先级。"
+          },
+          {
+            "id": "draft-update",
+            "title": "生成对外更新",
+            "description": "把内部状态整理成客户、团队或管理层可读的说明。"
+          }
+        ]
+      },
+      {
+        "id": "lovable-invoice-canvas-workspace--enterprise--record-highlights",
+        "type": "RecordHighlightsView",
+        "title": "Record highlights",
+        "entity": "InvoiceRecord",
+        "summaryFields": [
+          "invoiceNo",
+          "owner",
+          "priority",
+          "status"
+        ]
+      },
+      {
+        "id": "lovable-invoice-canvas-workspace--enterprise--global-search",
+        "type": "GlobalSearchView",
+        "title": "Global search",
+        "entity": "InvoiceRecord",
+        "summaryFields": [
+          "invoiceNo",
+          "owner",
+          "priority",
+          "status"
+        ]
+      },
+      {
+        "id": "lovable-invoice-canvas-workspace--enterprise--quick-action-bar",
+        "type": "QuickActionBarView",
+        "title": "Quick actions",
+        "entity": "InvoiceRecord",
+        "summaryFields": [
+          "invoiceNo",
+          "owner",
+          "priority",
+          "status"
+        ]
+      },
+      {
+        "id": "lovable-invoice-canvas-workspace--enterprise--airecord-summary",
+        "type": "AIRecordSummaryView",
+        "title": "AI record summary",
+        "entity": "InvoiceRecord",
+        "summaryFields": [
+          "invoiceNo",
+          "owner",
+          "priority",
+          "status"
+        ]
+      },
+      {
+        "id": "lovable-invoice-canvas-workspace--enterprise--approval-panel",
+        "type": "ApprovalPanelView",
+        "title": "Approval panel",
+        "entity": "InvoiceRecord",
+        "summaryFields": [
+          "invoiceNo",
+          "owner",
+          "priority",
+          "status"
+        ]
+      },
+      {
+        "id": "lovable-invoice-canvas-workspace--enterprise--bulk-edit",
+        "type": "BulkEditView",
+        "title": "Bulk edit",
+        "entity": "InvoiceRecord",
+        "summaryFields": [
+          "invoiceNo",
+          "owner",
+          "priority",
+          "status"
+        ]
+      },
+      {
+        "id": "lovable-invoice-canvas-workspace--enterprise--import-wizard",
+        "type": "ImportWizardView",
+        "title": "Import wizard",
+        "entity": "InvoiceRecord",
+        "summaryFields": [
+          "invoiceNo",
+          "owner",
+          "priority",
+          "status"
+        ]
+      },
+      {
+        "id": "lovable-invoice-canvas-workspace--enterprise--approval-chain",
+        "type": "ApprovalChainView",
+        "title": "Approval chain",
+        "entity": "InvoiceRecord",
+        "summaryFields": [
+          "invoiceNo",
+          "owner",
+          "priority",
+          "status"
+        ]
+      },
+      {
+        "id": "lovable-invoice-canvas-workspace--enterprise--decision-table",
+        "type": "DecisionTableView",
+        "title": "Decision table",
+        "entity": "InvoiceRecord",
+        "summaryFields": [
+          "invoiceNo",
+          "owner",
+          "priority",
+          "status"
+        ]
+      },
+      {
+        "id": "lovable-invoice-canvas-workspace--enterprise--airisk-explanation",
+        "type": "AIRiskExplanationView",
+        "title": "AI risk explanation",
+        "entity": "InvoiceRecord",
+        "summaryFields": [
+          "invoiceNo",
+          "owner",
+          "priority",
+          "status"
+        ]
+      },
+      {
+        "id": "invoice-record-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "发票管理",
+        "entity": "InvoiceRecord",
+        "columns": [
+          "invoiceNo",
+          "owner",
+          "priority",
+          "status",
+          "notes",
+          "client"
+        ],
+        "search": [
+          "invoiceNo",
+          "client"
+        ],
+        "filters": [
+          "priority",
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "invoice-line-item-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "发票明细管理",
+        "entity": "InvoiceLineItem",
+        "columns": [
+          "itemName",
+          "owner",
+          "priority",
+          "status",
+          "dueDate",
+          "notes"
+        ],
+        "search": [
+          "itemName"
+        ],
+        "filters": [
+          "priority",
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "A4 发票预览",
+        "view": "invoice-preview",
+        "roles": [
+          "admin",
+          "manager",
+          "operator"
+        ]
+      },
+      {
+        "label": "发票流转",
+        "view": "invoice-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator"
+        ]
+      },
+      {
+        "label": "付款模板",
+        "view": "payment-templates",
+        "roles": [
+          "admin",
+          "manager",
+          "operator"
+        ]
+      },
+      {
+        "label": "AI 助手",
+        "view": "lovable-invoice-canvas-workspace-agent",
+        "roles": [
+          "admin",
+          "manager",
+          "operator"
+        ]
+      }
+    ]
+  }
+}

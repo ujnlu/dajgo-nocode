@@ -1,0 +1,2118 @@
+{
+  "name": "物业设施运维",
+  "description": "面向物业项目、设施工程和客服团队的园区楼栋、设施资产、巡检点检、报修工单、租户请求、供应商合同和备件库存工作台",
+  "category": "custom",
+  "archetype": "tob-scheduler",
+  "requiredKeywords": [
+    "物业",
+    "物业设施",
+    "设施运维",
+    "报修",
+    "巡检",
+    "维保",
+    "property facility",
+    "facility maintenance",
+    "property maintenance"
+  ],
+  "keywords": [
+    "电梯",
+    "空调",
+    "楼栋",
+    "租户",
+    "客服",
+    "点检",
+    "供应商",
+    "备件",
+    "elevator",
+    "hvac",
+    "tenant request",
+    "work order",
+    "inspection round",
+    "spare part",
+    "楼宇资产树与巡检、工单、租户请求形成主从派工台"
+  ],
+  "prioritySignals": [
+    "物业设施",
+    "物业报修",
+    "设施运维",
+    "facility maintenance",
+    "property operations"
+  ],
+  "negativeKeywords": [
+    "房产销售",
+    "酒店房务",
+    "建筑工地",
+    "公园绿道",
+    "自来水管网"
+  ],
+  "primaryGoals": [
+    "manage property sites, facility assets, inspection rounds, repair work orders, tenant requests, vendor contracts, and spare parts",
+    "keep tenant-facing service and facility compliance traceable"
+  ],
+  "conversionActions": [
+    "schedule inspection",
+    "dispatch work order",
+    "resolve tenant request"
+  ],
+  "modulePacks": [
+    "proof",
+    "booking"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "property-facility-maintenance",
+  "audience": "tob",
+  "app": {
+    "id": "property_facility_maintenance",
+    "name": "物业设施运维",
+    "layout": "sidebar-right",
+    "theme": "minimal",
+    "primaryColor": "#0369a1",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "PropertySite",
+        "label": "物业项目",
+        "fields": [
+          {
+            "name": "name",
+            "label": "项目名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "siteCode",
+            "label": "项目编码",
+            "type": "text"
+          },
+          {
+            "name": "address",
+            "label": "地址",
+            "type": "text"
+          },
+          {
+            "name": "manager",
+            "label": "项目经理",
+            "type": "user"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "name"
+      },
+      {
+        "name": "FacilityAsset",
+        "label": "设施资产",
+        "fields": [
+          {
+            "name": "assetNo",
+            "label": "资产编号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "site",
+            "label": "物业项目",
+            "type": "relation",
+            "relationEntity": "PropertySite"
+          },
+          {
+            "name": "assetType",
+            "label": "设施类型",
+            "type": "select",
+            "options": [
+              "Elevator",
+              "HVAC",
+              "Pump",
+              "Fire system",
+              "Access control"
+            ]
+          },
+          {
+            "name": "location",
+            "label": "位置",
+            "type": "text"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              "Normal",
+              "Due",
+              "Fault",
+              "Offline"
+            ]
+          },
+          {
+            "name": "nextServiceDate",
+            "label": "下次维保",
+            "type": "date"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "assetNo"
+      },
+      {
+        "name": "InspectionRound",
+        "label": "巡检点检",
+        "fields": [
+          {
+            "name": "roundNo",
+            "label": "巡检号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "site",
+            "label": "物业项目",
+            "type": "relation",
+            "relationEntity": "PropertySite"
+          },
+          {
+            "name": "assetType",
+            "label": "设施类型",
+            "type": "select",
+            "options": [
+              "Elevator",
+              "HVAC",
+              "Pump",
+              "Fire system",
+              "Public area"
+            ]
+          },
+          {
+            "name": "plannedDate",
+            "label": "计划日期",
+            "type": "date"
+          },
+          {
+            "name": "inspector",
+            "label": "巡检人",
+            "type": "user"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Scheduled",
+                "label": "Scheduled",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Inspecting",
+                "label": "Inspecting",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Issue found",
+                "label": "Issue found",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 60
+              },
+              {
+                "value": "Closed",
+                "label": "Closed",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Scheduled",
+                "to": "Inspecting",
+                "label": "开始巡检"
+              },
+              {
+                "from": "Inspecting",
+                "to": "Issue found",
+                "label": "登记问题"
+              },
+              {
+                "from": "Inspecting",
+                "to": "Closed",
+                "label": "关闭巡检",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Issue found",
+                "to": "Closed",
+                "label": "关闭巡检",
+                "terminalType": "completed"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "roundNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_InspectionRound_approval_policy",
+            "label": "巡检点检审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_InspectionRound_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "WorkOrder",
+        "label": "报修工单",
+        "fields": [
+          {
+            "name": "orderNo",
+            "label": "工单号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "asset",
+            "label": "设施资产",
+            "type": "relation",
+            "relationEntity": "FacilityAsset"
+          },
+          {
+            "name": "requestSource",
+            "label": "来源",
+            "type": "select",
+            "options": [
+              "Tenant",
+              "Inspection",
+              "Alarm",
+              "Front desk"
+            ]
+          },
+          {
+            "name": "priority",
+            "label": "优先级",
+            "type": "status",
+            "options": [
+              "Low",
+              "Medium",
+              "High",
+              "Emergency"
+            ]
+          },
+          {
+            "name": "owner",
+            "label": "负责人",
+            "type": "user"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Reported",
+                "label": "Reported",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Assigned",
+                "label": "Assigned",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Repairing",
+                "label": "Repairing",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Closed",
+                "label": "Closed",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Rejected",
+                "label": "Rejected",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Reported",
+                "to": "Assigned",
+                "label": "派工"
+              },
+              {
+                "from": "Assigned",
+                "to": "Repairing",
+                "label": "到场维修"
+              },
+              {
+                "from": "Repairing",
+                "to": "Closed",
+                "label": "维修完成",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Reported",
+                "to": "Rejected",
+                "label": "关闭无效",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Assigned",
+                "to": "Rejected",
+                "label": "关闭无效",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Repairing",
+                "to": "Rejected",
+                "label": "拒绝",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "orderNo",
+        "stateField": "status"
+      },
+      {
+        "name": "VendorContract",
+        "label": "供应商合同",
+        "fields": [
+          {
+            "name": "vendorName",
+            "label": "供应商",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "site",
+            "label": "物业项目",
+            "type": "relation",
+            "relationEntity": "PropertySite"
+          },
+          {
+            "name": "serviceType",
+            "label": "服务类型",
+            "type": "select",
+            "options": [
+              "Elevator",
+              "HVAC",
+              "Fire safety",
+              "Cleaning",
+              "Security"
+            ]
+          },
+          {
+            "name": "endDate",
+            "label": "到期日",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Draft",
+                "label": "Draft",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Active",
+                "label": "Active",
+                "color": "green",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Renewing",
+                "label": "Renewing",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 60
+              },
+              {
+                "value": "Expired",
+                "label": "Expired",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Draft",
+                "to": "Active",
+                "label": "合同生效"
+              },
+              {
+                "from": "Active",
+                "to": "Renewing",
+                "label": "进入续签"
+              },
+              {
+                "from": "Active",
+                "to": "Expired",
+                "label": "合同到期",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Renewing",
+                "to": "Expired",
+                "label": "合同到期",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Draft",
+                "to": "Expired",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "vendorName",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_VendorContract_approval_policy",
+            "label": "供应商合同审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_VendorContract_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "SparePart",
+        "label": "备件库存",
+        "fields": [
+          {
+            "name": "partName",
+            "label": "备件名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "partCode",
+            "label": "备件编码",
+            "type": "text"
+          },
+          {
+            "name": "assetType",
+            "label": "适用设施",
+            "type": "select",
+            "options": [
+              "Elevator",
+              "HVAC",
+              "Pump",
+              "Fire system"
+            ]
+          },
+          {
+            "name": "quantity",
+            "label": "库存",
+            "type": "number"
+          },
+          {
+            "name": "location",
+            "label": "库位",
+            "type": "text"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "partName"
+      },
+      {
+        "name": "TenantRequest",
+        "label": "租户请求",
+        "fields": [
+          {
+            "name": "requestNo",
+            "label": "请求号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "site",
+            "label": "物业项目",
+            "type": "relation",
+            "relationEntity": "PropertySite"
+          },
+          {
+            "name": "requester",
+            "label": "租户",
+            "type": "text"
+          },
+          {
+            "name": "category",
+            "label": "类别",
+            "type": "select",
+            "options": [
+              "Repair",
+              "Complaint",
+              "Access",
+              "Cleaning",
+              "Move-in"
+            ]
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "New",
+                "label": "New",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Triaged",
+                "label": "Triaged",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Resolved",
+                "label": "Resolved",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Escalated",
+                "label": "Escalated",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "New",
+                "to": "Triaged",
+                "label": "客服分诊"
+              },
+              {
+                "from": "Triaged",
+                "to": "Resolved",
+                "label": "处理完成",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Triaged",
+                "to": "Escalated",
+                "label": "升级处理",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "New",
+                "to": "Escalated",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "requestNo",
+        "stateField": "status"
+      },
+      {
+        "name": "AuditLog",
+        "label": "审计日志",
+        "fields": [
+          {
+            "name": "message",
+            "label": "事件",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "level",
+            "label": "级别",
+            "type": "status",
+            "options": [
+              "info",
+              "warn",
+              "error"
+            ]
+          },
+          {
+            "name": "actor",
+            "label": "操作者",
+            "type": "user"
+          },
+          {
+            "name": "source",
+            "label": "来源",
+            "type": "select",
+            "options": [
+              "asset",
+              "inspection",
+              "work-order",
+              "tenant-request",
+              "vendor"
+            ]
+          },
+          {
+            "name": "detail",
+            "label": "详情",
+            "type": "richText"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "createdAt",
+            "label": "发生时间",
+            "type": "createdTime"
+          }
+        ],
+        "primaryField": "message",
+        "stateField": "level"
+      }
+    ],
+    "relationships": [
+      {
+        "sourceEntity": "FacilityAsset",
+        "sourceField": "site",
+        "targetEntity": "PropertySite",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "InspectionRound",
+        "sourceField": "site",
+        "targetEntity": "PropertySite",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "WorkOrder",
+        "sourceField": "asset",
+        "targetEntity": "FacilityAsset",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "VendorContract",
+        "sourceField": "site",
+        "targetEntity": "PropertySite",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "TenantRequest",
+        "sourceField": "site",
+        "targetEntity": "PropertySite",
+        "type": "relation"
+      }
+    ],
+    "actions": [
+      {
+        "entity": "InspectionRound",
+        "id": "submit_InspectionRound_approval_policy",
+        "label": "巡检点检审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_InspectionRound_approval_policy"
+      },
+      {
+        "entity": "VendorContract",
+        "id": "submit_VendorContract_approval_policy",
+        "label": "供应商合同审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_VendorContract_approval_policy"
+      }
+    ],
+    "queries": [],
+    "roles": {
+      "defaultRole": "operator",
+      "roles": {
+        "admin": {
+          "label": "管理员",
+          "access": "*"
+        },
+        "manager": {
+          "label": "经理",
+          "entities": {
+            "PropertySite": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "FacilityAsset": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "InspectionRound": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "WorkOrder": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "VendorContract": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "SparePart": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "TenantRequest": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "operator": {
+          "label": "业务人员",
+          "entities": {
+            "PropertySite": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "FacilityAsset": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "InspectionRound": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "WorkOrder": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "VendorContract": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "SparePart": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "TenantRequest": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "AuditLog": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            }
+          }
+        },
+        "auditor": {
+          "label": "审计员",
+          "entities": {
+            "PropertySite": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "FacilityAsset": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "InspectionRound": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "WorkOrder": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "VendorContract": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "SparePart": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "TenantRequest": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "tenant_admin": {
+          "label": "租户管理员",
+          "entities": {
+            "PropertySite": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "FacilityAsset": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "InspectionRound": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "WorkOrder": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "VendorContract": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "SparePart": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "TenantRequest": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "super_admin": {
+          "label": "超级管理员",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "PropertySite_tenant_scope": {
+          "type": "sharing",
+          "entity": "PropertySite",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "FacilityAsset_tenant_scope": {
+          "type": "sharing",
+          "entity": "FacilityAsset",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "InspectionRound_tenant_scope": {
+          "type": "sharing",
+          "entity": "InspectionRound",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "WorkOrder_tenant_scope": {
+          "type": "sharing",
+          "entity": "WorkOrder",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "VendorContract_tenant_scope": {
+          "type": "sharing",
+          "entity": "VendorContract",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "SparePart_tenant_scope": {
+          "type": "sharing",
+          "entity": "SparePart",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "TenantRequest_tenant_scope": {
+          "type": "sharing",
+          "entity": "TenantRequest",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "AuditLog_tenant_scope": {
+          "type": "sharing",
+          "entity": "AuditLog",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        }
+      },
+      "assignment": {
+        "PropertySite_assign_current_user": {
+          "type": "assignment",
+          "label": "物业项目 owner assignment",
+          "entity": "PropertySite",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "manager": "$user.id"
+            }
+          }
+        },
+        "InspectionRound_assign_current_user": {
+          "type": "assignment",
+          "label": "巡检点检 owner assignment",
+          "entity": "InspectionRound",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "inspector": "$user.id"
+            }
+          }
+        },
+        "WorkOrder_assign_current_user": {
+          "type": "assignment",
+          "label": "报修工单 owner assignment",
+          "entity": "WorkOrder",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "owner": "$user.id"
+            }
+          }
+        },
+        "AuditLog_assign_current_user": {
+          "type": "assignment",
+          "label": "审计日志 owner assignment",
+          "entity": "AuditLog",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "actor": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {
+        "property-audit-log_admin_visibility": {
+          "type": "visibility",
+          "label": "审计日志 visibility",
+          "roles": [
+            "admin"
+          ],
+          "condition": "user.role == \"admin\"",
+          "effect": {
+            "view": "property-audit-log",
+            "visible": true
+          }
+        }
+      },
+      "approval": {
+        "InspectionRound_approval_policy": {
+          "type": "approval",
+          "label": "巡检点检审批规则",
+          "entity": "InspectionRound",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "approvedState": "Closed"
+          }
+        },
+        "VendorContract_approval_policy": {
+          "type": "approval",
+          "label": "供应商合同审批规则",
+          "entity": "VendorContract",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status"
+          }
+        }
+      },
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_PropertySite_assign_current_user",
+        "label": "物业项目 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "PropertySite",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "manager": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_InspectionRound_assign_current_user",
+        "label": "巡检点检 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "InspectionRound",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "inspector": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_WorkOrder_assign_current_user",
+        "label": "报修工单 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "WorkOrder",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "owner": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_AuditLog_assign_current_user",
+        "label": "审计日志 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "AuditLog",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "actor": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_InspectionRound_approval_policy",
+        "label": "巡检点检 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "InspectionRound",
+          "actionId": "submit_InspectionRound_approval_policy",
+          "label": "巡检点检 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_InspectionRound_approval_policy",
+            "policyId": "policy_InspectionRound_approval_policy",
+            "requiredApprovals": 1
+          },
+          {
+            "id": "mark_approved",
+            "type": "set_state",
+            "field": "status",
+            "to": "Closed"
+          }
+        ]
+      },
+      {
+        "id": "rule_VendorContract_approval_policy",
+        "label": "供应商合同 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "VendorContract",
+          "actionId": "submit_VendorContract_approval_policy",
+          "label": "供应商合同 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_VendorContract_approval_policy",
+            "policyId": "policy_VendorContract_approval_policy",
+            "requiredApprovals": 1
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "property-command-center",
+        "type": "CompositeView",
+        "title": "物业设施运维中心",
+        "children": [
+          {
+            "inline": {
+              "id": "property-kpi",
+              "type": "StatsGridView",
+              "title": "服务指标",
+              "entity": "WorkOrder",
+              "columns": 3,
+              "stats": [
+                {
+                  "label": "报修工单",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "wrench"
+                },
+                {
+                  "label": "巡检点检",
+                  "entity": "InspectionRound",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "clipboard-check"
+                },
+                {
+                  "label": "租户请求",
+                  "entity": "TenantRequest",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "message-square"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "property-sla-monitor",
+              "type": "SLAMonitorView",
+              "title": "报修工单 SLA",
+              "entity": "WorkOrder",
+              "summaryFields": [
+                "tenant"
+              ],
+              "titleField": "orderNo",
+              "priorityField": "priority",
+              "categoryField": "requestSource",
+              "sourceField": "asset",
+              "statusField": "status",
+              "ownerField": "owner"
+            }
+          },
+          {
+            "inline": {
+              "id": "property-resource-utilization",
+              "type": "ResourceUtilizationView",
+              "title": "设施资产利用",
+              "entity": "FacilityAsset",
+              "summaryFields": [
+                "tenant"
+              ],
+              "titleField": "assetNo",
+              "dateField": "nextServiceDate",
+              "targetField": "location",
+              "categoryField": "assetType",
+              "sourceField": "site",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "property-approval-center",
+              "type": "ApprovalCenterView",
+              "title": "供应商合同审批",
+              "entity": "VendorContract",
+              "summaryFields": [
+                "tenant"
+              ],
+              "titleField": "vendorName",
+              "dateField": "endDate",
+              "categoryField": "serviceType",
+              "sourceField": "site",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "property-tabs",
+              "type": "TabContainerView",
+              "title": "运维对象",
+              "tabs": [
+                {
+                  "label": "设施",
+                  "icon": "building-2",
+                  "inline": {
+                    "id": "asset-list",
+                    "type": "EntityList",
+                    "title": "设施资产",
+                    "entity": "FacilityAsset",
+                    "columns": [
+                      "assetNo",
+                      "site",
+                      "assetType",
+                      "location",
+                      "status",
+                      "nextServiceDate"
+                    ],
+                    "filters": [
+                      "assetType",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "巡检",
+                  "icon": "clipboard-check",
+                  "inline": {
+                    "id": "inspection-round-list",
+                    "type": "EntityList",
+                    "title": "巡检点检",
+                    "entity": "InspectionRound",
+                    "columns": [
+                      "roundNo",
+                      "site",
+                      "assetType",
+                      "plannedDate",
+                      "inspector",
+                      "status"
+                    ],
+                    "filters": [
+                      "assetType",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "review"
+                    ]
+                  }
+                },
+                {
+                  "label": "工单",
+                  "icon": "wrench",
+                  "inline": {
+                    "id": "work-order-list",
+                    "type": "EntityList",
+                    "title": "报修工单",
+                    "entity": "WorkOrder",
+                    "columns": [
+                      "orderNo",
+                      "asset",
+                      "requestSource",
+                      "priority",
+                      "owner",
+                      "status"
+                    ],
+                    "filters": [
+                      "requestSource",
+                      "priority",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "租户",
+                  "icon": "message-square",
+                  "inline": {
+                    "id": "tenant-request-list",
+                    "type": "EntityList",
+                    "title": "租户请求",
+                    "entity": "TenantRequest",
+                    "columns": [
+                      "requestNo",
+                      "site",
+                      "requester",
+                      "category",
+                      "status"
+                    ],
+                    "filters": [
+                      "category",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "供应商",
+                  "icon": "file-check",
+                  "inline": {
+                    "id": "vendor-contract-list-inline",
+                    "type": "EntityList",
+                    "title": "供应商合同",
+                    "entity": "VendorContract",
+                    "columns": [
+                      "vendorName",
+                      "site",
+                      "serviceType",
+                      "endDate",
+                      "status"
+                    ],
+                    "filters": [
+                      "serviceType",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "property-service-workspace",
+        "type": "CompositeView",
+        "title": "物业客户与服务运营工作台",
+        "children": [
+          {
+            "inline": {
+              "id": "property-account-plan",
+              "type": "AccountPlanView",
+              "title": "物业项目经营计划",
+              "entity": "PropertySite",
+              "summaryFields": [
+                "siteCode",
+                "tenant"
+              ],
+              "categoryField": "address",
+              "subjectField": "name",
+              "ownerField": "manager"
+            }
+          },
+          {
+            "inline": {
+              "id": "property-customer-360",
+              "type": "Customer360View",
+              "title": "租户诉求 360",
+              "entity": "TenantRequest",
+              "summaryFields": [
+                "requestNo",
+                "tenant"
+              ],
+              "categoryField": "category",
+              "sourceField": "site",
+              "subjectField": "requester",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "property-service-console",
+              "type": "ServiceConsoleView",
+              "title": "租户服务台",
+              "entity": "TenantRequest",
+              "summaryFields": [
+                "requester",
+                "tenant"
+              ],
+              "categoryField": "category",
+              "sourceField": "site",
+              "subjectField": "requestNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "property-activity-timeline",
+              "type": "ActivityTimelineView",
+              "title": "巡检活动时间线",
+              "entity": "InspectionRound",
+              "summaryFields": [
+                "site",
+                "tenant"
+              ],
+              "dateField": "plannedDate",
+              "categoryField": "assetType",
+              "sourceField": "site",
+              "subjectField": "roundNo",
+              "statusField": "status",
+              "ownerField": "inspector"
+            }
+          },
+          {
+            "inline": {
+              "id": "property-contract-renewal",
+              "type": "ContractRenewalView",
+              "title": "供应商合同续约",
+              "entity": "VendorContract",
+              "summaryFields": [
+                "site",
+                "tenant"
+              ],
+              "dateField": "endDate",
+              "categoryField": "serviceType",
+              "sourceField": "site",
+              "subjectField": "vendorName",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "property-partner-pipeline",
+              "type": "PartnerPipelineView",
+              "title": "物业供应商管道",
+              "entity": "VendorContract",
+              "summaryFields": [
+                "site",
+                "tenant"
+              ],
+              "dateField": "endDate",
+              "categoryField": "serviceType",
+              "stageField": "status",
+              "sourceField": "site",
+              "subjectField": "vendorName",
+              "statusField": "status"
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "site-list",
+        "type": "EntityList",
+        "title": "物业项目",
+        "entity": "PropertySite",
+        "columns": [
+          "name",
+          "siteCode",
+          "address",
+          "manager"
+        ],
+        "filters": [
+          "manager"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "facility-inventory",
+        "type": "InventoryView",
+        "title": "设施资产台账",
+        "entity": "FacilityAsset",
+        "categoryField": "assetType",
+        "nameField": "assetNo",
+        "quantityField": "status",
+        "skuField": "assetNo",
+        "locationField": "location"
+      },
+      {
+        "id": "inspection-calendar",
+        "type": "CalendarView",
+        "title": "巡检日历",
+        "entity": "InspectionRound",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "titleField": "roundNo",
+        "dateField": "plannedDate",
+        "colorField": "status"
+      },
+      {
+        "id": "inspection-board",
+        "type": "KanbanBoard",
+        "title": "巡检点检看板",
+        "entity": "InspectionRound",
+        "actions": [
+          "create",
+          "update",
+          "review"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "site",
+          "assetType",
+          "plannedDate",
+          "inspector"
+        ]
+      },
+      {
+        "id": "work-order-board",
+        "type": "KanbanBoard",
+        "title": "报修工单看板",
+        "entity": "WorkOrder",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "asset",
+          "requestSource",
+          "priority",
+          "owner"
+        ]
+      },
+      {
+        "id": "tenant-request-board",
+        "type": "KanbanBoard",
+        "title": "租户请求看板",
+        "entity": "TenantRequest",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "site",
+          "requester",
+          "category"
+        ]
+      },
+      {
+        "id": "vendor-contract-list",
+        "type": "EntityList",
+        "title": "供应商合同",
+        "entity": "VendorContract",
+        "columns": [
+          "vendorName",
+          "site",
+          "serviceType",
+          "endDate",
+          "status"
+        ],
+        "filters": [
+          "serviceType",
+          "status"
+        ],
+        "actions": [
+          "export",
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "spare-part-inventory",
+        "type": "InventoryView",
+        "title": "备件库存",
+        "entity": "SparePart",
+        "categoryField": "assetType",
+        "nameField": "partName",
+        "quantityField": "quantity",
+        "skuField": "partCode",
+        "locationField": "location"
+      },
+      {
+        "id": "property-audit-log",
+        "type": "LogView",
+        "title": "审计日志",
+        "entity": "AuditLog",
+        "timestampField": "createdAt",
+        "messageField": "message",
+        "levelField": "level",
+        "sourceField": "source",
+        "userField": "actor",
+        "detailField": "detail"
+      },
+      {
+        "id": "property-agent",
+        "type": "AgentPanel",
+        "title": "物业设施助手",
+        "suggestions": [
+          {
+            "id": "asset-risk",
+            "title": "识别高风险设施",
+            "description": "汇总巡检逾期、故障状态和维保到期设施",
+            "actionLabel": "查看设施"
+          },
+          {
+            "id": "work-order-dispatch",
+            "title": "优化派工",
+            "description": "按优先级、设施类型和负责人整理报修队列",
+            "actionLabel": "查看工单"
+          },
+          {
+            "id": "tenant-service",
+            "title": "跟进租户请求",
+            "description": "检查投诉、报修和升级请求的处理进度",
+            "actionLabel": "查看租户"
+          }
+        ]
+      },
+      {
+        "id": "property-facility-maintenance--enterprise--record-highlights",
+        "type": "RecordHighlightsView",
+        "title": "Record highlights",
+        "entity": "PropertySite",
+        "summaryFields": [
+          "name",
+          "siteCode",
+          "address",
+          "manager"
+        ]
+      },
+      {
+        "id": "property-facility-maintenance--enterprise--global-search",
+        "type": "GlobalSearchView",
+        "title": "Global search",
+        "entity": "PropertySite",
+        "summaryFields": [
+          "name",
+          "siteCode",
+          "address",
+          "manager"
+        ]
+      },
+      {
+        "id": "property-facility-maintenance--enterprise--quick-action-bar",
+        "type": "QuickActionBarView",
+        "title": "Quick actions",
+        "entity": "PropertySite",
+        "summaryFields": [
+          "name",
+          "siteCode",
+          "address",
+          "manager"
+        ]
+      },
+      {
+        "id": "property-facility-maintenance--enterprise--airecord-summary",
+        "type": "AIRecordSummaryView",
+        "title": "AI record summary",
+        "entity": "PropertySite",
+        "summaryFields": [
+          "name",
+          "siteCode",
+          "address",
+          "manager"
+        ]
+      },
+      {
+        "id": "property-facility-maintenance--enterprise--approval-panel",
+        "type": "ApprovalPanelView",
+        "title": "Approval panel",
+        "entity": "PropertySite",
+        "summaryFields": [
+          "name",
+          "siteCode",
+          "address",
+          "manager"
+        ]
+      },
+      {
+        "id": "property-facility-maintenance--enterprise--bulk-edit",
+        "type": "BulkEditView",
+        "title": "Bulk edit",
+        "entity": "PropertySite",
+        "summaryFields": [
+          "name",
+          "siteCode",
+          "address",
+          "manager"
+        ]
+      },
+      {
+        "id": "property-facility-maintenance--enterprise--import-wizard",
+        "type": "ImportWizardView",
+        "title": "Import wizard",
+        "entity": "PropertySite",
+        "summaryFields": [
+          "name",
+          "siteCode",
+          "address",
+          "manager"
+        ]
+      },
+      {
+        "id": "property-facility-maintenance--enterprise--process-timeline",
+        "type": "ProcessTimelineView",
+        "title": "Process timeline",
+        "entity": "PropertySite",
+        "summaryFields": [
+          "name",
+          "siteCode",
+          "address",
+          "manager"
+        ]
+      },
+      {
+        "id": "property-facility-maintenance--enterprise--data-quality",
+        "type": "DataQualityView",
+        "title": "Data quality",
+        "entity": "PropertySite",
+        "summaryFields": [
+          "name",
+          "siteCode",
+          "address",
+          "manager"
+        ]
+      },
+      {
+        "id": "property-facility-maintenance--enterprise--quick-actions",
+        "type": "QuickActionsView",
+        "title": "Quick actions",
+        "entity": "PropertySite",
+        "summaryFields": [
+          "name",
+          "siteCode",
+          "address",
+          "manager"
+        ]
+      },
+      {
+        "id": "spare-part-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "备件库存管理",
+        "entity": "SparePart",
+        "columns": [
+          "partName",
+          "partCode",
+          "assetType",
+          "quantity",
+          "location",
+          "tenant"
+        ],
+        "search": [
+          "partName",
+          "partCode",
+          "location",
+          "tenant"
+        ],
+        "filters": [
+          "assetType"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "物业设施运维中心",
+        "view": "property-command-center",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "物业客户与服务运营工作台",
+        "view": "property-service-workspace",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "物业项目",
+        "view": "site-list",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "设施资产台账",
+        "view": "facility-inventory",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "巡检日历",
+        "view": "inspection-calendar",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "巡检点检看板",
+        "view": "inspection-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "报修工单看板",
+        "view": "work-order-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "租户请求看板",
+        "view": "tenant-request-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      }
+    ]
+  }
+}

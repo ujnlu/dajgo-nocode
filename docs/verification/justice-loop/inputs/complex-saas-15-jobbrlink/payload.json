@@ -1,0 +1,2364 @@
+{
+  "name": "JobbrLink",
+  "subtitle": "Chantiers, employés, sous-traitants, clients et feuilles de temps hebdomadaires signées — avec envoi automatique des relevés et un tableau Kanban",
+  "audience": "tob",
+  "locale": "fr-FR",
+  "languages": [
+    "fr-FR",
+    "en-US"
+  ],
+  "currency": "CAD",
+  "visualSystem": {
+    "colorTokens": [
+      {
+        "token": "canvas",
+        "value": "#f6f7f9"
+      },
+      {
+        "token": "surface",
+        "value": "#ffffff"
+      },
+      {
+        "token": "text",
+        "value": "#1a2233"
+      },
+      {
+        "token": "accent",
+        "value": "#d97706"
+      },
+      {
+        "token": "border",
+        "value": "#dde2ea"
+      }
+    ],
+    "typography": [
+      {
+        "role": "display",
+        "family": "\"Manrope\", ui-sans-serif, system-ui, sans-serif"
+      },
+      {
+        "role": "body",
+        "family": "\"Inter\", ui-sans-serif, system-ui, sans-serif"
+      },
+      {
+        "role": "utility",
+        "family": "ui-monospace, SFMono-Regular, Menlo, monospace"
+      }
+    ],
+    "density": "comfortable",
+    "radius": "medium"
+  },
+  "entities": [
+    {
+      "name": "Company",
+      "label": "Entreprise",
+      "requestTerm": "企业",
+      "primaryField": "name",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Nom de l'entreprise",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "abbreviation",
+          "label": "Abréviation",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "slug",
+          "label": "Identifiant (slug)",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "address",
+          "label": "Adresse",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "ownerEmail",
+          "label": "Courriel du propriétaire",
+          "type": "email",
+          "required": true
+        },
+        {
+          "name": "adminRecipients",
+          "label": "Destinataires administrateurs (courriels, séparés par des virgules)",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "weekStart",
+          "label": "Début de semaine",
+          "type": "text",
+          "required": true,
+          "options": [
+            {
+              "value": "Dimanche",
+              "category": "neutral"
+            },
+            {
+              "value": "Lundi",
+              "category": "neutral"
+            }
+          ]
+        },
+        {
+          "name": "status",
+          "label": "Statut",
+          "type": "status",
+          "options": [
+            {
+              "value": "Active",
+              "category": "positive"
+            },
+            {
+              "value": "Archivée",
+              "category": "negative"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "Active",
+              "to": "Archivée",
+              "label": "Archiver",
+              "allowedRoles": [
+                "admin"
+              ]
+            },
+            {
+              "from": "Archivée",
+              "to": "Active",
+              "label": "Restaurer",
+              "allowedRoles": [
+                "admin"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "createdOn",
+          "label": "Créée le",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "employeeCount",
+          "label": "Employés",
+          "type": "number",
+          "derived": true,
+          "rollup": {
+            "entity": "Employee",
+            "via": "company",
+            "aggregate": "count"
+          }
+        },
+        {
+          "name": "jobCount",
+          "label": "Chantiers",
+          "type": "number",
+          "derived": true,
+          "rollup": {
+            "entity": "Job",
+            "via": "company",
+            "aggregate": "count"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Employee",
+      "label": "Employé",
+      "requestTerm": "员工",
+      "primaryField": "fullName",
+      "fields": [
+        {
+          "name": "fullName",
+          "label": "Nom complet",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "email",
+          "label": "Courriel (connexion)",
+          "type": "email",
+          "required": true
+        },
+        {
+          "name": "password",
+          "label": "Mot de passe",
+          "type": "text"
+        },
+        {
+          "name": "role",
+          "label": "Rôle",
+          "type": "text",
+          "required": true,
+          "options": [
+            {
+              "value": "manager",
+              "label": "Manager / Contremaître",
+              "category": "positive"
+            },
+            {
+              "value": "employee",
+              "label": "Employé standard",
+              "category": "neutral"
+            }
+          ]
+        },
+        {
+          "name": "company",
+          "label": "Entreprise",
+          "type": "relation",
+          "relationEntity": "Company",
+          "required": true
+        },
+        {
+          "name": "subcontractor",
+          "label": "Sous-traitant (si externe)",
+          "type": "relation",
+          "relationEntity": "Subcontractor"
+        },
+        {
+          "name": "phone",
+          "label": "Téléphone",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "trade",
+          "label": "Métier",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "status",
+          "label": "Statut",
+          "type": "status",
+          "options": [
+            {
+              "value": "Invité",
+              "category": "pending"
+            },
+            {
+              "value": "Actif",
+              "category": "positive"
+            },
+            {
+              "value": "Inactif",
+              "category": "negative"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "Invité",
+              "to": "Actif",
+              "label": "Activer",
+              "allowedRoles": [
+                "admin",
+                "manager"
+              ]
+            },
+            {
+              "from": "Actif",
+              "to": "Inactif",
+              "label": "Désactiver",
+              "allowedRoles": [
+                "admin",
+                "manager"
+              ]
+            },
+            {
+              "from": "Inactif",
+              "to": "Actif",
+              "label": "Réactiver",
+              "allowedRoles": [
+                "admin",
+                "manager"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "hiredOn",
+          "label": "Embauché le",
+          "type": "date",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "Subcontractor",
+      "label": "Sous-traitant",
+      "requestTerm": "分包商",
+      "primaryField": "name",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Nom du sous-traitant",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "adminEmail",
+          "label": "Courriel administrateur (connexion)",
+          "type": "email",
+          "required": true
+        },
+        {
+          "name": "password",
+          "label": "Mot de passe",
+          "type": "text"
+        },
+        {
+          "name": "role",
+          "label": "Rôle",
+          "type": "text",
+          "required": true,
+          "options": [
+            {
+              "value": "subcontractor_admin",
+              "label": "Administrateur sous-traitant",
+              "category": "neutral"
+            }
+          ]
+        },
+        {
+          "name": "phone",
+          "label": "Téléphone",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "company",
+          "label": "Entreprise donneuse d'ordre",
+          "type": "relation",
+          "relationEntity": "Company",
+          "required": true
+        },
+        {
+          "name": "specialty",
+          "label": "Spécialité",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "status",
+          "label": "Statut",
+          "type": "status",
+          "options": [
+            {
+              "value": "Actif",
+              "category": "positive"
+            },
+            {
+              "value": "Archivé",
+              "category": "negative"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "Actif",
+              "to": "Archivé",
+              "label": "Archiver",
+              "allowedRoles": [
+                "admin"
+              ]
+            },
+            {
+              "from": "Archivé",
+              "to": "Actif",
+              "label": "Restaurer",
+              "allowedRoles": [
+                "admin"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "createdOn",
+          "label": "Créé le",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "workerCount",
+          "label": "Employés externes",
+          "type": "number",
+          "derived": true,
+          "rollup": {
+            "entity": "Employee",
+            "via": "subcontractor",
+            "aggregate": "count"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Client",
+      "label": "Client",
+      "requestTerm": "客户",
+      "primaryField": "name",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Nom du client",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "address",
+          "label": "Adresse",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "company",
+          "label": "Entreprise",
+          "type": "relation",
+          "relationEntity": "Company",
+          "required": true
+        },
+        {
+          "name": "status",
+          "label": "Statut",
+          "type": "status",
+          "options": [
+            {
+              "value": "Actif",
+              "category": "positive"
+            },
+            {
+              "value": "Archivé",
+              "category": "negative"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "Actif",
+              "to": "Archivé",
+              "label": "Archiver",
+              "allowedRoles": [
+                "admin"
+              ]
+            },
+            {
+              "from": "Archivé",
+              "to": "Actif",
+              "label": "Restaurer",
+              "allowedRoles": [
+                "admin"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "createdOn",
+          "label": "Créé le",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "contactCount",
+          "label": "Contacts",
+          "type": "number",
+          "derived": true,
+          "rollup": {
+            "entity": "Contact",
+            "via": "client",
+            "aggregate": "count"
+          }
+        },
+        {
+          "name": "jobCount",
+          "label": "Chantiers",
+          "type": "number",
+          "derived": true,
+          "rollup": {
+            "entity": "Job",
+            "via": "client",
+            "aggregate": "count"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Contact",
+      "label": "Contact client",
+      "requestTerm": "联系人",
+      "primaryField": "fullName",
+      "fields": [
+        {
+          "name": "fullName",
+          "label": "Nom du contact",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "client",
+          "label": "Client",
+          "type": "relation",
+          "relationEntity": "Client",
+          "required": true
+        },
+        {
+          "name": "email",
+          "label": "Courriel (connexion)",
+          "type": "email",
+          "required": true
+        },
+        {
+          "name": "password",
+          "label": "Mot de passe",
+          "type": "text"
+        },
+        {
+          "name": "role",
+          "label": "Rôle",
+          "type": "text",
+          "required": true,
+          "options": [
+            {
+              "value": "client_contact",
+              "label": "Contact client",
+              "category": "neutral"
+            }
+          ]
+        },
+        {
+          "name": "phone",
+          "label": "Téléphone",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "isDefault",
+          "label": "Contact par défaut",
+          "type": "boolean"
+        },
+        {
+          "name": "status",
+          "label": "Statut",
+          "type": "status",
+          "options": [
+            {
+              "value": "Actif",
+              "category": "positive"
+            },
+            {
+              "value": "Inactif",
+              "category": "negative"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "Actif",
+              "to": "Inactif",
+              "label": "Désactiver",
+              "allowedRoles": [
+                "admin",
+                "manager"
+              ]
+            },
+            {
+              "from": "Inactif",
+              "to": "Actif",
+              "label": "Réactiver",
+              "allowedRoles": [
+                "admin",
+                "manager"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "addedOn",
+          "label": "Ajouté le",
+          "type": "date",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "Job",
+      "label": "Chantier",
+      "requestTerm": "工地",
+      "primaryField": "name",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Nom du chantier",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "company",
+          "label": "Entreprise",
+          "type": "relation",
+          "relationEntity": "Company",
+          "required": true
+        },
+        {
+          "name": "client",
+          "label": "Client",
+          "type": "relation",
+          "relationEntity": "Client",
+          "required": true
+        },
+        {
+          "name": "manager",
+          "label": "Contremaître responsable",
+          "type": "relation",
+          "relationEntity": "Employee"
+        },
+        {
+          "name": "address",
+          "label": "Adresse du chantier",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "startDate",
+          "label": "Date de début",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "endDate",
+          "label": "Date de fin prévue",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "autoTimesheets",
+          "label": "Générer les feuilles de temps des semaines couvertes",
+          "type": "boolean"
+        },
+        {
+          "name": "status",
+          "label": "Statut",
+          "type": "status",
+          "options": [
+            {
+              "value": "brouillon",
+              "category": "neutral"
+            },
+            {
+              "value": "planifié",
+              "category": "positive"
+            },
+            {
+              "value": "terminé",
+              "category": "positive"
+            },
+            {
+              "value": "annulé",
+              "category": "negative"
+            },
+            {
+              "value": "archivé",
+              "category": "neutral"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "brouillon",
+              "to": "planifié",
+              "label": "Planifier",
+              "allowedRoles": [
+                "admin",
+                "manager"
+              ]
+            },
+            {
+              "from": "planifié",
+              "to": "terminé",
+              "label": "Terminer",
+              "allowedRoles": [
+                "admin",
+                "manager"
+              ]
+            },
+            {
+              "from": "planifié",
+              "to": "annulé",
+              "label": "Annuler",
+              "allowedRoles": [
+                "admin",
+                "manager"
+              ]
+            },
+            {
+              "from": "planifié",
+              "to": "archivé",
+              "label": "Archiver",
+              "allowedRoles": [
+                "admin",
+                "manager"
+              ]
+            },
+            {
+              "from": "terminé",
+              "to": "archivé",
+              "label": "Archiver",
+              "allowedRoles": [
+                "admin",
+                "manager"
+              ]
+            },
+            {
+              "from": "terminé",
+              "to": "planifié",
+              "label": "Réouvrir",
+              "allowedRoles": [
+                "admin",
+                "manager"
+              ]
+            },
+            {
+              "from": "annulé",
+              "to": "archivé",
+              "label": "Archiver",
+              "allowedRoles": [
+                "admin",
+                "manager"
+              ]
+            },
+            {
+              "from": "annulé",
+              "to": "planifié",
+              "label": "Réouvrir",
+              "allowedRoles": [
+                "admin",
+                "manager"
+              ]
+            },
+            {
+              "from": "archivé",
+              "to": "planifié",
+              "label": "Restaurer",
+              "allowedRoles": [
+                "admin",
+                "manager"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "timesheetCount",
+          "label": "Feuilles de temps",
+          "type": "number",
+          "derived": true,
+          "rollup": {
+            "entity": "Timesheet",
+            "via": "job",
+            "aggregate": "count"
+          }
+        },
+        {
+          "name": "hoursTotal",
+          "label": "Heures cumulées",
+          "type": "number",
+          "derived": true,
+          "rollup": {
+            "entity": "Timesheet",
+            "via": "job",
+            "aggregate": "sum",
+            "field": "totalHours"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Timesheet",
+      "label": "Feuille de temps",
+      "requestTerm": "时间表",
+      "primaryField": "number",
+      "fields": [
+        {
+          "name": "number",
+          "label": "Numéro",
+          "type": "text",
+          "required": true,
+          "sourceType": "autonumber",
+          "autonumberFormat": {
+            "prefix": "FT-",
+            "padding": 4
+          }
+        },
+        {
+          "name": "job",
+          "label": "Chantier",
+          "type": "relation",
+          "relationEntity": "Job",
+          "required": true
+        },
+        {
+          "name": "weekStart",
+          "label": "Début de semaine",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "weekEnd",
+          "label": "Fin de semaine",
+          "type": "date",
+          "derived": true
+        },
+        {
+          "name": "status",
+          "label": "Statut",
+          "type": "status",
+          "options": [
+            {
+              "value": "draft",
+              "label": "Brouillon",
+              "category": "neutral"
+            },
+            {
+              "value": "ready_to_sign",
+              "label": "Prête à signer",
+              "category": "pending"
+            },
+            {
+              "value": "signed",
+              "label": "Signée",
+              "category": "positive"
+            },
+            {
+              "value": "sent",
+              "label": "Envoyée",
+              "category": "positive"
+            },
+            {
+              "value": "corrected",
+              "label": "Corrigée",
+              "category": "pending"
+            },
+            {
+              "value": "cancelled",
+              "label": "Annulée",
+              "category": "negative"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "draft",
+              "to": "ready_to_sign",
+              "label": "Prête à signer",
+              "allowedRoles": [
+                "admin",
+                "manager",
+                "employee"
+              ]
+            },
+            {
+              "from": "ready_to_sign",
+              "to": "signed",
+              "label": "Signer (client)",
+              "allowedRoles": [
+                "admin",
+                "manager",
+                "client_contact"
+              ],
+              "requireFields": [
+                "signedBy",
+                "signerEmail"
+              ]
+            },
+            {
+              "from": "ready_to_sign",
+              "to": "draft",
+              "label": "Renvoyer en brouillon",
+              "allowedRoles": [
+                "admin",
+                "manager"
+              ]
+            },
+            {
+              "from": "signed",
+              "to": "sent",
+              "label": "Envoyer aux destinataires",
+              "allowedRoles": [
+                "admin",
+                "manager"
+              ]
+            },
+            {
+              "from": "sent",
+              "to": "corrected",
+              "label": "Corriger",
+              "allowedRoles": [
+                "admin",
+                "manager"
+              ]
+            },
+            {
+              "from": "corrected",
+              "to": "ready_to_sign",
+              "label": "Prête à signer",
+              "allowedRoles": [
+                "admin",
+                "manager"
+              ]
+            },
+            {
+              "from": "draft",
+              "to": "cancelled",
+              "label": "Annuler",
+              "allowedRoles": [
+                "admin",
+                "manager"
+              ]
+            },
+            {
+              "from": "ready_to_sign",
+              "to": "cancelled",
+              "label": "Annuler",
+              "allowedRoles": [
+                "admin",
+                "manager"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "signedBy",
+          "label": "Signataire (client)",
+          "type": "text"
+        },
+        {
+          "name": "signerEmail",
+          "label": "Courriel du signataire",
+          "type": "email"
+        },
+        {
+          "name": "signedAt",
+          "label": "Signée le",
+          "type": "datetime",
+          "derived": true
+        },
+        {
+          "name": "sentAt",
+          "label": "Envoyée le",
+          "type": "datetime",
+          "derived": true
+        },
+        {
+          "name": "recipients",
+          "label": "Destinataires (Beta : affichés, non envoyés)",
+          "type": "longText",
+          "derived": true
+        },
+        {
+          "name": "workerCount",
+          "label": "Travailleurs",
+          "type": "number",
+          "derived": true,
+          "rollup": {
+            "entity": "TimesheetWorker",
+            "via": "timesheet",
+            "aggregate": "count"
+          }
+        },
+        {
+          "name": "totalHours",
+          "label": "Heures travaillées",
+          "type": "number",
+          "derived": true,
+          "rollup": {
+            "entity": "TimesheetDay",
+            "via": "timesheet",
+            "aggregate": "sum",
+            "field": "workedHours"
+          }
+        },
+        {
+          "name": "totalTransport",
+          "label": "Heures de transport",
+          "type": "number",
+          "derived": true,
+          "rollup": {
+            "entity": "TimesheetDay",
+            "via": "timesheet",
+            "aggregate": "sum",
+            "field": "transportHours"
+          }
+        }
+      ]
+    },
+    {
+      "name": "TimesheetWorker",
+      "label": "Ligne travailleur",
+      "requestTerm": "工作者",
+      "primaryField": "workerName",
+      "primaryFieldRepeats": true,
+      "fields": [
+        {
+          "name": "workerName",
+          "label": "Travailleur",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "timesheet",
+          "label": "Feuille de temps",
+          "type": "relation",
+          "relationEntity": "Timesheet",
+          "required": true
+        },
+        {
+          "name": "employee",
+          "label": "Employé",
+          "type": "relation",
+          "relationEntity": "Employee"
+        },
+        {
+          "name": "bonuses",
+          "label": "Primes",
+          "type": "currency",
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "notes",
+          "label": "Notes",
+          "type": "longText"
+        }
+      ]
+    },
+    {
+      "name": "TimesheetDay",
+      "label": "Saisie journalière",
+      "requestTerm": "工时",
+      "primaryField": "workDate",
+      "primaryFieldRepeats": true,
+      "fields": [
+        {
+          "name": "workDate",
+          "label": "Date",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "timesheet",
+          "label": "Feuille de temps",
+          "type": "relation",
+          "relationEntity": "Timesheet",
+          "required": true
+        },
+        {
+          "name": "worker",
+          "label": "Travailleur",
+          "type": "relation",
+          "relationEntity": "TimesheetWorker",
+          "required": true
+        },
+        {
+          "name": "workedHours",
+          "label": "Heures travaillées",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": 0,
+            "max": 24
+          }
+        },
+        {
+          "name": "transportHours",
+          "label": "Heures de transport",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": 0,
+            "max": 12
+          }
+        },
+        {
+          "name": "task",
+          "label": "Tâche",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "name": "Invitation",
+      "label": "Invitation",
+      "requestTerm": "邀请",
+      "primaryField": "email",
+      "primaryFieldRepeats": true,
+      "fields": [
+        {
+          "name": "email",
+          "label": "Courriel invité",
+          "type": "email",
+          "required": true
+        },
+        {
+          "name": "company",
+          "label": "Entreprise",
+          "type": "relation",
+          "relationEntity": "Company",
+          "required": true
+        },
+        {
+          "name": "role",
+          "label": "Rôle proposé",
+          "type": "text",
+          "required": true,
+          "options": [
+            {
+              "value": "manager",
+              "label": "Manager / Contremaître",
+              "category": "positive"
+            },
+            {
+              "value": "employee",
+              "label": "Employé standard",
+              "category": "neutral"
+            }
+          ]
+        },
+        {
+          "name": "employee",
+          "label": "Fiche employé pré-remplie",
+          "type": "relation",
+          "relationEntity": "Employee"
+        },
+        {
+          "name": "prefilledName",
+          "label": "Nom pré-rempli",
+          "type": "text"
+        },
+        {
+          "name": "token",
+          "label": "Jeton",
+          "type": "text",
+          "derived": true
+        },
+        {
+          "name": "sentOn",
+          "label": "Envoyée le",
+          "type": "date",
+          "derived": true
+        },
+        {
+          "name": "expiresOn",
+          "label": "Expire le (7 jours)",
+          "type": "date",
+          "derived": true
+        },
+        {
+          "name": "status",
+          "label": "Statut",
+          "type": "status",
+          "options": [
+            {
+              "value": "Envoyée",
+              "category": "pending"
+            },
+            {
+              "value": "Acceptée",
+              "category": "positive"
+            },
+            {
+              "value": "Expirée",
+              "category": "negative"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "Envoyée",
+              "to": "Acceptée",
+              "label": "Marquer acceptée",
+              "allowedRoles": [
+                "admin",
+                "manager"
+              ]
+            },
+            {
+              "from": "Envoyée",
+              "to": "Expirée",
+              "label": "Marquer expirée",
+              "allowedRoles": [
+                "admin",
+                "manager"
+              ]
+            },
+            {
+              "from": "Expirée",
+              "to": "Envoyée",
+              "label": "Renvoyer",
+              "allowedRoles": [
+                "admin",
+                "manager"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "MailLog",
+      "label": "Envoi de relevé",
+      "requestTerm": "邮件",
+      "primaryField": "subject",
+      "primaryFieldRepeats": true,
+      "fields": [
+        {
+          "name": "subject",
+          "label": "Objet",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "timesheet",
+          "label": "Feuille de temps",
+          "type": "relation",
+          "relationEntity": "Timesheet",
+          "required": true
+        },
+        {
+          "name": "recipients",
+          "label": "Destinataires",
+          "type": "longText",
+          "required": true
+        },
+        {
+          "name": "channel",
+          "label": "Mode",
+          "type": "text",
+          "required": true,
+          "options": [
+            {
+              "value": "Beta — affiché seulement",
+              "category": "pending"
+            },
+            {
+              "value": "Courriel envoyé",
+              "category": "positive"
+            }
+          ]
+        },
+        {
+          "name": "sentAt",
+          "label": "Horodatage",
+          "type": "datetime",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "DevTask",
+      "label": "Tâche de développement",
+      "requestTerm": "看板",
+      "primaryField": "title",
+      "fields": [
+        {
+          "name": "title",
+          "label": "Titre",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "description",
+          "label": "Description",
+          "type": "longText"
+        },
+        {
+          "name": "assignee",
+          "label": "Assigné à",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "priority",
+          "label": "Priorité",
+          "type": "text",
+          "required": true,
+          "options": [
+            {
+              "value": "Haute",
+              "category": "negative"
+            },
+            {
+              "value": "Moyenne",
+              "category": "neutral"
+            },
+            {
+              "value": "Basse",
+              "category": "neutral"
+            }
+          ]
+        },
+        {
+          "name": "column",
+          "label": "Colonne",
+          "type": "status",
+          "options": [
+            {
+              "value": "A faire",
+              "category": "neutral"
+            },
+            {
+              "value": "Temporaire",
+              "category": "pending"
+            },
+            {
+              "value": "En cours",
+              "category": "pending"
+            },
+            {
+              "value": "Terminée",
+              "category": "positive"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "A faire",
+              "to": "En cours",
+              "label": "Commencer",
+              "allowedRoles": [
+                "admin",
+                "manager"
+              ]
+            },
+            {
+              "from": "A faire",
+              "to": "Temporaire",
+              "label": "Mettre en attente",
+              "allowedRoles": [
+                "admin",
+                "manager"
+              ]
+            },
+            {
+              "from": "Temporaire",
+              "to": "En cours",
+              "label": "Reprendre",
+              "allowedRoles": [
+                "admin",
+                "manager"
+              ]
+            },
+            {
+              "from": "En cours",
+              "to": "Terminée",
+              "label": "Terminer",
+              "allowedRoles": [
+                "admin",
+                "manager"
+              ]
+            },
+            {
+              "from": "En cours",
+              "to": "Temporaire",
+              "label": "Mettre en attente",
+              "allowedRoles": [
+                "admin",
+                "manager"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "createdOn",
+          "label": "Créée le",
+          "type": "date",
+          "required": true
+        }
+      ]
+    }
+  ],
+  "documents": [
+    {
+      "id": "timesheet-pdf",
+      "entity": "Timesheet",
+      "label": "Feuille de temps (PDF)",
+      "kind": "receipt",
+      "fields": [
+        {
+          "label": "Numéro",
+          "field": "number"
+        },
+        {
+          "label": "Chantier",
+          "field": "job"
+        },
+        {
+          "label": "Semaine du",
+          "field": "weekStart"
+        },
+        {
+          "label": "au",
+          "field": "weekEnd"
+        },
+        {
+          "label": "Statut",
+          "field": "status"
+        },
+        {
+          "label": "Heures travaillées",
+          "field": "totalHours"
+        },
+        {
+          "label": "Heures de transport",
+          "field": "totalTransport"
+        },
+        {
+          "label": "Signataire",
+          "field": "signedBy"
+        },
+        {
+          "label": "Signée le",
+          "field": "signedAt"
+        }
+      ],
+      "groups": [
+        {
+          "entity": "TimesheetDay",
+          "via": "timesheet",
+          "label": "Saisies journalières",
+          "fields": [
+            "workDate",
+            "worker",
+            "workedHours",
+            "transportHours",
+            "task"
+          ]
+        },
+        {
+          "entity": "TimesheetWorker",
+          "via": "timesheet",
+          "label": "Travailleurs",
+          "fields": [
+            "workerName",
+            "employee",
+            "bonuses"
+          ]
+        }
+      ],
+      "filename": {
+        "fields": [
+          {
+            "field": "number"
+          },
+          {
+            "field": "weekStart"
+          }
+        ]
+      }
+    }
+  ],
+  "queries": [
+    {
+      "id": "planned-jobs",
+      "label": "Chantiers planifiés",
+      "source": "Job",
+      "where": "record.status == \"planifié\""
+    },
+    {
+      "id": "to-sign",
+      "label": "Feuilles prêtes à signer",
+      "source": "Timesheet",
+      "where": "record.status == \"ready_to_sign\""
+    },
+    {
+      "id": "sent-sheets",
+      "label": "Feuilles envoyées",
+      "source": "Timesheet",
+      "where": "record.status == \"sent\""
+    },
+    {
+      "id": "open-tasks",
+      "label": "Tâches en cours",
+      "source": "DevTask",
+      "where": "record.column == \"En cours\""
+    }
+  ],
+  "roles": {
+    "defaultRole": "employee",
+    "roles": {
+      "admin": {
+        "label": "Owner / Admin",
+        "access": "*"
+      },
+      "manager": {
+        "label": "Manager / Contremaître",
+        "subject": {
+          "entity": "Employee",
+          "roleField": "role",
+          "activeWhen": {
+            "field": "status",
+            "values": [
+              "Actif"
+            ]
+          }
+        },
+        "entities": {
+          "Company": {
+            "read": true
+          },
+          "Employee": {
+            "read": true,
+            "create": true,
+            "update": true
+          },
+          "Subcontractor": {
+            "read": true
+          },
+          "Client": {
+            "read": true
+          },
+          "Contact": {
+            "read": true
+          },
+          "Job": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "delete": true
+          },
+          "Timesheet": {
+            "read": true,
+            "create": true,
+            "update": true
+          },
+          "TimesheetWorker": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "delete": true
+          },
+          "TimesheetDay": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "delete": true
+          },
+          "Invitation": {
+            "read": true,
+            "create": true,
+            "update": true
+          },
+          "MailLog": {
+            "read": true
+          },
+          "DevTask": {
+            "read": true,
+            "update": true
+          }
+        }
+      },
+      "employee": {
+        "label": "Employé standard",
+        "subject": {
+          "entity": "Employee",
+          "roleField": "role",
+          "activeWhen": {
+            "field": "status",
+            "values": [
+              "Actif"
+            ]
+          }
+        },
+        "entities": {
+          "Employee": {
+            "read": "record.fullName == user.subjectId",
+            "update": "record.fullName == user.subjectId",
+            "updateFields": [
+              "phone",
+              "password"
+            ]
+          },
+          "Job": {
+            "read": true
+          },
+          "Timesheet": {
+            "read": true,
+            "update": true,
+            "updateFields": [
+              "status"
+            ]
+          },
+          "TimesheetWorker": {
+            "read": true
+          },
+          "TimesheetDay": {
+            "read": true,
+            "create": true,
+            "update": true
+          }
+        }
+      },
+      "subcontractor_admin": {
+        "label": "Administrateur sous-traitant",
+        "subject": {
+          "entity": "Subcontractor",
+          "roleField": "role",
+          "activeWhen": {
+            "field": "status",
+            "values": [
+              "Actif"
+            ]
+          }
+        },
+        "entities": {
+          "Subcontractor": {
+            "read": "record.name == user.subjectId",
+            "update": "record.name == user.subjectId",
+            "updateFields": [
+              "phone",
+              "password"
+            ]
+          },
+          "Employee": {
+            "read": "record.subcontractor == user.subjectId"
+          },
+          "MailLog": {
+            "read": true
+          },
+          "Timesheet": {
+            "read": true
+          }
+        }
+      },
+      "client_contact": {
+        "label": "Contact client",
+        "subject": {
+          "entity": "Contact",
+          "roleField": "role",
+          "activeWhen": {
+            "field": "status",
+            "values": [
+              "Actif"
+            ]
+          }
+        },
+        "entities": {
+          "Contact": {
+            "read": "record.fullName == user.subjectId",
+            "update": "record.fullName == user.subjectId",
+            "updateFields": [
+              "phone",
+              "password"
+            ]
+          },
+          "Job": {
+            "read": true
+          },
+          "Timesheet": {
+            "read": true,
+            "update": true,
+            "updateFields": [
+              "status",
+              "signedBy",
+              "signerEmail"
+            ]
+          },
+          "TimesheetWorker": {
+            "read": true
+          },
+          "TimesheetDay": {
+            "read": true
+          },
+          "MailLog": {
+            "read": true
+          }
+        }
+      }
+    }
+  },
+  "views": [
+    {
+      "id": "dashboard",
+      "title": "Tableau de bord",
+      "type": "Dashboard",
+      "route": "/dashboard",
+      "entities": [
+        "Job",
+        "Timesheet",
+        "Employee",
+        "DevTask"
+      ],
+      "metrics": [
+        {
+          "id": "planned",
+          "label": "Chantiers planifiés",
+          "entity": "Job",
+          "aggregate": "count",
+          "query": "planned-jobs"
+        },
+        {
+          "id": "to-sign",
+          "label": "Feuilles prêtes à signer",
+          "entity": "Timesheet",
+          "aggregate": "count",
+          "query": "to-sign"
+        },
+        {
+          "id": "sent",
+          "label": "Feuilles envoyées",
+          "entity": "Timesheet",
+          "aggregate": "count",
+          "query": "sent-sheets"
+        },
+        {
+          "id": "hours",
+          "label": "Heures travaillées",
+          "entity": "Timesheet",
+          "field": "totalHours",
+          "aggregate": "sum"
+        },
+        {
+          "id": "employees",
+          "label": "Employés",
+          "entity": "Employee",
+          "aggregate": "count"
+        }
+      ]
+    },
+    {
+      "id": "jobs",
+      "title": "Chantiers",
+      "type": "EntityList",
+      "entity": "Job",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "name",
+        "client",
+        "manager",
+        "address",
+        "startDate",
+        "endDate",
+        "status",
+        "timesheetCount",
+        "hoursTotal"
+      ],
+      "filterFields": [
+        "status",
+        "client",
+        "manager"
+      ],
+      "colorField": "status"
+    },
+    {
+      "id": "timesheets",
+      "title": "Feuilles de temps",
+      "type": "EntityList",
+      "entity": "Timesheet",
+      "actions": [
+        "create",
+        "update"
+      ],
+      "columns": [
+        "number",
+        "job",
+        "weekStart",
+        "weekEnd",
+        "workerCount",
+        "totalHours",
+        "totalTransport",
+        "status",
+        "signedBy",
+        "signedAt",
+        "sentAt"
+      ],
+      "filterFields": [
+        "status",
+        "job",
+        "weekStart"
+      ],
+      "colorField": "status"
+    },
+    {
+      "id": "entries",
+      "title": "Saisies journalières",
+      "type": "EntityList",
+      "entity": "TimesheetDay",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "workDate",
+        "timesheet",
+        "worker",
+        "workedHours",
+        "transportHours",
+        "task"
+      ],
+      "filterFields": [
+        "timesheet",
+        "worker",
+        "workDate"
+      ],
+      "pageSize": 30
+    },
+    {
+      "id": "workers",
+      "title": "Lignes travailleurs",
+      "type": "EntityList",
+      "entity": "TimesheetWorker",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "workerName",
+        "timesheet",
+        "employee",
+        "bonuses",
+        "notes"
+      ],
+      "filterFields": [
+        "timesheet",
+        "employee"
+      ]
+    },
+    {
+      "id": "employees",
+      "title": "Employés",
+      "type": "EntityList",
+      "entity": "Employee",
+      "actions": [
+        "create",
+        "update"
+      ],
+      "columns": [
+        "fullName",
+        "email",
+        "role",
+        "trade",
+        "phone",
+        "company",
+        "subcontractor",
+        "status",
+        "hiredOn"
+      ],
+      "filterFields": [
+        "role",
+        "status",
+        "subcontractor"
+      ],
+      "colorField": "status"
+    },
+    {
+      "id": "clients",
+      "title": "Clients",
+      "type": "EntityList",
+      "entity": "Client",
+      "actions": [
+        "create",
+        "update"
+      ],
+      "columns": [
+        "name",
+        "address",
+        "status",
+        "contactCount",
+        "jobCount",
+        "createdOn"
+      ],
+      "filterFields": [
+        "status"
+      ]
+    },
+    {
+      "id": "contacts",
+      "title": "Contacts clients",
+      "type": "EntityList",
+      "entity": "Contact",
+      "actions": [
+        "create",
+        "update"
+      ],
+      "columns": [
+        "fullName",
+        "client",
+        "email",
+        "phone",
+        "isDefault",
+        "status",
+        "addedOn"
+      ],
+      "filterFields": [
+        "client",
+        "isDefault",
+        "status"
+      ]
+    },
+    {
+      "id": "subcontractors",
+      "title": "Sous-traitants",
+      "type": "EntityList",
+      "entity": "Subcontractor",
+      "actions": [
+        "create",
+        "update"
+      ],
+      "columns": [
+        "name",
+        "adminEmail",
+        "phone",
+        "specialty",
+        "status",
+        "workerCount",
+        "createdOn"
+      ],
+      "filterFields": [
+        "status",
+        "specialty"
+      ]
+    },
+    {
+      "id": "invitations",
+      "title": "Invitations",
+      "type": "EntityList",
+      "entity": "Invitation",
+      "actions": [
+        "create"
+      ],
+      "columns": [
+        "email",
+        "role",
+        "prefilledName",
+        "employee",
+        "sentOn",
+        "expiresOn",
+        "status"
+      ],
+      "filterFields": [
+        "status",
+        "role"
+      ],
+      "colorField": "status"
+    },
+    {
+      "id": "mail",
+      "title": "Envois de relevés",
+      "type": "EntityList",
+      "entity": "MailLog",
+      "columns": [
+        "subject",
+        "timesheet",
+        "recipients",
+        "channel",
+        "sentAt"
+      ],
+      "filterFields": [
+        "channel",
+        "timesheet"
+      ]
+    },
+    {
+      "id": "settings",
+      "title": "Paramètres de l'entreprise",
+      "type": "EntityList",
+      "entity": "Company",
+      "actions": [
+        "create",
+        "update"
+      ],
+      "columns": [
+        "name",
+        "abbreviation",
+        "slug",
+        "address",
+        "ownerEmail",
+        "adminRecipients",
+        "weekStart",
+        "status",
+        "employeeCount",
+        "jobCount"
+      ]
+    },
+    {
+      "id": "kanban",
+      "title": "Kanban développement",
+      "type": "KanbanBoard",
+      "entity": "DevTask",
+      "stateField": "column",
+      "route": "/kanban",
+      "cardFields": [
+        "title",
+        "assignee",
+        "priority",
+        "createdOn"
+      ]
+    }
+  ],
+  "navigation": [
+    {
+      "label": "Tableau de bord",
+      "view": "dashboard",
+      "group": "Accueil"
+    },
+    {
+      "label": "Chantiers",
+      "view": "jobs",
+      "group": "Terrain"
+    },
+    {
+      "label": "Feuilles de temps",
+      "view": "timesheets",
+      "group": "Terrain"
+    },
+    {
+      "label": "Saisies journalières",
+      "view": "entries",
+      "group": "Terrain"
+    },
+    {
+      "label": "Lignes travailleurs",
+      "view": "workers",
+      "group": "Terrain",
+      "roles": [
+        "admin",
+        "manager",
+        "employee",
+        "client_contact"
+      ]
+    },
+    {
+      "label": "Envois de relevés",
+      "view": "mail",
+      "group": "Terrain",
+      "roles": [
+        "admin",
+        "manager",
+        "subcontractor_admin",
+        "client_contact"
+      ]
+    },
+    {
+      "label": "Employés",
+      "view": "employees",
+      "group": "Gestion",
+      "roles": [
+        "admin",
+        "manager",
+        "employee",
+        "subcontractor_admin"
+      ]
+    },
+    {
+      "label": "Clients",
+      "view": "clients",
+      "group": "Gestion",
+      "roles": [
+        "admin",
+        "manager"
+      ]
+    },
+    {
+      "label": "Contacts clients",
+      "view": "contacts",
+      "group": "Gestion",
+      "roles": [
+        "admin",
+        "manager",
+        "client_contact"
+      ]
+    },
+    {
+      "label": "Sous-traitants",
+      "view": "subcontractors",
+      "group": "Gestion",
+      "roles": [
+        "admin",
+        "manager",
+        "subcontractor_admin"
+      ]
+    },
+    {
+      "label": "Invitations",
+      "view": "invitations",
+      "group": "Gestion",
+      "roles": [
+        "admin",
+        "manager"
+      ]
+    },
+    {
+      "label": "Paramètres de l'entreprise",
+      "view": "settings",
+      "group": "Administration",
+      "roles": [
+        "admin",
+        "manager"
+      ]
+    },
+    {
+      "label": "Kanban développement",
+      "view": "kanban",
+      "group": "Administration",
+      "roles": [
+        "admin",
+        "manager"
+      ]
+    }
+  ],
+  "roleLandingViews": {
+    "admin": "dashboard",
+    "manager": "dashboard",
+    "employee": "dashboard",
+    "subcontractor_admin": "dashboard",
+    "client_contact": "dashboard"
+  },
+  "support": {
+    "notice": "Version Beta : les relevés signés ne sont pas envoyés par courriel — les destinataires (contacts du client, administrateurs de l'entreprise, administrateurs des sous-traitants concernés) sont affichés dans « Envois de relevés ». Rien n'est supprimé physiquement : archivez plutôt."
+  },
+  "evalAccess": {
+    "passcode": "EvalOnly!2026",
+    "loginPath": "/login",
+    "accounts": [
+      {
+        "identifier": "eval.owner.admin@example.test",
+        "role": "admin"
+      },
+      {
+        "identifier": "eval.manager.contrema.tre@example.test",
+        "role": "manager",
+        "subject": {
+          "entity": "Employee",
+          "id": "initial-employee-1"
+        }
+      },
+      {
+        "identifier": "eval.employ.standard@example.test",
+        "role": "employee",
+        "subject": {
+          "entity": "Employee",
+          "id": "initial-employee-2"
+        }
+      },
+      {
+        "identifier": "eval.role4@example.test",
+        "role": "subcontractor_admin",
+        "subject": {
+          "entity": "Subcontractor",
+          "id": "initial-subcontractor-1"
+        }
+      },
+      {
+        "identifier": "eval.role5@example.test",
+        "role": "client_contact",
+        "subject": {
+          "entity": "Contact",
+          "id": "initial-contact-1"
+        }
+      }
+    ]
+  },
+  "translations": {
+    "en-US": {
+      "entities": {
+        "Company": {
+          "label": "Company",
+          "fields": {
+            "name": "Company name",
+            "abbreviation": "Abbreviation",
+            "slug": "Identifier (slug)",
+            "address": "Address",
+            "ownerEmail": "Owner email",
+            "adminRecipients": "Admin recipients (emails, comma-separated)",
+            "weekStart": "Week start",
+            "status": "Status",
+            "createdOn": "Created on",
+            "employeeCount": "Employees",
+            "jobCount": "Jobs"
+          }
+        },
+        "Employee": {
+          "label": "Employee",
+          "fields": {
+            "fullName": "Full name",
+            "email": "Email (login)",
+            "password": "Password",
+            "role": "Role",
+            "company": "Company",
+            "subcontractor": "Subcontractor (if external)",
+            "phone": "Phone",
+            "trade": "Trade",
+            "status": "Status",
+            "hiredOn": "Hired on"
+          }
+        },
+        "Subcontractor": {
+          "label": "Subcontractor",
+          "fields": {
+            "name": "Subcontractor name",
+            "adminEmail": "Admin email (login)",
+            "password": "Password",
+            "role": "Role",
+            "phone": "Phone",
+            "company": "Contracting company",
+            "specialty": "Specialty",
+            "status": "Status",
+            "createdOn": "Created on",
+            "workerCount": "External workers"
+          }
+        },
+        "Client": {
+          "label": "Client",
+          "fields": {
+            "name": "Client name",
+            "address": "Address",
+            "company": "Company",
+            "status": "Status",
+            "createdOn": "Created on",
+            "contactCount": "Contacts",
+            "jobCount": "Jobs"
+          }
+        },
+        "Contact": {
+          "label": "Client contact",
+          "fields": {
+            "fullName": "Contact name",
+            "client": "Client",
+            "email": "Email (login)",
+            "password": "Password",
+            "role": "Role",
+            "phone": "Phone",
+            "isDefault": "Default contact",
+            "status": "Status",
+            "addedOn": "Added on"
+          }
+        },
+        "Job": {
+          "label": "Job site",
+          "fields": {
+            "name": "Job name",
+            "company": "Company",
+            "client": "Client",
+            "manager": "Foreman in charge",
+            "address": "Site address",
+            "startDate": "Start date",
+            "endDate": "Planned end date",
+            "autoTimesheets": "Generate timesheets for the covered weeks",
+            "status": "Status",
+            "timesheetCount": "Timesheets",
+            "hoursTotal": "Total hours"
+          }
+        },
+        "Timesheet": {
+          "label": "Timesheet",
+          "fields": {
+            "number": "Number",
+            "job": "Job site",
+            "weekStart": "Week start",
+            "weekEnd": "Week end",
+            "status": "Status",
+            "signedBy": "Signer (client)",
+            "signerEmail": "Signer email",
+            "signedAt": "Signed at",
+            "sentAt": "Sent at",
+            "recipients": "Recipients (Beta: shown, not sent)",
+            "workerCount": "Workers",
+            "totalHours": "Worked hours",
+            "totalTransport": "Transport hours"
+          }
+        },
+        "TimesheetWorker": {
+          "label": "Worker line",
+          "fields": {
+            "workerName": "Worker",
+            "timesheet": "Timesheet",
+            "employee": "Employee",
+            "bonuses": "Bonuses",
+            "notes": "Notes"
+          }
+        },
+        "TimesheetDay": {
+          "label": "Daily entry",
+          "fields": {
+            "workDate": "Date",
+            "timesheet": "Timesheet",
+            "worker": "Worker",
+            "workedHours": "Worked hours",
+            "transportHours": "Transport hours",
+            "task": "Task"
+          }
+        },
+        "Invitation": {
+          "label": "Invitation",
+          "fields": {
+            "email": "Invited email",
+            "company": "Company",
+            "role": "Proposed role",
+            "employee": "Prefilled employee record",
+            "prefilledName": "Prefilled name",
+            "token": "Token",
+            "sentOn": "Sent at",
+            "expiresOn": "Expires on (7 days)",
+            "status": "Status"
+          }
+        },
+        "MailLog": {
+          "label": "Timesheet mailing",
+          "fields": {
+            "subject": "Subject",
+            "timesheet": "Timesheet",
+            "recipients": "Recipients",
+            "channel": "Mode",
+            "sentAt": "Timestamp"
+          }
+        },
+        "DevTask": {
+          "label": "Development task",
+          "fields": {
+            "title": "Title",
+            "description": "Description",
+            "assignee": "Assignee",
+            "priority": "Priority",
+            "column": "Column",
+            "createdOn": "Created on"
+          }
+        }
+      },
+      "views": {
+        "dashboard": "Dashboard",
+        "jobs": "Jobs",
+        "timesheets": "Timesheets",
+        "entries": "Daily entries",
+        "workers": "Worker lines",
+        "employees": "Employees",
+        "clients": "Clients",
+        "contacts": "Client contacts",
+        "subcontractors": "Subcontractors",
+        "invitations": "Invitations",
+        "mail": "Timesheet mailings",
+        "settings": "Company settings",
+        "kanban": "Development Kanban"
+      },
+      "navigation": {
+        "dashboard": "Dashboard",
+        "jobs": "Jobs",
+        "timesheets": "Timesheets",
+        "entries": "Daily entries",
+        "workers": "Worker lines",
+        "mail": "Timesheet mailings",
+        "employees": "Employees",
+        "clients": "Clients",
+        "contacts": "Client contacts",
+        "subcontractors": "Subcontractors",
+        "invitations": "Invitations",
+        "settings": "Company settings",
+        "kanban": "Development Kanban"
+      }
+    }
+  }
+}

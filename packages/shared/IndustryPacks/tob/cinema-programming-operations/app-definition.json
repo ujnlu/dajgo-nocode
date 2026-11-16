@@ -1,0 +1,3085 @@
+{
+  "name": "影院排片与经营管理",
+  "description": "面向连锁影院经理、排片、票务和审计团队的影片、影厅、场次、票务上座率、卖品、营销与异常交接工作台",
+  "category": "event",
+  "archetype": "tob-scheduler",
+  "requiredKeywords": [
+    "影院",
+    "电影院",
+    "影厅",
+    "排片",
+    "电影票",
+    "票务",
+    "上座率",
+    "cinema",
+    "movie theater",
+    "showtime",
+    "box office"
+  ],
+  "keywords": [
+    "影片",
+    "场次",
+    "卖品",
+    "爆米花",
+    "票房",
+    "排期",
+    "座位",
+    "会员",
+    "screen",
+    "film",
+    "ticket",
+    "concession",
+    "occupancy",
+    "programming"
+  ],
+  "prioritySignals": [
+    "电影节排期",
+    "节目编辑",
+    "影院排片",
+    "影厅票务",
+    "上座率",
+    "festival programming",
+    "showtime operations"
+  ],
+  "negativeKeywords": [
+    "婚礼",
+    "会议",
+    "展会",
+    "图书馆",
+    "博物馆",
+    "港口",
+    "非遗"
+  ],
+  "primaryGoals": [
+    "schedule films, screens, and showtimes",
+    "monitor ticket sales, seat occupancy, concessions, campaigns, and audits"
+  ],
+  "conversionActions": [
+    "publish showtime",
+    "review box office",
+    "replenish concessions"
+  ],
+  "modulePacks": [
+    "booking",
+    "commerce"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "cinema-programming-operations",
+  "audience": "tob",
+  "app": {
+    "id": "cinema_programming_operations",
+    "name": "影院排片与经营管理",
+    "locale": "zh-CN",
+    "layout": "sidebar-left",
+    "theme": "minimal",
+    "primaryColor": "#2657d5",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "Cinema",
+        "label": "影院",
+        "fields": [
+          {
+            "name": "name",
+            "label": "影院名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "city",
+            "label": "城市",
+            "type": "text"
+          },
+          {
+            "name": "manager",
+            "label": "店长",
+            "type": "user"
+          },
+          {
+            "name": "tenant",
+            "label": "院线",
+            "type": "text",
+            "semanticRole": "scope.tenant",
+            "required": true
+          }
+        ],
+        "primaryField": "name"
+      },
+      {
+        "name": "Screen",
+        "label": "影厅",
+        "fields": [
+          {
+            "name": "name",
+            "label": "影厅名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "cinema",
+            "label": "影院",
+            "type": "relation",
+            "relationEntity": "Cinema"
+          },
+          {
+            "name": "screenType",
+            "label": "影厅类型",
+            "type": "select",
+            "options": [
+              {
+                "value": "Standard",
+                "label": "标准厅"
+              },
+              {
+                "value": "IMAX",
+                "label": "IMAX 厅"
+              },
+              {
+                "value": "Dolby",
+                "label": "杜比厅"
+              },
+              {
+                "value": "VIP",
+                "label": "VIP 厅"
+              }
+            ]
+          },
+          {
+            "name": "seatCount",
+            "label": "座位数",
+            "type": "number"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Open",
+                "label": "开放",
+                "color": "#94a3b8",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Maintenance",
+                "label": "维护中",
+                "color": "#d97706",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Closed",
+                "label": "已关闭",
+                "color": "#10b981",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Open",
+                "to": "Maintenance",
+                "label": "开始处理"
+              },
+              {
+                "from": "Maintenance",
+                "to": "Closed",
+                "label": "确认完成",
+                "terminalType": "completed"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "院线",
+            "type": "text",
+            "semanticRole": "scope.tenant",
+            "required": true
+          }
+        ],
+        "primaryField": "name",
+        "stateField": "status"
+      },
+      {
+        "name": "Film",
+        "label": "影片",
+        "fields": [
+          {
+            "name": "title",
+            "label": "片名",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "poster",
+            "label": "海报",
+            "type": "image"
+          },
+          {
+            "name": "genre",
+            "label": "类型",
+            "type": "select",
+            "options": [
+              {
+                "value": "Action",
+                "label": "动作"
+              },
+              {
+                "value": "Animation",
+                "label": "动画"
+              },
+              {
+                "value": "Drama",
+                "label": "剧情"
+              },
+              {
+                "value": "Comedy",
+                "label": "喜剧"
+              },
+              {
+                "value": "Documentary",
+                "label": "纪录片"
+              }
+            ]
+          },
+          {
+            "name": "durationMin",
+            "label": "时长",
+            "type": "number"
+          },
+          {
+            "name": "rating",
+            "label": "评分",
+            "type": "rating"
+          },
+          {
+            "name": "releaseDate",
+            "label": "上映日期",
+            "type": "date"
+          }
+        ],
+        "primaryField": "title"
+      },
+      {
+        "name": "Showtime",
+        "label": "排片场次",
+        "fields": [
+          {
+            "name": "showtimeNo",
+            "label": "场次号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "film",
+            "label": "影片",
+            "type": "relation",
+            "required": true,
+            "relationEntity": "Film"
+          },
+          {
+            "name": "screen",
+            "label": "影厅",
+            "type": "relation",
+            "required": true,
+            "relationEntity": "Screen"
+          },
+          {
+            "name": "showDate",
+            "label": "放映日期",
+            "type": "date"
+          },
+          {
+            "name": "timeSlot",
+            "label": "时段",
+            "type": "text"
+          },
+          {
+            "name": "basePrice",
+            "label": "基础票价",
+            "type": "currency",
+            "semanticRole": "pricing.unit",
+            "currencySymbol": "¥"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Draft",
+                "label": "草稿",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Published",
+                "label": "已发布",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Selling",
+                "label": "售票中",
+                "color": "cyan",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Completed",
+                "label": "已结束",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Cancelled",
+                "label": "已取消",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Draft",
+                "to": "Published",
+                "label": "发布排片"
+              },
+              {
+                "from": "Published",
+                "to": "Selling",
+                "label": "开放售票"
+              },
+              {
+                "from": "Selling",
+                "to": "Completed",
+                "label": "结束场次",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Draft",
+                "to": "Cancelled",
+                "label": "取消场次",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Published",
+                "to": "Cancelled",
+                "label": "取消场次",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Selling",
+                "to": "Cancelled",
+                "label": "取消场次",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "院线",
+            "type": "text",
+            "semanticRole": "scope.tenant",
+            "required": true
+          },
+          {
+            "name": "availableSeats",
+            "label": "可用座位",
+            "type": "number",
+            "semanticRole": "availability.remaining",
+            "readOnly": true,
+            "min": 0
+          }
+        ],
+        "primaryField": "showtimeNo",
+        "stateField": "status"
+      },
+      {
+        "name": "CinemaSeat",
+        "label": "可选座位",
+        "fields": [
+          {
+            "name": "seatLabel",
+            "label": "座位号",
+            "type": "text",
+            "semanticRole": "spatial.position",
+            "required": true
+          },
+          {
+            "name": "showtime",
+            "label": "观影场次",
+            "type": "relation",
+            "required": true,
+            "relationEntity": "Showtime"
+          },
+          {
+            "name": "screen",
+            "label": "影厅",
+            "type": "relation",
+            "required": true,
+            "relationEntity": "Screen"
+          },
+          {
+            "name": "rowLabel",
+            "label": "排",
+            "type": "text",
+            "semanticRole": "spatial.row",
+            "required": true
+          },
+          {
+            "name": "seatNumber",
+            "label": "座号",
+            "type": "number",
+            "semanticRole": "spatial.column",
+            "required": true
+          },
+          {
+            "name": "zone",
+            "label": "座位区域",
+            "type": "select",
+            "options": [
+              "标准区",
+              "优选区",
+              "无障碍区"
+            ]
+          },
+          {
+            "name": "surcharge",
+            "label": "座位加价",
+            "type": "currency",
+            "semanticRole": "pricing.adjustment",
+            "min": 0,
+            "currencySymbol": "¥"
+          },
+          {
+            "name": "ticketPrice",
+            "label": "单座票价",
+            "type": "currency",
+            "semanticRole": "pricing.unit",
+            "readOnly": true,
+            "min": 0,
+            "currencySymbol": "¥"
+          },
+          {
+            "name": "isAccessible",
+            "label": "无障碍座位",
+            "type": "boolean",
+            "semanticRole": "accessibility.feature",
+            "readOnly": true
+          },
+          {
+            "name": "ownerId",
+            "label": "锁座用户",
+            "type": "text",
+            "semanticRole": "ownership.owner",
+            "dataClassification": "internal",
+            "readOnly": true
+          },
+          {
+            "name": "availability",
+            "label": "座位状态",
+            "type": "status",
+            "semanticRole": "availability.state",
+            "options": [
+              {
+                "value": "available",
+                "label": "可选",
+                "color": "#94a3b8",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "held",
+                "label": "已锁定",
+                "color": "#d97706",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "sold",
+                "label": "已售",
+                "color": "#10b981",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "unavailable",
+                "label": "不可用",
+                "color": "#e11d48",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "id": "hold-seat",
+                "from": "available",
+                "to": "held",
+                "label": "锁定座位"
+              },
+              {
+                "id": "release-seat",
+                "from": "held",
+                "to": "available",
+                "label": "释放座位",
+                "guard": "record.ownerId == user.id"
+              },
+              {
+                "from": "held",
+                "to": "sold",
+                "label": "确认完成",
+                "terminalType": "completed"
+              },
+              {
+                "from": "available",
+                "to": "unavailable",
+                "label": "取消",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "held",
+                "to": "unavailable",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          }
+        ],
+        "primaryField": "seatLabel",
+        "stateField": "availability",
+        "actions": [
+          {
+            "id": "cinema-hold-selected-seat",
+            "label": "锁定所选座位",
+            "type": "run_workflow",
+            "workflowId": "cinema-hold-selected-seat-workflow"
+          }
+        ]
+      },
+      {
+        "name": "CinemaSeatHold",
+        "label": "锁座记录",
+        "fields": [
+          {
+            "name": "holdNo",
+            "label": "锁座编号",
+            "type": "autonumber",
+            "required": true,
+            "readOnly": true
+          },
+          {
+            "name": "seat",
+            "label": "座位",
+            "type": "relation",
+            "required": true,
+            "relationEntity": "CinemaSeat"
+          },
+          {
+            "name": "showtime",
+            "label": "观影场次",
+            "type": "relation",
+            "required": true,
+            "relationEntity": "Showtime"
+          },
+          {
+            "name": "ownerId",
+            "label": "锁座用户",
+            "type": "text",
+            "semanticRole": "ownership.owner",
+            "required": true,
+            "dataClassification": "internal",
+            "readOnly": true
+          },
+          {
+            "name": "expiresAt",
+            "label": "保留至",
+            "type": "datetime",
+            "required": true
+          },
+          {
+            "name": "status",
+            "label": "锁座状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "held",
+                "label": "已锁定",
+                "color": "#d97706",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "converted",
+                "label": "已转订单",
+                "color": "#10b981",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "expired",
+                "label": "已过期",
+                "color": "#e11d48",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              },
+              {
+                "value": "cancelled",
+                "label": "已释放",
+                "color": "#e11d48",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "held",
+                "to": "converted",
+                "label": "确认完成",
+                "terminalType": "completed"
+              },
+              {
+                "from": "held",
+                "to": "expired",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          }
+        ],
+        "primaryField": "holdNo",
+        "stateField": "status"
+      },
+      {
+        "name": "TicketSale",
+        "label": "票务销售",
+        "fields": [
+          {
+            "name": "saleNo",
+            "label": "销售号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "showtime",
+            "label": "场次",
+            "type": "relation",
+            "relationEntity": "Showtime"
+          },
+          {
+            "name": "ticketsSold",
+            "label": "售票数",
+            "type": "number"
+          },
+          {
+            "name": "grossRevenue",
+            "label": "票房收入",
+            "type": "currency",
+            "currencySymbol": "¥"
+          },
+          {
+            "name": "occupancyRate",
+            "label": "上座率",
+            "type": "number"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Open",
+                "label": "开放",
+                "color": "#94a3b8",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Closed",
+                "label": "已关闭",
+                "color": "#10b981",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Refunding",
+                "label": "退款中"
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Open",
+                "to": "Closed",
+                "label": "确认完成",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Closed",
+                "to": "Refunding",
+                "label": "发起退款"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "院线",
+            "type": "text",
+            "semanticRole": "scope.tenant",
+            "required": true
+          }
+        ],
+        "primaryField": "saleNo",
+        "stateField": "status"
+      },
+      {
+        "name": "CinemaCustomer",
+        "label": "购票用户",
+        "fields": [
+          {
+            "name": "userId",
+            "label": "登录用户 ID",
+            "type": "text",
+            "semanticRole": "identity.principal",
+            "required": true,
+            "unique": true,
+            "readOnly": true
+          },
+          {
+            "name": "name",
+            "label": "姓名",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "email",
+            "label": "邮箱",
+            "type": "email",
+            "required": true,
+            "dataClassification": "pii",
+            "unique": true
+          },
+          {
+            "name": "phone",
+            "label": "手机号",
+            "type": "phone",
+            "dataClassification": "pii"
+          },
+          {
+            "name": "avatar",
+            "label": "头像",
+            "type": "image"
+          },
+          {
+            "name": "membershipLevel",
+            "label": "会员等级",
+            "type": "select",
+            "options": [
+              {
+                "value": "standard",
+                "label": "普通会员"
+              },
+              {
+                "value": "silver",
+                "label": "银卡会员"
+              },
+              {
+                "value": "gold",
+                "label": "金卡会员"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "院线",
+            "type": "text",
+            "semanticRole": "scope.tenant",
+            "required": true
+          }
+        ],
+        "primaryField": "name"
+      },
+      {
+        "name": "CinemaTicketOrder",
+        "label": "电影票订单",
+        "fields": [
+          {
+            "name": "orderNo",
+            "label": "订单号",
+            "type": "autonumber",
+            "required": true,
+            "unique": true,
+            "readOnly": true
+          },
+          {
+            "name": "showtime",
+            "label": "场次",
+            "type": "relation",
+            "required": true,
+            "relationEntity": "Showtime"
+          },
+          {
+            "name": "film",
+            "label": "影片",
+            "type": "relation",
+            "required": true,
+            "relationEntity": "Film"
+          },
+          {
+            "name": "cinema",
+            "label": "影院",
+            "type": "relation",
+            "required": true,
+            "relationEntity": "Cinema"
+          },
+          {
+            "name": "customer",
+            "label": "购票用户",
+            "type": "relation",
+            "required": true,
+            "relationEntity": "CinemaCustomer"
+          },
+          {
+            "name": "ownerId",
+            "label": "订单归属用户 ID",
+            "type": "text",
+            "semanticRole": "ownership.owner",
+            "required": true,
+            "readOnly": true
+          },
+          {
+            "name": "seatCodes",
+            "label": "座位",
+            "type": "text",
+            "semanticRole": "transaction.resource-label",
+            "required": true
+          },
+          {
+            "name": "ticketCount",
+            "label": "票数",
+            "type": "number",
+            "semanticRole": "transaction.quantity",
+            "required": true,
+            "min": 1
+          },
+          {
+            "name": "subtotal",
+            "label": "票价小计",
+            "type": "currency",
+            "semanticRole": "transaction.subtotal",
+            "required": true,
+            "min": 0,
+            "currencySymbol": "¥"
+          },
+          {
+            "name": "discountAmount",
+            "label": "优惠金额",
+            "type": "currency",
+            "semanticRole": "transaction.discount",
+            "min": 0,
+            "currencySymbol": "¥"
+          },
+          {
+            "name": "totalAmount",
+            "label": "实付金额",
+            "type": "currency",
+            "semanticRole": "transaction.total",
+            "required": true,
+            "min": 0,
+            "currencySymbol": "¥"
+          },
+          {
+            "name": "paymentMethod",
+            "label": "支付方式",
+            "type": "select",
+            "semanticRole": "transaction.payment-method",
+            "options": [
+              {
+                "value": "wechat_pay",
+                "label": "微信支付"
+              },
+              {
+                "value": "alipay",
+                "label": "支付宝"
+              },
+              {
+                "value": "bank_card",
+                "label": "银行卡"
+              }
+            ]
+          },
+          {
+            "name": "paymentNo",
+            "label": "支付流水号",
+            "type": "text",
+            "readOnly": true
+          },
+          {
+            "name": "status",
+            "label": "订单状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "draft",
+                "label": "待选座",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "seat_held",
+                "label": "已锁座",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "pending_payment",
+                "label": "待支付",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "paid",
+                "label": "已支付",
+                "color": "cyan",
+                "category": "active",
+                "doneRatio": 34
+              },
+              {
+                "value": "ticket_issued",
+                "label": "已出票",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "cancelled",
+                "label": "已取消",
+                "color": "gray",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              },
+              {
+                "value": "expired",
+                "label": "已过期",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              },
+              {
+                "value": "refund_requested",
+                "label": "退款申请中",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 79
+              },
+              {
+                "value": "refunded",
+                "label": "已退款",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              }
+            ],
+            "transitions": [
+              {
+                "from": "draft",
+                "to": "seat_held",
+                "label": "锁定座位",
+                "requireFields": [
+                  "showtime",
+                  "seatCodes",
+                  "ticketCount"
+                ]
+              },
+              {
+                "from": "seat_held",
+                "to": "pending_payment",
+                "label": "确认订单",
+                "requireFields": [
+                  "totalAmount"
+                ]
+              },
+              {
+                "from": "pending_payment",
+                "to": "paid",
+                "label": "确认支付",
+                "requireFields": [
+                  "paymentMethod"
+                ]
+              },
+              {
+                "from": "paid",
+                "to": "ticket_issued",
+                "label": "出票",
+                "terminalType": "completed"
+              },
+              {
+                "from": "draft",
+                "to": "cancelled",
+                "label": "取消订单",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "seat_held",
+                "to": "cancelled",
+                "label": "取消订单",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "pending_payment",
+                "to": "cancelled",
+                "label": "取消订单",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "seat_held",
+                "to": "expired",
+                "label": "释放超时锁座",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "paid",
+                "to": "refund_requested",
+                "label": "申请退款"
+              },
+              {
+                "from": "ticket_issued",
+                "to": "refund_requested",
+                "label": "申请退款"
+              },
+              {
+                "from": "refund_requested",
+                "to": "refunded",
+                "label": "完成退款",
+                "terminalType": "completed"
+              },
+              {
+                "from": "paid",
+                "to": "cancelled",
+                "label": "取消",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "refund_requested",
+                "to": "cancelled",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "院线",
+            "type": "text",
+            "semanticRole": "scope.tenant",
+            "required": true
+          },
+          {
+            "name": "createdAt",
+            "label": "下单时间",
+            "type": "createdTime",
+            "readOnly": true
+          },
+          {
+            "name": "seat",
+            "label": "所选座位",
+            "type": "relation",
+            "semanticRole": "transaction.resource",
+            "required": true,
+            "relationEntity": "CinemaSeat"
+          }
+        ],
+        "primaryField": "orderNo",
+        "stateField": "status"
+      },
+      {
+        "name": "ConcessionItem",
+        "label": "卖品库存",
+        "fields": [
+          {
+            "name": "name",
+            "label": "卖品名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "sku",
+            "label": "SKU",
+            "type": "text"
+          },
+          {
+            "name": "category",
+            "label": "类别",
+            "type": "select",
+            "options": [
+              {
+                "value": "Popcorn",
+                "label": "爆米花"
+              },
+              {
+                "value": "Drink",
+                "label": "饮品"
+              },
+              {
+                "value": "Combo",
+                "label": "套餐"
+              },
+              {
+                "value": "Snack",
+                "label": "零食"
+              },
+              {
+                "value": "Merch",
+                "label": "周边商品"
+              }
+            ]
+          },
+          {
+            "name": "stockOnHand",
+            "label": "库存",
+            "type": "number"
+          },
+          {
+            "name": "reorderPoint",
+            "label": "补货线",
+            "type": "number"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "In stock",
+                "label": "库存充足"
+              },
+              {
+                "value": "Low stock",
+                "label": "库存偏低"
+              },
+              {
+                "value": "Out of stock",
+                "label": "已售罄"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "院线",
+            "type": "text",
+            "semanticRole": "scope.tenant",
+            "required": true
+          }
+        ],
+        "primaryField": "name",
+        "stateField": "status"
+      },
+      {
+        "name": "ConcessionSale",
+        "label": "卖品销售",
+        "fields": [
+          {
+            "name": "saleNo",
+            "label": "销售号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "item",
+            "label": "卖品",
+            "type": "relation",
+            "relationEntity": "ConcessionItem"
+          },
+          {
+            "name": "quantity",
+            "label": "数量",
+            "type": "number"
+          },
+          {
+            "name": "revenue",
+            "label": "收入",
+            "type": "currency",
+            "currencySymbol": "¥"
+          },
+          {
+            "name": "saleDate",
+            "label": "销售日期",
+            "type": "date"
+          },
+          {
+            "name": "tenant",
+            "label": "院线",
+            "type": "text",
+            "semanticRole": "scope.tenant",
+            "required": true
+          }
+        ],
+        "primaryField": "saleNo"
+      },
+      {
+        "name": "Campaign",
+        "label": "营销活动",
+        "fields": [
+          {
+            "name": "name",
+            "label": "活动名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "film",
+            "label": "影片",
+            "type": "relation",
+            "relationEntity": "Film"
+          },
+          {
+            "name": "budget",
+            "label": "预算",
+            "type": "currency",
+            "currencySymbol": "¥"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Planning",
+                "label": "筹备中"
+              },
+              {
+                "value": "Live",
+                "label": "进行中"
+              },
+              {
+                "value": "Paused",
+                "label": "已暂停",
+                "color": "#d97706",
+                "category": "active",
+                "doneRatio": 60
+              },
+              {
+                "value": "Closed",
+                "label": "已结束",
+                "color": "#10b981",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Planning",
+                "to": "Live",
+                "label": "上线活动"
+              },
+              {
+                "from": "Live",
+                "to": "Paused",
+                "label": "暂停"
+              },
+              {
+                "from": "Paused",
+                "to": "Closed",
+                "label": "确认完成",
+                "terminalType": "completed"
+              }
+            ]
+          },
+          {
+            "name": "owner",
+            "label": "负责人",
+            "type": "user"
+          },
+          {
+            "name": "tenant",
+            "label": "院线",
+            "type": "text",
+            "semanticRole": "scope.tenant",
+            "required": true
+          }
+        ],
+        "primaryField": "name",
+        "stateField": "status"
+      },
+      {
+        "name": "AuditLog",
+        "label": "审计日志",
+        "fields": [
+          {
+            "name": "message",
+            "label": "事件",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "level",
+            "label": "级别",
+            "type": "status",
+            "options": [
+              {
+                "value": "info",
+                "label": "信息"
+              },
+              {
+                "value": "warn",
+                "label": "警告"
+              },
+              {
+                "value": "error",
+                "label": "错误"
+              }
+            ]
+          },
+          {
+            "name": "actor",
+            "label": "操作者",
+            "type": "user"
+          },
+          {
+            "name": "source",
+            "label": "来源",
+            "type": "select",
+            "options": [
+              {
+                "value": "showtime",
+                "label": "排片"
+              },
+              {
+                "value": "ticketing",
+                "label": "票务"
+              },
+              {
+                "value": "concession",
+                "label": "卖品"
+              },
+              {
+                "value": "campaign",
+                "label": "营销活动"
+              }
+            ]
+          },
+          {
+            "name": "detail",
+            "label": "详情",
+            "type": "richText"
+          },
+          {
+            "name": "tenant",
+            "label": "院线",
+            "type": "text",
+            "semanticRole": "scope.tenant",
+            "required": true
+          },
+          {
+            "name": "createdAt",
+            "label": "发生时间",
+            "type": "createdTime"
+          }
+        ],
+        "primaryField": "message",
+        "stateField": "level"
+      }
+    ],
+    "relationships": [
+      {
+        "sourceEntity": "Screen",
+        "sourceField": "cinema",
+        "targetEntity": "Cinema",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "Showtime",
+        "sourceField": "film",
+        "targetEntity": "Film",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "Showtime",
+        "sourceField": "screen",
+        "targetEntity": "Screen",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "CinemaSeat",
+        "sourceField": "showtime",
+        "targetEntity": "Showtime",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "CinemaSeat",
+        "sourceField": "screen",
+        "targetEntity": "Screen",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "CinemaSeatHold",
+        "sourceField": "seat",
+        "targetEntity": "CinemaSeat",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "CinemaSeatHold",
+        "sourceField": "showtime",
+        "targetEntity": "Showtime",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "TicketSale",
+        "sourceField": "showtime",
+        "targetEntity": "Showtime",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "CinemaTicketOrder",
+        "sourceField": "showtime",
+        "targetEntity": "Showtime",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "CinemaTicketOrder",
+        "sourceField": "film",
+        "targetEntity": "Film",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "CinemaTicketOrder",
+        "sourceField": "cinema",
+        "targetEntity": "Cinema",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "CinemaTicketOrder",
+        "sourceField": "customer",
+        "targetEntity": "CinemaCustomer",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "CinemaTicketOrder",
+        "sourceField": "seat",
+        "targetEntity": "CinemaSeat",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "ConcessionSale",
+        "sourceField": "item",
+        "targetEntity": "ConcessionItem",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "Campaign",
+        "sourceField": "film",
+        "targetEntity": "Film",
+        "type": "relation"
+      }
+    ],
+    "actions": [
+      {
+        "entity": "CinemaSeat",
+        "id": "cinema-hold-selected-seat",
+        "label": "锁定所选座位",
+        "type": "run_workflow",
+        "workflowId": "cinema-hold-selected-seat-workflow"
+      }
+    ],
+    "queries": [],
+    "roles": {
+      "defaultRole": "operator",
+      "roles": {
+        "admin": {
+          "label": "管理员",
+          "access": "*"
+        },
+        "manager": {
+          "label": "经理",
+          "entities": {
+            "Cinema": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "Screen": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "Film": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "Showtime": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "TicketSale": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "CinemaCustomer": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "CinemaTicketOrder": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false,
+              "transitions": true
+            },
+            "ConcessionItem": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ConcessionSale": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "Campaign": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "operator": {
+          "label": "业务人员",
+          "entities": {
+            "Cinema": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "Screen": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "Film": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "Showtime": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "TicketSale": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "CinemaCustomer": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "CinemaTicketOrder": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false,
+              "transitions": true
+            },
+            "ConcessionItem": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "ConcessionSale": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "Campaign": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "AuditLog": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            }
+          }
+        },
+        "auditor": {
+          "label": "审计员",
+          "entities": {
+            "Cinema": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "Screen": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "Film": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "Showtime": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "TicketSale": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "CinemaCustomer": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "CinemaTicketOrder": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false,
+              "transitions": false
+            },
+            "ConcessionItem": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "ConcessionSale": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "Campaign": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "tenant_admin": {
+          "label": "租户管理员",
+          "entities": {
+            "Cinema": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "Screen": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "Film": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "Showtime": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "TicketSale": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "CinemaCustomer": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "CinemaTicketOrder": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false,
+              "transitions": true
+            },
+            "ConcessionItem": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ConcessionSale": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "Campaign": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "super_admin": {
+          "label": "超级管理员",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "Cinema_tenant_scope": {
+          "type": "sharing",
+          "entity": "Cinema",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "Screen_tenant_scope": {
+          "type": "sharing",
+          "entity": "Screen",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "Showtime_tenant_scope": {
+          "type": "sharing",
+          "entity": "Showtime",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "TicketSale_tenant_scope": {
+          "type": "sharing",
+          "entity": "TicketSale",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "CinemaCustomer_tenant_scope": {
+          "type": "sharing",
+          "entity": "CinemaCustomer",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "CinemaTicketOrder_tenant_scope": {
+          "type": "sharing",
+          "entity": "CinemaTicketOrder",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "ConcessionItem_tenant_scope": {
+          "type": "sharing",
+          "entity": "ConcessionItem",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "ConcessionSale_tenant_scope": {
+          "type": "sharing",
+          "entity": "ConcessionSale",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "Campaign_tenant_scope": {
+          "type": "sharing",
+          "entity": "Campaign",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "AuditLog_tenant_scope": {
+          "type": "sharing",
+          "entity": "AuditLog",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "CinemaSeat_owner_scope": {
+          "type": "sharing",
+          "entity": "CinemaSeat",
+          "roles": [
+            "operator"
+          ],
+          "actions": [
+            "read",
+            "update"
+          ],
+          "condition": "record.ownerId == user.id"
+        },
+        "CinemaSeatHold_owner_scope": {
+          "type": "sharing",
+          "entity": "CinemaSeatHold",
+          "roles": [
+            "operator"
+          ],
+          "actions": [
+            "read",
+            "update"
+          ],
+          "condition": "record.ownerId == user.id"
+        }
+      },
+      "assignment": {
+        "Cinema_assign_current_user": {
+          "type": "assignment",
+          "label": "影院 owner assignment",
+          "entity": "Cinema",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "manager": "$user.id"
+            }
+          }
+        },
+        "Campaign_assign_current_user": {
+          "type": "assignment",
+          "label": "营销活动 owner assignment",
+          "entity": "Campaign",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "owner": "$user.id"
+            }
+          }
+        },
+        "AuditLog_assign_current_user": {
+          "type": "assignment",
+          "label": "审计日志 owner assignment",
+          "entity": "AuditLog",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "actor": "$user.id"
+            }
+          }
+        },
+        "CinemaSeat_assign_current_user": {
+          "type": "assignment",
+          "label": "可选座位 owner assignment",
+          "entity": "CinemaSeat",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "ownerId": "$user.id"
+            }
+          }
+        },
+        "CinemaSeatHold_assign_current_user": {
+          "type": "assignment",
+          "label": "锁座记录 owner assignment",
+          "entity": "CinemaSeatHold",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "ownerId": "$user.id"
+            }
+          }
+        },
+        "CinemaCustomer_assign_current_user": {
+          "type": "assignment",
+          "label": "购票用户 owner assignment",
+          "entity": "CinemaCustomer",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "userId": "$user.id"
+            }
+          }
+        },
+        "CinemaTicketOrder_assign_current_user": {
+          "type": "assignment",
+          "label": "电影票订单 owner assignment",
+          "entity": "CinemaTicketOrder",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "ownerId": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {
+        "cinema-audit-log_admin_visibility": {
+          "type": "visibility",
+          "label": "审计日志 visibility",
+          "roles": [
+            "admin"
+          ],
+          "condition": "user.role == \"admin\"",
+          "effect": {
+            "view": "cinema-audit-log",
+            "visible": true
+          }
+        }
+      },
+      "approval": {},
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_Cinema_assign_current_user",
+        "label": "影院 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "Cinema",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "manager": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_Campaign_assign_current_user",
+        "label": "营销活动 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "Campaign",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "owner": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_AuditLog_assign_current_user",
+        "label": "审计日志 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "AuditLog",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "actor": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "cinema-hold-selected-seat-workflow",
+        "label": "锁定所选座位",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "CinemaSeat",
+          "actionId": "cinema-hold-selected-seat"
+        },
+        "steps": [
+          {
+            "type": "set_state",
+            "field": "availability",
+            "to": "held",
+            "transitionLabel": "锁定座位"
+          }
+        ]
+      },
+      {
+        "id": "rule_CinemaSeat_assign_current_user",
+        "label": "可选座位 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "CinemaSeat",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "ownerId": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_CinemaSeatHold_assign_current_user",
+        "label": "锁座记录 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "CinemaSeatHold",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "ownerId": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_CinemaCustomer_assign_current_user",
+        "label": "购票用户 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "CinemaCustomer",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "userId": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_CinemaTicketOrder_assign_current_user",
+        "label": "电影票订单 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "CinemaTicketOrder",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "ownerId": "$user.id"
+            }
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "cinema-command-center",
+        "type": "ResourceScheduleWorkbenchView",
+        "title": "影院运营中心",
+        "resourceEntity": "Screen",
+        "resourceTitleField": "name",
+        "resourceCategoryField": "screenType",
+        "resourceCapacityField": "seatCount",
+        "scheduleEntity": "Showtime",
+        "scheduleResourceField": "screen",
+        "scheduleSubjectField": "film",
+        "scheduleDateField": "showDate",
+        "scheduleTimeField": "timeSlot",
+        "scheduleStatusField": "status",
+        "scheduleValueField": "basePrice",
+        "subjectEntity": "Film",
+        "subjectTitleField": "title",
+        "subjectImageField": "poster",
+        "subjectCategoryField": "genre",
+        "subjectDurationField": "durationMin",
+        "campaignEntity": "Campaign",
+        "campaignSubjectField": "film",
+        "campaignStatusField": "status",
+        "metricEntity": "TicketSale",
+        "metricCountField": "ticketsSold",
+        "metricRateField": "occupancyRate",
+        "metricScheduleField": "showtime",
+        "auditEntity": "AuditLog",
+        "auditTitleField": "message",
+        "auditDescriptionField": "detail",
+        "managedEntities": [
+          "Film",
+          "Showtime",
+          "ConcessionItem"
+        ]
+      },
+      {
+        "id": "cinema-revenue-workspace",
+        "type": "CompositeView",
+        "title": "影院经营分析",
+        "children": [
+          {
+            "inline": {
+              "id": "cinema-customer-360",
+              "type": "Customer360View",
+              "title": "影院 360",
+              "entity": "Cinema",
+              "summaryFields": [
+                "tenant"
+              ],
+              "categoryField": "city",
+              "subjectField": "name",
+              "ownerField": "manager"
+            }
+          },
+          {
+            "inline": {
+              "id": "cinema-account-plan",
+              "type": "AccountPlanView",
+              "title": "影院经营计划",
+              "entity": "Cinema",
+              "summaryFields": [
+                "tenant"
+              ],
+              "categoryField": "city",
+              "subjectField": "name",
+              "ownerField": "manager"
+            }
+          },
+          {
+            "inline": {
+              "id": "cinema-opportunity-stage",
+              "type": "OpportunityStageView",
+              "title": "排片销售阶段",
+              "entity": "Showtime",
+              "summaryFields": [
+                "tenant"
+              ],
+              "dateField": "showDate",
+              "targetField": "screen",
+              "categoryField": "timeSlot",
+              "stageField": "status",
+              "valueField": "basePrice",
+              "sourceField": "film",
+              "subjectField": "showtimeNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "cinema-forecast-commit",
+              "type": "ForecastCommitView",
+              "title": "票房收入预测",
+              "entity": "TicketSale",
+              "summaryFields": [
+                "tenant"
+              ],
+              "scoreField": "occupancyRate",
+              "metricField": "ticketsSold",
+              "valueField": "grossRevenue",
+              "sourceField": "showtime",
+              "subjectField": "saleNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "cinema-campaign-roi",
+              "type": "CampaignROIView",
+              "title": "影片营销 ROI",
+              "entity": "Campaign",
+              "summaryFields": [
+                "tenant"
+              ],
+              "valueField": "budget",
+              "sourceField": "film",
+              "subjectField": "name",
+              "statusField": "status",
+              "ownerField": "owner"
+            }
+          },
+          {
+            "inline": {
+              "id": "cinema-customer-success",
+              "type": "CustomerSuccessView",
+              "title": "场次经营健康度",
+              "entity": "TicketSale",
+              "summaryFields": [
+                "tenant"
+              ],
+              "scoreField": "occupancyRate",
+              "metricField": "ticketsSold",
+              "valueField": "grossRevenue",
+              "sourceField": "showtime",
+              "subjectField": "saleNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "cinema-territory-board",
+              "type": "TerritoryBoardView",
+              "title": "影院城市版图",
+              "entity": "Cinema",
+              "summaryFields": [
+                "tenant"
+              ],
+              "groupField": "city",
+              "categoryField": "city",
+              "subjectField": "name",
+              "ownerField": "manager"
+            }
+          },
+          {
+            "inline": {
+              "id": "cinema-activity-timeline",
+              "type": "ActivityTimelineView",
+              "title": "影院运营审计时间线",
+              "entity": "AuditLog",
+              "summaryFields": [
+                "tenant"
+              ],
+              "descriptionField": "detail",
+              "dateField": "createdAt",
+              "categoryField": "source",
+              "subjectField": "message",
+              "statusField": "level",
+              "ownerField": "actor"
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "showtime-calendar",
+        "type": "CalendarView",
+        "title": "排片日历",
+        "entity": "Showtime",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "titleField": "showtimeNo",
+        "dateField": "showDate",
+        "colorField": "status"
+      },
+      {
+        "id": "screen-occupancy-matrix",
+        "type": "MatrixView",
+        "title": "影厅占用矩阵",
+        "entity": "Showtime",
+        "cellType": "badge",
+        "rowField": "screen",
+        "rowLabel": "影厅",
+        "columnField": "timeSlot",
+        "columnLabel": "时段",
+        "valueField": "film"
+      },
+      {
+        "id": "ticketing-dashboard",
+        "type": "ChartView",
+        "title": "票务与上座率",
+        "charts": [
+          {
+            "id": "ticket-status",
+            "chartType": "donut",
+            "title": "订单状态",
+            "entity": "CinemaTicketOrder",
+            "xField": "status",
+            "aggregate": "count"
+          },
+          {
+            "id": "ticket-revenue",
+            "chartType": "bar",
+            "title": "订单实收",
+            "entity": "CinemaTicketOrder",
+            "xField": "film",
+            "yField": "totalAmount",
+            "aggregate": "sum"
+          },
+          {
+            "id": "ticket-count",
+            "chartType": "line",
+            "title": "场次出票量",
+            "entity": "CinemaTicketOrder",
+            "xField": "showtime",
+            "yField": "ticketCount",
+            "aggregate": "sum"
+          }
+        ]
+      },
+      {
+        "id": "cinema-ticket-orders",
+        "type": "EntityList",
+        "title": "观众订单",
+        "entity": "CinemaTicketOrder",
+        "columns": [
+          "orderNo",
+          "film",
+          "showtime",
+          "customer",
+          "seatCodes",
+          "ticketCount",
+          "totalAmount",
+          "paymentMethod",
+          "status",
+          "createdAt"
+        ],
+        "filters": [
+          "status",
+          "film"
+        ],
+        "actions": [
+          "export",
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "cinema-ticket-order-detail",
+        "type": "DetailView",
+        "title": "观众订单详情",
+        "entity": "CinemaTicketOrder",
+        "layout": "card",
+        "titleField": "orderNo",
+        "subtitleField": "status",
+        "sections": [
+          {
+            "title": "观影信息",
+            "fields": [
+              "film",
+              "cinema",
+              "showtime",
+              "customer",
+              "seatCodes",
+              "ticketCount"
+            ]
+          },
+          {
+            "title": "支付与履约",
+            "fields": [
+              "subtotal",
+              "discountAmount",
+              "totalAmount",
+              "paymentMethod",
+              "paymentNo",
+              "status",
+              "createdAt"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "concession-inventory",
+        "type": "InventoryView",
+        "title": "卖品库存",
+        "entity": "ConcessionItem",
+        "categoryField": "category",
+        "nameField": "name",
+        "quantityField": "stockOnHand",
+        "minStockField": "reorderPoint",
+        "skuField": "sku",
+        "locationField": "tenant"
+      },
+      {
+        "id": "film-catalog",
+        "type": "CatalogView",
+        "title": "影片目录",
+        "entity": "Film",
+        "columns": 4,
+        "imageField": "poster",
+        "descriptionField": "genre",
+        "categoryField": "genre",
+        "ratingField": "rating",
+        "nameField": "title"
+      },
+      {
+        "id": "campaign-board",
+        "type": "KanbanBoard",
+        "title": "营销活动看板",
+        "entity": "Campaign",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "film",
+          "budget",
+          "owner"
+        ]
+      },
+      {
+        "id": "cinema-analytics",
+        "type": "ChartView",
+        "title": "影院经营分析",
+        "charts": [
+          {
+            "id": "film-genre",
+            "chartType": "bar",
+            "title": "影片类型",
+            "entity": "Film",
+            "xField": "genre",
+            "aggregate": "count"
+          },
+          {
+            "id": "concession-status",
+            "chartType": "donut",
+            "title": "卖品库存状态",
+            "entity": "ConcessionItem",
+            "xField": "status",
+            "aggregate": "count"
+          },
+          {
+            "id": "campaign-status",
+            "chartType": "funnel",
+            "title": "营销状态",
+            "entity": "Campaign",
+            "xField": "status",
+            "aggregate": "count"
+          }
+        ]
+      },
+      {
+        "id": "cinema-audit-log",
+        "type": "LogView",
+        "title": "审计日志",
+        "entity": "AuditLog",
+        "timestampField": "createdAt",
+        "messageField": "message",
+        "levelField": "level",
+        "sourceField": "source",
+        "userField": "actor",
+        "detailField": "detail"
+      },
+      {
+        "id": "cinema-agent",
+        "type": "AgentPanel",
+        "title": "影院运营助手",
+        "suggestions": [
+          {
+            "id": "showtime-gap",
+            "title": "检查影厅空档",
+            "description": "找出黄金时段未排片和维护冲突",
+            "actionLabel": "查看排片"
+          },
+          {
+            "id": "boxoffice-watch",
+            "title": "票房表现复盘",
+            "description": "按影片、影厅和时段汇总上座率变化",
+            "actionLabel": "查看票务"
+          },
+          {
+            "id": "concession-low",
+            "title": "卖品补货提醒",
+            "description": "整理低库存卖品和补货优先级",
+            "actionLabel": "查看卖品"
+          }
+        ]
+      },
+      {
+        "id": "cinema-programming-operations--enterprise--record-highlights",
+        "type": "RecordHighlightsView",
+        "title": "记录摘要",
+        "entity": "Cinema",
+        "summaryFields": [
+          "name",
+          "city",
+          "manager",
+          "tenant"
+        ]
+      },
+      {
+        "id": "cinema-programming-operations--enterprise--global-search",
+        "type": "GlobalSearchView",
+        "title": "全局搜索",
+        "entity": "Cinema",
+        "summaryFields": [
+          "name",
+          "city",
+          "manager",
+          "tenant"
+        ]
+      },
+      {
+        "id": "cinema-programming-operations--enterprise--quick-action-bar",
+        "type": "QuickActionBarView",
+        "title": "快捷操作",
+        "entity": "Cinema",
+        "summaryFields": [
+          "name",
+          "city",
+          "manager",
+          "tenant"
+        ]
+      },
+      {
+        "id": "cinema-programming-operations--enterprise--airecord-summary",
+        "type": "AIRecordSummaryView",
+        "title": "智能记录摘要",
+        "entity": "Cinema",
+        "summaryFields": [
+          "name",
+          "city",
+          "manager",
+          "tenant"
+        ]
+      },
+      {
+        "id": "cinema-programming-operations--enterprise--approval-panel",
+        "type": "ApprovalPanelView",
+        "title": "审批面板",
+        "entity": "Cinema",
+        "summaryFields": [
+          "name",
+          "city",
+          "manager",
+          "tenant"
+        ]
+      },
+      {
+        "id": "cinema-programming-operations--enterprise--bulk-edit",
+        "type": "BulkEditView",
+        "title": "批量编辑",
+        "entity": "Cinema",
+        "summaryFields": [
+          "name",
+          "city",
+          "manager",
+          "tenant"
+        ]
+      },
+      {
+        "id": "cinema-programming-operations--enterprise--import-wizard",
+        "type": "ImportWizardView",
+        "title": "导入向导",
+        "entity": "Cinema",
+        "summaryFields": [
+          "name",
+          "city",
+          "manager",
+          "tenant"
+        ]
+      },
+      {
+        "id": "cinema-programming-operations--enterprise--booking-grid",
+        "type": "BookingGridView",
+        "title": "Booking grid",
+        "entity": "Cinema",
+        "summaryFields": [
+          "name",
+          "city",
+          "manager",
+          "tenant"
+        ]
+      },
+      {
+        "id": "cinema-programming-operations--enterprise--resource-allocation",
+        "type": "ResourceAllocationView",
+        "title": "Resource allocation",
+        "entity": "Cinema",
+        "summaryFields": [
+          "name",
+          "city",
+          "manager",
+          "tenant"
+        ]
+      },
+      {
+        "id": "cinema-programming-operations--enterprise--announcement",
+        "type": "AnnouncementView",
+        "title": "Announcements",
+        "entity": "Cinema",
+        "summaryFields": [
+          "name",
+          "city",
+          "manager",
+          "tenant"
+        ]
+      },
+      {
+        "id": "cinema-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "影院管理",
+        "entity": "Cinema",
+        "columns": [
+          "name",
+          "city",
+          "manager",
+          "tenant"
+        ],
+        "search": [
+          "name",
+          "city",
+          "tenant"
+        ],
+        "filters": [],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "screen-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "影厅管理",
+        "entity": "Screen",
+        "columns": [
+          "name",
+          "cinema",
+          "screenType",
+          "seatCount",
+          "status",
+          "tenant"
+        ],
+        "search": [
+          "name",
+          "tenant"
+        ],
+        "filters": [
+          "screenType",
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "cinema-seat-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "可选座位管理",
+        "entity": "CinemaSeat",
+        "columns": [
+          "seatLabel",
+          "showtime",
+          "screen",
+          "rowLabel",
+          "seatNumber",
+          "zone",
+          "surcharge"
+        ],
+        "search": [
+          "rowLabel"
+        ],
+        "filters": [
+          "zone",
+          "availability"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "delete"
+        ]
+      },
+      {
+        "id": "cinema-seat-hold-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "锁座记录管理",
+        "entity": "CinemaSeatHold",
+        "columns": [
+          "holdNo",
+          "seat",
+          "showtime",
+          "expiresAt",
+          "status"
+        ],
+        "search": [],
+        "filters": [
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "delete"
+        ]
+      },
+      {
+        "id": "ticket-sale-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "票务销售管理",
+        "entity": "TicketSale",
+        "columns": [
+          "saleNo",
+          "showtime",
+          "ticketsSold",
+          "grossRevenue",
+          "occupancyRate",
+          "status"
+        ],
+        "search": [
+          "saleNo",
+          "tenant"
+        ],
+        "filters": [
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "cinema-customer-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "购票用户管理",
+        "entity": "CinemaCustomer",
+        "columns": [
+          "name",
+          "email",
+          "phone",
+          "avatar",
+          "membershipLevel",
+          "tenant"
+        ],
+        "search": [
+          "name",
+          "email",
+          "phone",
+          "tenant"
+        ],
+        "filters": [
+          "membershipLevel"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "concession-sale-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "卖品销售管理",
+        "entity": "ConcessionSale",
+        "columns": [
+          "saleNo",
+          "item",
+          "quantity",
+          "revenue",
+          "saleDate",
+          "tenant"
+        ],
+        "search": [
+          "saleNo",
+          "tenant"
+        ],
+        "filters": [],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "campaign-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "营销活动管理",
+        "entity": "Campaign",
+        "columns": [
+          "name",
+          "film",
+          "budget",
+          "status",
+          "owner",
+          "tenant"
+        ],
+        "search": [
+          "name",
+          "tenant"
+        ],
+        "filters": [
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "影院运营中心",
+        "view": "cinema-command-center",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "影院经营分析",
+        "view": "cinema-revenue-workspace",
+        "roles": [
+          "admin",
+          "manager",
+          "auditor",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "排片日历",
+        "view": "showtime-calendar",
+        "roles": [
+          "manager",
+          "operator",
+          "tenant_admin",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "影厅占用矩阵",
+        "view": "screen-occupancy-matrix",
+        "roles": [
+          "admin",
+          "operator",
+          "tenant_admin",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "票务与上座率",
+        "view": "ticketing-dashboard",
+        "roles": [
+          "admin",
+          "manager",
+          "auditor",
+          "tenant_admin",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "观众订单",
+        "view": "cinema-ticket-orders",
+        "roles": [
+          "operator",
+          "auditor",
+          "tenant_admin",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "卖品库存",
+        "view": "concession-inventory",
+        "roles": [
+          "admin",
+          "operator",
+          "tenant_admin",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "影片目录",
+        "view": "film-catalog",
+        "roles": [
+          "admin",
+          "manager",
+          "auditor",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "营销活动看板",
+        "view": "campaign-board",
+        "roles": [
+          "manager",
+          "operator",
+          "auditor",
+          "tenant_admin",
+          "super_admin"
+        ]
+      }
+    ]
+  }
+}

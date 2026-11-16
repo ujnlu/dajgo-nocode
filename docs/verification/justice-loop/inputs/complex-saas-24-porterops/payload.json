@@ -1,0 +1,2339 @@
+{
+  "name": "PorterOps 企业运营管理平台",
+  "subtitle": "物业资产、预订、清洁任务、维护、运营成本与损益报告的一站式运营后台",
+  "audience": "tob",
+  "locale": "zh-CN",
+  "currency": "USD",
+  "entities": [
+    {
+      "name": "Property",
+      "label": "资产（物业）",
+      "requestTerm": [
+        "资产",
+        "物业",
+        "Property"
+      ],
+      "primaryField": "name",
+      "fields": [
+        {
+          "name": "name",
+          "label": "资产名称",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "address",
+          "label": "地址",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "city",
+          "label": "城市",
+          "type": "text"
+        },
+        {
+          "name": "bedrooms",
+          "label": "卧室数",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": 0,
+            "max": 20
+          }
+        },
+        {
+          "name": "maxGuests",
+          "label": "最多入住人数",
+          "type": "number",
+          "validation": {
+            "min": 1,
+            "max": 40
+          }
+        },
+        {
+          "name": "otaLink",
+          "label": "OTA 链接（自动填充来源）",
+          "type": "url"
+        },
+        {
+          "name": "photo",
+          "label": "封面照片",
+          "type": "image"
+        },
+        {
+          "name": "purchasePrice",
+          "label": "购置成本",
+          "type": "currency",
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "amortizationMonths",
+          "label": "摊销期（月）",
+          "type": "number",
+          "validation": {
+            "min": 1,
+            "max": 480
+          }
+        },
+        {
+          "name": "deposit",
+          "label": "押金",
+          "type": "currency",
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "rentFreeDays",
+          "label": "免租期（天）",
+          "type": "number",
+          "validation": {
+            "min": 0,
+            "max": 365
+          }
+        },
+        {
+          "name": "rentDueDay",
+          "label": "租金支付日（每月几号）",
+          "type": "number",
+          "validation": {
+            "min": 1,
+            "max": 31
+          }
+        },
+        {
+          "name": "monthlyAmortization",
+          "label": "月摊销额",
+          "type": "currency",
+          "derived": true,
+          "formula": "purchasePrice / amortizationMonths"
+        },
+        {
+          "name": "status",
+          "label": "状态",
+          "type": "select",
+          "required": true,
+          "options": [
+            {
+              "value": "在营",
+              "category": "positive"
+            },
+            {
+              "value": "装修中",
+              "category": "warning"
+            },
+            {
+              "value": "已下架",
+              "category": "neutral"
+            }
+          ]
+        },
+        {
+          "name": "bookingCount",
+          "label": "预订数",
+          "type": "number",
+          "derived": true,
+          "rollup": {
+            "entity": "Booking",
+            "via": "property",
+            "aggregate": "count"
+          }
+        },
+        {
+          "name": "revenueTotal",
+          "label": "已确认收入合计（已入住/已退房）",
+          "type": "currency",
+          "derived": true,
+          "rollup": {
+            "entity": "Booking",
+            "via": "property",
+            "aggregate": "sum",
+            "field": "netPayout",
+            "where": {
+              "field": "status",
+              "in": [
+                "已入住",
+                "已退房"
+              ]
+            }
+          }
+        },
+        {
+          "name": "cleaningCostTotal",
+          "label": "清洁成本合计",
+          "type": "currency",
+          "derived": true,
+          "rollup": {
+            "entity": "CleaningTask",
+            "via": "property",
+            "aggregate": "sum",
+            "field": "amount",
+            "where": {
+              "field": "status",
+              "in": [
+                "已确认",
+                "已完成"
+              ]
+            }
+          }
+        },
+        {
+          "name": "operatingCostTotal",
+          "label": "运营成本合计",
+          "type": "currency",
+          "derived": true,
+          "rollup": {
+            "entity": "OperatingCost",
+            "via": "property",
+            "aggregate": "sum",
+            "field": "amount"
+          }
+        },
+        {
+          "name": "maintenanceCostTotal",
+          "label": "维护费用合计",
+          "type": "currency",
+          "derived": true,
+          "rollup": {
+            "entity": "MaintenanceTask",
+            "via": "property",
+            "aggregate": "sum",
+            "field": "cost",
+            "where": {
+              "field": "status",
+              "equals": "已完成"
+            }
+          }
+        },
+        {
+          "name": "netProfit",
+          "label": "净利润（估）",
+          "type": "currency",
+          "derived": true,
+          "formula": "revenueTotal - cleaningCostTotal - operatingCostTotal - maintenanceCostTotal"
+        },
+        {
+          "name": "notes",
+          "label": "备注",
+          "type": "longText"
+        }
+      ]
+    },
+    {
+      "name": "Booking",
+      "label": "预订",
+      "requestTerm": [
+        "预订",
+        "bookings",
+        "Booking"
+      ],
+      "primaryField": "code",
+      "fields": [
+        {
+          "name": "code",
+          "label": "预订编号",
+          "type": "text",
+          "required": true,
+          "sourceType": "autonumber",
+          "autonumberFormat": {
+            "prefix": "BK-",
+            "date": "YYYYMM",
+            "separator": "-",
+            "padding": 4
+          }
+        },
+        {
+          "name": "property",
+          "label": "资产",
+          "type": "relation",
+          "relationEntity": "Property",
+          "required": true
+        },
+        {
+          "name": "guestName",
+          "label": "客人姓名",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "channel",
+          "label": "渠道",
+          "type": "select",
+          "required": true,
+          "options": [
+            "Airbnb",
+            "Booking.com",
+            "VRBO",
+            "Direct Booking"
+          ]
+        },
+        {
+          "name": "checkIn",
+          "label": "入住日期",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "checkOut",
+          "label": "退房日期",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "nights",
+          "label": "晚数",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": 1,
+            "max": 365
+          }
+        },
+        {
+          "name": "guests",
+          "label": "入住人数",
+          "type": "number",
+          "validation": {
+            "min": 1,
+            "max": 40
+          }
+        },
+        {
+          "name": "grossAmount",
+          "label": "订单总额",
+          "type": "currency",
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "netPayout",
+          "label": "净收入（net payout）",
+          "type": "currency",
+          "required": true,
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "perNightPayout",
+          "label": "每晚净收入（跨月按天分摊）",
+          "type": "currency",
+          "derived": true,
+          "formula": "netPayout / nights"
+        },
+        {
+          "name": "source",
+          "label": "来源",
+          "type": "select",
+          "options": [
+            "手动添加",
+            "收件箱解析"
+          ]
+        },
+        {
+          "name": "status",
+          "label": "状态",
+          "type": "status",
+          "options": [
+            {
+              "value": "已确认",
+              "category": "pending"
+            },
+            {
+              "value": "已入住",
+              "category": "info"
+            },
+            {
+              "value": "已退房",
+              "category": "positive"
+            },
+            {
+              "value": "已取消",
+              "category": "negative"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "已确认",
+              "to": "已入住",
+              "label": "办理入住",
+              "sideEffects": {
+                "checkedInAt": "{{ $now }}"
+              }
+            },
+            {
+              "from": "已入住",
+              "to": "已退房",
+              "label": "办理退房",
+              "sideEffects": {
+                "checkedOutAt": "{{ $now }}"
+              }
+            },
+            {
+              "from": "已确认",
+              "to": "已取消",
+              "label": "取消预订",
+              "requireFields": [
+                "notes"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "checkedInAt",
+          "label": "入住办理时间",
+          "type": "datetime"
+        },
+        {
+          "name": "checkedOutAt",
+          "label": "退房办理时间",
+          "type": "datetime"
+        },
+        {
+          "name": "cleaningCost",
+          "label": "清洁成本（伙伴确认后计入）",
+          "type": "currency",
+          "derived": true,
+          "rollup": {
+            "entity": "CleaningTask",
+            "via": "booking",
+            "aggregate": "sum",
+            "field": "amount",
+            "where": {
+              "field": "status",
+              "in": [
+                "已确认",
+                "已完成"
+              ]
+            }
+          }
+        },
+        {
+          "name": "notes",
+          "label": "备注",
+          "type": "longText"
+        }
+      ]
+    },
+    {
+      "name": "CleaningPartner",
+      "label": "清洁伙伴",
+      "requestTerm": [
+        "清洁伙伴",
+        "partners",
+        "合作伙伴"
+      ],
+      "primaryField": "name",
+      "fields": [
+        {
+          "name": "name",
+          "label": "伙伴名称",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "contactEmail",
+          "label": "邮箱（通知）",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "phone",
+          "label": "电话",
+          "type": "text"
+        },
+        {
+          "name": "pricingModel",
+          "label": "定价模型（pricing_model）",
+          "type": "select",
+          "required": true,
+          "options": [
+            "flat_fee_per_turnover",
+            "per_bedroom",
+            "hourly"
+          ]
+        },
+        {
+          "name": "flatFee",
+          "label": "每次固定费用",
+          "type": "currency",
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "perBedroomRate",
+          "label": "每卧室费用",
+          "type": "currency",
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "hourlyRate",
+          "label": "每小时费用",
+          "type": "currency",
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "contractedAt",
+          "label": "签约日期",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "status",
+          "label": "状态",
+          "type": "select",
+          "required": true,
+          "options": [
+            {
+              "value": "合作中",
+              "category": "positive"
+            },
+            {
+              "value": "已停用",
+              "category": "neutral"
+            }
+          ]
+        },
+        {
+          "name": "taskCount",
+          "label": "清洁任务数",
+          "type": "number",
+          "derived": true,
+          "rollup": {
+            "entity": "CleaningTask",
+            "via": "partner",
+            "aggregate": "count"
+          }
+        },
+        {
+          "name": "earned",
+          "label": "已计费清洁费合计",
+          "type": "currency",
+          "derived": true,
+          "rollup": {
+            "entity": "CleaningTask",
+            "via": "partner",
+            "aggregate": "sum",
+            "field": "amount",
+            "where": {
+              "field": "status",
+              "in": [
+                "已确认",
+                "已完成"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "CleaningTask",
+      "label": "清洁任务",
+      "requestTerm": [
+        "清洁任务",
+        "cleaning_tasks",
+        "清洁计划"
+      ],
+      "primaryField": "code",
+      "fields": [
+        {
+          "name": "code",
+          "label": "任务编号",
+          "type": "text",
+          "required": true,
+          "sourceType": "autonumber",
+          "autonumberFormat": {
+            "prefix": "CL-",
+            "date": "YYYYMM",
+            "separator": "-",
+            "padding": 4
+          }
+        },
+        {
+          "name": "booking",
+          "label": "关联预订",
+          "type": "relation",
+          "relationEntity": "Booking",
+          "required": true
+        },
+        {
+          "name": "property",
+          "label": "资产",
+          "type": "relation",
+          "relationEntity": "Property",
+          "required": true
+        },
+        {
+          "name": "scheduledDate",
+          "label": "清洁日期",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "assignee",
+          "label": "执行方",
+          "type": "select",
+          "required": true,
+          "options": [
+            "自己",
+            "清洁伙伴"
+          ]
+        },
+        {
+          "name": "partner",
+          "label": "清洁伙伴",
+          "type": "relation",
+          "relationEntity": "CleaningPartner"
+        },
+        {
+          "name": "hours",
+          "label": "工时（小时）",
+          "type": "number",
+          "validation": {
+            "min": 0,
+            "max": 24
+          }
+        },
+        {
+          "name": "amount",
+          "label": "清洁费用（按定价模型计算）",
+          "type": "currency",
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "status",
+          "label": "状态",
+          "type": "status",
+          "options": [
+            {
+              "value": "待分配",
+              "category": "pending"
+            },
+            {
+              "value": "已分配",
+              "category": "info"
+            },
+            {
+              "value": "已确认",
+              "category": "warning"
+            },
+            {
+              "value": "已完成",
+              "category": "positive"
+            },
+            {
+              "value": "已取消",
+              "category": "negative"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "待分配",
+              "to": "已分配",
+              "label": "分配",
+              "sideEffects": {
+                "assignedAt": "{{ $now }}"
+              }
+            },
+            {
+              "from": "已分配",
+              "to": "已确认",
+              "label": "伙伴确认",
+              "sideEffects": {
+                "confirmedAt": "{{ $now }}"
+              }
+            },
+            {
+              "from": "已确认",
+              "to": "已完成",
+              "label": "完成清洁（计入成本）",
+              "sideEffects": {
+                "completedAt": "{{ $now }}"
+              }
+            },
+            {
+              "from": "待分配",
+              "to": "已取消",
+              "label": "取消",
+              "requireFields": [
+                "notes"
+              ]
+            },
+            {
+              "from": "已分配",
+              "to": "已取消",
+              "label": "取消",
+              "requireFields": [
+                "notes"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "assignedAt",
+          "label": "分配时间",
+          "type": "datetime"
+        },
+        {
+          "name": "confirmedAt",
+          "label": "确认时间",
+          "type": "datetime"
+        },
+        {
+          "name": "completedAt",
+          "label": "完成时间",
+          "type": "datetime"
+        },
+        {
+          "name": "notes",
+          "label": "备注",
+          "type": "longText"
+        }
+      ]
+    },
+    {
+      "name": "OperatingCost",
+      "label": "运营成本",
+      "requestTerm": [
+        "运营成本",
+        "operating_costs",
+        "固定运营成本",
+        "摊销"
+      ],
+      "primaryField": "code",
+      "fields": [
+        {
+          "name": "code",
+          "label": "成本编号",
+          "type": "text",
+          "required": true,
+          "sourceType": "autonumber",
+          "autonumberFormat": {
+            "prefix": "OC-",
+            "date": "YYYYMM",
+            "separator": "-",
+            "padding": 4
+          }
+        },
+        {
+          "name": "property",
+          "label": "资产",
+          "type": "relation",
+          "relationEntity": "Property",
+          "required": true
+        },
+        {
+          "name": "category",
+          "label": "类别",
+          "type": "select",
+          "required": true,
+          "options": [
+            "租金",
+            "互联网",
+            "保险",
+            "消耗品",
+            "水电",
+            "摊销",
+            "其他"
+          ]
+        },
+        {
+          "name": "costDate",
+          "label": "发生日期",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "amount",
+          "label": "金额",
+          "type": "currency",
+          "required": true,
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "recurring",
+          "label": "固定运营成本（按月重复）",
+          "type": "boolean"
+        },
+        {
+          "name": "vendor",
+          "label": "供应商",
+          "type": "text"
+        },
+        {
+          "name": "receipt",
+          "label": "收据",
+          "type": "file"
+        },
+        {
+          "name": "notes",
+          "label": "备注",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "name": "MaintenanceTask",
+      "label": "维护任务",
+      "requestTerm": [
+        "维护任务",
+        "维护"
+      ],
+      "primaryField": "title",
+      "fields": [
+        {
+          "name": "title",
+          "label": "任务",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "property",
+          "label": "资产",
+          "type": "relation",
+          "relationEntity": "Property",
+          "required": true
+        },
+        {
+          "name": "scheduledDate",
+          "label": "计划日期",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "priority",
+          "label": "优先级",
+          "type": "select",
+          "options": [
+            {
+              "value": "紧急",
+              "category": "negative"
+            },
+            {
+              "value": "普通",
+              "category": "neutral"
+            },
+            {
+              "value": "低",
+              "category": "info"
+            }
+          ]
+        },
+        {
+          "name": "cost",
+          "label": "费用",
+          "type": "currency",
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "status",
+          "label": "状态",
+          "type": "status",
+          "options": [
+            {
+              "value": "待处理",
+              "category": "pending"
+            },
+            {
+              "value": "进行中",
+              "category": "info"
+            },
+            {
+              "value": "已完成",
+              "category": "positive"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "待处理",
+              "to": "进行中",
+              "label": "开始处理"
+            },
+            {
+              "from": "进行中",
+              "to": "已完成",
+              "label": "完成",
+              "sideEffects": {
+                "completedAt": "{{ $now }}"
+              }
+            }
+          ]
+        },
+        {
+          "name": "completedAt",
+          "label": "完成时间",
+          "type": "datetime"
+        },
+        {
+          "name": "notes",
+          "label": "备注",
+          "type": "longText"
+        }
+      ]
+    },
+    {
+      "name": "Channel",
+      "label": "渠道（iCal 同步）",
+      "requestTerm": [
+        "渠道",
+        "iCal",
+        "Airbnb",
+        "Booking.com",
+        "VRBO"
+      ],
+      "primaryField": "label",
+      "fields": [
+        {
+          "name": "label",
+          "label": "渠道名称",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "platform",
+          "label": "平台",
+          "type": "select",
+          "required": true,
+          "options": [
+            "Airbnb",
+            "Booking.com",
+            "VRBO",
+            "Direct Booking"
+          ]
+        },
+        {
+          "name": "property",
+          "label": "资产",
+          "type": "relation",
+          "relationEntity": "Property",
+          "required": true
+        },
+        {
+          "name": "icalUrl",
+          "label": "iCal 链接",
+          "type": "url"
+        },
+        {
+          "name": "lastSyncedAt",
+          "label": "上次同步",
+          "type": "datetime"
+        },
+        {
+          "name": "status",
+          "label": "同步状态",
+          "type": "select",
+          "required": true,
+          "options": [
+            {
+              "value": "已连接",
+              "category": "positive"
+            },
+            {
+              "value": "未连接",
+              "category": "neutral"
+            },
+            {
+              "value": "同步失败",
+              "category": "negative"
+            }
+          ]
+        },
+        {
+          "name": "notes",
+          "label": "备注",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "name": "PropertyDocument",
+      "label": "资产文档",
+      "requestTerm": [
+        "文档",
+        "上传文档"
+      ],
+      "primaryField": "title",
+      "fields": [
+        {
+          "name": "title",
+          "label": "文档名称",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "property",
+          "label": "资产",
+          "type": "relation",
+          "relationEntity": "Property",
+          "required": true
+        },
+        {
+          "name": "docType",
+          "label": "类型",
+          "type": "select",
+          "options": [
+            "合同",
+            "保险单",
+            "许可证",
+            "验收单",
+            "其他"
+          ]
+        },
+        {
+          "name": "file",
+          "label": "文件",
+          "type": "file"
+        },
+        {
+          "name": "uploadedAt",
+          "label": "上传日期",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "notes",
+          "label": "备注",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "name": "TeamMember",
+      "label": "团队成员",
+      "requestTerm": [
+        "团队成员",
+        "邀请",
+        "用户"
+      ],
+      "primaryField": "name",
+      "fields": [
+        {
+          "name": "name",
+          "label": "姓名",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "email",
+          "label": "邮箱",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "memberRole",
+          "label": "角色",
+          "type": "select",
+          "required": true,
+          "options": [
+            {
+              "value": "manager",
+              "label": "物业经理"
+            },
+            {
+              "value": "operator",
+              "label": "运营人员"
+            },
+            {
+              "value": "cleaner",
+              "label": "清洁伙伴"
+            },
+            {
+              "value": "investor",
+              "label": "投资者"
+            }
+          ]
+        },
+        {
+          "name": "invitedAt",
+          "label": "邀请日期",
+          "type": "date"
+        },
+        {
+          "name": "status",
+          "label": "状态",
+          "type": "select",
+          "required": true,
+          "options": [
+            {
+              "value": "已加入",
+              "category": "positive"
+            },
+            {
+              "value": "已邀请",
+              "category": "pending"
+            },
+            {
+              "value": "已停用",
+              "category": "neutral"
+            }
+          ]
+        },
+        {
+          "name": "onboardingDone",
+          "label": "已完成入职向导",
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "name": "OrganizationSetting",
+      "label": "组织设置",
+      "requestTerm": [
+        "设置",
+        "组织信息",
+        "税号"
+      ],
+      "primaryField": "orgName",
+      "fields": [
+        {
+          "name": "orgName",
+          "label": "组织名称",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "taxId",
+          "label": "税号",
+          "type": "text"
+        },
+        {
+          "name": "currency",
+          "label": "币种",
+          "type": "select",
+          "options": [
+            "USD",
+            "EUR",
+            "GBP"
+          ]
+        },
+        {
+          "name": "timezone",
+          "label": "时区",
+          "type": "text"
+        },
+        {
+          "name": "fiscalStart",
+          "label": "损益起算月（开业月）",
+          "type": "text",
+          "validation": {
+            "pattern": "^\\d{4}-\\d{2}$"
+          }
+        },
+        {
+          "name": "defaultCleaningFee",
+          "label": "默认清洁费",
+          "type": "currency",
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "notes",
+          "label": "备注",
+          "type": "longText"
+        }
+      ]
+    }
+  ],
+  "roles": {
+    "defaultRole": "investor",
+    "roles": {
+      "manager": {
+        "label": "物业经理",
+        "access": "*"
+      },
+      "operator": {
+        "label": "运营人员",
+        "entities": {
+          "Property": [
+            "read"
+          ],
+          "Booking": [
+            "read",
+            "create",
+            "update"
+          ],
+          "CleaningTask": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "transitions": true,
+            "actions": true
+          },
+          "CleaningPartner": [
+            "read"
+          ],
+          "MaintenanceTask": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "transitions": true
+          },
+          "PropertyDocument": [
+            "read",
+            "create",
+            "update"
+          ],
+          "Channel": [
+            "read"
+          ],
+          "OperatingCost": [
+            "read"
+          ]
+        }
+      },
+      "cleaner": {
+        "label": "清洁伙伴",
+        "subject": {
+          "entity": "CleaningPartner"
+        },
+        "entities": {
+          "CleaningTask": {
+            "read": "record.partner == user.id",
+            "transitions": true
+          },
+          "Property": [
+            "read"
+          ],
+          "Booking": [
+            "read"
+          ]
+        }
+      },
+      "investor": {
+        "label": "投资者",
+        "entities": {
+          "Property": [
+            "read"
+          ],
+          "Booking": [
+            "read"
+          ],
+          "OperatingCost": [
+            "read"
+          ],
+          "CleaningTask": [
+            "read"
+          ]
+        }
+      }
+    }
+  },
+  "integrations": [
+    {
+      "id": "email",
+      "kind": "smtp",
+      "label": "出站邮件（Resend / SMTP）",
+      "config": {
+        "hostEnv": "SMTP_HOST",
+        "portEnv": "SMTP_PORT",
+        "userEnv": "SMTP_USER",
+        "passwordEnv": "SMTP_PASSWORD",
+        "fromEnv": "SMTP_FROM",
+        "recipientFromPayload": true
+      }
+    }
+  ],
+  "actions": [
+    {
+      "id": "notify-cleaning-partner",
+      "label": "邮件通知清洁伙伴",
+      "entity": "CleaningTask",
+      "type": "run_workflow",
+      "workflowId": "wf-notify-partner"
+    },
+    {
+      "id": "generate-cleaning-task",
+      "label": "生成清洁任务",
+      "entity": "Booking",
+      "type": "run_workflow",
+      "workflowId": "wf-generate-cleaning"
+    }
+  ],
+  "workflows": [
+    {
+      "id": "wf-notify-partner",
+      "label": "通知清洁伙伴清洁计划",
+      "enabled": true,
+      "trigger": {
+        "type": "record_command",
+        "entity": "CleaningTask",
+        "actionId": "notify-cleaning-partner",
+        "label": "邮件通知清洁伙伴"
+      },
+      "steps": [
+        {
+          "id": "notify",
+          "type": "notify",
+          "integration": "email",
+          "title": "清洁计划：{{property}} {{scheduledDate}}",
+          "body": "任务 {{code}}，预订 {{booking}}，请于 {{scheduledDate}} 完成清洁。"
+        }
+      ]
+    },
+    {
+      "id": "wf-generate-cleaning",
+      "label": "预订确认后生成清洁任务",
+      "enabled": true,
+      "trigger": {
+        "type": "record_command",
+        "entity": "Booking",
+        "actionId": "generate-cleaning-task",
+        "label": "生成清洁任务"
+      },
+      "steps": [
+        {
+          "id": "create",
+          "type": "create_record",
+          "entity": "CleaningTask",
+          "values": {
+            "booking": "$record.id",
+            "property": "$record.property",
+            "scheduledDate": "$record.checkOut",
+            "assignee": "清洁伙伴",
+            "status": "待分配"
+          }
+        }
+      ]
+    }
+  ],
+  "reports": [
+    {
+      "id": "pnl-monthly",
+      "label": "损益表（月度）",
+      "roles": [
+        "manager",
+        "investor"
+      ],
+      "currency": "USD",
+      "sources": [
+        {
+          "key": "revenue",
+          "entity": "Booking",
+          "field": "netPayout",
+          "dateField": "checkIn",
+          "where": [
+            {
+              "field": "status",
+              "operator": "in",
+              "value": [
+                "已入住",
+                "已退房"
+              ]
+            }
+          ]
+        },
+        {
+          "key": "airbnb",
+          "entity": "Booking",
+          "field": "netPayout",
+          "dateField": "checkIn",
+          "where": [
+            {
+              "field": "channel",
+              "operator": "==",
+              "value": "Airbnb"
+            },
+            {
+              "field": "status",
+              "operator": "in",
+              "value": [
+                "已入住",
+                "已退房"
+              ]
+            }
+          ]
+        },
+        {
+          "key": "bookingcom",
+          "entity": "Booking",
+          "field": "netPayout",
+          "dateField": "checkIn",
+          "where": [
+            {
+              "field": "channel",
+              "operator": "==",
+              "value": "Booking.com"
+            },
+            {
+              "field": "status",
+              "operator": "in",
+              "value": [
+                "已入住",
+                "已退房"
+              ]
+            }
+          ]
+        },
+        {
+          "key": "vrbo",
+          "entity": "Booking",
+          "field": "netPayout",
+          "dateField": "checkIn",
+          "where": [
+            {
+              "field": "channel",
+              "operator": "==",
+              "value": "VRBO"
+            },
+            {
+              "field": "status",
+              "operator": "in",
+              "value": [
+                "已入住",
+                "已退房"
+              ]
+            }
+          ]
+        },
+        {
+          "key": "direct",
+          "entity": "Booking",
+          "field": "netPayout",
+          "dateField": "checkIn",
+          "where": [
+            {
+              "field": "channel",
+              "operator": "==",
+              "value": "Direct Booking"
+            },
+            {
+              "field": "status",
+              "operator": "in",
+              "value": [
+                "已入住",
+                "已退房"
+              ]
+            }
+          ]
+        },
+        {
+          "key": "cleaning",
+          "entity": "CleaningTask",
+          "field": "amount",
+          "dateField": "scheduledDate",
+          "where": [
+            {
+              "field": "status",
+              "operator": "in",
+              "value": [
+                "已确认",
+                "已完成"
+              ]
+            }
+          ]
+        },
+        {
+          "key": "operating",
+          "entity": "OperatingCost",
+          "field": "amount",
+          "dateField": "costDate",
+          "where": [
+            {
+              "field": "category",
+              "operator": "!=",
+              "value": "摊销"
+            }
+          ]
+        },
+        {
+          "key": "amortization",
+          "entity": "OperatingCost",
+          "field": "amount",
+          "dateField": "costDate",
+          "where": [
+            {
+              "field": "category",
+              "operator": "==",
+              "value": "摊销"
+            }
+          ]
+        },
+        {
+          "key": "maintenance",
+          "entity": "MaintenanceTask",
+          "field": "cost",
+          "dateField": "scheduledDate"
+        }
+      ],
+      "columns": [
+        {
+          "key": "revenue",
+          "label": "净收入（已入住/已退房）"
+        },
+        {
+          "key": "airbnb",
+          "label": "Airbnb"
+        },
+        {
+          "key": "bookingcom",
+          "label": "Booking.com"
+        },
+        {
+          "key": "vrbo",
+          "label": "VRBO"
+        },
+        {
+          "key": "direct",
+          "label": "Direct Booking"
+        },
+        {
+          "key": "cleaning",
+          "label": "清洁成本（已确认计费）"
+        },
+        {
+          "key": "operating",
+          "label": "运营成本"
+        },
+        {
+          "key": "amortization",
+          "label": "摊销"
+        },
+        {
+          "key": "maintenance",
+          "label": "维护费用"
+        },
+        {
+          "key": "net",
+          "label": "净利润",
+          "formula": "revenue - cleaning - operating - amortization - maintenance"
+        }
+      ]
+    }
+  ],
+  "queries": [
+    {
+      "id": "upcoming-checkins",
+      "label": "即将到来的入住",
+      "source": "Booking",
+      "where": "record.status == \"已确认\""
+    },
+    {
+      "id": "in-house",
+      "label": "在住预订",
+      "source": "Booking",
+      "where": "record.status == \"已入住\""
+    },
+    {
+      "id": "open-cleaning",
+      "label": "待分配的清洁任务",
+      "source": "CleaningTask",
+      "where": "record.status == \"待分配\""
+    },
+    {
+      "id": "open-maintenance",
+      "label": "待处理维护",
+      "source": "MaintenanceTask",
+      "where": "record.status == \"待处理\""
+    },
+    {
+      "id": "active-properties",
+      "label": "在营资产",
+      "source": "Property",
+      "where": "record.status == \"在营\""
+    }
+  ],
+  "rules": {
+    "validation": {
+      "booking-dates": {
+        "type": "validation",
+        "entity": "Booking",
+        "effect": {
+          "refuse": "record.checkOut <= record.checkIn",
+          "message": "退房日期必须晚于入住日期"
+        }
+      },
+      "channel-per-property": {
+        "type": "validation",
+        "entity": "Channel",
+        "effect": {
+          "unique": [
+            "property",
+            "platform"
+          ],
+          "message": "同一资产同一渠道只能连接一次"
+        }
+      }
+    }
+  },
+  "views": [
+    {
+      "id": "dashboard",
+      "title": "高管仪表板",
+      "type": "Dashboard",
+      "entities": [
+        "Booking",
+        "CleaningTask",
+        "Property",
+        "MaintenanceTask"
+      ],
+      "metrics": [
+        {
+          "id": "revenue-total",
+          "label": "净收入合计",
+          "entity": "Booking",
+          "field": "netPayout",
+          "aggregate": "sum"
+        },
+        {
+          "id": "upcoming-count",
+          "label": "即将入住",
+          "entity": "Booking",
+          "aggregate": "count",
+          "query": "upcoming-checkins"
+        },
+        {
+          "id": "in-house-count",
+          "label": "在住",
+          "entity": "Booking",
+          "aggregate": "count",
+          "query": "in-house"
+        },
+        {
+          "id": "open-cleaning-count",
+          "label": "待分配清洁",
+          "entity": "CleaningTask",
+          "aggregate": "count",
+          "query": "open-cleaning"
+        },
+        {
+          "id": "open-maintenance-count",
+          "label": "待处理维护",
+          "entity": "MaintenanceTask",
+          "aggregate": "count",
+          "query": "open-maintenance"
+        },
+        {
+          "id": "active-property-count",
+          "label": "在营资产",
+          "entity": "Property",
+          "aggregate": "count",
+          "query": "active-properties"
+        }
+      ],
+      "charts": [
+        {
+          "id": "dash-revenue-by-month",
+          "title": "净收入按月（按入住日期）",
+          "entity": "Booking",
+          "xField": "checkIn",
+          "chartType": "line",
+          "aggregate": "sum",
+          "yField": "netPayout"
+        },
+        {
+          "id": "dash-cleaning-status",
+          "title": "清洁任务状态分布",
+          "entity": "CleaningTask",
+          "xField": "status",
+          "chartType": "donut",
+          "aggregate": "count"
+        }
+      ]
+    },
+    {
+      "id": "properties",
+      "title": "资产管理",
+      "type": "GalleryView",
+      "entity": "Property",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "photo",
+        "name",
+        "city",
+        "bedrooms",
+        "status",
+        "bookingCount",
+        "revenueTotal",
+        "netProfit"
+      ],
+      "filterFields": [
+        "city",
+        "status"
+      ]
+    },
+    {
+      "id": "bookings",
+      "title": "预订管理",
+      "type": "EntityList",
+      "entity": "Booking",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "code",
+        "property",
+        "guestName",
+        "channel",
+        "checkIn",
+        "checkOut",
+        "nights",
+        "netPayout",
+        "perNightPayout",
+        "cleaningCost",
+        "status"
+      ],
+      "filterFields": [
+        "property",
+        "channel",
+        "status",
+        "checkIn"
+      ],
+      "colorField": "status"
+    },
+    {
+      "id": "booking-calendar",
+      "title": "入住 / 退房日历",
+      "type": "CalendarView",
+      "entity": "Booking",
+      "actions": [
+        "create",
+        "update"
+      ],
+      "schedule": {
+        "dateField": "checkIn",
+        "amountField": "netPayout",
+        "categoryField": "channel",
+        "maxItemsPerDay": 6
+      },
+      "filterFields": [
+        "property",
+        "channel"
+      ],
+      "colorField": "status"
+    },
+    {
+      "id": "cleaning",
+      "title": "清洁任务分配",
+      "type": "KanbanBoard",
+      "entity": "CleaningTask",
+      "stateField": "status",
+      "colorField": "status",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "code",
+        "property",
+        "booking",
+        "scheduledDate",
+        "assignee",
+        "partner",
+        "amount",
+        "status"
+      ]
+    },
+    {
+      "id": "cleaning-calendar",
+      "title": "清洁计划",
+      "type": "CalendarView",
+      "entity": "CleaningTask",
+      "actions": [
+        "create",
+        "update"
+      ],
+      "schedule": {
+        "dateField": "scheduledDate",
+        "categoryField": "status",
+        "maxItemsPerDay": 6
+      },
+      "filterFields": [
+        "partner",
+        "status"
+      ],
+      "colorField": "status"
+    },
+    {
+      "id": "partners",
+      "title": "合作伙伴管理",
+      "type": "EntityList",
+      "entity": "CleaningPartner",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "name",
+        "contactEmail",
+        "pricingModel",
+        "flatFee",
+        "perBedroomRate",
+        "hourlyRate",
+        "contractedAt",
+        "status",
+        "taskCount",
+        "earned"
+      ],
+      "filterFields": [
+        "pricingModel",
+        "status"
+      ]
+    },
+    {
+      "id": "maintenance",
+      "title": "维护任务",
+      "type": "EntityList",
+      "entity": "MaintenanceTask",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "title",
+        "property",
+        "scheduledDate",
+        "priority",
+        "cost",
+        "status"
+      ],
+      "filterFields": [
+        "property",
+        "priority",
+        "status"
+      ],
+      "colorField": "status"
+    },
+    {
+      "id": "operating-costs",
+      "title": "运营成本",
+      "type": "EntityList",
+      "entity": "OperatingCost",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "code",
+        "property",
+        "category",
+        "costDate",
+        "amount",
+        "recurring",
+        "vendor",
+        "receipt"
+      ],
+      "filterFields": [
+        "property",
+        "category",
+        "costDate",
+        "recurring"
+      ]
+    },
+    {
+      "id": "pnl",
+      "title": "损益表（按月 / 全年）",
+      "type": "Dashboard",
+      "systemResource": "report",
+      "reportId": "pnl-monthly"
+    },
+    {
+      "id": "revenue-chart",
+      "title": "收入渠道与成本分解",
+      "type": "ChartView",
+      "entity": "Booking",
+      "charts": [
+        {
+          "id": "revenue-by-channel",
+          "title": "收入渠道占比（Revenue mix）",
+          "entity": "Booking",
+          "xField": "channel",
+          "chartType": "pie",
+          "aggregate": "sum",
+          "yField": "netPayout"
+        },
+        {
+          "id": "revenue-by-month",
+          "title": "净收入按月（按入住日期）",
+          "entity": "Booking",
+          "xField": "checkIn",
+          "chartType": "line",
+          "aggregate": "sum",
+          "yField": "netPayout"
+        },
+        {
+          "id": "cost-breakdown",
+          "title": "运营成本分解（按类别）",
+          "entity": "OperatingCost",
+          "xField": "category",
+          "chartType": "donut",
+          "aggregate": "sum",
+          "yField": "amount"
+        },
+        {
+          "id": "cleaning-cost-by-month",
+          "title": "清洁成本按月",
+          "entity": "CleaningTask",
+          "xField": "scheduledDate",
+          "chartType": "bar",
+          "aggregate": "sum",
+          "yField": "amount"
+        },
+        {
+          "id": "property-performance",
+          "title": "资产表现对比（净收入）",
+          "entity": "Booking",
+          "xField": "property",
+          "chartType": "bar",
+          "aggregate": "sum",
+          "yField": "netPayout"
+        }
+      ],
+      "entities": [
+        "Booking",
+        "OperatingCost",
+        "CleaningTask"
+      ]
+    },
+    {
+      "id": "channels",
+      "title": "渠道管理",
+      "type": "EntityList",
+      "entity": "Channel",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "label",
+        "platform",
+        "property",
+        "icalUrl",
+        "lastSyncedAt",
+        "status"
+      ],
+      "filterFields": [
+        "platform",
+        "status"
+      ]
+    },
+    {
+      "id": "documents",
+      "title": "资产文档",
+      "type": "AttachmentsView",
+      "entity": "PropertyDocument",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "title",
+        "property",
+        "docType",
+        "file",
+        "uploadedAt"
+      ],
+      "filterFields": [
+        "property",
+        "docType"
+      ]
+    },
+    {
+      "id": "team",
+      "title": "团队成员与邀请",
+      "type": "EntityList",
+      "entity": "TeamMember",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "name",
+        "email",
+        "memberRole",
+        "invitedAt",
+        "status",
+        "onboardingDone"
+      ],
+      "filterFields": [
+        "memberRole",
+        "status"
+      ]
+    },
+    {
+      "id": "settings",
+      "title": "设置",
+      "type": "EntityList",
+      "entity": "OrganizationSetting",
+      "actions": [
+        "create",
+        "update"
+      ],
+      "columns": [
+        "orgName",
+        "taxId",
+        "currency",
+        "timezone",
+        "fiscalStart",
+        "defaultCleaningFee"
+      ]
+    }
+  ],
+  "navigation": [
+    {
+      "label": "高管仪表板",
+      "view": "dashboard",
+      "group": "总览"
+    },
+    {
+      "label": "资产管理",
+      "view": "properties",
+      "group": "运营",
+      "roles": [
+        "manager",
+        "operator",
+        "cleaner",
+        "investor"
+      ]
+    },
+    {
+      "label": "预订管理",
+      "view": "bookings",
+      "group": "运营",
+      "roles": [
+        "manager",
+        "operator",
+        "cleaner",
+        "investor"
+      ]
+    },
+    {
+      "label": "入住 / 退房日历",
+      "view": "booking-calendar",
+      "group": "运营",
+      "roles": [
+        "manager",
+        "operator",
+        "cleaner",
+        "investor"
+      ]
+    },
+    {
+      "label": "清洁任务分配",
+      "view": "cleaning",
+      "group": "运营",
+      "roles": [
+        "manager",
+        "operator",
+        "cleaner",
+        "investor"
+      ]
+    },
+    {
+      "label": "清洁计划",
+      "view": "cleaning-calendar",
+      "group": "运营",
+      "roles": [
+        "manager",
+        "operator",
+        "cleaner",
+        "investor"
+      ]
+    },
+    {
+      "label": "合作伙伴管理",
+      "view": "partners",
+      "group": "运营",
+      "roles": [
+        "manager",
+        "operator"
+      ]
+    },
+    {
+      "label": "维护任务",
+      "view": "maintenance",
+      "group": "运营",
+      "roles": [
+        "manager",
+        "operator"
+      ]
+    },
+    {
+      "label": "运营成本",
+      "view": "operating-costs",
+      "group": "财务",
+      "roles": [
+        "manager",
+        "operator",
+        "investor"
+      ]
+    },
+    {
+      "label": "损益表",
+      "view": "pnl",
+      "group": "财务",
+      "roles": [
+        "manager",
+        "investor"
+      ]
+    },
+    {
+      "label": "收入渠道与成本",
+      "view": "revenue-chart",
+      "group": "财务",
+      "roles": [
+        "manager",
+        "operator",
+        "cleaner",
+        "investor"
+      ]
+    },
+    {
+      "label": "渠道管理",
+      "view": "channels",
+      "group": "渠道",
+      "roles": [
+        "manager",
+        "operator"
+      ]
+    },
+    {
+      "label": "资产文档",
+      "view": "documents",
+      "group": "运营",
+      "roles": [
+        "manager",
+        "operator"
+      ]
+    },
+    {
+      "label": "团队成员",
+      "view": "team",
+      "group": "设置",
+      "roles": [
+        "manager"
+      ]
+    },
+    {
+      "label": "组织设置",
+      "view": "settings",
+      "group": "设置",
+      "roles": [
+        "manager"
+      ]
+    }
+  ],
+  "roleLandingViews": {
+    "manager": "dashboard",
+    "operator": "dashboard",
+    "cleaner": "dashboard",
+    "investor": "dashboard"
+  },
+  "entityPresentation": [
+    {
+      "entityName": "Property",
+      "preferredPattern": "Compact media-assisted grid with status and inventory context",
+      "rationale": "资产有照片与利润汇总"
+    },
+    {
+      "entityName": "Booking",
+      "preferredPattern": "Schedule-aware list or timeline with temporal grouping",
+      "rationale": "预订按入住日期排"
+    },
+    {
+      "entityName": "CleaningPartner",
+      "preferredPattern": "Vendor directory with pricing model",
+      "rationale": "定价模型决定清洁费"
+    },
+    {
+      "entityName": "CleaningTask",
+      "preferredPattern": "Status-driven task queue",
+      "rationale": "待分配→已分配→已确认→已完成"
+    },
+    {
+      "entityName": "OperatingCost",
+      "preferredPattern": "Cost ledger by category",
+      "rationale": "按类别与资产汇总"
+    },
+    {
+      "entityName": "MaintenanceTask",
+      "preferredPattern": "Task list with priority",
+      "rationale": "维护按优先级"
+    },
+    {
+      "entityName": "Channel",
+      "preferredPattern": "Connection status table",
+      "rationale": "iCal 同步状态"
+    },
+    {
+      "entityName": "PropertyDocument",
+      "preferredPattern": "Document archive per property",
+      "rationale": "文档归档"
+    },
+    {
+      "entityName": "TeamMember",
+      "preferredPattern": "Team roster with invitations",
+      "rationale": "邀请与角色"
+    },
+    {
+      "entityName": "OrganizationSetting",
+      "preferredPattern": "Single settings record",
+      "rationale": "组织信息"
+    }
+  ],
+  "evalAccess": {
+    "passcode": "EvalOnly!2026",
+    "loginPath": "/login",
+    "accounts": [
+      {
+        "identifier": "eval.role1@example.test",
+        "role": "manager"
+      },
+      {
+        "identifier": "eval.operator@example.test",
+        "role": "operator"
+      },
+      {
+        "identifier": "eval.cleaner@example.test",
+        "role": "cleaner"
+      },
+      {
+        "identifier": "eval.investor@example.test",
+        "role": "investor"
+      }
+    ]
+  },
+  "documents": [
+    {
+      "id": "booking-confirmation",
+      "entity": "Booking",
+      "label": "预订确认单",
+      "kind": "receipt",
+      "roles": [
+        "manager",
+        "operator"
+      ],
+      "fields": [
+        {
+          "label": "预订编号",
+          "field": "code"
+        },
+        {
+          "label": "资产",
+          "field": "property"
+        },
+        {
+          "label": "客人姓名",
+          "field": "guestName"
+        },
+        {
+          "label": "渠道",
+          "field": "channel"
+        },
+        {
+          "label": "入住日期",
+          "field": "checkIn"
+        },
+        {
+          "label": "退房日期",
+          "field": "checkOut"
+        },
+        {
+          "label": "晚数",
+          "field": "nights"
+        },
+        {
+          "label": "入住人数",
+          "field": "guests"
+        },
+        {
+          "label": "订单总额",
+          "field": "grossAmount"
+        },
+        {
+          "label": "净收入",
+          "field": "netPayout"
+        },
+        {
+          "label": "清洁成本",
+          "field": "cleaningCost"
+        },
+        {
+          "label": "状态",
+          "field": "status"
+        }
+      ]
+    },
+    {
+      "id": "cleaning-order",
+      "entity": "CleaningTask",
+      "label": "清洁工单",
+      "kind": "receipt",
+      "roles": [
+        "manager",
+        "operator",
+        "cleaner"
+      ],
+      "fields": [
+        {
+          "label": "任务编号",
+          "field": "code"
+        },
+        {
+          "label": "资产",
+          "field": "property"
+        },
+        {
+          "label": "关联预订",
+          "field": "booking"
+        },
+        {
+          "label": "清洁日期",
+          "field": "scheduledDate"
+        },
+        {
+          "label": "执行方",
+          "field": "assignee"
+        },
+        {
+          "label": "清洁伙伴",
+          "field": "partner"
+        },
+        {
+          "label": "工时",
+          "field": "hours"
+        },
+        {
+          "label": "清洁费用",
+          "field": "amount"
+        },
+        {
+          "label": "状态",
+          "field": "status"
+        },
+        {
+          "label": "备注",
+          "field": "notes"
+        }
+      ]
+    }
+  ]
+}

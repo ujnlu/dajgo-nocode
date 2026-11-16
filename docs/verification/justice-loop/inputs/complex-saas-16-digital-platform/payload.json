@@ -1,0 +1,3042 @@
+{
+  "name": "Digital-Platform 内部数字平台",
+  "subtitle": "电气工程公司的电工绩效、奖金核算、工时跟踪、报告审批、项目协作与内部消息",
+  "audience": "tob",
+  "locale": "zh-CN",
+  "currency": "EUR",
+  "entities": [
+    {
+      "name": "Staff",
+      "label": "员工",
+      "requestTerm": [
+        "User",
+        "用户",
+        "电工",
+        "Elektriker",
+        "施工经理",
+        "Bauleiter"
+      ],
+      "primaryField": "name",
+      "fields": [
+        {
+          "name": "name",
+          "label": "姓名",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "nickname",
+          "label": "昵称",
+          "type": "text"
+        },
+        {
+          "name": "email",
+          "label": "邮箱",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "staffRole",
+          "label": "角色",
+          "type": "select",
+          "required": true,
+          "options": [
+            {
+              "value": "elektriker",
+              "label": "电工（Elektriker）"
+            },
+            {
+              "value": "bauleiter",
+              "label": "施工经理（Bauleiter）"
+            },
+            {
+              "value": "admin",
+              "label": "管理员"
+            },
+            {
+              "value": "hr",
+              "label": "HR"
+            },
+            {
+              "value": "clevel",
+              "label": "C-level"
+            }
+          ]
+        },
+        {
+          "name": "tier",
+          "label": "层级等级",
+          "type": "select",
+          "options": [
+            "Lehrling",
+            "Geselle",
+            "Meister",
+            "Projektleiter"
+          ]
+        },
+        {
+          "name": "languagePreference",
+          "label": "语言偏好（邮件按此发送）",
+          "type": "select",
+          "required": true,
+          "options": [
+            "de",
+            "en",
+            "pl",
+            "tr",
+            "ro",
+            "hr",
+            "it"
+          ]
+        },
+        {
+          "name": "hourlyRate",
+          "label": "电工时薪（HR 设置）",
+          "type": "currency",
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "presence",
+          "label": "在线状态（5 分钟内活跃）",
+          "type": "select",
+          "required": true,
+          "options": [
+            {
+              "value": "在线",
+              "category": "positive"
+            },
+            {
+              "value": "离线",
+              "category": "neutral"
+            }
+          ]
+        },
+        {
+          "name": "lastActiveAt",
+          "label": "最后活跃时间",
+          "type": "datetime"
+        },
+        {
+          "name": "status",
+          "label": "账号状态",
+          "type": "select",
+          "required": true,
+          "options": [
+            {
+              "value": "启用",
+              "category": "positive"
+            },
+            {
+              "value": "停用",
+              "category": "neutral"
+            }
+          ]
+        },
+        {
+          "name": "timeEntryCount",
+          "label": "时间记录数",
+          "type": "number",
+          "derived": true,
+          "rollup": {
+            "entity": "TimeEntry",
+            "via": "staff",
+            "aggregate": "count"
+          }
+        },
+        {
+          "name": "bonusApproved",
+          "label": "已批准奖金合计",
+          "type": "currency",
+          "derived": true,
+          "rollup": {
+            "entity": "BonusCalculation",
+            "via": "staff",
+            "aggregate": "sum",
+            "field": "bonus",
+            "where": {
+              "field": "status",
+              "equals": "已批准"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Contract",
+      "label": "合同",
+      "requestTerm": [
+        "Contract",
+        "合同",
+        "合同信息"
+      ],
+      "primaryField": "code",
+      "fields": [
+        {
+          "name": "code",
+          "label": "合同编号",
+          "type": "text",
+          "required": true,
+          "sourceType": "autonumber",
+          "autonumberFormat": {
+            "prefix": "VT-",
+            "date": "YYYY",
+            "separator": "-",
+            "padding": 3
+          }
+        },
+        {
+          "name": "staff",
+          "label": "员工",
+          "type": "relation",
+          "relationEntity": "Staff",
+          "required": true
+        },
+        {
+          "name": "contractType",
+          "label": "合同类型",
+          "type": "select",
+          "required": true,
+          "options": [
+            "无固定期限",
+            "固定期限",
+            "学徒合同",
+            "兼职"
+          ]
+        },
+        {
+          "name": "hourlyRate",
+          "label": "合同时薪",
+          "type": "currency",
+          "required": true,
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "weeklyHours",
+          "label": "每周工时",
+          "type": "number",
+          "validation": {
+            "min": 1,
+            "max": 60
+          }
+        },
+        {
+          "name": "startDate",
+          "label": "开始日期",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "endDate",
+          "label": "结束日期",
+          "type": "date"
+        },
+        {
+          "name": "status",
+          "label": "状态",
+          "type": "select",
+          "required": true,
+          "options": [
+            {
+              "value": "生效",
+              "category": "positive"
+            },
+            {
+              "value": "已到期",
+              "category": "neutral"
+            },
+            {
+              "value": "草拟",
+              "category": "pending"
+            }
+          ]
+        },
+        {
+          "name": "document",
+          "label": "合同文件",
+          "type": "file"
+        }
+      ]
+    },
+    {
+      "name": "Project",
+      "label": "项目",
+      "requestTerm": [
+        "Project",
+        "项目",
+        "项目时薪"
+      ],
+      "primaryField": "name",
+      "fields": [
+        {
+          "name": "name",
+          "label": "项目",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "client",
+          "label": "客户",
+          "type": "text"
+        },
+        {
+          "name": "site",
+          "label": "工地地址",
+          "type": "text"
+        },
+        {
+          "name": "hourlyRate",
+          "label": "项目时薪",
+          "type": "currency",
+          "required": true,
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "manager",
+          "label": "施工经理",
+          "type": "relation",
+          "relationEntity": "Staff"
+        },
+        {
+          "name": "startDate",
+          "label": "开工日期",
+          "type": "date"
+        },
+        {
+          "name": "status",
+          "label": "状态",
+          "type": "select",
+          "required": true,
+          "options": [
+            {
+              "value": "进行中",
+              "category": "positive"
+            },
+            {
+              "value": "计划中",
+              "category": "pending"
+            },
+            {
+              "value": "已完工",
+              "category": "neutral"
+            }
+          ]
+        },
+        {
+          "name": "aliasCount",
+          "label": "别名数",
+          "type": "number",
+          "derived": true,
+          "rollup": {
+            "entity": "Alias",
+            "via": "project",
+            "aggregate": "count"
+          }
+        },
+        {
+          "name": "reportCount",
+          "label": "报告数",
+          "type": "number",
+          "derived": true,
+          "rollup": {
+            "entity": "Report",
+            "via": "project",
+            "aggregate": "count"
+          }
+        },
+        {
+          "name": "notes",
+          "label": "备注",
+          "type": "longText"
+        }
+      ]
+    },
+    {
+      "name": "Alias",
+      "label": "别名（Alias）",
+      "requestTerm": [
+        "Alias",
+        "别名",
+        "别名数据库",
+        "奖金价格",
+        "bonus_price"
+      ],
+      "primaryField": "name",
+      "fields": [
+        {
+          "name": "name",
+          "label": "别名",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "project",
+          "label": "项目",
+          "type": "relation",
+          "relationEntity": "Project",
+          "required": true
+        },
+        {
+          "name": "description",
+          "label": "工作内容",
+          "type": "text"
+        },
+        {
+          "name": "unit",
+          "label": "计量单位",
+          "type": "select",
+          "options": [
+            "m",
+            "Stk",
+            "m²",
+            "Std",
+            "Pauschal"
+          ]
+        },
+        {
+          "name": "bonusPrice",
+          "label": "Bonus Preis（奖金价格，默认 1）",
+          "type": "currency",
+          "required": true,
+          "default": 1,
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "averagePrice",
+          "label": "平均价格",
+          "type": "currency",
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "active",
+          "label": "启用",
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "name": "TimeEntry",
+      "label": "时间记录",
+      "requestTerm": [
+        "TimeEntry",
+        "时间记录",
+        "工时",
+        "结束日",
+        "Regie",
+        "Aufmass",
+        "Aufmaß",
+        "时间条目"
+      ],
+      "primaryField": "code",
+      "fields": [
+        {
+          "name": "code",
+          "label": "记录编号",
+          "type": "text",
+          "required": true,
+          "sourceType": "autonumber",
+          "autonumberFormat": {
+            "prefix": "ZE-",
+            "date": "YYYYMM",
+            "separator": "-",
+            "padding": 4
+          }
+        },
+        {
+          "name": "staff",
+          "label": "电工",
+          "type": "relation",
+          "relationEntity": "Staff",
+          "required": true
+        },
+        {
+          "name": "workDate",
+          "label": "工作日期",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "totalHours",
+          "label": "总工时",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": 0,
+            "max": 24
+          }
+        },
+        {
+          "name": "regieHours",
+          "label": "Regie 工时",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": 0,
+            "max": 24
+          }
+        },
+        {
+          "name": "aufmassHours",
+          "label": "Aufmaß 工时（总工时 − Regie）",
+          "type": "number",
+          "derived": true,
+          "formula": "totalHours - regieHours"
+        },
+        {
+          "name": "workedOnMeasurement",
+          "label": "当日做了 Aufmaß",
+          "type": "boolean"
+        },
+        {
+          "name": "submissionGroup",
+          "label": "提交组",
+          "type": "text"
+        },
+        {
+          "name": "report",
+          "label": "关联报告（可空）",
+          "type": "relation",
+          "relationEntity": "Report"
+        },
+        {
+          "name": "status",
+          "label": "状态",
+          "type": "status",
+          "options": [
+            {
+              "value": "草稿",
+              "category": "pending"
+            },
+            {
+              "value": "已提交",
+              "category": "info"
+            },
+            {
+              "value": "已审核",
+              "category": "positive"
+            },
+            {
+              "value": "已退回",
+              "category": "negative"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "草稿",
+              "to": "已提交",
+              "label": "提交",
+              "sideEffects": {
+                "submittedAt": "{{ $now }}"
+              }
+            },
+            {
+              "from": "已提交",
+              "to": "已审核",
+              "label": "审核通过",
+              "allowedRoles": [
+                "bauleiter",
+                "admin"
+              ],
+              "sideEffects": {
+                "reviewedAt": "{{ $now }}"
+              }
+            },
+            {
+              "from": "已提交",
+              "to": "已退回",
+              "label": "退回修改",
+              "allowedRoles": [
+                "bauleiter",
+                "admin"
+              ],
+              "requireFields": [
+                "reviewNote"
+              ]
+            },
+            {
+              "from": "已退回",
+              "to": "草稿",
+              "label": "重新编辑"
+            }
+          ]
+        },
+        {
+          "name": "submittedAt",
+          "label": "提交时间",
+          "type": "datetime"
+        },
+        {
+          "name": "reviewedAt",
+          "label": "审核时间",
+          "type": "datetime"
+        },
+        {
+          "name": "reviewNote",
+          "label": "审核备注",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "name": "Report",
+      "label": "报告",
+      "requestTerm": [
+        "Report",
+        "报告",
+        "报告管理",
+        "额外工作报告",
+        "Stundenbericht"
+      ],
+      "primaryField": "code",
+      "fields": [
+        {
+          "name": "code",
+          "label": "报告编号",
+          "type": "text",
+          "required": true,
+          "sourceType": "autonumber",
+          "autonumberFormat": {
+            "prefix": "RB-",
+            "date": "YYYYMM",
+            "separator": "-",
+            "padding": 4
+          }
+        },
+        {
+          "name": "title",
+          "label": "标题",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "staff",
+          "label": "电工",
+          "type": "relation",
+          "relationEntity": "Staff",
+          "required": true
+        },
+        {
+          "name": "project",
+          "label": "项目",
+          "type": "relation",
+          "relationEntity": "Project",
+          "required": true
+        },
+        {
+          "name": "alias",
+          "label": "别名",
+          "type": "relation",
+          "relationEntity": "Alias"
+        },
+        {
+          "name": "workDate",
+          "label": "工作日期",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "kind",
+          "label": "报告类型",
+          "type": "select",
+          "required": true,
+          "options": [
+            "常规报告",
+            "额外工作报告"
+          ]
+        },
+        {
+          "name": "quantity",
+          "label": "工作量",
+          "type": "number",
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "description",
+          "label": "工作描述",
+          "type": "longText",
+          "required": true
+        },
+        {
+          "name": "photo",
+          "label": "现场照片",
+          "type": "image"
+        },
+        {
+          "name": "status",
+          "label": "审批状态",
+          "type": "status",
+          "options": [
+            {
+              "value": "草稿",
+              "category": "pending"
+            },
+            {
+              "value": "待审批",
+              "category": "warning"
+            },
+            {
+              "value": "已批准",
+              "category": "positive"
+            },
+            {
+              "value": "已转发",
+              "category": "info"
+            },
+            {
+              "value": "已拒绝",
+              "category": "negative"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "草稿",
+              "to": "待审批",
+              "label": "提交审批"
+            },
+            {
+              "from": "待审批",
+              "to": "已批准",
+              "label": "批准",
+              "allowedRoles": [
+                "bauleiter",
+                "admin",
+                "clevel"
+              ],
+              "sideEffects": {
+                "decidedAt": "{{ $now }}"
+              }
+            },
+            {
+              "from": "待审批",
+              "to": "已转发",
+              "label": "转发",
+              "allowedRoles": [
+                "bauleiter",
+                "admin",
+                "clevel"
+              ],
+              "requireFields": [
+                "forwardedTo"
+              ]
+            },
+            {
+              "from": "待审批",
+              "to": "已拒绝",
+              "label": "拒绝",
+              "allowedRoles": [
+                "bauleiter",
+                "admin",
+                "clevel"
+              ],
+              "requireFields": [
+                "decisionNote"
+              ],
+              "sideEffects": {
+                "decidedAt": "{{ $now }}"
+              }
+            },
+            {
+              "from": "已转发",
+              "to": "已批准",
+              "label": "批准",
+              "allowedRoles": [
+                "bauleiter",
+                "admin",
+                "clevel"
+              ],
+              "sideEffects": {
+                "decidedAt": "{{ $now }}"
+              }
+            },
+            {
+              "from": "已转发",
+              "to": "已拒绝",
+              "label": "拒绝",
+              "allowedRoles": [
+                "bauleiter",
+                "admin",
+                "clevel"
+              ],
+              "requireFields": [
+                "decisionNote"
+              ],
+              "sideEffects": {
+                "decidedAt": "{{ $now }}"
+              }
+            }
+          ]
+        },
+        {
+          "name": "forwardedTo",
+          "label": "转发给",
+          "type": "text"
+        },
+        {
+          "name": "decisionNote",
+          "label": "审批意见",
+          "type": "text"
+        },
+        {
+          "name": "decidedAt",
+          "label": "审批时间",
+          "type": "datetime"
+        },
+        {
+          "name": "timeEntryCount",
+          "label": "关联时间条目",
+          "type": "number",
+          "derived": true,
+          "rollup": {
+            "entity": "TimeEntry",
+            "via": "report",
+            "aggregate": "count"
+          }
+        }
+      ]
+    },
+    {
+      "name": "BonusCalculation",
+      "label": "奖金核算",
+      "requestTerm": [
+        "奖金",
+        "绩效",
+        "奖金计算",
+        "绩效百分比"
+      ],
+      "primaryField": "code",
+      "fields": [
+        {
+          "name": "code",
+          "label": "核算编号",
+          "type": "text",
+          "required": true,
+          "sourceType": "autonumber",
+          "autonumberFormat": {
+            "prefix": "BN-",
+            "date": "YYYYMM",
+            "separator": "-",
+            "padding": 4
+          }
+        },
+        {
+          "name": "staff",
+          "label": "电工",
+          "type": "relation",
+          "relationEntity": "Staff",
+          "required": true
+        },
+        {
+          "name": "project",
+          "label": "项目",
+          "type": "relation",
+          "relationEntity": "Project",
+          "required": true
+        },
+        {
+          "name": "alias",
+          "label": "别名",
+          "type": "relation",
+          "relationEntity": "Alias",
+          "required": true
+        },
+        {
+          "name": "period",
+          "label": "核算月份",
+          "type": "text",
+          "required": true,
+          "validation": {
+            "pattern": "^\\d{4}-\\d{2}$"
+          }
+        },
+        {
+          "name": "hours",
+          "label": "工时（来自时间记录）",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "quantity",
+          "label": "工作量",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "hourlyRate",
+          "label": "项目时薪（自动取自项目）",
+          "type": "currency",
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "bonusPrice",
+          "label": "别名奖金价格（自动取自别名）",
+          "type": "currency",
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "cost",
+          "label": "成本 = 工时 × 项目时薪",
+          "type": "currency",
+          "derived": true,
+          "formula": "hours * hourlyRate"
+        },
+        {
+          "name": "value",
+          "label": "价值 = 工作量 × 奖金价格",
+          "type": "currency",
+          "derived": true,
+          "formula": "quantity * bonusPrice"
+        },
+        {
+          "name": "bonus",
+          "label": "奖金 = 价值 − 成本（为正时）",
+          "type": "currency",
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "performancePercent",
+          "label": "绩效百分比",
+          "type": "number",
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "status",
+          "label": "审批状态",
+          "type": "status",
+          "options": [
+            {
+              "value": "待审批",
+              "category": "warning"
+            },
+            {
+              "value": "已批准",
+              "category": "positive"
+            },
+            {
+              "value": "已拒绝",
+              "category": "negative"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "待审批",
+              "to": "已批准",
+              "label": "批准（变绿）",
+              "allowedRoles": [
+                "bauleiter",
+                "admin"
+              ],
+              "sideEffects": {
+                "decidedAt": "{{ $now }}"
+              }
+            },
+            {
+              "from": "待审批",
+              "to": "已拒绝",
+              "label": "拒绝（变红）",
+              "allowedRoles": [
+                "bauleiter",
+                "admin"
+              ],
+              "requireFields": [
+                "decisionNote"
+              ],
+              "sideEffects": {
+                "decidedAt": "{{ $now }}"
+              }
+            },
+            {
+              "from": "已拒绝",
+              "to": "待审批",
+              "label": "重新核算"
+            }
+          ]
+        },
+        {
+          "name": "decisionNote",
+          "label": "审批意见",
+          "type": "text"
+        },
+        {
+          "name": "decidedAt",
+          "label": "审批时间",
+          "type": "datetime"
+        }
+      ]
+    },
+    {
+      "name": "Message",
+      "label": "内部消息",
+      "requestTerm": [
+        "Message",
+        "内部消息",
+        "消息",
+        "同时发送邮件"
+      ],
+      "primaryField": "subject",
+      "fields": [
+        {
+          "name": "subject",
+          "label": "主题",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "sender",
+          "label": "发件人",
+          "type": "relation",
+          "relationEntity": "Staff",
+          "required": true
+        },
+        {
+          "name": "recipient",
+          "label": "收件人",
+          "type": "relation",
+          "relationEntity": "Staff",
+          "required": true
+        },
+        {
+          "name": "recipientLanguage",
+          "label": "收件人语言",
+          "type": "select",
+          "options": [
+            "de",
+            "en",
+            "pl",
+            "tr",
+            "ro",
+            "hr",
+            "it"
+          ]
+        },
+        {
+          "name": "body",
+          "label": "内容",
+          "type": "longText",
+          "required": true
+        },
+        {
+          "name": "alsoEmail",
+          "label": "同时发送邮件",
+          "type": "boolean"
+        },
+        {
+          "name": "sentAt",
+          "label": "发送时间",
+          "type": "datetime",
+          "required": true
+        },
+        {
+          "name": "emailStatus",
+          "label": "邮件状态",
+          "type": "select",
+          "options": [
+            {
+              "value": "未发送",
+              "category": "neutral"
+            },
+            {
+              "value": "已发送",
+              "category": "positive"
+            },
+            {
+              "value": "发送失败",
+              "category": "negative"
+            }
+          ]
+        },
+        {
+          "name": "readAt",
+          "label": "已读时间",
+          "type": "datetime"
+        }
+      ]
+    },
+    {
+      "name": "EmailTemplate",
+      "label": "邮件模板",
+      "requestTerm": [
+        "邮件模板",
+        "多语言邮件模板",
+        "7 种语言"
+      ],
+      "primaryField": "name",
+      "fields": [
+        {
+          "name": "name",
+          "label": "模板",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "kind",
+          "label": "模板类型",
+          "type": "select",
+          "required": true,
+          "options": [
+            "内部消息通知",
+            "奖金已批准",
+            "奖金已拒绝",
+            "报告待审批",
+            "额外工作已批准",
+            "工时已退回",
+            "账号创建",
+            "备份完成"
+          ]
+        },
+        {
+          "name": "language",
+          "label": "语言",
+          "type": "select",
+          "required": true,
+          "options": [
+            "de",
+            "en",
+            "pl",
+            "tr",
+            "ro",
+            "hr",
+            "it"
+          ]
+        },
+        {
+          "name": "subject",
+          "label": "邮件主题",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "body",
+          "label": "正文",
+          "type": "longText",
+          "required": true
+        },
+        {
+          "name": "active",
+          "label": "启用",
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "name": "LLMConfig",
+      "label": "LLM 提供商",
+      "requestTerm": [
+        "LLMConfig",
+        "LLM",
+        "LLM 提供商",
+        "回退顺序",
+        "API 密钥"
+      ],
+      "primaryField": "name",
+      "fields": [
+        {
+          "name": "name",
+          "label": "配置",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "provider",
+          "label": "提供商",
+          "type": "select",
+          "required": true,
+          "options": [
+            "Gemini",
+            "Anthropic",
+            "OpenRouter",
+            "OpenAI"
+          ]
+        },
+        {
+          "name": "model",
+          "label": "模型",
+          "type": "text"
+        },
+        {
+          "name": "apiKeyEnv",
+          "label": "API 密钥环境变量名",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "fallbackOrder",
+          "label": "回退顺序",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": 1,
+            "max": 10
+          }
+        },
+        {
+          "name": "systemPrompt",
+          "label": "提示词",
+          "type": "longText"
+        },
+        {
+          "name": "enabled",
+          "label": "启用",
+          "type": "boolean"
+        },
+        {
+          "name": "status",
+          "label": "状态",
+          "type": "select",
+          "required": true,
+          "options": [
+            {
+              "value": "可用",
+              "category": "positive"
+            },
+            {
+              "value": "密钥用尽",
+              "category": "warning"
+            },
+            {
+              "value": "错误",
+              "category": "negative"
+            }
+          ]
+        },
+        {
+          "name": "lastCheckedAt",
+          "label": "最近检查",
+          "type": "datetime"
+        }
+      ]
+    },
+    {
+      "name": "Backup",
+      "label": "数据库备份",
+      "requestTerm": [
+        "Backup",
+        "备份",
+        "数据库备份",
+        "Firebase Storage"
+      ],
+      "primaryField": "code",
+      "fields": [
+        {
+          "name": "code",
+          "label": "备份编号",
+          "type": "text",
+          "required": true,
+          "sourceType": "autonumber",
+          "autonumberFormat": {
+            "prefix": "BK-",
+            "date": "YYYYMMDD",
+            "separator": "-",
+            "padding": 2
+          }
+        },
+        {
+          "name": "backupAt",
+          "label": "备份时间",
+          "type": "datetime",
+          "required": true
+        },
+        {
+          "name": "triggeredBy",
+          "label": "操作人",
+          "type": "relation",
+          "relationEntity": "Staff"
+        },
+        {
+          "name": "storage",
+          "label": "存储位置",
+          "type": "select",
+          "required": true,
+          "options": [
+            "Firebase Storage",
+            "本地"
+          ]
+        },
+        {
+          "name": "sizeMb",
+          "label": "大小（MB）",
+          "type": "number",
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "status",
+          "label": "状态",
+          "type": "select",
+          "required": true,
+          "options": [
+            {
+              "value": "成功",
+              "category": "positive"
+            },
+            {
+              "value": "进行中",
+              "category": "pending"
+            },
+            {
+              "value": "失败",
+              "category": "negative"
+            }
+          ]
+        },
+        {
+          "name": "archive",
+          "label": "备份文件",
+          "type": "file"
+        },
+        {
+          "name": "notes",
+          "label": "备注",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "name": "SystemSetting",
+      "label": "设置项",
+      "requestTerm": [
+        "系统设置",
+        "货币",
+        "通知测试",
+        "SystemSetting"
+      ],
+      "primaryField": "key",
+      "fields": [
+        {
+          "name": "key",
+          "label": "设置项",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "value",
+          "label": "值",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "group",
+          "label": "分组",
+          "type": "select",
+          "options": [
+            "货币",
+            "通知",
+            "备份",
+            "LLM",
+            "版本"
+          ]
+        },
+        {
+          "name": "description",
+          "label": "说明",
+          "type": "text"
+        },
+        {
+          "name": "updatedOn",
+          "label": "更新日期",
+          "type": "date"
+        }
+      ]
+    },
+    {
+      "name": "LvItem",
+      "label": "Leistungsverzeichnis 条目",
+      "requestTerm": [
+        "Leistungsverzeichnis",
+        "LV",
+        "工程量清单"
+      ],
+      "primaryField": "position",
+      "fields": [
+        {
+          "name": "position",
+          "label": "位置号（Pos.）",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "project",
+          "label": "项目",
+          "type": "relation",
+          "relationEntity": "Project",
+          "required": true
+        },
+        {
+          "name": "lvVersion",
+          "label": "版本",
+          "type": "select",
+          "required": true,
+          "options": [
+            {
+              "value": "新版",
+              "category": "positive"
+            },
+            {
+              "value": "旧版",
+              "category": "neutral"
+            }
+          ]
+        },
+        {
+          "name": "description",
+          "label": "描述",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "unit",
+          "label": "单位",
+          "type": "select",
+          "options": [
+            "m",
+            "Stk",
+            "m²",
+            "Std",
+            "Pauschal"
+          ]
+        },
+        {
+          "name": "quantity",
+          "label": "数量",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "unitPrice",
+          "label": "单价",
+          "type": "currency",
+          "required": true,
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "total",
+          "label": "合计",
+          "type": "currency",
+          "derived": true,
+          "formula": "quantity * unitPrice"
+        },
+        {
+          "name": "measured",
+          "label": "已 Aufmaß",
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "name": "ProjectFile",
+      "label": "项目文件",
+      "requestTerm": [
+        "Dateien",
+        "Nodes",
+        "Videos",
+        "项目模块",
+        "图片文档"
+      ],
+      "primaryField": "title",
+      "fields": [
+        {
+          "name": "title",
+          "label": "标题",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "project",
+          "label": "项目",
+          "type": "relation",
+          "relationEntity": "Project",
+          "required": true
+        },
+        {
+          "name": "tab",
+          "label": "选项卡",
+          "type": "select",
+          "required": true,
+          "options": [
+            "Dateien",
+            "Nodes",
+            "Videos"
+          ]
+        },
+        {
+          "name": "fileKind",
+          "label": "文件类型",
+          "type": "select",
+          "options": [
+            "图片文档（A4）",
+            "PDF",
+            "视频",
+            "节点图",
+            "其他"
+          ]
+        },
+        {
+          "name": "file",
+          "label": "文件",
+          "type": "file"
+        },
+        {
+          "name": "preview",
+          "label": "预览图",
+          "type": "image"
+        },
+        {
+          "name": "uploadedBy",
+          "label": "上传人",
+          "type": "relation",
+          "relationEntity": "Staff"
+        },
+        {
+          "name": "uploadedOn",
+          "label": "上传日期",
+          "type": "date",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "Release",
+      "label": "版本记录（CHANGELOG）",
+      "requestTerm": [
+        "版本管理",
+        "CHANGELOG",
+        "版本号"
+      ],
+      "primaryField": "releaseVersion",
+      "fields": [
+        {
+          "name": "releaseVersion",
+          "label": "版本号",
+          "type": "text",
+          "required": true,
+          "validation": {
+            "pattern": "^\\d+\\.\\d+\\.\\d+$"
+          }
+        },
+        {
+          "name": "releaseDate",
+          "label": "发布日期",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "changelog",
+          "label": "CHANGELOG（英文）",
+          "type": "longText",
+          "required": true
+        },
+        {
+          "name": "packageJsonUpdated",
+          "label": "package.json 已更新",
+          "type": "boolean"
+        }
+      ]
+    }
+  ],
+  "roles": {
+    "defaultRole": "elektriker",
+    "roles": {
+      "admin": {
+        "label": "管理员",
+        "access": "*"
+      },
+      "clevel": {
+        "label": "C-level",
+        "entities": {
+          "Staff": [
+            "read",
+            "update"
+          ],
+          "Contract": [
+            "read"
+          ],
+          "Project": [
+            "read",
+            "create",
+            "update"
+          ],
+          "Alias": [
+            "read",
+            "update"
+          ],
+          "TimeEntry": [
+            "read"
+          ],
+          "Report": {
+            "read": true,
+            "transitions": true
+          },
+          "BonusCalculation": [
+            "read"
+          ],
+          "Message": [
+            "read",
+            "create"
+          ],
+          "EmailTemplate": [
+            "read"
+          ],
+          "LLMConfig": [
+            "read",
+            "create",
+            "update"
+          ],
+          "Backup": [
+            "read"
+          ],
+          "SystemSetting": [
+            "read"
+          ],
+          "LvItem": [
+            "read",
+            "create",
+            "update"
+          ],
+          "ProjectFile": [
+            "read",
+            "create"
+          ],
+          "Release": [
+            "read"
+          ]
+        }
+      },
+      "bauleiter": {
+        "label": "施工经理",
+        "entities": {
+          "Staff": [
+            "read"
+          ],
+          "Project": [
+            "read",
+            "update"
+          ],
+          "Alias": [
+            "read"
+          ],
+          "TimeEntry": {
+            "read": true,
+            "update": true,
+            "delete": true,
+            "transitions": true
+          },
+          "Report": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "transitions": true,
+            "actions": true
+          },
+          "BonusCalculation": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "transitions": true
+          },
+          "Message": [
+            "read",
+            "create"
+          ],
+          "LvItem": [
+            "read",
+            "create",
+            "update"
+          ],
+          "ProjectFile": [
+            "read",
+            "create",
+            "update"
+          ],
+          "Release": [
+            "read"
+          ]
+        }
+      },
+      "hr": {
+        "label": "HR",
+        "entities": {
+          "Staff": [
+            "read",
+            "update"
+          ],
+          "Contract": [
+            "read",
+            "create",
+            "update",
+            "delete"
+          ],
+          "Project": [
+            "read"
+          ],
+          "Message": [
+            "read",
+            "create"
+          ],
+          "Release": [
+            "read"
+          ]
+        }
+      },
+      "elektriker": {
+        "label": "电工",
+        "subject": {
+          "entity": "Staff",
+          "bindRelations": false
+        },
+        "entities": {
+          "Project": [
+            "read"
+          ],
+          "Alias": [
+            "read"
+          ],
+          "TimeEntry": {
+            "read": "record.staff == user.subjectId",
+            "create": true,
+            "update": true,
+            "transitions": true
+          },
+          "Report": {
+            "read": "record.staff == user.subjectId",
+            "create": true,
+            "update": true,
+            "transitions": true
+          },
+          "BonusCalculation": {
+            "read": "record.staff == user.subjectId"
+          },
+          "Message": {
+            "read": "record.recipient == user.subjectId || record.sender == user.subjectId",
+            "create": true,
+            "actions": true
+          },
+          "ProjectFile": [
+            "read"
+          ],
+          "Release": [
+            "read"
+          ],
+          "Staff": [
+            "read"
+          ]
+        }
+      }
+    }
+  },
+  "integrations": [
+    {
+      "id": "email",
+      "kind": "smtp",
+      "label": "邮件（按收件人语言单独发送）",
+      "config": {
+        "hostEnv": "SMTP_HOST",
+        "portEnv": "SMTP_PORT",
+        "userEnv": "SMTP_USER",
+        "passwordEnv": "SMTP_PASSWORD",
+        "fromEnv": "SMTP_FROM",
+        "recipientFromPayload": true
+      }
+    },
+    {
+      "id": "firebase",
+      "kind": "webhook",
+      "label": "Firebase Storage 备份上传",
+      "config": {
+        "urlEnv": "FIREBASE_BACKUP_WEBHOOK_URL",
+        "secretEnv": "FIREBASE_BACKUP_SECRET"
+      }
+    }
+  ],
+  "actions": [
+    {
+      "id": "send-email-copy",
+      "label": "按收件人语言发送邮件",
+      "entity": "Message",
+      "type": "run_workflow",
+      "workflowId": "wf-message-email"
+    },
+    {
+      "id": "run-backup",
+      "label": "立即备份到 Firebase Storage",
+      "entity": "SystemSetting",
+      "type": "run_workflow",
+      "workflowId": "wf-run-backup"
+    },
+    {
+      "id": "test-notification",
+      "label": "发送测试通知",
+      "entity": "SystemSetting",
+      "type": "run_workflow",
+      "workflowId": "wf-test-notification"
+    }
+  ],
+  "workflows": [
+    {
+      "id": "wf-message-email",
+      "label": "内部消息同时发送邮件（单独发给收件人）",
+      "enabled": true,
+      "trigger": {
+        "type": "record_command",
+        "entity": "Message",
+        "actionId": "send-email-copy",
+        "label": "按收件人语言发送邮件"
+      },
+      "steps": [
+        {
+          "id": "mail",
+          "type": "notify",
+          "integration": "email",
+          "title": "{{subject}}",
+          "body": "{{body}}\n\n（语言：{{recipientLanguage}}，收件人：{{recipient}}）"
+        },
+        {
+          "id": "flag",
+          "type": "update_record",
+          "entity": "Message",
+          "values": {
+            "emailStatus": "已发送",
+            "alsoEmail": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "wf-run-backup",
+      "label": "手动备份数据库",
+      "enabled": true,
+      "trigger": {
+        "type": "record_command",
+        "entity": "SystemSetting",
+        "actionId": "run-backup",
+        "label": "立即备份到 Firebase Storage"
+      },
+      "steps": [
+        {
+          "id": "create",
+          "type": "create_record",
+          "entity": "Backup",
+          "values": {
+            "backupAt": "$now",
+            "storage": "Firebase Storage",
+            "status": "进行中",
+            "notes": "由系统设置页手动触发"
+          }
+        },
+        {
+          "id": "upload",
+          "type": "notify",
+          "integration": "firebase",
+          "title": "backup",
+          "body": "manual backup requested from {{key}}"
+        }
+      ]
+    },
+    {
+      "id": "wf-test-notification",
+      "label": "通知测试",
+      "enabled": true,
+      "trigger": {
+        "type": "record_command",
+        "entity": "SystemSetting",
+        "actionId": "test-notification",
+        "label": "发送测试通知"
+      },
+      "steps": [
+        {
+          "id": "mail",
+          "type": "notify",
+          "integration": "email",
+          "title": "Digital-Platform 通知测试",
+          "body": "这是一条来自系统设置「{{key}}」的测试通知。"
+        }
+      ]
+    }
+  ],
+  "reports": [
+    {
+      "id": "hours-monthly",
+      "label": "时间报告（Stundenbericht）· 月度",
+      "roles": [
+        "admin",
+        "bauleiter",
+        "clevel",
+        "elektriker"
+      ],
+      "currency": "EUR",
+      "sources": [
+        {
+          "key": "total",
+          "entity": "TimeEntry",
+          "field": "totalHours",
+          "dateField": "workDate",
+          "where": [
+            {
+              "field": "status",
+              "operator": "!=",
+              "value": "已退回"
+            }
+          ]
+        },
+        {
+          "key": "regie",
+          "entity": "TimeEntry",
+          "field": "regieHours",
+          "dateField": "workDate",
+          "where": [
+            {
+              "field": "status",
+              "operator": "!=",
+              "value": "已退回"
+            }
+          ]
+        },
+        {
+          "key": "entries",
+          "entity": "TimeEntry",
+          "aggregate": "count",
+          "dateField": "workDate"
+        },
+        {
+          "key": "bonus",
+          "entity": "BonusCalculation",
+          "field": "bonus",
+          "dateField": "decidedAt",
+          "where": [
+            {
+              "field": "status",
+              "operator": "==",
+              "value": "已批准"
+            }
+          ]
+        }
+      ],
+      "columns": [
+        {
+          "key": "total",
+          "label": "总工时"
+        },
+        {
+          "key": "regie",
+          "label": "Regie 工时"
+        },
+        {
+          "key": "aufmass",
+          "label": "Aufmaß 工时",
+          "formula": "total - regie"
+        },
+        {
+          "key": "entries",
+          "label": "记录数"
+        },
+        {
+          "key": "bonus",
+          "label": "已批准奖金（€）"
+        }
+      ]
+    }
+  ],
+  "documents": [
+    {
+      "id": "contract-sheet",
+      "entity": "Contract",
+      "label": "合同信息单",
+      "kind": "receipt",
+      "roles": [
+        "admin",
+        "hr"
+      ],
+      "fields": [
+        {
+          "label": "合同编号",
+          "field": "code"
+        },
+        {
+          "label": "员工",
+          "field": "staff"
+        },
+        {
+          "label": "合同类型",
+          "field": "contractType"
+        },
+        {
+          "label": "合同时薪",
+          "field": "hourlyRate"
+        },
+        {
+          "label": "每周工时",
+          "field": "weeklyHours"
+        },
+        {
+          "label": "开始日期",
+          "field": "startDate"
+        },
+        {
+          "label": "结束日期",
+          "field": "endDate"
+        },
+        {
+          "label": "状态",
+          "field": "status"
+        }
+      ]
+    },
+    {
+      "id": "bonus-sheet",
+      "entity": "BonusCalculation",
+      "label": "奖金核算单",
+      "kind": "receipt",
+      "roles": [
+        "admin",
+        "bauleiter",
+        "elektriker"
+      ],
+      "fields": [
+        {
+          "label": "核算编号",
+          "field": "code"
+        },
+        {
+          "label": "电工",
+          "field": "staff"
+        },
+        {
+          "label": "项目",
+          "field": "project"
+        },
+        {
+          "label": "别名",
+          "field": "alias"
+        },
+        {
+          "label": "月份",
+          "field": "period"
+        },
+        {
+          "label": "工时",
+          "field": "hours"
+        },
+        {
+          "label": "工作量",
+          "field": "quantity"
+        },
+        {
+          "label": "成本",
+          "field": "cost"
+        },
+        {
+          "label": "价值",
+          "field": "value"
+        },
+        {
+          "label": "奖金",
+          "field": "bonus"
+        },
+        {
+          "label": "绩效百分比",
+          "field": "performancePercent"
+        },
+        {
+          "label": "状态",
+          "field": "status"
+        }
+      ]
+    }
+  ],
+  "queries": [
+    {
+      "id": "online-staff",
+      "label": "在线用户（5 分钟内活跃）",
+      "source": "Staff",
+      "where": "record.presence == \"在线\""
+    },
+    {
+      "id": "pending-bonus",
+      "label": "待审批奖金",
+      "source": "BonusCalculation",
+      "where": "record.status == \"待审批\""
+    },
+    {
+      "id": "pending-reports",
+      "label": "待审批报告",
+      "source": "Report",
+      "where": "record.status == \"待审批\""
+    },
+    {
+      "id": "submitted-entries",
+      "label": "待审核时间记录",
+      "source": "TimeEntry",
+      "where": "record.status == \"已提交\""
+    },
+    {
+      "id": "draft-entries",
+      "label": "草稿时间记录",
+      "source": "TimeEntry",
+      "where": "record.status == \"草稿\""
+    },
+    {
+      "id": "lv-new",
+      "label": "LV 新版",
+      "source": "LvItem",
+      "where": "record.lvVersion == \"新版\""
+    },
+    {
+      "id": "lv-old",
+      "label": "LV 旧版",
+      "source": "LvItem",
+      "where": "record.lvVersion == \"旧版\""
+    }
+  ],
+  "rules": {
+    "validation": {
+      "release-unique": {
+        "type": "validation",
+        "entity": "Release",
+        "effect": {
+          "unique": [
+            "releaseVersion"
+          ],
+          "message": "该版本号已存在（每天一个版本）"
+        }
+      },
+      "staff-email-unique": {
+        "type": "validation",
+        "entity": "Staff",
+        "effect": {
+          "unique": [
+            "email"
+          ],
+          "message": "该邮箱已被使用"
+        }
+      },
+      "regie-within-total": {
+        "type": "validation",
+        "entity": "TimeEntry",
+        "effect": {
+          "refuse": "record.regieHours > record.totalHours",
+          "message": "Regie 工时不能超过总工时"
+        }
+      }
+    }
+  },
+  "views": [
+    {
+      "id": "dashboard",
+      "title": "仪表盘",
+      "type": "Dashboard",
+      "entities": [
+        "BonusCalculation",
+        "TimeEntry",
+        "Report",
+        "Staff"
+      ],
+      "metrics": [
+        {
+          "id": "m-online",
+          "label": "在线用户（5 分钟内）",
+          "entity": "Staff",
+          "aggregate": "count",
+          "query": "online-staff"
+        },
+        {
+          "id": "m-pending-bonus",
+          "label": "待审批奖金",
+          "entity": "BonusCalculation",
+          "aggregate": "count",
+          "query": "pending-bonus"
+        },
+        {
+          "id": "m-pending-reports",
+          "label": "待审批报告",
+          "entity": "Report",
+          "aggregate": "count",
+          "query": "pending-reports"
+        },
+        {
+          "id": "m-submitted",
+          "label": "待审核时间记录",
+          "entity": "TimeEntry",
+          "aggregate": "count",
+          "query": "submitted-entries"
+        },
+        {
+          "id": "m-drafts",
+          "label": "草稿",
+          "entity": "TimeEntry",
+          "aggregate": "count",
+          "query": "draft-entries"
+        },
+        {
+          "id": "m-bonus-total",
+          "label": "奖金合计",
+          "entity": "BonusCalculation",
+          "field": "bonus",
+          "aggregate": "sum"
+        }
+      ],
+      "charts": [
+        {
+          "id": "bonus-by-status",
+          "title": "奖金状态（黄=待审批 / 绿=已批准 / 红=已拒绝）",
+          "entity": "BonusCalculation",
+          "xField": "status",
+          "chartType": "donut",
+          "aggregate": "sum",
+          "yField": "bonus"
+        },
+        {
+          "id": "hours-by-month",
+          "title": "总工时按月",
+          "entity": "TimeEntry",
+          "xField": "workDate",
+          "chartType": "bar",
+          "aggregate": "sum",
+          "yField": "totalHours"
+        }
+      ]
+    },
+    {
+      "id": "end-day",
+      "title": "结束日：录入今日工时",
+      "type": "EntityForm",
+      "entity": "TimeEntry",
+      "columns": [
+        "staff",
+        "workDate",
+        "totalHours",
+        "regieHours",
+        "workedOnMeasurement",
+        "submissionGroup"
+      ]
+    },
+    {
+      "id": "time-entries",
+      "title": "时间记录",
+      "type": "EntityList",
+      "entity": "TimeEntry",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "code",
+        "staff",
+        "workDate",
+        "totalHours",
+        "regieHours",
+        "aufmassHours",
+        "submissionGroup",
+        "report",
+        "status"
+      ],
+      "filterFields": [
+        "staff",
+        "status",
+        "workDate",
+        "submissionGroup"
+      ],
+      "colorField": "status"
+    },
+    {
+      "id": "time-report",
+      "title": "Stundenbericht · 时间报告",
+      "type": "Dashboard",
+      "systemResource": "report",
+      "reportId": "hours-monthly",
+      "entities": [
+        "TimeEntry",
+        "BonusCalculation"
+      ]
+    },
+    {
+      "id": "bonus",
+      "title": "奖金核算",
+      "type": "KanbanBoard",
+      "entity": "BonusCalculation",
+      "stateField": "status",
+      "colorField": "status",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "code",
+        "staff",
+        "project",
+        "alias",
+        "period",
+        "hours",
+        "quantity",
+        "cost",
+        "value",
+        "bonus",
+        "performancePercent",
+        "status"
+      ]
+    },
+    {
+      "id": "bonus-list",
+      "title": "奖金明细",
+      "type": "EntityList",
+      "entity": "BonusCalculation",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "code",
+        "staff",
+        "project",
+        "alias",
+        "period",
+        "hours",
+        "quantity",
+        "hourlyRate",
+        "bonusPrice",
+        "cost",
+        "value",
+        "bonus",
+        "performancePercent",
+        "status"
+      ],
+      "filterFields": [
+        "staff",
+        "project",
+        "period",
+        "status"
+      ],
+      "colorField": "status"
+    },
+    {
+      "id": "reports",
+      "title": "报告管理",
+      "type": "EntityList",
+      "entity": "Report",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "code",
+        "title",
+        "staff",
+        "project",
+        "alias",
+        "workDate",
+        "kind",
+        "quantity",
+        "status"
+      ],
+      "filterFields": [
+        "staff",
+        "project",
+        "kind",
+        "status",
+        "workDate"
+      ],
+      "colorField": "status"
+    },
+    {
+      "id": "extra-work",
+      "title": "额外工作审批",
+      "type": "KanbanBoard",
+      "entity": "Report",
+      "stateField": "status",
+      "colorField": "status",
+      "actions": [
+        "create",
+        "update"
+      ],
+      "columns": [
+        "code",
+        "title",
+        "staff",
+        "project",
+        "kind",
+        "workDate"
+      ]
+    },
+    {
+      "id": "staff",
+      "title": "用户管理",
+      "type": "EntityList",
+      "entity": "Staff",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "name",
+        "nickname",
+        "email",
+        "staffRole",
+        "tier",
+        "languagePreference",
+        "hourlyRate",
+        "presence",
+        "lastActiveAt",
+        "status",
+        "bonusApproved"
+      ],
+      "filterFields": [
+        "staffRole",
+        "languagePreference",
+        "presence",
+        "status"
+      ]
+    },
+    {
+      "id": "contracts",
+      "title": "合同（HR）",
+      "type": "EntityList",
+      "entity": "Contract",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "code",
+        "staff",
+        "contractType",
+        "hourlyRate",
+        "weeklyHours",
+        "startDate",
+        "endDate",
+        "status"
+      ],
+      "filterFields": [
+        "contractType",
+        "status"
+      ]
+    },
+    {
+      "id": "projects",
+      "title": "项目",
+      "type": "EntityList",
+      "entity": "Project",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "name",
+        "client",
+        "site",
+        "hourlyRate",
+        "manager",
+        "startDate",
+        "status",
+        "aliasCount",
+        "reportCount"
+      ],
+      "filterFields": [
+        "status",
+        "manager"
+      ]
+    },
+    {
+      "id": "aliases",
+      "title": "别名数据库",
+      "type": "EntityList",
+      "entity": "Alias",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "name",
+        "project",
+        "description",
+        "unit",
+        "bonusPrice",
+        "averagePrice",
+        "active"
+      ],
+      "filterFields": [
+        "project",
+        "unit",
+        "active"
+      ]
+    },
+    {
+      "id": "project-files",
+      "title": "项目文件（Dateien / Nodes / Videos）",
+      "type": "GalleryView",
+      "entity": "ProjectFile",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "preview",
+        "title",
+        "project",
+        "tab",
+        "fileKind",
+        "uploadedBy",
+        "uploadedOn"
+      ],
+      "filterFields": [
+        "project",
+        "tab",
+        "fileKind"
+      ]
+    },
+    {
+      "id": "lv-new",
+      "title": "Leistungsverzeichnis（新版）",
+      "type": "EntityList",
+      "entity": "LvItem",
+      "query": "lv-new",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "position",
+        "project",
+        "description",
+        "unit",
+        "quantity",
+        "unitPrice",
+        "total",
+        "measured"
+      ],
+      "filterFields": [
+        "project",
+        "unit",
+        "measured"
+      ]
+    },
+    {
+      "id": "lv-old",
+      "title": "Leistungsverzeichnis（旧版）",
+      "type": "EntityList",
+      "entity": "LvItem",
+      "query": "lv-old",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "position",
+        "project",
+        "description",
+        "unit",
+        "quantity",
+        "unitPrice",
+        "total",
+        "measured"
+      ],
+      "filterFields": [
+        "project",
+        "unit",
+        "measured"
+      ]
+    },
+    {
+      "id": "messages",
+      "title": "内部消息",
+      "type": "EntityList",
+      "entity": "Message",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "sentAt",
+        "subject",
+        "sender",
+        "recipient",
+        "recipientLanguage",
+        "alsoEmail",
+        "emailStatus",
+        "readAt"
+      ],
+      "filterFields": [
+        "sender",
+        "recipient",
+        "alsoEmail",
+        "emailStatus"
+      ]
+    },
+    {
+      "id": "email-templates",
+      "title": "多语言邮件模板",
+      "type": "EntityList",
+      "entity": "EmailTemplate",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "name",
+        "kind",
+        "language",
+        "subject",
+        "active"
+      ],
+      "filterFields": [
+        "kind",
+        "language",
+        "active"
+      ]
+    },
+    {
+      "id": "llm",
+      "title": "LLM 配置",
+      "type": "EntityList",
+      "entity": "LLMConfig",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "name",
+        "provider",
+        "model",
+        "apiKeyEnv",
+        "fallbackOrder",
+        "enabled",
+        "status",
+        "lastCheckedAt"
+      ],
+      "filterFields": [
+        "provider",
+        "enabled",
+        "status"
+      ]
+    },
+    {
+      "id": "backups",
+      "title": "数据库备份",
+      "type": "EntityList",
+      "entity": "Backup",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "code",
+        "backupAt",
+        "triggeredBy",
+        "storage",
+        "sizeMb",
+        "status"
+      ],
+      "filterFields": [
+        "storage",
+        "status",
+        "backupAt"
+      ]
+    },
+    {
+      "id": "settings",
+      "title": "系统设置",
+      "type": "EntityList",
+      "entity": "SystemSetting",
+      "actions": [
+        "create",
+        "update"
+      ],
+      "columns": [
+        "key",
+        "value",
+        "group",
+        "description",
+        "updatedOn"
+      ],
+      "filterFields": [
+        "group"
+      ]
+    },
+    {
+      "id": "releases",
+      "title": "版本记录（CHANGELOG）",
+      "type": "EntityList",
+      "entity": "Release",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "releaseVersion",
+        "releaseDate",
+        "changelog",
+        "packageJsonUpdated"
+      ],
+      "filterFields": [
+        "releaseDate"
+      ]
+    }
+  ],
+  "navigation": [
+    {
+      "label": "仪表盘",
+      "view": "dashboard",
+      "group": "总览"
+    },
+    {
+      "label": "结束日",
+      "view": "end-day",
+      "group": "工时",
+      "roles": [
+        "admin",
+        "elektriker"
+      ]
+    },
+    {
+      "label": "时间记录",
+      "view": "time-entries",
+      "group": "工时",
+      "roles": [
+        "admin",
+        "bauleiter",
+        "clevel",
+        "elektriker"
+      ]
+    },
+    {
+      "label": "Stundenbericht",
+      "view": "time-report",
+      "group": "工时",
+      "roles": [
+        "admin",
+        "bauleiter",
+        "clevel",
+        "elektriker"
+      ]
+    },
+    {
+      "label": "奖金核算",
+      "view": "bonus",
+      "group": "绩效",
+      "roles": [
+        "admin",
+        "bauleiter",
+        "elektriker"
+      ]
+    },
+    {
+      "label": "奖金明细",
+      "view": "bonus-list",
+      "group": "绩效",
+      "roles": [
+        "admin",
+        "bauleiter",
+        "clevel",
+        "elektriker"
+      ]
+    },
+    {
+      "label": "报告管理",
+      "view": "reports",
+      "group": "报告",
+      "roles": [
+        "admin",
+        "bauleiter",
+        "clevel",
+        "elektriker"
+      ]
+    },
+    {
+      "label": "额外工作审批",
+      "view": "extra-work",
+      "group": "报告",
+      "roles": [
+        "admin",
+        "bauleiter",
+        "clevel",
+        "elektriker"
+      ]
+    },
+    {
+      "label": "项目",
+      "view": "projects",
+      "group": "项目",
+      "roles": [
+        "admin",
+        "bauleiter",
+        "clevel",
+        "hr",
+        "elektriker"
+      ]
+    },
+    {
+      "label": "别名数据库",
+      "view": "aliases",
+      "group": "项目",
+      "roles": [
+        "admin",
+        "bauleiter",
+        "clevel",
+        "elektriker"
+      ]
+    },
+    {
+      "label": "项目文件",
+      "view": "project-files",
+      "group": "项目",
+      "roles": [
+        "admin",
+        "bauleiter",
+        "clevel",
+        "elektriker"
+      ]
+    },
+    {
+      "label": "LV（新版）",
+      "view": "lv-new",
+      "group": "项目",
+      "roles": [
+        "admin",
+        "bauleiter",
+        "clevel"
+      ]
+    },
+    {
+      "label": "LV（旧版）",
+      "view": "lv-old",
+      "group": "项目",
+      "roles": [
+        "admin"
+      ]
+    },
+    {
+      "label": "内部消息",
+      "view": "messages",
+      "group": "沟通",
+      "roles": [
+        "admin",
+        "bauleiter",
+        "clevel",
+        "hr",
+        "elektriker"
+      ]
+    },
+    {
+      "label": "邮件模板",
+      "view": "email-templates",
+      "group": "沟通",
+      "roles": [
+        "admin",
+        "clevel"
+      ]
+    },
+    {
+      "label": "用户管理",
+      "view": "staff",
+      "group": "管理",
+      "roles": [
+        "admin",
+        "bauleiter",
+        "clevel",
+        "hr"
+      ]
+    },
+    {
+      "label": "合同（HR）",
+      "view": "contracts",
+      "group": "管理",
+      "roles": [
+        "admin",
+        "hr",
+        "clevel"
+      ]
+    },
+    {
+      "label": "LLM 配置",
+      "view": "llm",
+      "group": "管理",
+      "roles": [
+        "admin",
+        "clevel"
+      ]
+    },
+    {
+      "label": "数据库备份",
+      "view": "backups",
+      "group": "管理",
+      "roles": [
+        "admin",
+        "clevel"
+      ]
+    },
+    {
+      "label": "系统设置",
+      "view": "settings",
+      "group": "管理",
+      "roles": [
+        "admin",
+        "clevel"
+      ]
+    },
+    {
+      "label": "版本记录",
+      "view": "releases",
+      "group": "管理",
+      "roles": [
+        "admin",
+        "bauleiter",
+        "clevel",
+        "hr",
+        "elektriker"
+      ]
+    }
+  ],
+  "roleLandingViews": {
+    "admin": "dashboard",
+    "clevel": "dashboard",
+    "bauleiter": "dashboard",
+    "hr": "dashboard",
+    "elektriker": "dashboard"
+  },
+  "entityPresentation": [
+    {
+      "entityName": "Staff",
+      "preferredPattern": "Team roster with roles and presence",
+      "rationale": "角色与在线状态"
+    },
+    {
+      "entityName": "Contract",
+      "preferredPattern": "HR contract ledger",
+      "rationale": "时薪显示在合同上"
+    },
+    {
+      "entityName": "Project",
+      "preferredPattern": "Project directory with hourly rate",
+      "rationale": "项目时薪参与奖金"
+    },
+    {
+      "entityName": "Alias",
+      "preferredPattern": "Price list",
+      "rationale": "奖金价格默认 1"
+    },
+    {
+      "entityName": "TimeEntry",
+      "preferredPattern": "Daily time ledger with derived hours",
+      "rationale": "Aufmaß = 总工时 − Regie"
+    },
+    {
+      "entityName": "Report",
+      "preferredPattern": "Approval queue",
+      "rationale": "批准 / 转发 / 拒绝"
+    },
+    {
+      "entityName": "BonusCalculation",
+      "preferredPattern": "Status-coloured calculation cards",
+      "rationale": "黄 / 绿 / 红"
+    },
+    {
+      "entityName": "Message",
+      "preferredPattern": "Inbox list",
+      "rationale": "同时发送邮件"
+    },
+    {
+      "entityName": "EmailTemplate",
+      "preferredPattern": "Template matrix by language",
+      "rationale": "8 模板 × 7 语言"
+    },
+    {
+      "entityName": "LLMConfig",
+      "preferredPattern": "Provider configuration list with fallback order",
+      "rationale": "Gemini → Anthropic → OpenRouter → OpenAI"
+    },
+    {
+      "entityName": "Backup",
+      "preferredPattern": "Backup log",
+      "rationale": "手动备份"
+    },
+    {
+      "entityName": "SystemSetting",
+      "preferredPattern": "Key-value settings",
+      "rationale": "货币、通知测试"
+    },
+    {
+      "entityName": "LvItem",
+      "preferredPattern": "Wide bill-of-quantities table",
+      "rationale": "水平 / 垂直滚动"
+    },
+    {
+      "entityName": "ProjectFile",
+      "preferredPattern": "Media-assisted file cards grouped by tab",
+      "rationale": "Dateien / Nodes / Videos"
+    },
+    {
+      "entityName": "Release",
+      "preferredPattern": "Changelog list",
+      "rationale": "每天一个版本"
+    }
+  ],
+  "evalAccess": {
+    "passcode": "EvalOnly!2026",
+    "loginPath": "/login",
+    "accounts": [
+      {
+        "identifier": "eval.role1@example.test",
+        "role": "admin"
+      },
+      {
+        "identifier": "eval.bauleiter@example.test",
+        "role": "bauleiter"
+      },
+      {
+        "identifier": "eval.elektriker@example.test",
+        "role": "elektriker"
+      },
+      {
+        "identifier": "eval.hr@example.test",
+        "role": "hr"
+      },
+      {
+        "identifier": "eval.clevel@example.test",
+        "role": "clevel"
+      }
+    ]
+  }
+}

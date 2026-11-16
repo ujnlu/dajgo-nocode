@@ -1,0 +1,497 @@
+{
+  "name": "Thrive practice-intake studio",
+  "description": "A Toronto-first wellness practice compass and private intake request without fabricated studios, teachers, classes, capacity, health outcomes, prices, or bookings.",
+  "category": "toc-service",
+  "archetype": "toc-brand",
+  "requiredKeywords": [
+    "thrive wellness",
+    "wellness studio",
+    "practice intake",
+    "Toronto wellness"
+  ],
+  "keywords": [
+    "movement",
+    "breath",
+    "rest",
+    "practice request",
+    "private intake"
+  ],
+  "prioritySignals": [
+    "wellness practice intake",
+    "movement and rest consultation"
+  ],
+  "negativeKeywords": [
+    "dashboard",
+    "management system",
+    "internal tool",
+    "admin"
+  ],
+  "primaryGoals": [
+    "Orient practice goals",
+    "Collect private intake requests",
+    "Protect participant details"
+  ],
+  "conversionActions": [
+    "Map my practice",
+    "Request a conversation",
+    "Review my requests"
+  ],
+  "modulePacks": [
+    "booking"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "toc-thrive-wellness-studio",
+  "audience": "toc",
+  "app": {
+    "id": "toc_thrive_wellness_studio",
+    "name": "Thrive",
+    "subtitle": "Toronto practice compass",
+    "layout": "top-nav",
+    "theme": "light",
+    "locale": "en-CA",
+    "country": "CA",
+    "currency": "CAD",
+    "timezone": "America/Toronto",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": false
+    },
+    "entities": [
+      {
+        "name": "ThriveClassBooking",
+        "label": "Practice intake request",
+        "primaryField": "customerName",
+        "stateField": "status",
+        "fields": [
+          {
+            "name": "customerName",
+            "label": "Participant name",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "phone",
+            "label": "Phone",
+            "type": "phone",
+            "required": true
+          },
+          {
+            "name": "serviceName",
+            "label": "Practice focus",
+            "type": "select",
+            "required": true,
+            "options": [
+              "Gentle movement questions",
+              "Strength and mobility questions",
+              "Breath and rest questions",
+              "Access and adaptation questions",
+              "Not sure yet"
+            ]
+          },
+          {
+            "name": "preferredDate",
+            "label": "Preferred response date",
+            "type": "date"
+          },
+          {
+            "name": "preferredTime",
+            "label": "Contact window",
+            "type": "select",
+            "options": [
+              "Morning",
+              "Afternoon",
+              "Evening",
+              "Arrange later"
+            ]
+          },
+          {
+            "name": "partySize",
+            "label": "Participants",
+            "type": "number",
+            "min": 1,
+            "max": 6
+          },
+          {
+            "name": "note",
+            "label": "Goals, access needs, boundaries, and questions",
+            "type": "richText"
+          },
+          {
+            "name": "ownerId",
+            "label": "Owner",
+            "type": "user",
+            "readOnly": true
+          },
+          {
+            "name": "status",
+            "label": "Request status",
+            "type": "status",
+            "options": [
+              {
+                "value": "Awaiting review",
+                "label": "Awaiting review",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Conversation started",
+                "label": "Conversation started",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 40
+              },
+              {
+                "value": "Response recorded",
+                "label": "Response recorded",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Withdrawn",
+                "label": "Withdrawn",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Awaiting review",
+                "to": "Conversation started",
+                "label": "Start conversation"
+              },
+              {
+                "from": "Conversation started",
+                "to": "Response recorded",
+                "label": "Record response",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Awaiting review",
+                "to": "Withdrawn",
+                "label": "Withdraw request",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Conversation started",
+                "to": "Withdrawn",
+                "label": "Withdraw request",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "submittedAt",
+            "label": "Submitted",
+            "type": "createdTime"
+          }
+        ]
+      }
+    ],
+    "relationships": [],
+    "actions": [],
+    "queries": [],
+    "roles": {
+      "defaultRole": "visitor",
+      "roles": {
+        "visitor": {
+          "label": "Visitor",
+          "entities": {
+            "ThriveClassBooking": {
+              "read": false,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "member": {
+          "label": "Participant",
+          "entities": {
+            "ThriveClassBooking": {
+              "read": "record.ownerId == user.id",
+              "create": true,
+              "update": false,
+              "transitions": [
+                "Withdraw request"
+              ],
+              "delete": false
+            }
+          }
+        },
+        "content_manager": {
+          "label": "Practice desk",
+          "entities": {
+            "ThriveClassBooking": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": [
+                "Start conversation",
+                "Record response",
+                "Withdraw request"
+              ],
+              "delete": false
+            }
+          }
+        },
+        "admin": {
+          "label": "Administrator",
+          "entities": {
+            "ThriveClassBooking": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": [
+                "Start conversation",
+                "Record response",
+                "Withdraw request"
+              ],
+              "delete": false
+            }
+          }
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "ThriveClassBooking_member_submission": {
+          "type": "sharing",
+          "entity": "ThriveClassBooking",
+          "roles": [
+            "member"
+          ],
+          "actions": [
+            "create"
+          ],
+          "condition": "true"
+        },
+        "ThriveClassBooking_member_owner_scope": {
+          "type": "sharing",
+          "entity": "ThriveClassBooking",
+          "roles": [
+            "member"
+          ],
+          "actions": [
+            "read",
+            "update"
+          ],
+          "condition": "record.ownerId == user.id"
+        }
+      },
+      "assignment": {
+        "ThriveClassBooking_assign_current_user": {
+          "type": "assignment",
+          "label": "Practice intake owner assignment",
+          "entity": "ThriveClassBooking",
+          "roles": [
+            "member"
+          ],
+          "effect": {
+            "set": {
+              "ownerId": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {},
+      "approval": {},
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_ThriveClassBooking_assign_current_user",
+        "label": "Practice intake owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "ThriveClassBooking",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "ownerId": "$user.id"
+            }
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "practice-compass",
+        "type": "PageSection",
+        "title": "Practice compass",
+        "sections": [
+          {
+            "type": "hero",
+            "badge": "TORONTO / PRACTICE COMPASS / 10",
+            "title": "Notice your pace before choosing a practice.",
+            "subtitle": "Thrive is a fictional Toronto identity for private practice-intake requests. No studio, teacher, class, schedule, capacity, suitability, health outcome, qualification, price, review, address, equipment, guarantee, booking, or payment method is verified.",
+            "actions": [
+              {
+                "label": "Map a private practice request",
+                "targetView": "practice-intake-request"
+              }
+            ],
+            "style": "light"
+          },
+          {
+            "type": "features",
+            "title": "Four directions, no diagnosis",
+            "columns": 4,
+            "items": [
+              {
+                "title": "Move",
+                "description": "Name the movement qualities and pace you want to explore."
+              },
+              {
+                "title": "Build",
+                "description": "Describe strength, mobility, and adaptation questions."
+              },
+              {
+                "title": "Breathe",
+                "description": "Share rest and breathing interests without a health claim."
+              },
+              {
+                "title": "Verify",
+                "description": "Confirm provider, suitability, schedule, capacity, price, and policies separately."
+              }
+            ]
+          },
+          {
+            "type": "steps",
+            "title": "A conversation request is not a class booking",
+            "items": [
+              {
+                "title": "01 · Notice",
+                "description": "Save private goals, access needs, and preferred contact window."
+              },
+              {
+                "title": "02 · Discuss",
+                "description": "An authorized practice desk may start a conversation."
+              },
+              {
+                "title": "03 · Verify",
+                "description": "Classes, capacity, suitability, outcomes, price, and payment remain separate."
+              }
+            ]
+          },
+          {
+            "type": "cta",
+            "title": "Ready to map the conversation?",
+            "subtitle": "Sign in to create an owner-scoped request. Submission does not book a class or provide health advice.",
+            "actions": [
+              {
+                "label": "Open the private intake",
+                "targetView": "practice-intake-request"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "practice-intake-request",
+        "type": "EntityForm",
+        "semanticRole": "self_service",
+        "title": "Map a private practice request",
+        "description": "This owner-scoped request starts as Awaiting review. It does not verify a studio, teacher, class, suitability, health outcome, capacity, price, booking, or payment.",
+        "entity": "ThriveClassBooking",
+        "fields": [
+          "customerName",
+          "phone",
+          "serviceName",
+          "preferredDate",
+          "preferredTime",
+          "partySize",
+          "note"
+        ],
+        "mode": "create",
+        "initialValues": {
+          "status": "Awaiting review"
+        }
+      },
+      {
+        "id": "my-practice-requests",
+        "type": "EntityList",
+        "title": "My practice requests",
+        "entity": "ThriveClassBooking",
+        "columns": [
+          "customerName",
+          "serviceName",
+          "preferredDate",
+          "preferredTime",
+          "status",
+          "submittedAt"
+        ],
+        "actions": []
+      },
+      {
+        "id": "practice-desk",
+        "type": "EntityList",
+        "title": "Practice desk",
+        "entity": "ThriveClassBooking",
+        "columns": [
+          "customerName",
+          "phone",
+          "serviceName",
+          "preferredDate",
+          "preferredTime",
+          "partySize",
+          "status",
+          "submittedAt"
+        ],
+        "actions": []
+      }
+    ],
+    "navigation": [
+      {
+        "label": "Practice compass",
+        "view": "practice-compass",
+        "roles": [
+          "visitor",
+          "member",
+          "content_manager",
+          "admin"
+        ]
+      },
+      {
+        "label": "New request",
+        "view": "practice-intake-request",
+        "roles": [
+          "member",
+          "content_manager",
+          "admin"
+        ]
+      },
+      {
+        "label": "My requests",
+        "view": "my-practice-requests",
+        "roles": [
+          "member"
+        ]
+      },
+      {
+        "label": "Practice desk",
+        "view": "practice-desk",
+        "roles": [
+          "content_manager",
+          "admin"
+        ]
+      }
+    ]
+  }
+}

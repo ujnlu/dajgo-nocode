@@ -1,0 +1,1 @@
+export { RecordHierarchyViewExample } from "./analyticsScenarios";

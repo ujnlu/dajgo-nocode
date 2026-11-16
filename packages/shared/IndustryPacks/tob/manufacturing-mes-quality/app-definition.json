@@ -1,0 +1,2738 @@
+{
+  "name": "离散制造 MES 质量",
+  "description": "面向离散制造车间、MES 调度和质量团队的产线、生产工单、工位工序、质检记录、不合格品、返工任务和物料领用工作台",
+  "category": "custom",
+  "archetype": "tob-pipeline",
+  "requiredKeywords": [
+    "MES",
+    "生产工单",
+    "质检",
+    "不合格",
+    "返工",
+    "工位",
+    "manufacturing execution",
+    "work order",
+    "quality check",
+    "nonconformance"
+  ],
+  "keywords": [
+    "离散制造",
+    "产线",
+    "工序",
+    "工艺路线",
+    "报工",
+    "物料领用",
+    "NCR",
+    "返修",
+    "workstation",
+    "operation step",
+    "rework",
+    "material issue",
+    "routing",
+    "工序节拍阶梯把工单、质检、不合格与返工锁成一条线"
+  ],
+  "prioritySignals": [
+    "MES",
+    "生产工单",
+    "制造质量",
+    "discrete manufacturing",
+    "manufacturing quality"
+  ],
+  "negativeKeywords": [
+    "半导体 Fab",
+    "晶圆",
+    "啤酒厂",
+    "义齿",
+    "光伏",
+    "LIMS",
+    "实验室"
+  ],
+  "primaryGoals": [
+    "manage production lines, work orders, workstations, operation steps, quality checks, nonconformances, rework tasks, and material issues",
+    "make shop-floor execution and quality containment visible from one MES quality desk"
+  ],
+  "conversionActions": [
+    "release work order",
+    "review quality check",
+    "contain nonconformance"
+  ],
+  "modulePacks": [
+    "proof"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "manufacturing-mes-quality",
+  "audience": "tob",
+  "app": {
+    "id": "manufacturing_mes_quality",
+    "name": "离散制造 MES 质量",
+    "layout": "sidebar-right",
+    "theme": "dark",
+    "primaryColor": "#7c3aed",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "ProductionLine",
+        "label": "生产线",
+        "fields": [
+          {
+            "name": "lineName",
+            "label": "产线名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "lineCode",
+            "label": "产线编码",
+            "type": "text"
+          },
+          {
+            "name": "plant",
+            "label": "工厂",
+            "type": "text"
+          },
+          {
+            "name": "supervisor",
+            "label": "班组长",
+            "type": "user"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "lineName"
+      },
+      {
+        "name": "WorkOrder",
+        "label": "生产工单",
+        "fields": [
+          {
+            "name": "orderNo",
+            "label": "工单号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "line",
+            "label": "生产线",
+            "type": "relation",
+            "relationEntity": "ProductionLine"
+          },
+          {
+            "name": "productSku",
+            "label": "产品 SKU",
+            "type": "text"
+          },
+          {
+            "name": "plannedQty",
+            "label": "计划数量",
+            "type": "number"
+          },
+          {
+            "name": "dueDate",
+            "label": "交期",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Planned",
+                "label": "Planned",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Released",
+                "label": "Released",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Running",
+                "label": "Running",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Completed",
+                "label": "Completed",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Hold",
+                "label": "Hold",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Planned",
+                "to": "Released",
+                "label": "下达到车间"
+              },
+              {
+                "from": "Released",
+                "to": "Running",
+                "label": "开始生产"
+              },
+              {
+                "from": "Running",
+                "to": "Completed",
+                "label": "完工入库",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Released",
+                "to": "Hold",
+                "label": "质量暂停",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Running",
+                "to": "Hold",
+                "label": "质量暂停",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Planned",
+                "to": "Hold",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "orderNo",
+        "stateField": "status"
+      },
+      {
+        "name": "Workstation",
+        "label": "工位",
+        "fields": [
+          {
+            "name": "stationName",
+            "label": "工位名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "line",
+            "label": "生产线",
+            "type": "relation",
+            "relationEntity": "ProductionLine"
+          },
+          {
+            "name": "stationType",
+            "label": "工位类型",
+            "type": "select",
+            "options": [
+              "Assembly",
+              "Test",
+              "Pack",
+              "Repair",
+              "Inspection"
+            ]
+          },
+          {
+            "name": "operator",
+            "label": "当前操作员",
+            "type": "user"
+          },
+          {
+            "name": "status",
+            "label": "设备状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Normal",
+                "label": "正常",
+                "color": "green",
+                "category": "done"
+              },
+              {
+                "value": "Warning",
+                "label": "告警",
+                "color": "orange",
+                "category": "active"
+              },
+              {
+                "value": "Stopped",
+                "label": "停机",
+                "color": "red",
+                "category": "cancelled"
+              },
+              {
+                "value": "Maintenance",
+                "label": "维护中",
+                "color": "blue",
+                "category": "active"
+              }
+            ]
+          },
+          {
+            "name": "modelNodeId",
+            "label": "模型节点 ID",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "sceneX",
+            "label": "场景 X 坐标",
+            "type": "number",
+            "required": true
+          },
+          {
+            "name": "sceneY",
+            "label": "场景 Y 坐标",
+            "type": "number",
+            "required": true
+          },
+          {
+            "name": "sceneZ",
+            "label": "场景 Z 坐标",
+            "type": "number",
+            "required": true
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "stationName",
+        "actions": [
+          {
+            "id": "open-workstation-rework-tasks",
+            "label": "查看返工任务",
+            "type": "run_workflow",
+            "icon": "arrow-right",
+            "workflowId": "open-workstation-rework-task-flow"
+          }
+        ]
+      },
+      {
+        "name": "OperationStep",
+        "label": "工序步骤",
+        "fields": [
+          {
+            "name": "stepNo",
+            "label": "工序号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "workOrder",
+            "label": "生产工单",
+            "type": "relation",
+            "relationEntity": "WorkOrder"
+          },
+          {
+            "name": "workstation",
+            "label": "工位",
+            "type": "relation",
+            "relationEntity": "Workstation"
+          },
+          {
+            "name": "operationName",
+            "label": "工序名称",
+            "type": "text"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Waiting",
+                "label": "Waiting",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Running",
+                "label": "Running",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Done",
+                "label": "Done",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Blocked",
+                "label": "Blocked",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Waiting",
+                "to": "Running",
+                "label": "开始工序"
+              },
+              {
+                "from": "Running",
+                "to": "Done",
+                "label": "工序完成",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Running",
+                "to": "Blocked",
+                "label": "工序阻塞",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Waiting",
+                "to": "Blocked",
+                "label": "搁置",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "stepNo",
+        "stateField": "status"
+      },
+      {
+        "name": "QualityCheck",
+        "label": "质检记录",
+        "fields": [
+          {
+            "name": "checkNo",
+            "label": "质检号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "workOrder",
+            "label": "生产工单",
+            "type": "relation",
+            "relationEntity": "WorkOrder"
+          },
+          {
+            "name": "operationStep",
+            "label": "工序步骤",
+            "type": "relation",
+            "relationEntity": "OperationStep"
+          },
+          {
+            "name": "checkType",
+            "label": "检验类型",
+            "type": "select",
+            "options": [
+              "First article",
+              "In process",
+              "Final",
+              "Sampling"
+            ]
+          },
+          {
+            "name": "inspector",
+            "label": "质检员",
+            "type": "user"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Pending",
+                "label": "Pending",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Inspecting",
+                "label": "Inspecting",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Passed",
+                "label": "Passed",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Failed",
+                "label": "Failed",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Pending",
+                "to": "Inspecting",
+                "label": "开始检验"
+              },
+              {
+                "from": "Inspecting",
+                "to": "Passed",
+                "label": "判定合格",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Inspecting",
+                "to": "Failed",
+                "label": "判定不合格",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Pending",
+                "to": "Failed",
+                "label": "标记失败",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "checkNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_QualityCheck_approval_policy",
+            "label": "质检记录审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_QualityCheck_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "Nonconformance",
+        "label": "不合格品",
+        "fields": [
+          {
+            "name": "ncrNo",
+            "label": "NCR 号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "qualityCheck",
+            "label": "质检记录",
+            "type": "relation",
+            "relationEntity": "QualityCheck"
+          },
+          {
+            "name": "defectType",
+            "label": "缺陷类型",
+            "type": "select",
+            "options": [
+              "Dimension",
+              "Appearance",
+              "Electrical",
+              "Assembly",
+              "Material"
+            ]
+          },
+          {
+            "name": "severity",
+            "label": "严重度",
+            "type": "status",
+            "options": [
+              "Minor",
+              "Major",
+              "Critical"
+            ]
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Open",
+                "label": "Open",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Disposition",
+                "label": "Disposition",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Rework",
+                "label": "Rework",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Closed",
+                "label": "Closed",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Scrap",
+                "label": "Scrap",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Open",
+                "to": "Disposition",
+                "label": "质量评审"
+              },
+              {
+                "from": "Disposition",
+                "to": "Rework",
+                "label": "返工处置"
+              },
+              {
+                "from": "Rework",
+                "to": "Closed",
+                "label": "返工合格",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Disposition",
+                "to": "Scrap",
+                "label": "报废处置",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Open",
+                "to": "Scrap",
+                "label": "取消",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Rework",
+                "to": "Scrap",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "ncrNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_Nonconformance_approval_policy",
+            "label": "不合格品审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_Nonconformance_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "ReworkTask",
+        "label": "返工任务",
+        "fields": [
+          {
+            "name": "taskNo",
+            "label": "返工任务号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "nonconformance",
+            "label": "不合格品",
+            "type": "relation",
+            "relationEntity": "Nonconformance"
+          },
+          {
+            "name": "workstation",
+            "label": "返工工位",
+            "type": "relation",
+            "relationEntity": "Workstation"
+          },
+          {
+            "name": "owner",
+            "label": "负责人",
+            "type": "user"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Open",
+                "label": "Open",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "In progress",
+                "label": "In progress",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Verified",
+                "label": "Verified",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Rejected",
+                "label": "Rejected",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Open",
+                "to": "In progress",
+                "label": "开始返工"
+              },
+              {
+                "from": "In progress",
+                "to": "Verified",
+                "label": "复验通过",
+                "terminalType": "completed"
+              },
+              {
+                "from": "In progress",
+                "to": "Rejected",
+                "label": "复验失败",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Open",
+                "to": "Rejected",
+                "label": "拒绝",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "taskNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_ReworkTask_approval_policy",
+            "label": "返工任务审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_ReworkTask_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "MaterialIssue",
+        "label": "物料领用",
+        "fields": [
+          {
+            "name": "issueNo",
+            "label": "领用单号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "workOrder",
+            "label": "生产工单",
+            "type": "relation",
+            "relationEntity": "WorkOrder"
+          },
+          {
+            "name": "materialSku",
+            "label": "物料 SKU",
+            "type": "text"
+          },
+          {
+            "name": "quantity",
+            "label": "数量",
+            "type": "number"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Requested",
+                "label": "Requested",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Issued",
+                "label": "Issued",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Shortage",
+                "label": "Shortage",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Requested",
+                "to": "Issued",
+                "label": "物料发放",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Requested",
+                "to": "Shortage",
+                "label": "缺料登记",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "issueNo",
+        "stateField": "status"
+      },
+      {
+        "name": "AuditLog",
+        "label": "审计日志",
+        "fields": [
+          {
+            "name": "message",
+            "label": "事件",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "level",
+            "label": "级别",
+            "type": "status",
+            "options": [
+              "info",
+              "warn",
+              "error"
+            ]
+          },
+          {
+            "name": "actor",
+            "label": "操作者",
+            "type": "user"
+          },
+          {
+            "name": "source",
+            "label": "来源",
+            "type": "select",
+            "options": [
+              "work-order",
+              "operation",
+              "quality",
+              "ncr",
+              "rework",
+              "material"
+            ]
+          },
+          {
+            "name": "detail",
+            "label": "详情",
+            "type": "richText"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "createdAt",
+            "label": "发生时间",
+            "type": "createdTime"
+          }
+        ],
+        "primaryField": "message",
+        "stateField": "level"
+      }
+    ],
+    "relationships": [
+      {
+        "sourceEntity": "WorkOrder",
+        "sourceField": "line",
+        "targetEntity": "ProductionLine",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "Workstation",
+        "sourceField": "line",
+        "targetEntity": "ProductionLine",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "OperationStep",
+        "sourceField": "workOrder",
+        "targetEntity": "WorkOrder",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "OperationStep",
+        "sourceField": "workstation",
+        "targetEntity": "Workstation",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "QualityCheck",
+        "sourceField": "workOrder",
+        "targetEntity": "WorkOrder",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "QualityCheck",
+        "sourceField": "operationStep",
+        "targetEntity": "OperationStep",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "Nonconformance",
+        "sourceField": "qualityCheck",
+        "targetEntity": "QualityCheck",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "ReworkTask",
+        "sourceField": "nonconformance",
+        "targetEntity": "Nonconformance",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "ReworkTask",
+        "sourceField": "workstation",
+        "targetEntity": "Workstation",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "MaterialIssue",
+        "sourceField": "workOrder",
+        "targetEntity": "WorkOrder",
+        "type": "relation"
+      }
+    ],
+    "actions": [
+      {
+        "entity": "Workstation",
+        "id": "open-workstation-rework-tasks",
+        "label": "查看返工任务",
+        "type": "run_workflow",
+        "icon": "arrow-right",
+        "workflowId": "open-workstation-rework-task-flow"
+      },
+      {
+        "entity": "QualityCheck",
+        "id": "submit_QualityCheck_approval_policy",
+        "label": "质检记录审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_QualityCheck_approval_policy"
+      },
+      {
+        "entity": "Nonconformance",
+        "id": "submit_Nonconformance_approval_policy",
+        "label": "不合格品审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_Nonconformance_approval_policy"
+      },
+      {
+        "entity": "ReworkTask",
+        "id": "submit_ReworkTask_approval_policy",
+        "label": "返工任务审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_ReworkTask_approval_policy"
+      }
+    ],
+    "queries": [],
+    "roles": {
+      "defaultRole": "operator",
+      "roles": {
+        "admin": {
+          "label": "管理员",
+          "access": "*"
+        },
+        "manager": {
+          "label": "经理",
+          "entities": {
+            "ProductionLine": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "WorkOrder": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": true,
+              "delete": false
+            },
+            "Workstation": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false,
+              "actions": [
+                "open-workstation-rework-tasks"
+              ]
+            },
+            "OperationStep": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": true,
+              "delete": false
+            },
+            "QualityCheck": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": true,
+              "delete": false
+            },
+            "Nonconformance": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": true,
+              "delete": false
+            },
+            "ReworkTask": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": true,
+              "delete": false
+            },
+            "MaterialIssue": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "operator": {
+          "label": "业务人员",
+          "entities": {
+            "ProductionLine": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "WorkOrder": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "transitions": true,
+              "delete": false
+            },
+            "Workstation": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false,
+              "actions": [
+                "open-workstation-rework-tasks"
+              ]
+            },
+            "OperationStep": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "transitions": true,
+              "delete": false
+            },
+            "QualityCheck": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "transitions": true,
+              "delete": false
+            },
+            "Nonconformance": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "transitions": true,
+              "delete": false
+            },
+            "ReworkTask": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "transitions": true,
+              "delete": false
+            },
+            "MaterialIssue": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "transitions": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            }
+          }
+        },
+        "auditor": {
+          "label": "审计员",
+          "entities": {
+            "ProductionLine": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "WorkOrder": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "Workstation": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false,
+              "actions": false
+            },
+            "OperationStep": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "QualityCheck": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "Nonconformance": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "ReworkTask": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "MaterialIssue": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "tenant_admin": {
+          "label": "租户管理员",
+          "entities": {
+            "ProductionLine": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "WorkOrder": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": true,
+              "delete": false
+            },
+            "Workstation": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false,
+              "actions": [
+                "open-workstation-rework-tasks"
+              ]
+            },
+            "OperationStep": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": true,
+              "delete": false
+            },
+            "QualityCheck": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": true,
+              "delete": false
+            },
+            "Nonconformance": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": true,
+              "delete": false
+            },
+            "ReworkTask": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": true,
+              "delete": false
+            },
+            "MaterialIssue": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "super_admin": {
+          "label": "超级管理员",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "ProductionLine_tenant_scope": {
+          "type": "sharing",
+          "entity": "ProductionLine",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "WorkOrder_tenant_scope": {
+          "type": "sharing",
+          "entity": "WorkOrder",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "Workstation_tenant_scope": {
+          "type": "sharing",
+          "entity": "Workstation",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "OperationStep_tenant_scope": {
+          "type": "sharing",
+          "entity": "OperationStep",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "QualityCheck_tenant_scope": {
+          "type": "sharing",
+          "entity": "QualityCheck",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "Nonconformance_tenant_scope": {
+          "type": "sharing",
+          "entity": "Nonconformance",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "ReworkTask_tenant_scope": {
+          "type": "sharing",
+          "entity": "ReworkTask",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "MaterialIssue_tenant_scope": {
+          "type": "sharing",
+          "entity": "MaterialIssue",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "AuditLog_tenant_scope": {
+          "type": "sharing",
+          "entity": "AuditLog",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        }
+      },
+      "assignment": {
+        "ProductionLine_assign_current_user": {
+          "type": "assignment",
+          "label": "生产线 owner assignment",
+          "entity": "ProductionLine",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "supervisor": "$user.id"
+            }
+          }
+        },
+        "Workstation_assign_current_user": {
+          "type": "assignment",
+          "label": "工位 owner assignment",
+          "entity": "Workstation",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "operator": "$user.id"
+            }
+          }
+        },
+        "QualityCheck_assign_current_user": {
+          "type": "assignment",
+          "label": "质检记录 owner assignment",
+          "entity": "QualityCheck",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "inspector": "$user.id"
+            }
+          }
+        },
+        "ReworkTask_assign_current_user": {
+          "type": "assignment",
+          "label": "返工任务 owner assignment",
+          "entity": "ReworkTask",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "owner": "$user.id"
+            }
+          }
+        },
+        "AuditLog_assign_current_user": {
+          "type": "assignment",
+          "label": "审计日志 owner assignment",
+          "entity": "AuditLog",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "actor": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {
+        "mes-audit-log_admin_visibility": {
+          "type": "visibility",
+          "label": "审计日志 visibility",
+          "roles": [
+            "admin"
+          ],
+          "condition": "user.role == \"admin\"",
+          "effect": {
+            "view": "mes-audit-log",
+            "visible": true
+          }
+        }
+      },
+      "approval": {
+        "QualityCheck_approval_policy": {
+          "type": "approval",
+          "label": "质检记录审批规则",
+          "entity": "QualityCheck",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "triggerStates": [
+              "Pending"
+            ],
+            "approvedState": "Passed"
+          }
+        },
+        "Nonconformance_approval_policy": {
+          "type": "approval",
+          "label": "不合格品审批规则",
+          "entity": "Nonconformance",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "approvedState": "Closed"
+          }
+        },
+        "ReworkTask_approval_policy": {
+          "type": "approval",
+          "label": "返工任务审批规则",
+          "entity": "ReworkTask",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status"
+          }
+        }
+      },
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_ProductionLine_assign_current_user",
+        "label": "生产线 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "ProductionLine",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "supervisor": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_Workstation_assign_current_user",
+        "label": "工位 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "Workstation",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "operator": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_QualityCheck_assign_current_user",
+        "label": "质检记录 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "QualityCheck",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "inspector": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_ReworkTask_assign_current_user",
+        "label": "返工任务 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "ReworkTask",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "owner": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_AuditLog_assign_current_user",
+        "label": "审计日志 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "AuditLog",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "actor": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_QualityCheck_approval_policy",
+        "label": "质检记录 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "QualityCheck",
+          "actionId": "submit_QualityCheck_approval_policy",
+          "label": "质检记录 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_QualityCheck_approval_policy",
+            "policyId": "policy_QualityCheck_approval_policy",
+            "requiredApprovals": 1
+          },
+          {
+            "id": "mark_approved",
+            "type": "set_state",
+            "field": "status",
+            "to": "Passed"
+          }
+        ]
+      },
+      {
+        "id": "rule_Nonconformance_approval_policy",
+        "label": "不合格品 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "Nonconformance",
+          "actionId": "submit_Nonconformance_approval_policy",
+          "label": "不合格品 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_Nonconformance_approval_policy",
+            "policyId": "policy_Nonconformance_approval_policy",
+            "requiredApprovals": 1
+          },
+          {
+            "id": "mark_approved",
+            "type": "set_state",
+            "field": "status",
+            "to": "Closed"
+          }
+        ]
+      },
+      {
+        "id": "rule_ReworkTask_approval_policy",
+        "label": "返工任务 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "ReworkTask",
+          "actionId": "submit_ReworkTask_approval_policy",
+          "label": "返工任务 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_ReworkTask_approval_policy",
+            "policyId": "policy_ReworkTask_approval_policy",
+            "requiredApprovals": 1
+          }
+        ]
+      },
+      {
+        "id": "open-workstation-rework-task-flow",
+        "label": "查看工位返工任务",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "Workstation",
+          "actionId": "open-workstation-rework-tasks",
+          "label": "查看返工任务"
+        },
+        "steps": [
+          {
+            "id": "open-rework-task-flow",
+            "type": "navigate_view",
+            "targetView": "rework-task-board"
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "mes-command-center",
+        "type": "CompositeView",
+        "title": "MES 质量中心",
+        "children": [
+          {
+            "inline": {
+              "id": "mes-kpi",
+              "type": "StatsGridView",
+              "title": "车间指标",
+              "entity": "WorkOrder",
+              "columns": 3,
+              "stats": [
+                {
+                  "label": "生产工单",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "factory"
+                },
+                {
+                  "label": "质检记录",
+                  "entity": "QualityCheck",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "badge-check"
+                },
+                {
+                  "label": "不合格品",
+                  "entity": "Nonconformance",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "triangle-alert"
+                }
+              ]
+            }
+          },
+          {
+            "viewId": "mes-equipment-inspector"
+          },
+          {
+            "viewId": "workstation-detail"
+          },
+          {
+            "viewId": "rework-task-board"
+          },
+          {
+            "inline": {
+              "id": "mes-release-tracker",
+              "type": "ReleaseTrackerView",
+              "title": "工单交付追踪",
+              "entity": "WorkOrder",
+              "summaryFields": [
+                "tenant"
+              ],
+              "titleField": "orderNo",
+              "dueField": "dueDate",
+              "categoryField": "productSku",
+              "valueField": "plannedQty",
+              "sourceField": "line",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "mes-risk-radar",
+              "type": "RiskRadarView",
+              "title": "质量风险雷达",
+              "entity": "Nonconformance",
+              "summaryFields": [
+                "tenant"
+              ],
+              "titleField": "ncrNo",
+              "priorityField": "severity",
+              "categoryField": "defectType",
+              "sourceField": "qualityCheck",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "mes-resource-utilization",
+              "type": "ResourceUtilizationView",
+              "title": "工位资源利用",
+              "entity": "Workstation",
+              "summaryFields": [
+                "tenant"
+              ],
+              "titleField": "stationName",
+              "categoryField": "stationType",
+              "sourceField": "line",
+              "statusField": "status",
+              "ownerField": "operator"
+            }
+          },
+          {
+            "inline": {
+              "id": "mes-tabs",
+              "type": "TabContainerView",
+              "title": "制造对象",
+              "tabs": [
+                {
+                  "label": "工单",
+                  "icon": "factory",
+                  "inline": {
+                    "id": "mes-work-order-list",
+                    "type": "EntityList",
+                    "title": "生产工单",
+                    "entity": "WorkOrder",
+                    "columns": [
+                      "orderNo",
+                      "line",
+                      "productSku",
+                      "plannedQty",
+                      "dueDate",
+                      "status"
+                    ],
+                    "filters": [
+                      "status",
+                      "dueDate"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "工位",
+                  "icon": "layout-grid",
+                  "inline": {
+                    "id": "workstation-inline-list",
+                    "type": "EntityList",
+                    "title": "工位",
+                    "entity": "Workstation",
+                    "columns": [
+                      "stationName",
+                      "line",
+                      "stationType",
+                      "operator",
+                      "status"
+                    ],
+                    "filters": [
+                      "stationType",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "质检",
+                  "icon": "badge-check",
+                  "inline": {
+                    "id": "quality-check-list",
+                    "type": "EntityList",
+                    "title": "质检记录",
+                    "entity": "QualityCheck",
+                    "columns": [
+                      "checkNo",
+                      "workOrder",
+                      "operationStep",
+                      "checkType",
+                      "inspector",
+                      "status"
+                    ],
+                    "filters": [
+                      "checkType",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "review"
+                    ]
+                  }
+                },
+                {
+                  "label": "不合格",
+                  "icon": "triangle-alert",
+                  "inline": {
+                    "id": "nonconformance-list",
+                    "type": "EntityList",
+                    "title": "不合格品",
+                    "entity": "Nonconformance",
+                    "columns": [
+                      "ncrNo",
+                      "qualityCheck",
+                      "defectType",
+                      "severity",
+                      "status"
+                    ],
+                    "filters": [
+                      "defectType",
+                      "severity",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "review"
+                    ]
+                  }
+                },
+                {
+                  "label": "返工",
+                  "icon": "rotate-ccw",
+                  "inline": {
+                    "id": "rework-task-list",
+                    "type": "EntityList",
+                    "title": "返工任务",
+                    "entity": "ReworkTask",
+                    "columns": [
+                      "taskNo",
+                      "nonconformance",
+                      "workstation",
+                      "owner",
+                      "status"
+                    ],
+                    "filters": [
+                      "status",
+                      "owner"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "review"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "mes-equipment-inspector",
+        "type": "SandboxedEmbedView",
+        "title": "产线设备三维巡检",
+        "description": "在制造单元中定位告警、停机与维护工位，选择设备后查看详情并进入返工任务流程。",
+        "entity": "Workstation"
+      },
+      {
+        "id": "workstation-detail",
+        "type": "EntityDetail",
+        "title": "选中工位详情",
+        "entity": "Workstation",
+        "fields": [
+          "stationName",
+          "line",
+          "stationType",
+          "operator",
+          "status",
+          "modelNodeId",
+          "sceneX",
+          "sceneY",
+          "sceneZ"
+        ]
+      },
+      {
+        "id": "mes-production-workspace",
+        "type": "CompositeView",
+        "title": "生产客户与质量交付工作台",
+        "children": [
+          {
+            "inline": {
+              "id": "mes-customer-360",
+              "type": "Customer360View",
+              "title": "生产线 360",
+              "entity": "ProductionLine",
+              "summaryFields": [
+                "tenant"
+              ],
+              "groupField": "lineCode",
+              "categoryField": "plant",
+              "subjectField": "lineName",
+              "ownerField": "supervisor"
+            }
+          },
+          {
+            "inline": {
+              "id": "mes-account-plan",
+              "type": "AccountPlanView",
+              "title": "产线运营计划",
+              "entity": "ProductionLine",
+              "summaryFields": [
+                "tenant"
+              ],
+              "groupField": "lineCode",
+              "categoryField": "plant",
+              "subjectField": "lineName",
+              "ownerField": "supervisor"
+            }
+          },
+          {
+            "inline": {
+              "id": "mes-customer-success",
+              "type": "CustomerSuccessView",
+              "title": "工位运行健康度",
+              "entity": "Workstation",
+              "summaryFields": [
+                "tenant"
+              ],
+              "categoryField": "stationType",
+              "sourceField": "line",
+              "subjectField": "stationName",
+              "statusField": "status",
+              "ownerField": "operator"
+            }
+          },
+          {
+            "inline": {
+              "id": "mes-opportunity-stage",
+              "type": "OpportunityStageView",
+              "title": "生产订单阶段",
+              "entity": "WorkOrder",
+              "summaryFields": [
+                "productSku",
+                "tenant"
+              ],
+              "dateField": "dueDate",
+              "stageField": "status",
+              "valueField": "plannedQty",
+              "sourceField": "line",
+              "subjectField": "orderNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "mes-sales-cadence",
+              "type": "SalesCadenceView",
+              "title": "工序执行节奏",
+              "entity": "OperationStep",
+              "summaryFields": [
+                "tenant"
+              ],
+              "targetField": "workstation",
+              "categoryField": "operationName",
+              "sourceField": "workOrder",
+              "subjectField": "stepNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "mes-service-console",
+              "type": "ServiceConsoleView",
+              "title": "质量不合格服务台",
+              "entity": "Nonconformance",
+              "summaryFields": [
+                "tenant"
+              ],
+              "priorityField": "severity",
+              "sourceField": "qualityCheck",
+              "subjectField": "ncrNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "mes-forecast-commit",
+              "type": "ForecastCommitView",
+              "title": "生产交付预测",
+              "entity": "WorkOrder",
+              "summaryFields": [
+                "productSku",
+                "tenant"
+              ],
+              "dateField": "dueDate",
+              "valueField": "plannedQty",
+              "sourceField": "line",
+              "subjectField": "orderNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "mes-activity-timeline",
+              "type": "ActivityTimelineView",
+              "title": "制造质量审计时间线",
+              "entity": "AuditLog",
+              "summaryFields": [
+                "tenant"
+              ],
+              "descriptionField": "detail",
+              "dateField": "createdAt",
+              "categoryField": "source",
+              "subjectField": "message",
+              "statusField": "level",
+              "ownerField": "actor"
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "work-order-board",
+        "type": "KanbanBoard",
+        "title": "生产工单看板",
+        "entity": "WorkOrder",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "line",
+          "productSku",
+          "plannedQty",
+          "dueDate"
+        ]
+      },
+      {
+        "id": "operation-step-board",
+        "type": "KanbanBoard",
+        "title": "工序步骤看板",
+        "entity": "OperationStep",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "workOrder",
+          "workstation",
+          "operationName"
+        ]
+      },
+      {
+        "id": "quality-check-board",
+        "type": "CompositeView",
+        "title": "质检记录看板",
+        "children": [
+          {
+            "inline": {
+              "id": "quality-check-stats",
+              "type": "StatsGridView",
+              "title": "质量门禁信号",
+              "entity": "QualityCheck",
+              "columns": 3,
+              "stats": [
+                {
+                  "label": "全部质检",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "clipboard-check"
+                },
+                {
+                  "label": "待判定",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "clock"
+                },
+                {
+                  "label": "不合格",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "triangle-alert"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "quality-check-state-board",
+              "type": "KanbanBoard",
+              "title": "质检判定泳道",
+              "entity": "QualityCheck",
+              "actions": [
+                "create",
+                "update",
+                "review"
+              ],
+              "stateField": "status",
+              "cardFields": [
+                "workOrder",
+                "operationStep",
+                "checkType",
+                "inspector"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "nonconformance-board",
+        "type": "TabContainerView",
+        "title": "不合格品看板",
+        "tabs": [
+          {
+            "label": "处置泳道",
+            "icon": "route",
+            "inline": {
+              "id": "nonconformance-state-board",
+              "type": "KanbanBoard",
+              "title": "不合格品处置泳道",
+              "entity": "Nonconformance",
+              "actions": [
+                "create",
+                "update",
+                "review"
+              ],
+              "stateField": "status",
+              "cardFields": [
+                "qualityCheck",
+                "defectType",
+                "severity"
+              ]
+            }
+          },
+          {
+            "label": "风险雷达",
+            "icon": "radar",
+            "inline": {
+              "id": "nonconformance-risk-radar",
+              "type": "RiskRadarView",
+              "title": "不合格品风险雷达",
+              "entity": "Nonconformance",
+              "summaryFields": [
+                "tenant"
+              ],
+              "titleField": "ncrNo",
+              "priorityField": "severity",
+              "categoryField": "defectType",
+              "sourceField": "qualityCheck",
+              "statusField": "status"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rework-task-board",
+        "type": "CompositeView",
+        "title": "返工任务看板",
+        "children": [
+          {
+            "inline": {
+              "id": "rework-owner-queue",
+              "type": "EntityList",
+              "title": "返工责任队列",
+              "entity": "ReworkTask",
+              "columns": [
+                "taskNo",
+                "nonconformance",
+                "workstation",
+                "owner",
+                "status"
+              ],
+              "filters": [
+                "owner",
+                "status"
+              ],
+              "actions": [
+                "create",
+                "update"
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "rework-state-board",
+              "type": "KanbanBoard",
+              "title": "返工复验泳道",
+              "entity": "ReworkTask",
+              "actions": [
+                "review"
+              ],
+              "stateField": "status",
+              "cardFields": [
+                "nonconformance",
+                "workstation",
+                "owner"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "workstation-list",
+        "type": "EntityList",
+        "title": "工位清单",
+        "entity": "Workstation",
+        "columns": [
+          "stationName",
+          "line",
+          "stationType",
+          "operator",
+          "status"
+        ],
+        "filters": [
+          "stationType",
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "material-issue-list",
+        "type": "EntityList",
+        "title": "物料领用",
+        "entity": "MaterialIssue",
+        "columns": [
+          "issueNo",
+          "workOrder",
+          "materialSku",
+          "quantity",
+          "status"
+        ],
+        "filters": [
+          "status",
+          "materialSku"
+        ],
+        "actions": [
+          "export",
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "mes-audit-log",
+        "type": "LogView",
+        "title": "审计日志",
+        "entity": "AuditLog",
+        "timestampField": "createdAt",
+        "messageField": "message",
+        "levelField": "level",
+        "sourceField": "source",
+        "userField": "actor",
+        "detailField": "detail"
+      },
+      {
+        "id": "mes-agent",
+        "type": "AgentPanel",
+        "title": "MES 质量助手",
+        "suggestions": [
+          {
+            "id": "quality-containment",
+            "title": "识别质量围堵项",
+            "description": "汇总失败质检、不合格品和返工任务",
+            "actionLabel": "查看质量"
+          },
+          {
+            "id": "station-blocker",
+            "title": "定位工位阻塞",
+            "description": "按工序状态和工位状态筛选生产阻塞",
+            "actionLabel": "查看工位"
+          },
+          {
+            "id": "material-shortage",
+            "title": "检查缺料风险",
+            "description": "关联生产工单和物料领用状态",
+            "actionLabel": "查看物料"
+          }
+        ]
+      },
+      {
+        "id": "manufacturing-mes-quality--enterprise--record-highlights",
+        "type": "RecordHighlightsView",
+        "title": "Record highlights",
+        "entity": "ProductionLine",
+        "summaryFields": [
+          "lineName",
+          "lineCode",
+          "plant",
+          "supervisor"
+        ]
+      },
+      {
+        "id": "manufacturing-mes-quality--enterprise--global-search",
+        "type": "GlobalSearchView",
+        "title": "Global search",
+        "entity": "ProductionLine",
+        "summaryFields": [
+          "lineName",
+          "lineCode",
+          "plant",
+          "supervisor"
+        ]
+      },
+      {
+        "id": "manufacturing-mes-quality--enterprise--quick-action-bar",
+        "type": "QuickActionBarView",
+        "title": "Quick actions",
+        "entity": "ProductionLine",
+        "summaryFields": [
+          "lineName",
+          "lineCode",
+          "plant",
+          "supervisor"
+        ]
+      },
+      {
+        "id": "manufacturing-mes-quality--enterprise--airecord-summary",
+        "type": "AIRecordSummaryView",
+        "title": "AI record summary",
+        "entity": "ProductionLine",
+        "summaryFields": [
+          "lineName",
+          "lineCode",
+          "plant",
+          "supervisor"
+        ]
+      },
+      {
+        "id": "manufacturing-mes-quality--enterprise--approval-panel",
+        "type": "ApprovalPanelView",
+        "title": "Approval panel",
+        "entity": "ProductionLine",
+        "summaryFields": [
+          "lineName",
+          "lineCode",
+          "plant",
+          "supervisor"
+        ]
+      },
+      {
+        "id": "manufacturing-mes-quality--enterprise--bulk-edit",
+        "type": "BulkEditView",
+        "title": "Bulk edit",
+        "entity": "ProductionLine",
+        "summaryFields": [
+          "lineName",
+          "lineCode",
+          "plant",
+          "supervisor"
+        ]
+      },
+      {
+        "id": "manufacturing-mes-quality--enterprise--import-wizard",
+        "type": "ImportWizardView",
+        "title": "Import wizard",
+        "entity": "ProductionLine",
+        "summaryFields": [
+          "lineName",
+          "lineCode",
+          "plant",
+          "supervisor"
+        ]
+      },
+      {
+        "id": "manufacturing-mes-quality--enterprise--process-timeline",
+        "type": "ProcessTimelineView",
+        "title": "Process timeline",
+        "entity": "ProductionLine",
+        "summaryFields": [
+          "lineName",
+          "lineCode",
+          "plant",
+          "supervisor"
+        ]
+      },
+      {
+        "id": "manufacturing-mes-quality--enterprise--data-quality",
+        "type": "DataQualityView",
+        "title": "Data quality",
+        "entity": "ProductionLine",
+        "summaryFields": [
+          "lineName",
+          "lineCode",
+          "plant",
+          "supervisor"
+        ]
+      },
+      {
+        "id": "manufacturing-mes-quality--enterprise--quick-actions",
+        "type": "QuickActionsView",
+        "title": "Quick actions",
+        "entity": "ProductionLine",
+        "summaryFields": [
+          "lineName",
+          "lineCode",
+          "plant",
+          "supervisor"
+        ]
+      },
+      {
+        "id": "production-line-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "生产线管理",
+        "entity": "ProductionLine",
+        "columns": [
+          "lineName",
+          "lineCode",
+          "plant",
+          "supervisor",
+          "tenant"
+        ],
+        "search": [
+          "lineName",
+          "lineCode",
+          "plant",
+          "tenant"
+        ],
+        "filters": [],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "operation-step-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "工序步骤管理",
+        "entity": "OperationStep",
+        "columns": [
+          "stepNo",
+          "workOrder",
+          "workstation",
+          "operationName",
+          "status",
+          "tenant"
+        ],
+        "search": [
+          "stepNo",
+          "operationName",
+          "tenant"
+        ],
+        "filters": [
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "MES 质量中心",
+        "view": "mes-command-center",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin",
+          "auditor",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "设备三维巡检",
+        "view": "mes-equipment-inspector",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin",
+          "auditor",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "生产客户与质量交付工作台",
+        "view": "mes-production-workspace",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin",
+          "auditor",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "生产工单看板",
+        "view": "work-order-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin",
+          "auditor",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "工序步骤看板",
+        "view": "operation-step-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin",
+          "auditor",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "质检记录看板",
+        "view": "quality-check-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin",
+          "auditor",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "不合格品看板",
+        "view": "nonconformance-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin",
+          "auditor",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "返工任务看板",
+        "view": "rework-task-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin",
+          "auditor",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "工位清单",
+        "view": "workstation-list",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin",
+          "auditor",
+          "super_admin"
+        ]
+      }
+    ]
+  }
+}

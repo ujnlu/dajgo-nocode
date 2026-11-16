@@ -1,0 +1,1622 @@
+{
+  "name": "IT 运维管理",
+  "description": "工单处理、服务器监控和资产管理，含运维日志、告警通知和资产标签",
+  "category": "it",
+  "archetype": "tob-dashboard",
+  "requiredKeywords": [
+    "IT",
+    "运维",
+    "工单",
+    "服务器",
+    "网络",
+    "资产",
+    "DevOps",
+    "技术支持",
+    "helpdesk",
+    "ticket",
+    "server",
+    "infrastructure",
+    "incident",
+    "monitoring",
+    "deploy",
+    "ops"
+  ],
+  "keywords": [
+    "故障",
+    "告警",
+    "监控",
+    "部署",
+    "维护",
+    "配置",
+    "安全",
+    "补丁",
+    "巡检",
+    "机房",
+    "alert",
+    "patch",
+    "firewall",
+    "backup",
+    "SLA"
+  ],
+  "negativeKeywords": [
+    "风电场",
+    "风机",
+    "风电",
+    "wind farm",
+    "turbine"
+  ],
+  "minHits": 1,
+  "schemaVersion": 1,
+  "sourceName": "it-operations",
+  "audience": "tob",
+  "app": {
+    "id": "it_operations",
+    "name": "IT 运维管理",
+    "layout": "sidebar-left",
+    "theme": "dark",
+    "primaryColor": "#0f766e",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "Ticket",
+        "label": "工单",
+        "fields": [
+          {
+            "name": "title",
+            "label": "工单标题",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "ticketNo",
+            "label": "工单号",
+            "type": "autonumber"
+          },
+          {
+            "name": "type",
+            "label": "类型",
+            "type": "select",
+            "options": [
+              "故障",
+              "需求",
+              "咨询",
+              "变更",
+              "安全"
+            ]
+          },
+          {
+            "name": "priority",
+            "label": "优先级",
+            "type": "select",
+            "options": [
+              "P0-紧急",
+              "P1-高",
+              "P2-中",
+              "P3-低"
+            ]
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "待处理",
+                "label": "待处理",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "处理中",
+                "label": "处理中",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "待验证",
+                "label": "待验证",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "已解决",
+                "label": "已解决",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "已关闭",
+                "label": "已关闭",
+                "color": "gray",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "待处理",
+                "to": "处理中",
+                "label": "开始处理",
+                "requireFields": [
+                  "assignee"
+                ]
+              },
+              {
+                "from": "处理中",
+                "to": "待验证",
+                "label": "提交验证",
+                "requireFields": [
+                  "solution"
+                ]
+              },
+              {
+                "from": "待验证",
+                "to": "已解决",
+                "label": "验证通过",
+                "sideEffects": {
+                  "resolvedDate": "$now"
+                },
+                "terminalType": "completed"
+              },
+              {
+                "from": "待处理",
+                "to": "已关闭",
+                "label": "关闭工单",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "处理中",
+                "to": "已关闭",
+                "label": "关闭工单",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "待验证",
+                "to": "已关闭",
+                "label": "关闭工单",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "reporter",
+            "label": "报告人",
+            "type": "user"
+          },
+          {
+            "name": "assignee",
+            "label": "处理人",
+            "type": "user"
+          },
+          {
+            "name": "server",
+            "label": "关联服务器",
+            "type": "relation",
+            "relationEntity": "Server"
+          },
+          {
+            "name": "description",
+            "label": "问题描述",
+            "type": "richText"
+          },
+          {
+            "name": "solution",
+            "label": "解决方案",
+            "type": "richText"
+          },
+          {
+            "name": "createdDate",
+            "label": "创建时间",
+            "type": "createdTime"
+          },
+          {
+            "name": "resolvedDate",
+            "label": "解决时间",
+            "type": "date"
+          }
+        ],
+        "primaryField": "title",
+        "stateField": "status"
+      },
+      {
+        "name": "Server",
+        "label": "服务器",
+        "fields": [
+          {
+            "name": "name",
+            "label": "服务器名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "ip",
+            "label": "IP 地址",
+            "type": "text"
+          },
+          {
+            "name": "type",
+            "label": "类型",
+            "type": "select",
+            "options": [
+              "物理机",
+              "虚拟机",
+              "容器",
+              "云主机"
+            ]
+          },
+          {
+            "name": "os",
+            "label": "操作系统",
+            "type": "select",
+            "options": [
+              "CentOS 7",
+              "Ubuntu 22.04",
+              "Windows Server",
+              "Debian 12",
+              "RHEL 9"
+            ]
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "运行中",
+                "label": "运行中",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "维护中",
+                "label": "维护中",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "故障",
+                "label": "故障",
+                "color": "red",
+                "category": "active",
+                "doneRatio": 60
+              },
+              {
+                "value": "已下线",
+                "label": "已下线",
+                "color": "gray",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "运行中",
+                "to": "维护中",
+                "label": "进入维护"
+              },
+              {
+                "from": "维护中",
+                "to": "运行中",
+                "label": "维护完成",
+                "terminalType": "completed"
+              },
+              {
+                "from": "运行中",
+                "to": "故障",
+                "label": "标记故障"
+              },
+              {
+                "from": "维护中",
+                "to": "故障",
+                "label": "标记故障"
+              },
+              {
+                "from": "故障",
+                "to": "运行中",
+                "label": "故障恢复",
+                "terminalType": "completed"
+              },
+              {
+                "from": "运行中",
+                "to": "已下线",
+                "label": "下线服务器",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "维护中",
+                "to": "已下线",
+                "label": "下线服务器",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "故障",
+                "to": "已下线",
+                "label": "下线服务器",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "cpu",
+            "label": "CPU 核数",
+            "type": "number"
+          },
+          {
+            "name": "memory",
+            "label": "内存 (GB)",
+            "type": "number"
+          },
+          {
+            "name": "disk",
+            "label": "磁盘 (GB)",
+            "type": "number"
+          },
+          {
+            "name": "usage",
+            "label": "CPU 使用率",
+            "type": "number"
+          },
+          {
+            "name": "environment",
+            "label": "环境",
+            "type": "select",
+            "options": [
+              "生产",
+              "预发",
+              "测试",
+              "开发"
+            ]
+          },
+          {
+            "name": "owner",
+            "label": "负责人",
+            "type": "user"
+          },
+          {
+            "name": "location",
+            "label": "机房",
+            "type": "select",
+            "options": [
+              "杭州机房A",
+              "杭州机房B",
+              "北京机房",
+              "上海机房",
+              "AWS",
+              "阿里云"
+            ]
+          },
+          {
+            "name": "lastMaintenance",
+            "label": "上次维护",
+            "type": "date"
+          },
+          {
+            "name": "serverNo",
+            "label": "编号",
+            "type": "autonumber"
+          },
+          {
+            "name": "createdTime",
+            "label": "创建时间",
+            "type": "createdTime"
+          }
+        ],
+        "primaryField": "name",
+        "stateField": "status"
+      },
+      {
+        "name": "Asset",
+        "label": "IT 资产",
+        "fields": [
+          {
+            "name": "name",
+            "label": "资产名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "assetNo",
+            "label": "资产编号",
+            "type": "autonumber"
+          },
+          {
+            "name": "category",
+            "label": "分类",
+            "type": "select",
+            "options": [
+              "笔记本",
+              "台式机",
+              "显示器",
+              "打印机",
+              "网络设备",
+              "外设",
+              "软件许可"
+            ]
+          },
+          {
+            "name": "brand",
+            "label": "品牌",
+            "type": "text"
+          },
+          {
+            "name": "model",
+            "label": "型号",
+            "type": "text"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "在用",
+                "label": "在用",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "空闲",
+                "label": "空闲",
+                "color": "blue",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "维修中",
+                "label": "维修中",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 60
+              },
+              {
+                "value": "已报废",
+                "label": "已报废",
+                "color": "gray",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "空闲",
+                "to": "在用",
+                "label": "领用资产",
+                "requireFields": [
+                  "user"
+                ],
+                "terminalType": "completed"
+              },
+              {
+                "from": "在用",
+                "to": "空闲",
+                "label": "归还入库"
+              },
+              {
+                "from": "在用",
+                "to": "维修中",
+                "label": "送修"
+              },
+              {
+                "from": "空闲",
+                "to": "维修中",
+                "label": "送修"
+              },
+              {
+                "from": "维修中",
+                "to": "空闲",
+                "label": "维修完成"
+              },
+              {
+                "from": "空闲",
+                "to": "已报废",
+                "label": "资产报废",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "维修中",
+                "to": "已报废",
+                "label": "资产报废",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "user",
+            "label": "使用人",
+            "type": "user"
+          },
+          {
+            "name": "department",
+            "label": "所属部门",
+            "type": "department"
+          },
+          {
+            "name": "purchaseDate",
+            "label": "购入日期",
+            "type": "date"
+          },
+          {
+            "name": "price",
+            "label": "购入价格",
+            "type": "currency",
+            "currencySymbol": "¥"
+          },
+          {
+            "name": "warrantyDate",
+            "label": "保修到期",
+            "type": "date"
+          },
+          {
+            "name": "location",
+            "label": "存放位置",
+            "type": "text"
+          },
+          {
+            "name": "notes",
+            "label": "备注",
+            "type": "richText"
+          },
+          {
+            "name": "createdTime",
+            "label": "创建时间",
+            "type": "createdTime"
+          }
+        ],
+        "primaryField": "name",
+        "stateField": "status"
+      }
+    ],
+    "relationships": [
+      {
+        "sourceEntity": "Ticket",
+        "sourceField": "server",
+        "targetEntity": "Server",
+        "type": "relation"
+      }
+    ],
+    "actions": [],
+    "queries": [],
+    "roles": {
+      "defaultRole": "operator",
+      "roles": {
+        "admin": {
+          "label": "管理员",
+          "access": "*"
+        },
+        "manager": {
+          "label": "经理",
+          "entities": {
+            "Ticket": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false,
+              "transitions": [
+                "开始处理",
+                "提交验证",
+                "验证通过",
+                "关闭工单"
+              ]
+            },
+            "Server": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false,
+              "transitions": [
+                "进入维护",
+                "维护完成",
+                "标记故障",
+                "故障恢复",
+                "下线服务器"
+              ]
+            },
+            "Asset": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false,
+              "transitions": [
+                "领用资产",
+                "归还入库",
+                "送修",
+                "维修完成",
+                "资产报废"
+              ]
+            }
+          }
+        },
+        "operator": {
+          "label": "业务人员",
+          "entities": {
+            "Ticket": {
+              "read": "record.reporter == user.id",
+              "create": true,
+              "update": "record.reporter == user.id",
+              "delete": false,
+              "transitions": [
+                "开始处理",
+                "提交验证",
+                "验证通过",
+                "关闭工单"
+              ]
+            },
+            "Server": {
+              "read": "record.owner == user.id",
+              "create": true,
+              "update": "record.owner == user.id",
+              "delete": false,
+              "transitions": [
+                "进入维护",
+                "维护完成",
+                "标记故障",
+                "故障恢复",
+                "下线服务器"
+              ]
+            },
+            "Asset": {
+              "read": "record.user == user.id",
+              "create": true,
+              "update": "record.user == user.id",
+              "delete": false,
+              "transitions": [
+                "领用资产",
+                "归还入库",
+                "送修",
+                "维修完成",
+                "资产报废"
+              ]
+            }
+          }
+        },
+        "auditor": {
+          "label": "审计员",
+          "entities": {
+            "Ticket": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "Server": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "Asset": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "super_admin": {
+          "label": "超级管理员",
+          "entities": {
+            "Ticket": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false,
+              "transitions": [
+                "开始处理",
+                "提交验证",
+                "验证通过",
+                "关闭工单"
+              ]
+            },
+            "Server": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false,
+              "transitions": [
+                "进入维护",
+                "维护完成",
+                "标记故障",
+                "故障恢复",
+                "下线服务器"
+              ]
+            },
+            "Asset": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false,
+              "transitions": [
+                "领用资产",
+                "归还入库",
+                "送修",
+                "维修完成",
+                "资产报废"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "Ticket_owner_scope": {
+          "type": "sharing",
+          "entity": "Ticket",
+          "roles": [
+            "operator"
+          ],
+          "actions": [
+            "read",
+            "update"
+          ],
+          "condition": "record.reporter == user.id"
+        },
+        "Server_owner_scope": {
+          "type": "sharing",
+          "entity": "Server",
+          "roles": [
+            "operator"
+          ],
+          "actions": [
+            "read",
+            "update"
+          ],
+          "condition": "record.owner == user.id"
+        },
+        "Asset_owner_scope": {
+          "type": "sharing",
+          "entity": "Asset",
+          "roles": [
+            "operator"
+          ],
+          "actions": [
+            "read",
+            "update"
+          ],
+          "condition": "record.user == user.id"
+        }
+      },
+      "assignment": {
+        "Ticket_assign_current_user": {
+          "type": "assignment",
+          "label": "工单 owner assignment",
+          "entity": "Ticket",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "reporter": "$user.id"
+            }
+          }
+        },
+        "Server_assign_current_user": {
+          "type": "assignment",
+          "label": "服务器 owner assignment",
+          "entity": "Server",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "owner": "$user.id"
+            }
+          }
+        },
+        "Asset_assign_current_user": {
+          "type": "assignment",
+          "label": "IT 资产 owner assignment",
+          "entity": "Asset",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "user": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {
+        "it-permissions_admin_visibility": {
+          "type": "visibility",
+          "label": "权限管理 visibility",
+          "roles": [
+            "admin"
+          ],
+          "condition": "user.role == \"admin\"",
+          "effect": {
+            "view": "it-permissions",
+            "visible": true
+          }
+        }
+      },
+      "approval": {},
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_Ticket_assign_current_user",
+        "label": "工单 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "Ticket",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "reporter": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_Server_assign_current_user",
+        "label": "服务器 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "Server",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "owner": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_Asset_assign_current_user",
+        "label": "IT 资产 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "Asset",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "user": "$user.id"
+            }
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "ticket-kanban",
+        "type": "KanbanBoard",
+        "title": "工单看板",
+        "entity": "Ticket",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "type",
+          "priority",
+          "assignee"
+        ]
+      },
+      {
+        "id": "it-hub",
+        "type": "CompositeView",
+        "title": "运维中心",
+        "entity": "Server",
+        "stateField": "status",
+        "children": [
+          {
+            "inline": {
+              "id": "it-kpi",
+              "type": "StatsGridView",
+              "title": "运维 KPI",
+              "entity": "Ticket",
+              "columns": 3,
+              "stats": [
+                {
+                  "label": "待处理工单",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "🎫"
+                },
+                {
+                  "label": "服务器总数",
+                  "entity": "Server",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "🖥️"
+                },
+                {
+                  "label": "资产总数",
+                  "entity": "Asset",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "📦"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "data-tabs",
+              "type": "TabContainerView",
+              "title": "数据管理",
+              "tabs": [
+                {
+                  "label": "工单",
+                  "icon": "list",
+                  "inline": {
+                    "id": "ticket-list",
+                    "type": "EntityList",
+                    "title": "工单列表",
+                    "entity": "Ticket",
+                    "columns": [
+                      "title",
+                      "ticketNo",
+                      "type",
+                      "priority",
+                      "status",
+                      "reporter",
+                      "assignee",
+                      "server",
+                      "createdDate"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "export"
+                    ]
+                  }
+                },
+                {
+                  "label": "服务器",
+                  "icon": "settings",
+                  "inline": {
+                    "id": "server-list",
+                    "type": "EntityList",
+                    "variant": "stat-cards",
+                    "title": "服务器列表",
+                    "entity": "Server",
+                    "columns": [
+                      "name",
+                      "ip",
+                      "type",
+                      "os",
+                      "status",
+                      "cpu",
+                      "memory",
+                      "usage",
+                      "environment",
+                      "location"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "export"
+                    ]
+                  }
+                },
+                {
+                  "label": "资产",
+                  "icon": "folder",
+                  "inline": {
+                    "id": "asset-list",
+                    "type": "EntityList",
+                    "title": "资产台账",
+                    "entity": "Asset",
+                    "columns": [
+                      "name",
+                      "assetNo",
+                      "category",
+                      "brand",
+                      "model",
+                      "status",
+                      "user",
+                      "department",
+                      "purchaseDate",
+                      "price"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "export"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "it-service-workspace",
+        "type": "CompositeView",
+        "title": "IT 客户服务与资产成功工作台",
+        "children": [
+          {
+            "inline": {
+              "id": "it-customer-360",
+              "type": "Customer360View",
+              "title": "报修用户 360",
+              "entity": "Ticket",
+              "summaryFields": [
+                "ticketNo",
+                "title",
+                "resolvedDate"
+              ],
+              "descriptionField": "description",
+              "dateField": "createdDate",
+              "priorityField": "priority",
+              "categoryField": "type",
+              "sourceField": "server",
+              "subjectField": "reporter",
+              "statusField": "status",
+              "ownerField": "assignee"
+            }
+          },
+          {
+            "inline": {
+              "id": "it-service-console",
+              "type": "ServiceConsoleView",
+              "title": "IT 工单服务台",
+              "entity": "Ticket",
+              "summaryFields": [
+                "ticketNo",
+                "solution"
+              ],
+              "descriptionField": "description",
+              "dateField": "createdDate",
+              "priorityField": "priority",
+              "targetField": "reporter",
+              "dueField": "resolvedDate",
+              "categoryField": "type",
+              "sourceField": "server",
+              "subjectField": "title",
+              "statusField": "status",
+              "ownerField": "assignee"
+            }
+          },
+          {
+            "inline": {
+              "id": "it-knowledge-suggestion",
+              "type": "KnowledgeSuggestionView",
+              "title": "故障解决方案建议",
+              "entity": "Ticket",
+              "summaryFields": [
+                "solution",
+                "ticketNo"
+              ],
+              "descriptionField": "description",
+              "dateField": "createdDate",
+              "priorityField": "priority",
+              "categoryField": "type",
+              "sourceField": "server",
+              "subjectField": "title",
+              "statusField": "status",
+              "ownerField": "assignee"
+            }
+          },
+          {
+            "inline": {
+              "id": "it-activity-timeline",
+              "type": "ActivityTimelineView",
+              "title": "工单活动时间线",
+              "entity": "Ticket",
+              "summaryFields": [
+                "ticketNo",
+                "reporter"
+              ],
+              "descriptionField": "solution",
+              "dateField": "createdDate",
+              "dueField": "resolvedDate",
+              "categoryField": "type",
+              "sourceField": "server",
+              "subjectField": "title",
+              "statusField": "status",
+              "ownerField": "assignee"
+            }
+          },
+          {
+            "inline": {
+              "id": "it-contact-relationship",
+              "type": "ContactRelationshipView",
+              "title": "报修与处理关系",
+              "entity": "Ticket",
+              "summaryFields": [
+                "server",
+                "ticketNo"
+              ],
+              "descriptionField": "description",
+              "targetField": "assignee",
+              "categoryField": "type",
+              "sourceField": "reporter",
+              "subjectField": "title",
+              "statusField": "status",
+              "ownerField": "assignee"
+            }
+          },
+          {
+            "inline": {
+              "id": "it-account-plan",
+              "type": "AccountPlanView",
+              "title": "服务器运营计划",
+              "entity": "Server",
+              "summaryFields": [
+                "ip",
+                "os",
+                "memory",
+                "disk"
+              ],
+              "dateField": "lastMaintenance",
+              "scoreField": "usage",
+              "groupField": "location",
+              "metricField": "cpu",
+              "categoryField": "environment",
+              "subjectField": "name",
+              "statusField": "status",
+              "ownerField": "owner"
+            }
+          },
+          {
+            "inline": {
+              "id": "it-customer-success",
+              "type": "CustomerSuccessView",
+              "title": "服务器运行健康度",
+              "entity": "Server",
+              "summaryFields": [
+                "ip",
+                "memory",
+                "disk"
+              ],
+              "dateField": "lastMaintenance",
+              "scoreField": "usage",
+              "groupField": "location",
+              "metricField": "cpu",
+              "categoryField": "environment",
+              "subjectField": "name",
+              "statusField": "status",
+              "ownerField": "owner"
+            }
+          },
+          {
+            "inline": {
+              "id": "it-contract-renewal",
+              "type": "ContractRenewalView",
+              "title": "资产维保续期",
+              "entity": "Asset",
+              "summaryFields": [
+                "assetNo",
+                "brand",
+                "model",
+                "department"
+              ],
+              "dateField": "warrantyDate",
+              "targetField": "user",
+              "groupField": "location",
+              "categoryField": "category",
+              "valueField": "price",
+              "subjectField": "name",
+              "statusField": "status"
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "it-analytics",
+        "type": "CompositeView",
+        "title": "运维分析",
+        "children": [
+          {
+            "inline": {
+              "id": "it-dashboard",
+              "type": "Dashboard",
+              "title": "IT 运维概览",
+              "metrics": [
+                {
+                  "id": "ticket-open",
+                  "label": "待处理工单",
+                  "entity": "Ticket",
+                  "aggregate": "count"
+                },
+                {
+                  "id": "server-count",
+                  "label": "服务器总数",
+                  "entity": "Server",
+                  "aggregate": "count"
+                },
+                {
+                  "id": "asset-count",
+                  "label": "资产总数",
+                  "entity": "Asset",
+                  "aggregate": "count"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "it-charts",
+              "type": "ChartView",
+              "title": "运维分析",
+              "charts": [
+                {
+                  "id": "ticket-type",
+                  "chartType": "funnel",
+                  "title": "工单类型分布",
+                  "entity": "Ticket",
+                  "xField": "type",
+                  "aggregate": "count"
+                },
+                {
+                  "id": "ticket-priority",
+                  "chartType": "gauge",
+                  "title": "工单优先级统计",
+                  "entity": "Ticket",
+                  "xField": "priority",
+                  "aggregate": "count"
+                },
+                {
+                  "id": "asset-category",
+                  "chartType": "treemap",
+                  "title": "资产分类统计",
+                  "entity": "Asset",
+                  "xField": "category",
+                  "aggregate": "count"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "ops-log",
+        "type": "LogView",
+        "title": "运维日志",
+        "entity": "Ticket",
+        "timestampField": "createdDate",
+        "messageField": "title",
+        "levelField": "priority",
+        "sourceField": "type",
+        "userField": "assignee"
+      },
+      {
+        "id": "alert-notifications",
+        "type": "NotificationView",
+        "title": "告警通知",
+        "entity": "Ticket",
+        "titleField": "title",
+        "dateField": "createdDate",
+        "typeField": "type",
+        "readField": "status",
+        "messageField": "description"
+      },
+      {
+        "id": "asset-catalog",
+        "type": "CatalogView",
+        "title": "资产目录",
+        "entity": "Asset",
+        "columns": 3,
+        "descriptionField": "model",
+        "categoryField": "category",
+        "nameField": "name",
+        "priceField": "price"
+      },
+      {
+        "id": "asset-qrcode",
+        "type": "QRCodeView",
+        "title": "资产标签",
+        "entity": "Asset",
+        "format": "both",
+        "valueField": "assetNo",
+        "labelField": "name"
+      },
+      {
+        "id": "it-permissions",
+        "type": "PermissionView",
+        "title": "权限管理",
+        "entity": "Server",
+        "layout": "matrix",
+        "roleField": "environment"
+      },
+      {
+        "id": "it-settings",
+        "type": "SettingsView",
+        "title": "系统配置",
+        "entity": "Server",
+        "layout": "sidebar",
+        "sections": [
+          {
+            "title": "服务器默认配置",
+            "fields": [
+              "os",
+              "cpu",
+              "memory",
+              "disk"
+            ],
+            "icon": "🖥️"
+          },
+          {
+            "title": "环境管理",
+            "fields": [
+              "environment",
+              "location"
+            ],
+            "icon": "🌐"
+          },
+          {
+            "title": "维护策略",
+            "fields": [
+              "lastMaintenance",
+              "status"
+            ],
+            "icon": "🔧"
+          }
+        ]
+      },
+      {
+        "id": "it-agent",
+        "type": "AgentPanel",
+        "title": "运维助手",
+        "suggestions": [
+          {
+            "id": "create-ticket",
+            "title": "提交工单",
+            "description": "快速创建故障或需求工单",
+            "actionLabel": "新建工单"
+          },
+          {
+            "id": "server-status",
+            "title": "服务器巡检",
+            "description": "查看服务器运行状态和告警",
+            "actionLabel": "开始巡检"
+          },
+          {
+            "id": "asset-report",
+            "title": "资产盘点",
+            "description": "生成各部门 IT 资产清单",
+            "actionLabel": "生成报表"
+          }
+        ]
+      },
+      {
+        "id": "it-operations--enterprise--record-highlights",
+        "type": "RecordHighlightsView",
+        "title": "Record highlights",
+        "entity": "Ticket",
+        "summaryFields": [
+          "title",
+          "ticketNo",
+          "type",
+          "priority"
+        ]
+      },
+      {
+        "id": "it-operations--enterprise--global-search",
+        "type": "GlobalSearchView",
+        "title": "Global search",
+        "entity": "Ticket",
+        "summaryFields": [
+          "title",
+          "ticketNo",
+          "type",
+          "priority"
+        ]
+      },
+      {
+        "id": "it-operations--enterprise--quick-action-bar",
+        "type": "QuickActionBarView",
+        "title": "Quick actions",
+        "entity": "Ticket",
+        "summaryFields": [
+          "title",
+          "ticketNo",
+          "type",
+          "priority"
+        ]
+      },
+      {
+        "id": "it-operations--enterprise--airecord-summary",
+        "type": "AIRecordSummaryView",
+        "title": "AI record summary",
+        "entity": "Ticket",
+        "summaryFields": [
+          "title",
+          "ticketNo",
+          "type",
+          "priority"
+        ]
+      },
+      {
+        "id": "it-operations--enterprise--approval-panel",
+        "type": "ApprovalPanelView",
+        "title": "Approval panel",
+        "entity": "Ticket",
+        "summaryFields": [
+          "title",
+          "ticketNo",
+          "type",
+          "priority"
+        ]
+      },
+      {
+        "id": "it-operations--enterprise--bulk-edit",
+        "type": "BulkEditView",
+        "title": "Bulk edit",
+        "entity": "Ticket",
+        "summaryFields": [
+          "title",
+          "ticketNo",
+          "type",
+          "priority"
+        ]
+      },
+      {
+        "id": "it-operations--enterprise--import-wizard",
+        "type": "ImportWizardView",
+        "title": "Import wizard",
+        "entity": "Ticket",
+        "summaryFields": [
+          "title",
+          "ticketNo",
+          "type",
+          "priority"
+        ]
+      },
+      {
+        "id": "it-operations--enterprise--service-console",
+        "type": "ServiceConsoleView",
+        "title": "Service console",
+        "entity": "Ticket",
+        "summaryFields": [
+          "title",
+          "ticketNo",
+          "type",
+          "priority"
+        ]
+      },
+      {
+        "id": "it-operations--enterprise--exception-center",
+        "type": "ExceptionCenterView",
+        "title": "Exception center",
+        "entity": "Ticket",
+        "summaryFields": [
+          "title",
+          "ticketNo",
+          "type",
+          "priority"
+        ]
+      },
+      {
+        "id": "it-operations--enterprise--retry-console",
+        "type": "RetryConsoleView",
+        "title": "Retry console",
+        "entity": "Ticket",
+        "summaryFields": [
+          "title",
+          "ticketNo",
+          "type",
+          "priority"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "工单看板",
+        "view": "ticket-kanban",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "运维中心",
+        "view": "it-hub",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "auditor",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "IT 客户服务与资产成功工作台",
+        "view": "it-service-workspace",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "运维分析",
+        "view": "it-analytics",
+        "roles": [
+          "admin",
+          "manager",
+          "auditor",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "运维日志",
+        "view": "ops-log",
+        "roles": [
+          "admin",
+          "auditor",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "告警通知",
+        "view": "alert-notifications",
+        "roles": [
+          "admin",
+          "manager",
+          "auditor",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "资产目录",
+        "view": "asset-catalog",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "auditor",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "资产标签",
+        "view": "asset-qrcode",
+        "roles": [
+          "admin",
+          "auditor"
+        ]
+      }
+    ]
+  }
+}

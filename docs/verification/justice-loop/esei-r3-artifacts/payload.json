@@ -1,0 +1,1082 @@
+{
+  "name": "ESEI Classroom QR Attendance",
+  "subtitle": "Prepare the roster, open a QR check-in, watch the count rise, close the class and send the report.",
+  "audience": "tob",
+  "locale": "en-US",
+  "entities": [
+    {
+      "name": "Teacher",
+      "label": "Teacher",
+      "requestTerm": "教师",
+      "primaryField": "fullName",
+      "fields": [
+        {
+          "name": "fullName",
+          "label": "Teacher name",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "schoolEmail",
+          "label": "ESEI e-mail",
+          "type": "email",
+          "required": true,
+          "validation": {
+            "pattern": "^[A-Za-z0-9._%+-]+@esei\\.es$",
+            "message": "Teacher e-mail must be an @esei.es address."
+          }
+        },
+        {
+          "name": "department",
+          "label": "Programme",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "name": "ClassGroup",
+      "label": "Class",
+      "requestTerm": "班级",
+      "primaryField": "className",
+      "fields": [
+        {
+          "name": "className",
+          "label": "Class name",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "teacher",
+          "label": "Teacher",
+          "type": "relation",
+          "relationEntity": "Teacher",
+          "required": true
+        },
+        {
+          "name": "classDate",
+          "label": "Class date",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "room",
+          "label": "Room",
+          "type": "text"
+        },
+        {
+          "name": "rosterSize",
+          "label": "Students on the roster",
+          "type": "number",
+          "derived": true,
+          "rollup": {
+            "entity": "Student",
+            "via": "classGroup",
+            "aggregate": "count"
+          }
+        },
+        {
+          "name": "shareLink",
+          "label": "Share link for the teacher",
+          "type": "text",
+          "valueTemplate": "{{ $app.publicUrl }}/class-setup?class={{ $record.className | urlencode }}"
+        }
+      ]
+    },
+    {
+      "name": "Student",
+      "label": "Student",
+      "requestTerm": "学生",
+      "primaryField": "assignedNumber",
+      "fields": [
+        {
+          "name": "assignedNumber",
+          "label": "Assigned number",
+          "type": "autonumber",
+          "autonumberFormat": {
+            "prefix": "ESEI-",
+            "padding": 4
+          }
+        },
+        {
+          "name": "fullName",
+          "label": "Student name",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "classGroup",
+          "label": "Class",
+          "type": "relation",
+          "relationEntity": "ClassGroup",
+          "required": true
+        },
+        {
+          "name": "programme",
+          "label": "Programme",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "name": "AttendanceSession",
+      "label": "Attendance session",
+      "requestTerm": "考勤会话",
+      "primaryField": "sessionCode",
+      "fields": [
+        {
+          "name": "sessionCode",
+          "label": "Session code",
+          "type": "autonumber",
+          "autonumberFormat": {
+            "prefix": "SESS-",
+            "date": "YYYYMMDD",
+            "padding": 2,
+            "separator": "-"
+          }
+        },
+        {
+          "name": "classGroup",
+          "label": "Class",
+          "type": "relation",
+          "relationEntity": "ClassGroup",
+          "required": true
+        },
+        {
+          "name": "teacher",
+          "label": "Teacher",
+          "type": "relation",
+          "relationEntity": "Teacher",
+          "required": true
+        },
+        {
+          "name": "sessionDate",
+          "label": "Class date",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "status",
+          "label": "Check-in status",
+          "type": "status",
+          "required": true,
+          "options": [
+            {
+              "value": "prepared",
+              "label": "Prepared",
+              "category": "info"
+            },
+            {
+              "value": "open",
+              "label": "Check-in open",
+              "category": "pending"
+            },
+            {
+              "value": "closed",
+              "label": "Closed",
+              "category": "positive"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "prepared",
+              "to": "open",
+              "label": "Open check-in",
+              "allowedRoles": [
+                "teacher",
+                "coordinator"
+              ],
+              "sideEffects": {
+                "openedAt": "{{ $now }}"
+              }
+            },
+            {
+              "from": "open",
+              "to": "closed",
+              "label": "Close check-in and e-mail the report",
+              "terminalType": "completed",
+              "allowedRoles": [
+                "teacher",
+                "coordinator"
+              ],
+              "sideEffects": {
+                "closedAt": "{{ $now }}"
+              }
+            }
+          ]
+        },
+        {
+          "name": "checkInUrl",
+          "label": "Check-in address",
+          "type": "text",
+          "valueTemplate": "{{ $app.publicUrl }}/checkin?session={{ $record.sessionCode | urlencode }}"
+        },
+        {
+          "name": "qrCode",
+          "label": "Check-in QR code",
+          "type": "image",
+          "imageFit": "contain",
+          "valueTemplate": "https://api.qrserver.com/v1/create-qr-code/?size=320x320&data={{ $app.publicUrl | urlencode }}%2Fcheckin%3Fsession%3D{{ $record.sessionCode | urlencode }}"
+        },
+        {
+          "name": "checkInCount",
+          "label": "Confirmed so far",
+          "type": "number",
+          "derived": true,
+          "rollup": {
+            "entity": "CheckIn",
+            "via": "session",
+            "aggregate": "count"
+          }
+        },
+        {
+          "name": "openedAt",
+          "label": "Check-in opened",
+          "type": "datetime",
+          "derived": true
+        },
+        {
+          "name": "closedAt",
+          "label": "Check-in closed",
+          "type": "datetime",
+          "derived": true
+        }
+      ]
+    },
+    {
+      "name": "CheckIn",
+      "label": "Check-in",
+      "requestTerm": "签到",
+      "primaryField": "assignedNumber",
+      "primaryFieldRepeats": true,
+      "fields": [
+        {
+          "name": "session",
+          "label": "Session",
+          "type": "relation",
+          "relationEntity": "AttendanceSession",
+          "required": true
+        },
+        {
+          "name": "assignedNumber",
+          "label": "Your assigned number",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "student",
+          "label": "Student",
+          "type": "relation",
+          "relationEntity": "Student",
+          "filledBy": "teacher"
+        },
+        {
+          "name": "confirmedAt",
+          "label": "Confirmed at",
+          "type": "datetime",
+          "filledBy": "teacher"
+        }
+      ]
+    },
+    {
+      "name": "AttendanceReport",
+      "label": "Attendance report",
+      "requestTerm": "考勤报告",
+      "primaryField": "reportCode",
+      "fields": [
+        {
+          "name": "reportCode",
+          "label": "Report",
+          "type": "autonumber",
+          "autonumberFormat": {
+            "prefix": "ATT-",
+            "date": "YYYYMMDD",
+            "padding": 2,
+            "separator": "-"
+          }
+        },
+        {
+          "name": "session",
+          "label": "Session",
+          "type": "relation",
+          "relationEntity": "AttendanceSession",
+          "required": true
+        },
+        {
+          "name": "className",
+          "label": "Class",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "classDate",
+          "label": "Class date",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "presentCount",
+          "label": "Present",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "rosterCount",
+          "label": "On the roster",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "recipient",
+          "label": "Sent to",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "sentAt",
+          "label": "Sent at",
+          "type": "datetime",
+          "derived": true
+        }
+      ]
+    }
+  ],
+  "roles": {
+    "defaultRole": "attendee",
+    "roles": {
+      "attendee": {
+        "label": "Student (mobile check-in)",
+        "entities": {
+          "CheckIn": {
+            "read": false,
+            "create": true
+          },
+          "AttendanceSession": {
+            "read": true,
+            "readFields": [
+              "sessionCode",
+              "classGroup",
+              "sessionDate",
+              "status"
+            ]
+          }
+        }
+      },
+      "teacher": {
+        "label": "Teacher",
+        "entities": {
+          "AttendanceSession": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "transitions": true,
+            "actions": true
+          },
+          "CheckIn": {
+            "read": true,
+            "update": true,
+            "delete": true
+          },
+          "ClassGroup": {
+            "read": true,
+            "update": true
+          },
+          "Student": {
+            "read": true
+          },
+          "Teacher": {
+            "read": true
+          },
+          "AttendanceReport": {
+            "read": true
+          }
+        }
+      },
+      "coordinator": {
+        "label": "Roster coordinator",
+        "entities": {
+          "ClassGroup": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "delete": true
+          },
+          "Student": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "delete": true
+          },
+          "Teacher": {
+            "read": true,
+            "create": true,
+            "update": true
+          },
+          "AttendanceSession": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "transitions": true,
+            "actions": true
+          },
+          "CheckIn": {
+            "read": true
+          },
+          "AttendanceReport": {
+            "read": true
+          }
+        }
+      },
+      "officer": {
+        "label": "Programme officer (report recipient)",
+        "entities": {
+          "AttendanceReport": {
+            "read": true
+          },
+          "AttendanceSession": {
+            "read": true
+          },
+          "ClassGroup": {
+            "read": true
+          },
+          "CheckIn": {
+            "read": true
+          }
+        }
+      }
+    }
+  },
+  "queries": [
+    {
+      "id": "open-sessions",
+      "label": "Check-in open now",
+      "source": "AttendanceSession",
+      "where": "record.status == open"
+    },
+    {
+      "id": "closed-sessions",
+      "label": "Finished classes",
+      "source": "AttendanceSession",
+      "where": "record.status == closed"
+    }
+  ],
+  "views": [
+    {
+      "id": "dashboard",
+      "type": "Dashboard",
+      "title": "Attendance today",
+      "route": "/dashboard",
+      "entity": "AttendanceSession",
+      "refreshSeconds": 5,
+      "quickCreate": [
+        "AttendanceSession"
+      ],
+      "metrics": [
+        {
+          "id": "live-confirmed",
+          "label": "Confirmed check-ins",
+          "entity": "CheckIn",
+          "aggregate": "count"
+        },
+        {
+          "id": "sessions-open",
+          "label": "Check-in open",
+          "entity": "AttendanceSession",
+          "aggregate": "count",
+          "query": "open-sessions"
+        },
+        {
+          "id": "students-on-roster",
+          "label": "Students on the roster",
+          "entity": "Student",
+          "aggregate": "count"
+        },
+        {
+          "id": "reports-sent",
+          "label": "Reports sent",
+          "entity": "AttendanceReport",
+          "aggregate": "count"
+        }
+      ]
+    },
+    {
+      "id": "roster-upload",
+      "type": "EntityList",
+      "title": "Student roster (CSV / XLSX upload)",
+      "entity": "Student",
+      "route": "/roster",
+      "pageSize": 50,
+      "columns": [
+        "assignedNumber",
+        "fullName",
+        "classGroup",
+        "programme"
+      ],
+      "filterFields": [
+        "classGroup",
+        "fullName"
+      ],
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ]
+    },
+    {
+      "id": "class-setup",
+      "type": "EntityList",
+      "title": "Attendance setup",
+      "entity": "ClassGroup",
+      "route": "/class-setup",
+      "columns": [
+        "className",
+        "teacher",
+        "classDate",
+        "room",
+        "rosterSize"
+      ],
+      "filterFields": [
+        "teacher",
+        "className"
+      ],
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ]
+    },
+    {
+      "id": "class-detail",
+      "type": "EntityDetail",
+      "title": "Class and share link",
+      "entity": "ClassGroup",
+      "route": "/class",
+      "routeParam": "className",
+      "actions": [
+        "update"
+      ]
+    },
+    {
+      "id": "session-board",
+      "type": "EntityList",
+      "title": "Live check-in",
+      "entity": "AttendanceSession",
+      "route": "/sessions",
+      "refreshSeconds": 5,
+      "columns": [
+        "sessionCode",
+        "classGroup",
+        "teacher",
+        "sessionDate",
+        "checkInCount",
+        "status"
+      ],
+      "filterFields": [
+        "status",
+        "classGroup"
+      ],
+      "actions": [
+        "create",
+        "update"
+      ]
+    },
+    {
+      "id": "session-detail",
+      "type": "EntityDetail",
+      "title": "QR code and live count",
+      "entity": "AttendanceSession",
+      "route": "/session",
+      "routeParam": "sessionCode",
+      "refreshSeconds": 5,
+      "actions": [
+        "update"
+      ]
+    },
+    {
+      "id": "checkin",
+      "type": "EntityForm",
+      "title": "Class check-in",
+      "entity": "CheckIn",
+      "route": "/checkin",
+      "actions": [
+        "create"
+      ]
+    },
+    {
+      "id": "checkin-log",
+      "type": "EntityList",
+      "title": "Confirmed check-ins",
+      "entity": "CheckIn",
+      "route": "/checkins",
+      "refreshSeconds": 5,
+      "columns": [
+        "session",
+        "assignedNumber",
+        "student",
+        "confirmedAt"
+      ],
+      "filterFields": [
+        "session"
+      ]
+    },
+    {
+      "id": "reports",
+      "type": "EntityList",
+      "title": "Attendance reports",
+      "entity": "AttendanceReport",
+      "route": "/reports",
+      "columns": [
+        "reportCode",
+        "className",
+        "classDate",
+        "presentCount",
+        "rosterCount",
+        "recipient"
+      ],
+      "filterFields": [
+        "className"
+      ]
+    },
+    {
+      "id": "teachers",
+      "type": "EntityList",
+      "title": "Teachers",
+      "entity": "Teacher",
+      "route": "/teachers",
+      "columns": [
+        "fullName",
+        "schoolEmail",
+        "department"
+      ],
+      "actions": [
+        "create",
+        "update"
+      ]
+    }
+  ],
+  "navigation": [
+    {
+      "label": "Attendance today",
+      "view": "dashboard",
+      "group": "Today",
+      "roles": [
+        "teacher",
+        "coordinator",
+        "officer"
+      ]
+    },
+    {
+      "label": "Live check-in",
+      "view": "session-board",
+      "group": "Today",
+      "roles": [
+        "teacher",
+        "coordinator"
+      ]
+    },
+    {
+      "label": "QR code and live count",
+      "view": "session-detail",
+      "group": "Today",
+      "roles": [
+        "teacher",
+        "coordinator"
+      ]
+    },
+    {
+      "label": "Confirmed check-ins",
+      "view": "checkin-log",
+      "group": "Today",
+      "roles": [
+        "teacher",
+        "coordinator",
+        "officer"
+      ]
+    },
+    {
+      "label": "Class check-in",
+      "view": "checkin",
+      "group": "Students"
+    },
+    {
+      "label": "Attendance setup",
+      "view": "class-setup",
+      "group": "Roster preparation",
+      "roles": [
+        "coordinator",
+        "teacher"
+      ]
+    },
+    {
+      "label": "Class and share link",
+      "view": "class-detail",
+      "group": "Roster preparation",
+      "roles": [
+        "coordinator",
+        "teacher"
+      ]
+    },
+    {
+      "label": "Student roster (CSV / XLSX upload)",
+      "view": "roster-upload",
+      "group": "Roster preparation",
+      "roles": [
+        "coordinator",
+        "teacher"
+      ]
+    },
+    {
+      "label": "Teachers",
+      "view": "teachers",
+      "group": "Roster preparation",
+      "roles": [
+        "coordinator"
+      ]
+    },
+    {
+      "label": "Attendance reports",
+      "view": "reports",
+      "group": "Reports",
+      "roles": [
+        "teacher",
+        "coordinator",
+        "officer"
+      ]
+    }
+  ],
+  "roleLandingViews": {
+    "attendee": "checkin",
+    "teacher": "dashboard",
+    "coordinator": "class-setup",
+    "officer": "reports"
+  },
+  "actions": [
+    {
+      "id": "close-and-report",
+      "label": "Close check-in and e-mail the report",
+      "entity": "AttendanceSession",
+      "type": "run_workflow",
+      "workflowId": "close-session-report"
+    }
+  ],
+  "workflows": [
+    {
+      "id": "close-session-report",
+      "label": "Close check-in and e-mail the report",
+      "enabled": true,
+      "trigger": {
+        "type": "record_command",
+        "entity": "AttendanceSession",
+        "actionId": "close-and-report",
+        "label": "Close check-in and e-mail the report"
+      },
+      "steps": [
+        {
+          "id": "close",
+          "type": "set_state",
+          "field": "status",
+          "to": "closed"
+        },
+        {
+          "id": "write-report",
+          "type": "create_record",
+          "entity": "AttendanceReport",
+          "values": {
+            "session": "{{ $record.sessionCode }}",
+            "className": "{{ $record.classGroup }}",
+            "classDate": "{{ $record.sessionDate | date }}",
+            "presentCount": "{{ $record.checkInCount }}",
+            "rosterCount": "{{ $record.checkInCount }}",
+            "recipient": "attendance@esei.es",
+            "sentAt": "{{ $now }}"
+          }
+        },
+        {
+          "id": "mail",
+          "type": "notify",
+          "integration": "esei-mail",
+          "title": "Attendance report {{ sessionCode }}",
+          "body": "Class {{ classGroup }} on {{ sessionDate }} closed with {{ checkInCount }} confirmed check-ins. The spreadsheet report is attached in the reports page."
+        }
+      ]
+    }
+  ],
+  "integrations": [
+    {
+      "id": "esei-mail",
+      "kind": "smtp",
+      "label": "ESEI attendance mailbox",
+      "config": {
+        "hostEnv": "SMTP_HOST",
+        "portEnv": "SMTP_PORT",
+        "userEnv": "SMTP_USER",
+        "passwordEnv": "SMTP_PASSWORD",
+        "fromEnv": "SMTP_FROM"
+      }
+    }
+  ],
+  "documents": [
+    {
+      "id": "attendance-sheet",
+      "entity": "AttendanceReport",
+      "label": "Attendance sheet",
+      "kind": "receipt",
+      "fields": [
+        {
+          "label": "Report",
+          "field": "reportCode"
+        },
+        {
+          "label": "Class",
+          "field": "className"
+        },
+        {
+          "label": "Class date",
+          "field": "classDate"
+        },
+        {
+          "label": "Present",
+          "field": "presentCount"
+        },
+        {
+          "label": "On the roster",
+          "field": "rosterCount"
+        },
+        {
+          "label": "Sent to",
+          "field": "recipient"
+        }
+      ]
+    }
+  ],
+  "rules": {
+    "validation": {
+      "esei-teacher-domain": {
+        "type": "validation",
+        "entity": "Teacher",
+        "roles": [
+          "coordinator"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ],
+        "effect": {
+          "refuse": "record.schoolEmail not_matches '@esei.es'",
+          "message": "Teacher e-mail must use the @esei.es domain."
+        }
+      }
+    },
+    "assignment": {
+      "stamp-confirmed-at": {
+        "type": "assignment",
+        "entity": "CheckIn",
+        "roles": [
+          "attendee",
+          "teacher",
+          "coordinator"
+        ],
+        "effect": {
+          "set": {
+            "confirmedAt": "$now"
+          }
+        }
+      }
+    }
+  },
+  "support": {
+    "notice": "ESEI International Business School — classroom QR attendance. Students scan and confirm with the number on the class roster; no student login is required.",
+    "guide": {
+      "label": "How to run a class",
+      "roles": [
+        "coordinator",
+        "teacher",
+        "officer"
+      ],
+      "items": [
+        {
+          "id": "add-teacher",
+          "label": "1 · Add the teacher and their @esei.es e-mail",
+          "entity": "Teacher",
+          "view": "teachers",
+          "requiredFields": [
+            "fullName",
+            "schoolEmail"
+          ]
+        },
+        {
+          "id": "add-class",
+          "label": "2 · Create the class, set teacher and class date, then copy the share link",
+          "entity": "ClassGroup",
+          "view": "class-setup",
+          "requiredFields": [
+            "className",
+            "teacher",
+            "classDate"
+          ]
+        },
+        {
+          "id": "upload-roster",
+          "label": "3 · Import the student roster from CSV or XLSX — each student gets an assigned number",
+          "entity": "Student",
+          "view": "roster-upload",
+          "requiredFields": [
+            "fullName",
+            "classGroup"
+          ]
+        },
+        {
+          "id": "open-session",
+          "label": "4 · Open the session and show the QR code to the class",
+          "entity": "AttendanceSession",
+          "view": "session-detail",
+          "requiredFields": [
+            "classGroup",
+            "teacher"
+          ],
+          "where": {
+            "status": [
+              "open",
+              "closed"
+            ]
+          }
+        },
+        {
+          "id": "collect",
+          "label": "5 · Watch the live count as students confirm on their phones",
+          "entity": "CheckIn",
+          "view": "checkin-log",
+          "requiredFields": [
+            "assignedNumber"
+          ]
+        },
+        {
+          "id": "close-and-send",
+          "label": "6 · Close the check-in — the report is written and e-mailed to the programme officer",
+          "entity": "AttendanceReport",
+          "view": "reports",
+          "requiredFields": [
+            "presentCount",
+            "recipient"
+          ]
+        }
+      ]
+    },
+    "footer": {
+      "about": "ESEI International Business School — Barcelona",
+      "email": "attendance@esei.es"
+    }
+  },
+  "visualSystem": {
+    "colorTokens": [
+      {
+        "token": "canvas",
+        "value": "#f5f6f8"
+      },
+      {
+        "token": "surface",
+        "value": "#ffffff"
+      },
+      {
+        "token": "text",
+        "value": "#101a2e"
+      },
+      {
+        "token": "accent",
+        "value": "#0b2c66"
+      },
+      {
+        "token": "border",
+        "value": "#c9d3e4"
+      }
+    ],
+    "typography": [
+      {
+        "role": "display",
+        "family": "Archivo, Inter, system-ui, sans-serif"
+      },
+      {
+        "role": "body",
+        "family": "Inter, system-ui, sans-serif"
+      },
+      {
+        "role": "utility",
+        "family": "IBM Plex Mono, monospace"
+      }
+    ],
+    "density": "compact",
+    "radius": "small"
+  },
+  "entityPresentation": [
+    {
+      "entityName": "AttendanceSession",
+      "preferredPattern": "Live board with a projected QR panel and a rising confirmed count",
+      "rationale": "The teacher's screen is projected to the room: the code and the number of confirmations are the two things read from the back row."
+    },
+    {
+      "entityName": "Student",
+      "preferredPattern": "Imported roster table keyed by assigned number",
+      "rationale": "The roster arrives as a spreadsheet and is read by number, not by name."
+    },
+    {
+      "entityName": "CheckIn",
+      "preferredPattern": "Append-only confirmation log with class and time",
+      "rationale": "A check-in is evidence, read in order of arrival."
+    },
+    {
+      "entityName": "AttendanceReport",
+      "preferredPattern": "Protected document envelope with recipient and counts",
+      "rationale": "The report is what leaves the building; it names who received it."
+    },
+    {
+      "entityName": "ClassGroup",
+      "preferredPattern": "Setup card with teacher, date and a copyable share link",
+      "rationale": "The coordinator hands this class to the teacher through the link."
+    },
+    {
+      "entityName": "Teacher",
+      "preferredPattern": "Compact directory with the school mail domain enforced",
+      "rationale": "The only thing that matters here is that the address is an @esei.es one."
+    }
+  ],
+  "knowledge": {
+    "industryKnowledge": {
+      "processes": [
+        "The roster coordinator prepares the class and its student list before the lecture; the teacher only opens the session and shows the code.",
+        "A student confirms with the number the roster assigned them, which is what makes proxy attendance harder than a name on a list.",
+        "The class starts when the teacher closes the check-in; the report leaves for the programme officer at that moment."
+      ],
+      "permissions": [
+        "The student surface takes a number and returns a confirmation; it never lists who else has checked in.",
+        "Only the teacher and the coordinator may open or close a session."
+      ]
+    },
+    "acceptanceCriteria": {
+      "criticalFlows": [
+        "Coordinator imports a CSV or XLSX roster into a class, hands the share link to the teacher, the teacher opens the session and projects the QR code, students confirm from a phone, the count rises without a reload, the teacher closes the session and a report row is written and mailed."
+      ]
+    }
+  },
+  "evalAccess": {
+    "passcode": "EvalOnly!2026",
+    "scope": "elevated",
+    "loginPath": "/login",
+    "accounts": [
+      {
+        "identifier": "eval.role1@example.test",
+        "role": "coordinator"
+      },
+      {
+        "identifier": "teacher@esei.es",
+        "role": "teacher"
+      },
+      {
+        "identifier": "coordinator@esei.es",
+        "role": "coordinator"
+      },
+      {
+        "identifier": "officer@esei.es",
+        "role": "officer"
+      }
+    ]
+  }
+}

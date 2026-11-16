@@ -1,0 +1,1720 @@
+{
+  "name": "理赔审批案件工作台",
+  "description": "面向保险理赔、售后申诉、合规审核的证据、审批、状态历史和审计工作台",
+  "category": "custom",
+  "archetype": "tob-pipeline",
+  "requiredKeywords": [
+    "理赔",
+    "保单",
+    "保险",
+    "索赔",
+    "赔付",
+    "审核案件",
+    "证据审核",
+    "claim",
+    "claims",
+    "policy",
+    "insurance",
+    "casework",
+    "evidence review"
+  ],
+  "keywords": [
+    "案件",
+    "审批",
+    "证据",
+    "材料",
+    "附件",
+    "调查",
+    "定损",
+    "赔案",
+    "风控",
+    "评论",
+    "状态历史",
+    "审计",
+    "客户",
+    "受理",
+    "拒赔",
+    "补充材料",
+    "approval",
+    "audit",
+    "document",
+    "status history",
+    "investigation",
+    "fraud"
+  ],
+  "prioritySignals": [
+    "理赔",
+    "保单",
+    "证据",
+    "赔付",
+    "claim",
+    "claims",
+    "policy",
+    "evidence"
+  ],
+  "negativeKeywords": [
+    "销售线索",
+    "商机",
+    "餐厅",
+    "官网",
+    "landing",
+    "portfolio"
+  ],
+  "primaryGoals": [
+    "triage claim cases with evidence and approval status",
+    "preserve auditable decision history"
+  ],
+  "conversionActions": [
+    "submit claim",
+    "review evidence",
+    "approve payout"
+  ],
+  "modulePacks": [
+    "proof",
+    "lead-gen"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "claims-casework",
+  "audience": "tob",
+  "app": {
+    "id": "claims_casework",
+    "name": "理赔审批案件工作台",
+    "layout": "sidebar-left",
+    "theme": "default",
+    "primaryColor": "#0f766e",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "Policy",
+        "label": "保单",
+        "fields": [
+          {
+            "name": "policyNo",
+            "label": "保单号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "holderName",
+            "label": "投保人",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "productType",
+            "label": "险种",
+            "type": "select",
+            "options": [
+              "车险",
+              "财产险",
+              "责任险",
+              "健康险",
+              "旅行险"
+            ]
+          },
+          {
+            "name": "premium",
+            "label": "保费",
+            "type": "currency",
+            "currencySymbol": "¥"
+          },
+          {
+            "name": "coverageAmount",
+            "label": "保额",
+            "type": "currency",
+            "currencySymbol": "¥"
+          },
+          {
+            "name": "startDate",
+            "label": "生效日期",
+            "type": "date"
+          },
+          {
+            "name": "endDate",
+            "label": "到期日期",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "保单状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "生效中",
+                "label": "生效中",
+                "color": "green",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "即将到期",
+                "label": "即将到期",
+                "color": "orange",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "已终止",
+                "label": "已终止",
+                "color": "gray",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "生效中",
+                "to": "即将到期",
+                "label": "开始处理"
+              },
+              {
+                "from": "生效中",
+                "to": "已终止",
+                "label": "取消",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "即将到期",
+                "to": "已终止",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          }
+        ],
+        "primaryField": "policyNo",
+        "stateField": "status"
+      },
+      {
+        "name": "Claim",
+        "label": "理赔案件",
+        "fields": [
+          {
+            "name": "claimNo",
+            "label": "案件号",
+            "type": "autonumber"
+          },
+          {
+            "name": "policy",
+            "label": "关联保单",
+            "type": "relation",
+            "required": true,
+            "relationEntity": "Policy"
+          },
+          {
+            "name": "claimant",
+            "label": "申请人",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "claimType",
+            "label": "理赔类型",
+            "type": "select",
+            "options": [
+              "车辆损失",
+              "第三方责任",
+              "财产损失",
+              "医疗费用",
+              "行程取消"
+            ]
+          },
+          {
+            "name": "amountClaimed",
+            "label": "申请金额",
+            "type": "currency",
+            "currencySymbol": "¥"
+          },
+          {
+            "name": "amountApproved",
+            "label": "核定金额",
+            "type": "currency",
+            "currencySymbol": "¥"
+          },
+          {
+            "name": "riskScore",
+            "label": "风险评分",
+            "type": "number"
+          },
+          {
+            "name": "incidentDate",
+            "label": "出险日期",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "案件状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "已提交",
+                "label": "已提交",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "材料审核",
+                "label": "材料审核",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "调查中",
+                "label": "调查中",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "待审批",
+                "label": "待审批",
+                "color": "orange",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "已赔付",
+                "label": "已赔付",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "已拒赔",
+                "label": "已拒赔",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              },
+              {
+                "value": "需补材料",
+                "label": "需补材料",
+                "color": "purple",
+                "category": "active",
+                "doneRatio": 90
+              }
+            ],
+            "transitions": [
+              {
+                "from": "已提交",
+                "to": "材料审核",
+                "label": "开始审核",
+                "requireFields": [
+                  "policy",
+                  "claimant"
+                ]
+              },
+              {
+                "from": "材料审核",
+                "to": "调查中",
+                "label": "转调查",
+                "screen": {
+                  "title": "调查原因",
+                  "fields": [
+                    {
+                      "name": "reviewNote",
+                      "label": "调查原因",
+                      "type": "textarea",
+                      "required": true
+                    }
+                  ]
+                }
+              },
+              {
+                "from": "材料审核",
+                "to": "需补材料",
+                "label": "要求补材料"
+              },
+              {
+                "from": "材料审核",
+                "to": "待审批",
+                "label": "提交审批",
+                "requireFields": [
+                  "amountApproved"
+                ]
+              },
+              {
+                "from": "调查中",
+                "to": "待审批",
+                "label": "提交审批",
+                "requireFields": [
+                  "amountApproved"
+                ]
+              },
+              {
+                "from": "待审批",
+                "to": "已赔付",
+                "label": "批准赔付",
+                "terminalType": "completed"
+              },
+              {
+                "from": "材料审核",
+                "to": "已拒赔",
+                "label": "拒赔",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "调查中",
+                "to": "已拒赔",
+                "label": "拒赔",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "待审批",
+                "to": "已拒赔",
+                "label": "拒赔",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "需补材料",
+                "to": "材料审核",
+                "label": "材料已补齐"
+              },
+              {
+                "from": "已赔付",
+                "to": "需补材料",
+                "label": "开始处理"
+              },
+              {
+                "from": "已提交",
+                "to": "已拒赔",
+                "label": "取消",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "需补材料",
+                "to": "已拒赔",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "reviewNote",
+            "label": "审核意见",
+            "type": "richText"
+          },
+          {
+            "name": "owner",
+            "label": "处理人",
+            "type": "user"
+          }
+        ],
+        "primaryField": "claimNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_Claim_approval_policy",
+            "label": "理赔案件审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_Claim_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "Evidence",
+        "label": "证据材料",
+        "fields": [
+          {
+            "name": "claim",
+            "label": "理赔案件",
+            "type": "relation",
+            "required": true,
+            "relationEntity": "Claim"
+          },
+          {
+            "name": "title",
+            "label": "材料名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "type",
+            "label": "材料类型",
+            "type": "select",
+            "options": [
+              "事故照片",
+              "维修发票",
+              "诊断证明",
+              "报案记录",
+              "第三方证明",
+              "其他"
+            ]
+          },
+          {
+            "name": "file",
+            "label": "文件",
+            "type": "file"
+          },
+          {
+            "name": "status",
+            "label": "材料状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "待核验",
+                "label": "待核验",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "有效",
+                "label": "有效",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "存疑",
+                "label": "存疑",
+                "color": "orange",
+                "category": "active",
+                "doneRatio": 60
+              },
+              {
+                "value": "无效",
+                "label": "无效",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "待核验",
+                "to": "有效",
+                "label": "确认完成",
+                "terminalType": "completed"
+              },
+              {
+                "from": "有效",
+                "to": "存疑",
+                "label": "开始处理"
+              },
+              {
+                "from": "待核验",
+                "to": "无效",
+                "label": "取消",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "存疑",
+                "to": "无效",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "uploadedBy",
+            "label": "上传人",
+            "type": "text"
+          },
+          {
+            "name": "uploadedAt",
+            "label": "上传时间",
+            "type": "createdTime"
+          }
+        ],
+        "primaryField": "title",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_Evidence_approval_policy",
+            "label": "证据材料审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_Evidence_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "ClaimComment",
+        "label": "案件评论",
+        "fields": [
+          {
+            "name": "claim",
+            "label": "理赔案件",
+            "type": "relation",
+            "relationEntity": "Claim"
+          },
+          {
+            "name": "author",
+            "label": "评论人",
+            "type": "user"
+          },
+          {
+            "name": "content",
+            "label": "内容",
+            "type": "richText"
+          },
+          {
+            "name": "createdAt",
+            "label": "评论时间",
+            "type": "createdTime"
+          }
+        ],
+        "primaryField": "content"
+      },
+      {
+        "name": "ClaimAuditLog",
+        "label": "审计记录",
+        "fields": [
+          {
+            "name": "claim",
+            "label": "理赔案件",
+            "type": "relation",
+            "relationEntity": "Claim"
+          },
+          {
+            "name": "message",
+            "label": "审计消息",
+            "type": "text"
+          },
+          {
+            "name": "level",
+            "label": "级别",
+            "type": "status",
+            "options": [
+              "info",
+              "warn",
+              "error"
+            ]
+          },
+          {
+            "name": "actor",
+            "label": "操作人",
+            "type": "user"
+          },
+          {
+            "name": "source",
+            "label": "来源",
+            "type": "select",
+            "options": [
+              "case",
+              "evidence",
+              "approval",
+              "system"
+            ]
+          },
+          {
+            "name": "detail",
+            "label": "详情",
+            "type": "richText"
+          },
+          {
+            "name": "createdAt",
+            "label": "时间",
+            "type": "createdTime"
+          }
+        ],
+        "primaryField": "message",
+        "stateField": "level",
+        "actions": [
+          {
+            "id": "submit_ClaimAuditLog_approval_policy",
+            "label": "审计记录审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_ClaimAuditLog_approval_policy"
+          }
+        ]
+      }
+    ],
+    "relationships": [
+      {
+        "sourceEntity": "Claim",
+        "sourceField": "policy",
+        "targetEntity": "Policy",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "Evidence",
+        "sourceField": "claim",
+        "targetEntity": "Claim",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "ClaimComment",
+        "sourceField": "claim",
+        "targetEntity": "Claim",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "ClaimAuditLog",
+        "sourceField": "claim",
+        "targetEntity": "Claim",
+        "type": "relation"
+      }
+    ],
+    "actions": [
+      {
+        "entity": "Claim",
+        "id": "submit_Claim_approval_policy",
+        "label": "理赔案件审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_Claim_approval_policy"
+      },
+      {
+        "entity": "Evidence",
+        "id": "submit_Evidence_approval_policy",
+        "label": "证据材料审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_Evidence_approval_policy"
+      },
+      {
+        "entity": "ClaimAuditLog",
+        "id": "submit_ClaimAuditLog_approval_policy",
+        "label": "审计记录审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_ClaimAuditLog_approval_policy"
+      }
+    ],
+    "queries": [],
+    "roles": {
+      "defaultRole": "operator",
+      "roles": {
+        "admin": {
+          "label": "管理员",
+          "access": "*"
+        },
+        "manager": {
+          "label": "经理",
+          "entities": {
+            "Policy": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "Claim": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "Evidence": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ClaimComment": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ClaimAuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "operator": {
+          "label": "业务人员",
+          "entities": {
+            "Policy": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "Claim": {
+              "read": "record.owner == user.id",
+              "create": true,
+              "update": "record.owner == user.id",
+              "delete": false
+            },
+            "Evidence": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ClaimComment": {
+              "read": "record.author == user.id",
+              "create": true,
+              "update": "record.author == user.id",
+              "delete": false
+            },
+            "ClaimAuditLog": {
+              "read": "record.actor == user.id",
+              "create": true,
+              "update": "record.actor == user.id",
+              "delete": false
+            }
+          }
+        },
+        "auditor": {
+          "label": "审计员",
+          "entities": {
+            "Policy": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "Claim": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "Evidence": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "ClaimComment": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "ClaimAuditLog": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "super_admin": {
+          "label": "超级管理员",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "Claim_owner_scope": {
+          "type": "sharing",
+          "entity": "Claim",
+          "roles": [
+            "operator"
+          ],
+          "actions": [
+            "read",
+            "update"
+          ],
+          "condition": "record.owner == user.id"
+        },
+        "ClaimComment_owner_scope": {
+          "type": "sharing",
+          "entity": "ClaimComment",
+          "roles": [
+            "operator"
+          ],
+          "actions": [
+            "read",
+            "update"
+          ],
+          "condition": "record.author == user.id"
+        },
+        "ClaimAuditLog_owner_scope": {
+          "type": "sharing",
+          "entity": "ClaimAuditLog",
+          "roles": [
+            "operator"
+          ],
+          "actions": [
+            "read",
+            "update"
+          ],
+          "condition": "record.actor == user.id"
+        }
+      },
+      "assignment": {
+        "Claim_assign_current_user": {
+          "type": "assignment",
+          "label": "理赔案件 owner assignment",
+          "entity": "Claim",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "owner": "$user.id"
+            }
+          }
+        },
+        "ClaimComment_assign_current_user": {
+          "type": "assignment",
+          "label": "案件评论 owner assignment",
+          "entity": "ClaimComment",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "author": "$user.id"
+            }
+          }
+        },
+        "ClaimAuditLog_assign_current_user": {
+          "type": "assignment",
+          "label": "审计记录 owner assignment",
+          "entity": "ClaimAuditLog",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "actor": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {
+        "claim-audit-log_admin_visibility": {
+          "type": "visibility",
+          "label": "审计日志 visibility",
+          "roles": [
+            "admin"
+          ],
+          "condition": "user.role == \"admin\"",
+          "effect": {
+            "view": "claim-audit-log",
+            "visible": true
+          }
+        }
+      },
+      "approval": {
+        "Claim_approval_policy": {
+          "type": "approval",
+          "label": "理赔案件审批规则",
+          "entity": "Claim",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "triggerStates": [
+              "材料审核"
+            ]
+          }
+        },
+        "Evidence_approval_policy": {
+          "type": "approval",
+          "label": "证据材料审批规则",
+          "entity": "Evidence",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "triggerStates": [
+              "待核验"
+            ]
+          }
+        },
+        "ClaimAuditLog_approval_policy": {
+          "type": "approval",
+          "label": "审计记录审批规则",
+          "entity": "ClaimAuditLog",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "level"
+          }
+        }
+      },
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_Claim_assign_current_user",
+        "label": "理赔案件 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "Claim",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "owner": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_ClaimComment_assign_current_user",
+        "label": "案件评论 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "ClaimComment",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "author": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_ClaimAuditLog_assign_current_user",
+        "label": "审计记录 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "ClaimAuditLog",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "actor": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_Claim_approval_policy",
+        "label": "理赔案件 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "Claim",
+          "actionId": "submit_Claim_approval_policy",
+          "label": "理赔案件 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_Claim_approval_policy",
+            "policyId": "policy_Claim_approval_policy",
+            "requiredApprovals": 1
+          }
+        ]
+      },
+      {
+        "id": "rule_Evidence_approval_policy",
+        "label": "证据材料 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "Evidence",
+          "actionId": "submit_Evidence_approval_policy",
+          "label": "证据材料 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_Evidence_approval_policy",
+            "policyId": "policy_Evidence_approval_policy",
+            "requiredApprovals": 1
+          }
+        ]
+      },
+      {
+        "id": "rule_ClaimAuditLog_approval_policy",
+        "label": "审计记录 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "ClaimAuditLog",
+          "actionId": "submit_ClaimAuditLog_approval_policy",
+          "label": "审计记录 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_ClaimAuditLog_approval_policy",
+            "policyId": "policy_ClaimAuditLog_approval_policy",
+            "requiredApprovals": 1
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "claims-payout-responsibility-workspace",
+        "type": "CompositeView",
+        "title": "保单责任、证据核验、审批与赔付",
+        "children": [
+          {
+            "viewId": "claim-kanban"
+          },
+          {
+            "viewId": "evidence-files"
+          },
+          {
+            "viewId": "claim-detail"
+          },
+          {
+            "viewId": "claims-analytics"
+          }
+        ],
+        "spacing": "compact"
+      },
+      {
+        "id": "claims-command-center",
+        "type": "CompositeView",
+        "title": "理赔指挥台",
+        "children": [
+          {
+            "inline": {
+              "id": "claims-kpi",
+              "type": "StatsGridView",
+              "title": "理赔指标",
+              "entity": "Claim",
+              "columns": 3,
+              "stats": [
+                {
+                  "label": "案件总数",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "📁"
+                },
+                {
+                  "label": "申请金额",
+                  "field": "amountClaimed",
+                  "aggregation": "sum",
+                  "format": "currency",
+                  "icon": "💰"
+                },
+                {
+                  "label": "平均风险",
+                  "field": "riskScore",
+                  "aggregation": "average",
+                  "format": "number",
+                  "icon": "⚠️"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "claims-tabs",
+              "type": "TabContainerView",
+              "title": "案件工作区",
+              "tabs": [
+                {
+                  "label": "案件",
+                  "icon": "list",
+                  "inline": {
+                    "id": "claim-list",
+                    "type": "EntityList",
+                    "title": "理赔案件",
+                    "entity": "Claim",
+                    "columns": [
+                      "claimNo",
+                      "policy",
+                      "claimant",
+                      "claimType",
+                      "amountClaimed",
+                      "amountApproved",
+                      "riskScore",
+                      "status",
+                      "owner"
+                    ],
+                    "filters": [
+                      "status",
+                      "claimType",
+                      "owner"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "review",
+                      "approve",
+                      "export"
+                    ]
+                  }
+                },
+                {
+                  "label": "保单",
+                  "icon": "folder",
+                  "inline": {
+                    "id": "policy-list",
+                    "type": "EntityList",
+                    "title": "保单列表",
+                    "entity": "Policy",
+                    "columns": [
+                      "policyNo",
+                      "holderName",
+                      "productType",
+                      "premium",
+                      "coverageAmount",
+                      "status",
+                      "endDate"
+                    ],
+                    "filters": [
+                      "status",
+                      "productType"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "export"
+                    ]
+                  }
+                },
+                {
+                  "label": "证据",
+                  "icon": "file",
+                  "inline": {
+                    "id": "evidence-list",
+                    "type": "EntityList",
+                    "title": "证据材料",
+                    "entity": "Evidence",
+                    "columns": [
+                      "claim",
+                      "title",
+                      "type",
+                      "status",
+                      "uploadedBy",
+                      "uploadedAt"
+                    ],
+                    "filters": [
+                      "status",
+                      "type"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "review",
+                      "export"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "claims-customer-workspace",
+        "type": "CompositeView",
+        "title": "保单客户与理赔服务工作台",
+        "children": [
+          {
+            "inline": {
+              "id": "claims-customer-360",
+              "type": "Customer360View",
+              "title": "保单客户 360",
+              "entity": "Policy",
+              "summaryFields": [
+                "policyNo",
+                "premium",
+                "startDate"
+              ],
+              "dateField": "endDate",
+              "categoryField": "productType",
+              "valueField": "coverageAmount",
+              "subjectField": "holderName",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "claims-service-console",
+              "type": "ServiceConsoleView",
+              "title": "理赔案件服务台",
+              "entity": "Claim",
+              "summaryFields": [
+                "claimant",
+                "amountApproved"
+              ],
+              "descriptionField": "reviewNote",
+              "dateField": "incidentDate",
+              "priorityField": "riskScore",
+              "categoryField": "claimType",
+              "valueField": "amountClaimed",
+              "sourceField": "policy",
+              "subjectField": "claimNo",
+              "statusField": "status",
+              "ownerField": "owner"
+            }
+          },
+          {
+            "inline": {
+              "id": "claims-activity-timeline",
+              "type": "ActivityTimelineView",
+              "title": "理赔审计时间线",
+              "entity": "ClaimAuditLog",
+              "summaryFields": [
+                "claim"
+              ],
+              "descriptionField": "detail",
+              "dateField": "createdAt",
+              "categoryField": "source",
+              "sourceField": "claim",
+              "subjectField": "message",
+              "statusField": "level",
+              "ownerField": "actor"
+            }
+          },
+          {
+            "inline": {
+              "id": "claims-contact-relationship",
+              "type": "ContactRelationshipView",
+              "title": "保单与索赔关系",
+              "entity": "Claim",
+              "summaryFields": [
+                "owner",
+                "amountApproved"
+              ],
+              "descriptionField": "reviewNote",
+              "scoreField": "riskScore",
+              "targetField": "claimant",
+              "categoryField": "claimType",
+              "valueField": "amountClaimed",
+              "sourceField": "policy",
+              "subjectField": "claimNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "claims-contract-renewal",
+              "type": "ContractRenewalView",
+              "title": "保单到期与续保",
+              "entity": "Policy",
+              "summaryFields": [
+                "holderName",
+                "coverageAmount",
+                "startDate"
+              ],
+              "dateField": "endDate",
+              "categoryField": "productType",
+              "valueField": "premium",
+              "subjectField": "policyNo",
+              "statusField": "status"
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "claim-kanban",
+        "type": "KanbanBoard",
+        "title": "理赔流程",
+        "entity": "Claim",
+        "actions": [
+          "update",
+          "review",
+          "approve"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "claimant",
+          "claimType",
+          "amountClaimed",
+          "riskScore",
+          "owner"
+        ]
+      },
+      {
+        "id": "claim-detail",
+        "type": "DetailView",
+        "title": "案件详情",
+        "entity": "Claim",
+        "layout": "split",
+        "titleField": "claimNo",
+        "subtitleField": "claimant",
+        "sections": [
+          {
+            "title": "案件信息",
+            "fields": [
+              "policy",
+              "claimType",
+              "incidentDate",
+              "status",
+              "owner"
+            ],
+            "columns": 2
+          },
+          {
+            "title": "金额与风险",
+            "fields": [
+              "amountClaimed",
+              "amountApproved",
+              "riskScore"
+            ],
+            "columns": 3
+          },
+          {
+            "title": "审核意见",
+            "fields": [
+              "reviewNote"
+            ],
+            "columns": 1
+          }
+        ]
+      },
+      {
+        "id": "evidence-files",
+        "type": "FileManagerView",
+        "title": "证据文件",
+        "entity": "Evidence",
+        "layout": "grid",
+        "dateField": "uploadedAt",
+        "typeField": "type",
+        "nameField": "title"
+      },
+      {
+        "id": "claim-comments",
+        "type": "CommentsView",
+        "title": "案件讨论",
+        "entity": "ClaimComment",
+        "dateField": "createdAt",
+        "contentField": "content",
+        "authorField": "author"
+      },
+      {
+        "id": "claims-analytics",
+        "type": "ChartView",
+        "title": "理赔分析",
+        "charts": [
+          {
+            "id": "claim-status",
+            "chartType": "funnel",
+            "title": "案件状态分布",
+            "entity": "Claim",
+            "xField": "status",
+            "aggregate": "count"
+          },
+          {
+            "id": "claim-type",
+            "chartType": "bar",
+            "title": "理赔类型",
+            "entity": "Claim",
+            "xField": "claimType",
+            "aggregate": "count"
+          },
+          {
+            "id": "risk-score",
+            "chartType": "gauge",
+            "title": "平均风险评分",
+            "entity": "Claim",
+            "yField": "riskScore",
+            "aggregate": "average"
+          }
+        ]
+      },
+      {
+        "id": "claim-audit-log",
+        "type": "LogView",
+        "title": "审计日志",
+        "entity": "ClaimAuditLog",
+        "timestampField": "createdAt",
+        "messageField": "message",
+        "levelField": "level",
+        "sourceField": "source",
+        "userField": "actor",
+        "detailField": "detail"
+      },
+      {
+        "id": "claims-agent",
+        "type": "AgentPanel",
+        "title": "理赔助手",
+        "suggestions": [
+          {
+            "id": "high-risk",
+            "title": "高风险案件",
+            "description": "筛出风险评分高且待审批的案件",
+            "actionLabel": "查看案件"
+          },
+          {
+            "id": "missing-evidence",
+            "title": "缺失材料",
+            "description": "检查仍处于需补材料的案件并生成通知",
+            "actionLabel": "检查材料"
+          },
+          {
+            "id": "payout-review",
+            "title": "赔付复核",
+            "description": "对比申请金额和核定金额，标记异常差异",
+            "actionLabel": "复核金额"
+          }
+        ]
+      },
+      {
+        "id": "claims-casework--enterprise--record-highlights",
+        "type": "RecordHighlightsView",
+        "title": "Record highlights",
+        "entity": "Policy",
+        "summaryFields": [
+          "policyNo",
+          "holderName",
+          "productType",
+          "premium"
+        ]
+      },
+      {
+        "id": "claims-casework--enterprise--global-search",
+        "type": "GlobalSearchView",
+        "title": "Global search",
+        "entity": "Policy",
+        "summaryFields": [
+          "policyNo",
+          "holderName",
+          "productType",
+          "premium"
+        ]
+      },
+      {
+        "id": "claims-casework--enterprise--quick-action-bar",
+        "type": "QuickActionBarView",
+        "title": "Quick actions",
+        "entity": "Policy",
+        "summaryFields": [
+          "policyNo",
+          "holderName",
+          "productType",
+          "premium"
+        ]
+      },
+      {
+        "id": "claims-casework--enterprise--airecord-summary",
+        "type": "AIRecordSummaryView",
+        "title": "AI record summary",
+        "entity": "Policy",
+        "summaryFields": [
+          "policyNo",
+          "holderName",
+          "productType",
+          "premium"
+        ]
+      },
+      {
+        "id": "claims-casework--enterprise--approval-panel",
+        "type": "ApprovalPanelView",
+        "title": "Approval panel",
+        "entity": "Policy",
+        "summaryFields": [
+          "policyNo",
+          "holderName",
+          "productType",
+          "premium"
+        ]
+      },
+      {
+        "id": "claims-casework--enterprise--bulk-edit",
+        "type": "BulkEditView",
+        "title": "Bulk edit",
+        "entity": "Policy",
+        "summaryFields": [
+          "policyNo",
+          "holderName",
+          "productType",
+          "premium"
+        ]
+      },
+      {
+        "id": "claims-casework--enterprise--import-wizard",
+        "type": "ImportWizardView",
+        "title": "Import wizard",
+        "entity": "Policy",
+        "summaryFields": [
+          "policyNo",
+          "holderName",
+          "productType",
+          "premium"
+        ]
+      },
+      {
+        "id": "claims-casework--enterprise--process-timeline",
+        "type": "ProcessTimelineView",
+        "title": "Process timeline",
+        "entity": "Policy",
+        "summaryFields": [
+          "policyNo",
+          "holderName",
+          "productType",
+          "premium"
+        ]
+      },
+      {
+        "id": "claims-casework--enterprise--data-quality",
+        "type": "DataQualityView",
+        "title": "Data quality",
+        "entity": "Policy",
+        "summaryFields": [
+          "policyNo",
+          "holderName",
+          "productType",
+          "premium"
+        ]
+      },
+      {
+        "id": "claims-casework--enterprise--quick-actions",
+        "type": "QuickActionsView",
+        "title": "Quick actions",
+        "entity": "Policy",
+        "summaryFields": [
+          "policyNo",
+          "holderName",
+          "productType",
+          "premium"
+        ]
+      },
+      {
+        "id": "claim-comment-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "案件评论管理",
+        "entity": "ClaimComment",
+        "columns": [
+          "content",
+          "claim",
+          "author",
+          "createdAt"
+        ],
+        "search": [],
+        "filters": [],
+        "actions": [
+          "create",
+          "update"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "保单责任、证据核验、审批与赔付",
+        "view": "claims-payout-responsibility-workspace",
+        "roles": [
+          "admin",
+          "manager",
+          "operator"
+        ]
+      },
+      {
+        "label": "理赔指挥台",
+        "view": "claims-command-center",
+        "roles": [
+          "admin",
+          "manager",
+          "operator"
+        ]
+      },
+      {
+        "label": "保单客户与理赔服务工作台",
+        "view": "claims-customer-workspace",
+        "roles": [
+          "admin",
+          "manager",
+          "operator"
+        ]
+      },
+      {
+        "label": "理赔流程",
+        "view": "claim-kanban",
+        "roles": [
+          "admin",
+          "manager",
+          "operator"
+        ]
+      },
+      {
+        "label": "案件详情",
+        "view": "claim-detail",
+        "roles": [
+          "admin",
+          "manager",
+          "operator"
+        ]
+      },
+      {
+        "label": "证据文件",
+        "view": "evidence-files",
+        "roles": [
+          "admin",
+          "manager",
+          "operator"
+        ]
+      },
+      {
+        "label": "案件讨论",
+        "view": "claim-comments",
+        "roles": [
+          "admin",
+          "manager",
+          "operator"
+        ]
+      },
+      {
+        "label": "理赔分析",
+        "view": "claims-analytics",
+        "roles": [
+          "admin",
+          "manager",
+          "operator"
+        ]
+      },
+      {
+        "label": "审计日志",
+        "view": "claim-audit-log",
+        "roles": [
+          "admin"
+        ]
+      }
+    ]
+  }
+}

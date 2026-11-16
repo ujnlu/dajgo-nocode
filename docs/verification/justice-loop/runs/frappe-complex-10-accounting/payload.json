@@ -1,0 +1,139 @@
+{
+  "name": "企业内部会计管理系统",
+  "subtitle": "科目表、日记账分录与审批、试算平衡表",
+  "audience": "tob",
+  "locale": "zh-CN",
+  "currency": "CNY",
+  "entities": [
+    {
+      "name": "Account", "label": "科目", "requestTerm": "科目表", "primaryField": "code",
+      "fields": [
+        { "name": "code", "label": "科目编码", "type": "text", "required": true },
+        { "name": "name", "label": "科目名称", "type": "text", "required": true },
+        { "name": "accountType", "label": "科目类型", "type": "text", "required": true,
+          "options": [ { "value": "资产" }, { "value": "负债" }, { "value": "权益" }, { "value": "收入" }, { "value": "费用" } ] },
+        { "name": "debitTotal", "label": "借方累计（debit）", "type": "currency", "derived": true },
+        { "name": "creditTotal", "label": "贷方累计（credit）", "type": "currency", "derived": true },
+        { "name": "debitBalance", "label": "借方余额", "type": "currency", "derived": true },
+        { "name": "creditBalance", "label": "贷方余额", "type": "currency", "derived": true },
+        { "name": "active", "label": "启用", "type": "boolean" }
+      ]
+    },
+    {
+      "name": "JournalEntry", "label": "日记账分录", "requestTerm": "日记账分录", "primaryField": "entryNo",
+      "requiresChildren": [ { "entity": "JournalLine", "via": "entry" } ],
+      "fields": [
+        { "name": "entryNo", "label": "分录编号", "type": "autonumber", "autonumberFormat": { "prefix": "JE-", "date": "YYYYMM", "padding": 4, "separator": "-" } },
+        { "name": "entryDate", "label": "记账日期", "type": "date", "required": true },
+        { "name": "memo", "label": "摘要", "type": "text", "required": true },
+        { "name": "approvalStatus", "label": "审批状态（approval_status）", "type": "status",
+          "options": [
+            { "value": "Draft", "label": "草稿", "category": "neutral" },
+            { "value": "Submitted", "label": "待审批", "category": "neutral" },
+            { "value": "Approved", "label": "已批准", "category": "positive" },
+            { "value": "Rejected", "label": "已驳回", "category": "negative" }
+          ],
+          "transitions": [
+            { "from": "Draft", "to": "Submitted", "label": "提交审批", "allowedRoles": [ "accountant", "admin" ] },
+            { "from": "Submitted", "to": "Approved", "label": "批准", "allowedRoles": [ "approver", "admin" ], "sideEffects": { "approvedAt": "$now" } },
+            { "from": "Submitted", "to": "Rejected", "label": "驳回", "allowedRoles": [ "approver", "admin" ] },
+            { "from": "Rejected", "to": "Submitted", "label": "重新提交", "allowedRoles": [ "accountant", "admin" ] }
+          ] },
+        { "name": "approver", "label": "当前审批人", "type": "relation", "relationEntity": "Approver" },
+        { "name": "totalDebit", "label": "借方合计", "type": "currency", "derived": true,
+          "rollup": { "entity": "JournalLine", "via": "entry", "aggregate": "sum", "field": "debit" } },
+        { "name": "totalCredit", "label": "贷方合计", "type": "currency", "derived": true,
+          "rollup": { "entity": "JournalLine", "via": "entry", "aggregate": "sum", "field": "credit" } },
+        { "name": "approvedAt", "label": "批准时间", "type": "datetime" },
+        { "name": "postingNote", "label": "过账说明", "type": "longText", "derived": true }
+      ]
+    },
+    {
+      "name": "JournalLine", "label": "分录行", "requestTerm": "分录行", "primaryField": "description",
+      "fields": [
+        { "name": "description", "label": "行摘要", "type": "text", "required": true },
+        { "name": "entry", "label": "所属分录", "type": "relation", "relationEntity": "JournalEntry", "required": true },
+        { "name": "account", "label": "科目", "type": "relation", "relationEntity": "Account", "required": true },
+        { "name": "debit", "label": "借方金额（debit）", "type": "currency", "validation": { "min": 0 } },
+        { "name": "credit", "label": "贷方金额（credit）", "type": "currency", "validation": { "min": 0 } }
+      ]
+    },
+    {
+      "name": "Approver", "label": "审批人", "requestTerm": "审批人", "primaryField": "name",
+      "fields": [
+        { "name": "name", "label": "姓名", "type": "text", "required": true },
+        { "name": "level", "label": "审批级别", "type": "number", "required": true, "validation": { "min": 1 } },
+        { "name": "title", "label": "职务", "type": "text" },
+        { "name": "active", "label": "在岗", "type": "boolean" }
+      ]
+    },
+    {
+      "name": "ApprovalNotification", "label": "审批通知", "requestTerm": "通知", "primaryField": "title",
+      "fields": [
+        { "name": "title", "label": "标题", "type": "text", "required": true },
+        { "name": "recipient", "label": "接收人（下一审批人）", "type": "relation", "relationEntity": "Approver", "required": true },
+        { "name": "entry", "label": "分录", "type": "relation", "relationEntity": "JournalEntry" },
+        { "name": "message", "label": "内容", "type": "longText" },
+        { "name": "notifiedAt", "label": "通知时间", "type": "datetime" },
+        { "name": "read", "label": "已读", "type": "boolean" }
+      ]
+    }
+  ],
+  "roles": {
+    "admin": { "label": "评测用户（财务主管）", "access": "*" },
+    "accountant": { "label": "会计人员", "entities": {
+      "Account": { "read": true, "create": true, "update": true },
+      "JournalEntry": { "read": true, "create": true, "update": true, "delete": true },
+      "JournalLine": { "read": true, "create": true, "update": true, "delete": true },
+      "Approver": { "read": true },
+      "ApprovalNotification": { "read": true } } },
+    "approver": { "label": "审批人员", "entities": {
+      "Account": { "read": true },
+      "JournalEntry": { "read": true, "update": true },
+      "JournalLine": { "read": true },
+      "Approver": { "read": true },
+      "ApprovalNotification": { "read": true, "update": true } } }
+  },
+  "views": [
+    { "id": "dashboard", "type": "Dashboard", "title": "会计工作台",
+      "entities": [ "Account", "JournalEntry", "ApprovalNotification" ],
+      "quickCreate": [ "JournalEntry" ],
+      "metrics": [
+        { "id": "account-count", "label": "科目数", "entity": "Account", "aggregate": "count" },
+        { "id": "entry-count", "label": "日记账分录", "entity": "JournalEntry", "aggregate": "count" },
+        { "id": "debit-sum", "label": "借方发生额合计", "entity": "JournalLine", "field": "debit", "aggregate": "sum" },
+        { "id": "notification-count", "label": "审批通知", "entity": "ApprovalNotification", "aggregate": "count" }
+      ] },
+    { "id": "chart-of-account", "type": "EntityList", "title": "科目表", "entity": "Account", "route": "/chart-of-account",
+      "columns": [ "code", "name", "accountType", "debitTotal", "creditTotal", "active" ],
+      "actions": [ "create", "update", "delete" ], "filterFields": [ "accountType" ] },
+    { "id": "trial-balance-report", "type": "EntityList", "title": "试算平衡表", "entity": "Account", "route": "/trial-balance-report",
+      "columns": [ "code", "name", "accountType", "debitBalance", "creditBalance" ], "filterFields": [ "accountType" ] },
+    { "id": "journal-entries", "type": "EntityList", "title": "日记账分录", "entity": "JournalEntry",
+      "columns": [ "entryNo", "entryDate", "memo", "approvalStatus", "totalDebit", "totalCredit", "approver" ],
+      "actions": [ "create", "update", "delete" ], "filterFields": [ "approvalStatus" ] },
+    { "id": "approval-board", "type": "KanbanBoard", "title": "审批看板", "entity": "JournalEntry", "stateField": "approvalStatus" },
+    { "id": "journal-lines", "type": "EntityList", "title": "分录行", "entity": "JournalLine",
+      "columns": [ "entry", "account", "description", "debit", "credit" ],
+      "actions": [ "create", "update", "delete" ], "filterFields": [ "entry", "account" ] },
+    { "id": "approvers", "type": "EntityList", "title": "审批人", "entity": "Approver",
+      "columns": [ "name", "level", "title", "active" ], "actions": [ "create", "update", "delete" ] },
+    { "id": "notifications", "type": "EntityList", "title": "审批通知", "entity": "ApprovalNotification",
+      "columns": [ "title", "recipient", "entry", "notifiedAt", "read" ], "actions": [ "update" ], "filterFields": [ "recipient", "read" ] }
+  ],
+  "navigation": [
+    { "label": "会计工作台", "view": "dashboard", "group": "总览" },
+    { "label": "科目表", "view": "chart-of-account", "group": "账务" },
+    { "label": "日记账分录", "view": "journal-entries", "group": "账务" },
+    { "label": "分录行", "view": "journal-lines", "group": "账务" },
+    { "label": "审批看板", "view": "approval-board", "group": "审批" },
+    { "label": "审批人", "view": "approvers", "group": "审批" },
+    { "label": "审批通知", "view": "notifications", "group": "审批" },
+    { "label": "试算平衡表", "view": "trial-balance-report", "group": "报表" }
+  ],
+  "roleLandingViews": { "admin": "dashboard", "accountant": "journal-entries", "approver": "approval-board" },
+  "evalAccess": { "passcode": "EvalOnly!2026", "accounts": [
+    { "identifier": "eval.role1@example.test", "role": "admin" },
+    { "identifier": "accountant@example.test", "role": "accountant" },
+    { "identifier": "approver@example.test", "role": "approver" } ] }
+}

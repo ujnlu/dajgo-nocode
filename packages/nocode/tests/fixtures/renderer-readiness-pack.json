@@ -1,0 +1,390 @@
+{
+ "name": "声明就绪度探针",
+ "audience": "internal",
+ "locale": "zh-CN",
+ "entities": [
+  {
+   "name": "RateTable",
+   "label": "费率表",
+   "primaryField": "code",
+   "fields": [
+    {
+     "name": "code",
+     "label": "费率代码",
+     "type": "text",
+     "required": true
+    },
+    {
+     "name": "rate",
+     "label": "费率",
+     "type": "number",
+     "min": 0,
+     "max": 100
+    },
+    {
+     "name": "region",
+     "label": "适用区域",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "name": "Order",
+   "label": "工单",
+   "primaryField": "title",
+   "stateField": "state",
+   "fields": [
+    {
+     "name": "title",
+     "label": "工单标题",
+     "type": "text",
+     "required": true
+    },
+    {
+     "name": "state",
+     "label": "处理状态",
+     "type": "status",
+     "required": true,
+     "options": [
+      {
+       "value": "s_pos",
+       "label": "已验收",
+       "category": "positive"
+      },
+      {
+       "value": "s_neg",
+       "label": "已驳回",
+       "category": "negative"
+      },
+      {
+       "value": "s_pend",
+       "label": "待受理",
+       "category": "pending"
+      },
+      {
+       "value": "s_info",
+       "label": "已备案",
+       "category": "info"
+      },
+      {
+       "value": "s_warn",
+       "label": "需复核",
+       "category": "warning"
+      },
+      {
+       "value": "s_neu",
+       "label": "已归档",
+       "category": "neutral"
+      }
+     ],
+     "transitions": [
+      {
+       "from": "s_pend",
+       "to": "s_info",
+       "label": "备案"
+      },
+      {
+       "from": "s_info",
+       "to": "s_warn",
+       "label": "转复核"
+      },
+      {
+       "from": "s_warn",
+       "to": "s_pos",
+       "label": "验收",
+       "terminalType": "completed"
+      },
+      {
+       "from": "s_warn",
+       "to": "s_neg",
+       "label": "驳回"
+      },
+      {
+       "from": "s_pos",
+       "to": "s_neu",
+       "label": "归档"
+      }
+     ]
+    },
+    {
+     "name": "openedOn",
+     "label": "开单日期",
+     "type": "date",
+     "required": true
+    },
+    {
+     "name": "dueOn",
+     "label": "承诺完成日期",
+     "type": "date",
+     "required": true
+    },
+    {
+     "name": "spanDays",
+     "label": "工期天数",
+     "type": "number",
+     "derived": true,
+     "formula": "dateDiff(dueOn, openedOn)"
+    },
+    {
+     "name": "overdueFlag",
+     "label": "是否逾期",
+     "type": "number",
+     "derived": true,
+     "formula": "dateDiff($now, dueOn) > 0"
+    },
+    {
+     "name": "rateRef",
+     "label": "费率引用",
+     "type": "relation",
+     "relationEntity": "RateTable"
+    },
+    {
+     "name": "ratePulled",
+     "label": "查得费率",
+     "type": "number",
+     "derived": true,
+     "lookupField": {
+      "entity": "RateTable",
+      "via": "rateRef",
+      "field": "rate"
+     }
+    },
+    {
+     "name": "lineTotalAll",
+     "label": "全部明细合计",
+     "type": "currency",
+     "derived": true,
+     "rollup": {
+      "entity": "OrderLine",
+      "via": "order",
+      "aggregate": "sum",
+      "field": "amount"
+     }
+    },
+    {
+     "name": "lineTotalValid",
+     "label": "有效明细合计",
+     "type": "currency",
+     "derived": true,
+     "rollup": {
+      "entity": "OrderLine",
+      "via": "order",
+      "aggregate": "sum",
+      "field": "amount",
+      "where": {
+       "field": "lineState",
+       "notIn": [
+        "l_void"
+       ]
+      }
+     }
+    },
+    {
+     "name": "lineCountLarge",
+     "label": "大额明细笔数",
+     "type": "integer",
+     "derived": true,
+     "rollup": {
+      "entity": "OrderLine",
+      "via": "order",
+      "aggregate": "count",
+      "where": {
+       "field": "amount",
+       "gte": 5000
+      }
+     }
+    },
+    {
+     "name": "remark",
+     "label": "处理备注",
+     "type": "longText"
+    }
+   ]
+  },
+  {
+   "name": "OrderLine",
+   "label": "工单明细",
+   "primaryField": "lineName",
+   "stateField": "lineState",
+   "fields": [
+    {
+     "name": "lineName",
+     "label": "明细名称",
+     "type": "text",
+     "required": true
+    },
+    {
+     "name": "order",
+     "label": "所属工单",
+     "type": "relation",
+     "relationEntity": "Order",
+     "required": true
+    },
+    {
+     "name": "amount",
+     "label": "明细金额",
+     "type": "currency",
+     "min": 0,
+     "max": 40000
+    },
+    {
+     "name": "lineState",
+     "label": "明细状态",
+     "type": "status",
+     "required": true,
+     "options": [
+      {
+       "value": "l_ok",
+       "label": "有效",
+       "category": "positive"
+      },
+      {
+       "value": "l_void",
+       "label": "已作废",
+       "category": "negative"
+      }
+     ],
+     "transitions": [
+      {
+       "from": "l_ok",
+       "to": "l_void",
+       "label": "作废"
+      }
+     ]
+    },
+    {
+     "name": "occurredOn",
+     "label": "发生日期",
+     "type": "date",
+     "required": true
+    }
+   ]
+  }
+ ],
+ "views": [
+  {
+   "entity": "Order",
+   "route": "/orders",
+   "groupBy": "state",
+   "colorField": "state",
+   "columns": [
+    "title",
+    "state",
+    "openedOn",
+    "dueOn",
+    "spanDays",
+    "overdueFlag",
+    "ratePulled",
+    "lineTotalAll",
+    "lineTotalValid",
+    "lineCountLarge",
+    "remark"
+   ],
+   "type": "KanbanBoard",
+   "id": "order-board",
+   "title": "工单看板"
+  },
+  {
+   "entity": "Order",
+   "route": "/order-table",
+   "colorField": "state",
+   "columns": [
+    "title",
+    "state",
+    "spanDays",
+    "overdueFlag",
+    "ratePulled",
+    "lineTotalAll",
+    "lineTotalValid",
+    "lineCountLarge",
+    "remark"
+   ],
+   "type": "EntityList",
+   "id": "order-table",
+   "title": "工单明细表"
+  },
+  {
+   "entity": "Order",
+   "route": "/order-detail",
+   "type": "EntityDetail",
+   "id": "order-detail",
+   "title": "工单详情"
+  },
+  {
+   "entity": "OrderLine",
+   "route": "/line-calendar",
+   "colorField": "lineState",
+   "schedule": {
+    "dateField": "occurredOn",
+    "amountField": "amount",
+    "maxItemsPerDay": 3
+   },
+   "type": "CalendarView",
+   "id": "line-calendar",
+   "title": "明细日历"
+  },
+  {
+   "entity": "OrderLine",
+   "route": "/lines",
+   "colorField": "lineState",
+   "columns": [
+    "lineName",
+    "order",
+    "amount",
+    "lineState",
+    "occurredOn"
+   ],
+   "type": "EntityList",
+   "id": "line-list",
+   "title": "明细列表"
+  },
+  {
+   "entity": "RateTable",
+   "route": "/rates",
+   "columns": [
+    "code",
+    "rate",
+    "region"
+   ],
+   "type": "EntityList",
+   "id": "rate-list",
+   "title": "费率表"
+  }
+ ],
+ "roles": {
+  "defaultRole": "admin",
+  "roles": {
+   "admin": {
+    "label": "管理员",
+    "access": "*"
+   }
+  }
+ },
+ "actions": [
+  {
+   "id": "acknowledge",
+   "label": "确认受理",
+   "entity": "Order",
+   "kind": "state-change",
+   "field": "state",
+   "to": "s_info"
+  }
+ ],
+ "entityPresentation": [
+  {
+   "entityName": "Order",
+   "preferredPattern": "board",
+   "rationale": "工单在六个处理状态之间推进，按状态分列最能看出积压在哪一段。"
+  },
+  {
+   "entityName": "OrderLine",
+   "preferredPattern": "calendar",
+   "rationale": "明细按发生日期落在时间轴上，读的人关心某一天发生了多少金额。"
+  },
+  {
+   "entityName": "RateTable",
+   "preferredPattern": "table",
+   "rationale": "费率表是一张少数几行的参照表，只需要能查得到。"
+  }
+ ]
+}

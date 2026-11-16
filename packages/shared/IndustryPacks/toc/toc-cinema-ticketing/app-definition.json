@@ -1,0 +1,521 @@
+{
+  "name": "Solicitud privada de interés cinematográfico",
+  "description": "Una solicitud madrileña para describir intereses de proyección sin afirmar películas, cines, sesiones, asientos, entradas ni pagos reales.",
+  "category": "toc-service",
+  "archetype": "toc-brand",
+  "requiredKeywords": [
+    "cine",
+    "película",
+    "proyección",
+    "entrada",
+    "sesión",
+    "cartelera"
+  ],
+  "keywords": [
+    "interés cinematográfico",
+    "preferencias de proyección",
+    "solicitud privada",
+    "Madrid"
+  ],
+  "primaryGoals": [
+    "Describir intereses cinematográficos",
+    "Reunir preguntas de verificación",
+    "Registrar una respuesta autorizada"
+  ],
+  "conversionActions": [
+    "Enviar una solicitud de interés"
+  ],
+  "modulePacks": [
+    "editorial",
+    "story"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "toc-cinema-ticketing",
+  "audience": "toc",
+  "app": {
+    "id": "toc_cinema_ticketing",
+    "name": "FOTOGRAMA 24",
+    "subtitle": "Interés privado de proyección · demostración ficticia en Madrid",
+    "locale": "es-ES",
+    "layout": "top-nav",
+    "theme": "default",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": false
+    },
+    "entities": [
+      {
+        "name": "ScreeningInterestRequest",
+        "label": "Solicitud de interés",
+        "primaryField": "customerName",
+        "stateField": "status",
+        "fields": [
+          {
+            "name": "customerName",
+            "label": "Persona de contacto",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "phone",
+            "label": "Teléfono",
+            "type": "phone",
+            "required": true
+          },
+          {
+            "name": "serviceName",
+            "label": "Interés cinematográfico",
+            "type": "select",
+            "required": true,
+            "options": [
+              "Cine de autor",
+              "Documental",
+              "Animación",
+              "Clásicos restaurados",
+              "Pregunta abierta"
+            ]
+          },
+          {
+            "name": "preferredDate",
+            "label": "Fecha preferida de respuesta",
+            "type": "date"
+          },
+          {
+            "name": "preferredTime",
+            "label": "Franja de respuesta",
+            "type": "select",
+            "options": [
+              "Mañana",
+              "Tarde",
+              "Noche",
+              "A convenir"
+            ]
+          },
+          {
+            "name": "partySize",
+            "label": "Personas interesadas",
+            "type": "number",
+            "min": 1,
+            "max": 12
+          },
+          {
+            "name": "note",
+            "label": "Contexto, accesibilidad y preguntas",
+            "type": "richText"
+          },
+          {
+            "name": "ownerId",
+            "label": "Titular de la solicitud",
+            "type": "user",
+            "readOnly": true
+          },
+          {
+            "name": "status",
+            "label": "Estado",
+            "type": "status",
+            "options": [
+              {
+                "value": "Pendiente de revisión",
+                "label": "Pendiente de revisión",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Revisión iniciada",
+                "label": "Revisión iniciada",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 40
+              },
+              {
+                "value": "Respuesta registrada",
+                "label": "Respuesta registrada",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Solicitud retirada",
+                "label": "Solicitud retirada",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Pendiente de revisión",
+                "to": "Revisión iniciada",
+                "label": "Iniciar revisión"
+              },
+              {
+                "from": "Revisión iniciada",
+                "to": "Respuesta registrada",
+                "label": "Registrar respuesta",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Pendiente de revisión",
+                "to": "Solicitud retirada",
+                "label": "Retirar solicitud",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Revisión iniciada",
+                "to": "Solicitud retirada",
+                "label": "Retirar solicitud",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "submittedAt",
+            "label": "Enviada",
+            "type": "createdTime"
+          }
+        ]
+      }
+    ],
+    "relationships": [],
+    "actions": [],
+    "queries": [],
+    "roles": {
+      "defaultRole": "visitor",
+      "roles": {
+        "visitor": {
+          "label": "Visitante",
+          "entities": {
+            "ScreeningInterestRequest": {
+              "read": false,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "member": {
+          "label": "Espectador",
+          "entities": {
+            "ScreeningInterestRequest": {
+              "read": "record.ownerId == user.id",
+              "create": true,
+              "update": "record.ownerId == user.id",
+              "delete": false,
+              "transitions": [
+                "Retirar solicitud"
+              ],
+              "fields": {
+                "ownerId": "readonly",
+                "status": "readonly",
+                "submittedAt": "readonly"
+              },
+              "scope": "own",
+              "ownerField": "ownerId"
+            }
+          }
+        },
+        "content_manager": {
+          "label": "Mesa de programación",
+          "entities": {
+            "ScreeningInterestRequest": {
+              "read": true,
+              "create": false,
+              "update": true,
+              "delete": false,
+              "transitions": [
+                "Iniciar revisión",
+                "Registrar respuesta",
+                "Retirar solicitud"
+              ]
+            }
+          }
+        },
+        "admin": {
+          "label": "Administración",
+          "entities": {
+            "ScreeningInterestRequest": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false,
+              "transitions": [
+                "Iniciar revisión",
+                "Registrar respuesta",
+                "Retirar solicitud"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "ScreeningInterestRequest_member_submission": {
+          "type": "sharing",
+          "entity": "ScreeningInterestRequest",
+          "roles": [
+            "member"
+          ],
+          "actions": [
+            "create"
+          ],
+          "condition": "true"
+        },
+        "ScreeningInterestRequest_member_owner_scope": {
+          "type": "sharing",
+          "entity": "ScreeningInterestRequest",
+          "roles": [
+            "member"
+          ],
+          "actions": [
+            "read",
+            "update"
+          ],
+          "condition": "record.ownerId == user.id"
+        }
+      },
+      "assignment": {
+        "ScreeningInterestRequest_assign_current_user": {
+          "type": "assignment",
+          "label": "Asignar al espectador conectado",
+          "entity": "ScreeningInterestRequest",
+          "roles": [
+            "member"
+          ],
+          "effect": {
+            "set": {
+              "ownerId": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {},
+      "approval": {},
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_ScreeningInterestRequest_assign_current_user",
+        "label": "Asignar al espectador conectado",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "ScreeningInterestRequest",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "ownerId": "$user.id"
+            }
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "cinema-home",
+        "type": "PageSection",
+        "title": "Cuaderno de fotogramas",
+        "sections": [
+          {
+            "type": "hero",
+            "badge": "DEMOSTRACIÓN FICTICIA · VERIFICA PRIMERO",
+            "title": "Describe la experiencia de cine antes de buscar una entrada",
+            "subtitle": "FOTOGRAMA 24 es una identidad ficticia de Madrid que demuestra una solicitud privada de interés. No hay ninguna película, cine, sala, sesión, asiento, precio, entrada, disponibilidad, opinión, dirección ni método de pago verificado.",
+            "actions": [
+              {
+                "label": "Redactar mi solicitud",
+                "targetView": "screening-interest-request"
+              }
+            ],
+            "style": "light"
+          },
+          {
+            "type": "features",
+            "title": "Cuatro fotogramas para orientar la conversación",
+            "subtitle": "La tira de película organiza preguntas sin convertirse en cartelera, inventario ni selección de asientos.",
+            "columns": 2,
+            "items": [
+              {
+                "title": "Mirada",
+                "description": "Explica géneros, épocas, idiomas o formas de narrar que te interesan.",
+                "icon": "eye"
+              },
+              {
+                "title": "Contexto",
+                "description": "Anota si buscas debate, descubrimiento, familia o una experiencia tranquila.",
+                "icon": "notes"
+              },
+              {
+                "title": "Acceso",
+                "description": "Recoge subtítulos, audiodescripción, movilidad y otras necesidades de acceso.",
+                "icon": "accessibility"
+              },
+              {
+                "title": "Verificación",
+                "description": "Confirma por separado película, cine, sesión, asiento, precio, condiciones y pago.",
+                "icon": "shield"
+              }
+            ]
+          },
+          {
+            "type": "process",
+            "title": "Lo que hace realmente la solicitud",
+            "items": [
+              {
+                "title": "1 · Describir",
+                "description": "El formulario guarda tu contexto y preferencia de respuesta de forma privada.",
+                "icon": "edit"
+              },
+              {
+                "title": "2 · Revisar",
+                "description": "Una mesa autorizada puede registrar el avance y una respuesta.",
+                "icon": "message"
+              },
+              {
+                "title": "3 · Comprobar",
+                "description": "Toda película, sesión, disponibilidad, precio y condición real debe verificarse fuera de esta demostración.",
+                "icon": "check"
+              }
+            ]
+          },
+          {
+            "type": "cta",
+            "title": "Crea tu nota privada de proyección",
+            "subtitle": "Enviar el formulario no reserva sesión o asiento, no compra una entrada y no inicia un pago.",
+            "actions": [
+              {
+                "label": "Abrir la solicitud privada",
+                "targetView": "screening-interest-request"
+              }
+            ],
+            "style": "accent"
+          }
+        ]
+      },
+      {
+        "id": "screening-interest-request",
+        "type": "EntityForm",
+        "title": "Redactar una solicitud de interés",
+        "description": "Tu solicitud privada empieza como Pendiente de revisión.",
+        "entity": "ScreeningInterestRequest",
+        "mode": "create",
+        "fields": [
+          "customerName",
+          "phone",
+          "serviceName",
+          "preferredDate",
+          "preferredTime",
+          "partySize",
+          "note"
+        ],
+        "actions": [
+          "create"
+        ],
+        "roles": [
+          "member"
+        ]
+      },
+      {
+        "id": "my-screening-interest-requests",
+        "type": "EntityList",
+        "variant": "cards",
+        "title": "Mis solicitudes de interés",
+        "authRequired": true,
+        "entity": "ScreeningInterestRequest",
+        "columns": [
+          "serviceName",
+          "preferredDate",
+          "preferredTime",
+          "partySize",
+          "status",
+          "submittedAt"
+        ],
+        "search": [
+          "serviceName",
+          "note"
+        ],
+        "filters": [
+          "status"
+        ],
+        "where": "record.ownerId == user.id",
+        "actions": []
+      },
+      {
+        "id": "screening-interest-queue",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "Cola de revisión cinematográfica",
+        "authRequired": true,
+        "entity": "ScreeningInterestRequest",
+        "columns": [
+          "customerName",
+          "phone",
+          "serviceName",
+          "preferredDate",
+          "preferredTime",
+          "partySize",
+          "status",
+          "submittedAt"
+        ],
+        "search": [
+          "customerName",
+          "phone",
+          "serviceName"
+        ],
+        "filters": [
+          "status"
+        ],
+        "actions": []
+      }
+    ],
+    "navigation": [
+      {
+        "label": "Cuaderno",
+        "view": "cinema-home",
+        "roles": [
+          "visitor",
+          "member",
+          "content_manager",
+          "admin"
+        ]
+      },
+      {
+        "label": "Nueva solicitud",
+        "view": "screening-interest-request",
+        "roles": [
+          "member"
+        ]
+      },
+      {
+        "label": "Mis solicitudes",
+        "view": "my-screening-interest-requests",
+        "roles": [
+          "member",
+          "admin"
+        ]
+      },
+      {
+        "label": "Cola de revisión",
+        "view": "screening-interest-queue",
+        "roles": [
+          "content_manager",
+          "admin"
+        ]
+      }
+    ]
+  }
+}

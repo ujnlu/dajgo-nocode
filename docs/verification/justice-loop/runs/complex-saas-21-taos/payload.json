@@ -1,0 +1,426 @@
+{
+  "name": "TAOS · نظام تشغيل وكالات السفر",
+  "subtitle": "منصة واحدة لحجوزات الطيران والفنادق والمدفوعات والوكلاء والعمولات والاشتراكات",
+  "audience": "tob",
+  "locale": "ar-SA",
+  "currency": "USD",
+  "languages": ["ar", "en"],
+  "entities": [
+    {
+      "name": "Tenant", "label": "وكالة", "primaryField": "name",
+      "fields": [
+        { "name": "name", "label": "اسم الوكالة", "type": "text", "required": true },
+        { "name": "code", "label": "رمز الوكالة", "type": "text", "required": true, "validation": { "pattern": "^AG-[0-9]{3}$" } },
+        { "name": "country", "label": "الدولة", "type": "status", "required": true,
+          "options": [ { "value": "السودان", "category": "info" }, { "value": "مصر", "category": "info" }, { "value": "السعودية", "category": "info" }, { "value": "الإمارات", "category": "info" } ] },
+        { "name": "status", "label": "حالة الوكالة", "type": "status", "required": true,
+          "options": [ { "value": "نشطة", "category": "positive" }, { "value": "معلقة", "category": "negative" }, { "value": "قيد التفعيل", "category": "pending" } ],
+          "transitions": [
+            { "from": "قيد التفعيل", "to": "نشطة", "label": "تفعيل الوكالة", "allowedRoles": ["superadmin", "centraladmin"] },
+            { "from": "نشطة", "to": "معلقة", "label": "تعليق الوكالة", "allowedRoles": ["superadmin", "centraladmin"], "requireFields": ["suspensionReason"] },
+            { "from": "معلقة", "to": "نشطة", "label": "إعادة التفعيل", "allowedRoles": ["superadmin", "centraladmin"] }
+          ] },
+        { "name": "parentTenant", "label": "الوكالة الأم", "type": "relation", "relationEntity": "Tenant" },
+        { "name": "commissionRate", "label": "نسبة عمولة الوكالة (%)", "type": "percent", "required": true, "validation": { "min": 1, "max": 20 } },
+        { "name": "contactPhone", "label": "هاتف التواصل", "type": "text" },
+        { "name": "suspensionReason", "label": "سبب التعليق", "type": "longText" },
+        { "name": "enabledModules", "label": "الوحدات المفعّلة", "type": "longText" },
+        { "name": "bookingCount", "label": "عدد الحجوزات", "type": "number", "rollup": { "entity": "Booking", "via": "tenant", "aggregate": "count" } },
+        { "name": "bookingRevenue", "label": "إجمالي الحجوزات", "type": "currency", "rollup": { "entity": "Booking", "via": "tenant", "aggregate": "sum", "field": "totalAmount" } }
+      ]
+    },
+    {
+      "name": "Staff", "label": "موظف الوكالة", "primaryField": "name",
+      "fields": [
+        { "name": "name", "label": "الاسم", "type": "text", "required": true },
+        { "name": "tenant", "label": "الوكالة", "type": "relation", "relationEntity": "Tenant", "required": true },
+        { "name": "role", "label": "الدور", "type": "status", "required": true,
+          "options": [ { "value": "agencyadmin", "category": "positive" }, { "value": "subagent", "category": "info" }, { "value": "staff", "category": "neutral" } ] },
+        { "name": "loginEmail", "label": "بريد الدخول", "type": "text" },
+        { "name": "phone", "label": "الهاتف", "type": "text" },
+        { "name": "active", "label": "نشط", "type": "boolean" },
+        { "name": "joinedAt", "label": "تاريخ الانضمام", "type": "date" }
+      ]
+    },
+    {
+      "name": "Customer", "label": "عميل", "primaryField": "name",
+      "fields": [
+        { "name": "name", "label": "اسم العميل", "type": "text", "required": true },
+        { "name": "tenant", "label": "الوكالة", "type": "relation", "relationEntity": "Tenant", "required": true },
+        { "name": "nationality", "label": "الجنسية", "type": "text" },
+        { "name": "passportNo", "label": "رقم الجواز", "type": "text", "validation": { "pattern": "^[A-Z][0-9]{8}$" } },
+        { "name": "phone", "label": "الهاتف", "type": "text" },
+        { "name": "loginEmail", "label": "بريد الدخول", "type": "text" },
+        { "name": "emergencyContact", "label": "جهة اتصال للطوارئ", "type": "text" },
+        { "name": "preferredCurrency", "label": "العملة المفضلة", "type": "status", "options": [ { "value": "USD", "category": "info" }, { "value": "SDG", "category": "info" } ] },
+        { "name": "bookingCount", "label": "عدد الحجوزات", "type": "number", "rollup": { "entity": "Booking", "via": "customer", "aggregate": "count" } }
+      ]
+    },
+    {
+      "name": "Flight", "label": "رحلة طيران", "primaryField": "flightNo",
+      "fields": [
+        { "name": "flightNo", "label": "رقم الرحلة", "type": "text", "required": true, "validation": { "pattern": "^[A-Z]{2}[0-9]{3,4}$" } },
+        { "name": "airline", "label": "شركة الطيران", "type": "status", "required": true,
+          "options": [ { "value": "الخطوط السودانية", "category": "info" }, { "value": "مصر للطيران", "category": "info" }, { "value": "الخطوط السعودية", "category": "info" }, { "value": "طيران الإمارات", "category": "info" }, { "value": "فلاي دبي", "category": "info" } ] },
+        { "name": "origin", "label": "من", "type": "status", "required": true,
+          "options": [ { "value": "الخرطوم", "category": "info" }, { "value": "بورتسودان", "category": "info" }, { "value": "القاهرة", "category": "info" }, { "value": "جدة", "category": "info" }, { "value": "الرياض", "category": "info" }, { "value": "دبي", "category": "info" }, { "value": "الدوحة", "category": "info" }, { "value": "إسطنبول", "category": "info" }, { "value": "نيروبي", "category": "info" }, { "value": "أديس أبابا", "category": "info" } ] },
+        { "name": "destination", "label": "إلى", "type": "status", "required": true,
+          "options": [ { "value": "الخرطوم", "category": "info" }, { "value": "بورتسودان", "category": "info" }, { "value": "القاهرة", "category": "info" }, { "value": "جدة", "category": "info" }, { "value": "الرياض", "category": "info" }, { "value": "دبي", "category": "info" }, { "value": "الدوحة", "category": "info" }, { "value": "إسطنبول", "category": "info" }, { "value": "نيروبي", "category": "info" }, { "value": "أديس أبابا", "category": "info" } ] },
+        { "name": "departureAt", "label": "موعد الإقلاع", "type": "datetime", "required": true },
+        { "name": "arrivalAt", "label": "موعد الوصول", "type": "datetime" },
+        { "name": "cabin", "label": "الدرجة", "type": "status", "required": true,
+          "options": [ { "value": "سياحية", "category": "neutral" }, { "value": "رجال أعمال", "category": "info" }, { "value": "أولى", "category": "positive" } ] },
+        { "name": "fareUsd", "label": "السعر (USD)", "type": "currency", "required": true, "validation": { "min": 50, "max": 5000 } },
+        { "name": "seatsAvailable", "label": "المقاعد المتاحة", "type": "number", "validation": { "min": 0, "max": 300 } },
+        { "name": "status", "label": "حالة الرحلة", "type": "status", "required": true,
+          "options": [ { "value": "متاحة", "category": "positive" }, { "value": "مكتملة", "category": "negative" }, { "value": "ملغاة", "category": "negative" } ] }
+      ]
+    },
+    {
+      "name": "Hotel", "label": "فندق", "primaryField": "name",
+      "fields": [
+        { "name": "name", "label": "اسم الفندق", "type": "text", "required": true },
+        { "name": "city", "label": "المدينة", "type": "status", "required": true,
+          "options": [ { "value": "الخرطوم", "category": "info" }, { "value": "بورتسودان", "category": "info" }, { "value": "القاهرة", "category": "info" }, { "value": "جدة", "category": "info" }, { "value": "الرياض", "category": "info" }, { "value": "دبي", "category": "info" }, { "value": "الدوحة", "category": "info" }, { "value": "إسطنبول", "category": "info" }, { "value": "نيروبي", "category": "info" }, { "value": "أديس أبابا", "category": "info" } ] },
+        { "name": "stars", "label": "التصنيف (نجوم)", "type": "number", "required": true, "validation": { "min": 1, "max": 5 } },
+        { "name": "roomType", "label": "نوع الغرفة", "type": "status", "required": true,
+          "options": [ { "value": "قياسية", "category": "neutral" }, { "value": "ديلوكس", "category": "info" }, { "value": "جناح", "category": "positive" } ] },
+        { "name": "nightlyRateUsd", "label": "سعر الليلة (USD)", "type": "currency", "required": true, "validation": { "min": 30, "max": 1500 } },
+        { "name": "roomsAvailable", "label": "الغرف المتاحة", "type": "number", "validation": { "min": 0, "max": 500 } },
+        { "name": "photo", "label": "صورة الفندق", "type": "image" },
+        { "name": "active", "label": "متاح للحجز", "type": "boolean" }
+      ]
+    },
+    {
+      "name": "Booking", "label": "حجز", "primaryField": "code", "stateField": "status",
+      "fields": [
+        { "name": "code", "label": "رقم الحجز", "type": "autonumber", "autonumberFormat": { "prefix": "BK", "date": "YYYYMM", "padding": 4, "separator": "-" } },
+        { "name": "tenant", "label": "الوكالة", "type": "relation", "relationEntity": "Tenant", "required": true },
+        { "name": "customer", "label": "العميل", "type": "relation", "relationEntity": "Customer", "required": true },
+        { "name": "agent", "label": "الوكيل المسؤول", "type": "relation", "relationEntity": "Staff" },
+        { "name": "kind", "label": "نوع الحجز", "type": "status", "required": true,
+          "options": [ { "value": "طيران", "category": "info" }, { "value": "فندق", "category": "info" }, { "value": "طيران + فندق", "category": "positive" } ] },
+        { "name": "flight", "label": "الرحلة", "type": "relation", "relationEntity": "Flight" },
+        { "name": "hotel", "label": "الفندق", "type": "relation", "relationEntity": "Hotel" },
+        { "name": "travelDate", "label": "تاريخ السفر", "type": "date", "required": true },
+        { "name": "nights", "label": "عدد الليالي", "type": "number", "validation": { "min": 0, "max": 30 } },
+        { "name": "passengers", "label": "عدد المسافرين", "type": "number", "required": true, "validation": { "min": 1, "max": 9 } },
+        { "name": "totalAmount", "label": "الإجمالي (USD)", "type": "currency", "required": true, "validation": { "min": 50, "max": 20000 } },
+        { "name": "currency", "label": "عملة العرض", "type": "status", "required": true,
+          "options": [ { "value": "USD", "category": "info" }, { "value": "SDG", "category": "info" } ] },
+        { "name": "status", "label": "حالة الحجز", "type": "status", "required": true,
+          "options": [
+            { "value": "مسودة", "category": "pending" },
+            { "value": "بانتظار الدفع", "category": "pending" },
+            { "value": "مدفوع", "category": "info" },
+            { "value": "مؤكد", "category": "positive" },
+            { "value": "مكتمل", "category": "positive" },
+            { "value": "ملغي", "category": "negative" }
+          ],
+          "transitions": [
+            { "from": "مسودة", "to": "بانتظار الدفع", "label": "إرسال للدفع", "requireFields": ["totalAmount"] },
+            { "from": "بانتظار الدفع", "to": "مدفوع", "label": "تأكيد استلام الدفع", "allowedRoles": ["superadmin", "centraladmin", "agencyadmin", "staff"], "sideEffects": { "paidAt": "{{ $now }}" } },
+            { "from": "مدفوع", "to": "مؤكد", "label": "تأكيد الحجز", "sideEffects": { "confirmedAt": "{{ $now }}" } },
+            { "from": "مؤكد", "to": "مكتمل", "label": "إتمام الرحلة" },
+            { "from": "مسودة", "to": "ملغي", "label": "إلغاء", "requireFields": ["cancelReason"] },
+            { "from": "بانتظار الدفع", "to": "ملغي", "label": "إلغاء", "requireFields": ["cancelReason"] },
+            { "from": "مدفوع", "to": "ملغي", "label": "إلغاء مع استرداد", "allowedRoles": ["superadmin", "centraladmin", "agencyadmin"], "requireFields": ["cancelReason"] }
+          ] },
+        { "name": "paidAt", "label": "تاريخ الدفع", "type": "datetime", "filledBy": "transition" },
+        { "name": "confirmedAt", "label": "تاريخ التأكيد", "type": "datetime", "filledBy": "transition" },
+        { "name": "cancelReason", "label": "سبب الإلغاء", "type": "longText" },
+        { "name": "slaDueAt", "label": "موعد استحقاق التأكيد (SLA)", "type": "datetime" },
+        { "name": "notes", "label": "ملاحظات", "type": "longText" },
+        { "name": "paidTotal", "label": "المدفوع", "type": "currency", "rollup": { "entity": "Payment", "via": "booking", "aggregate": "sum", "field": "amountUsd" } }
+      ]
+    },
+    {
+      "name": "Payment", "label": "دفعة", "primaryField": "reference",
+      "fields": [
+        { "name": "reference", "label": "مرجع الدفعة", "type": "autonumber", "autonumberFormat": { "prefix": "PAY", "date": "YYYYMM", "padding": 4, "separator": "-" } },
+        { "name": "booking", "label": "الحجز", "type": "relation", "relationEntity": "Booking", "required": true },
+        { "name": "tenant", "label": "الوكالة", "type": "relation", "relationEntity": "Tenant", "required": true },
+        { "name": "gateway", "label": "بوابة الدفع", "type": "status", "required": true,
+          "options": [ { "value": "Stripe", "category": "info" }, { "value": "Bankak", "category": "info" }, { "value": "نقدي", "category": "neutral" } ] },
+        { "name": "amountUsd", "label": "المبلغ (USD)", "type": "currency", "required": true, "validation": { "min": 1, "max": 20000 } },
+        { "name": "amountSdg", "label": "المبلغ (SDG)", "type": "currency", "currency": "SDG" },
+        { "name": "status", "label": "حالة الدفعة", "type": "status", "required": true,
+          "options": [ { "value": "معلقة", "category": "pending" }, { "value": "ناجحة", "category": "positive" }, { "value": "فاشلة", "category": "negative" }, { "value": "مستردة", "category": "neutral" } ],
+          "transitions": [
+            { "from": "معلقة", "to": "ناجحة", "label": "تأكيد نجاح الدفع", "sideEffects": { "settledAt": "{{ $now }}" } },
+            { "from": "معلقة", "to": "فاشلة", "label": "تسجيل فشل الدفع", "requireFields": ["gatewayMessage"] },
+            { "from": "ناجحة", "to": "مستردة", "label": "استرداد", "allowedRoles": ["superadmin", "centraladmin", "agencyadmin"] }
+          ] },
+        { "name": "gatewayReference", "label": "مرجع البوابة", "type": "text" },
+        { "name": "gatewayMessage", "label": "رسالة البوابة", "type": "longText" },
+        { "name": "settledAt", "label": "تاريخ التسوية", "type": "datetime", "filledBy": "transition" }
+      ]
+    },
+    {
+      "name": "Commission", "label": "عمولة", "primaryField": "code", "stateField": "status",
+      "fields": [
+        { "name": "code", "label": "رقم العمولة", "type": "autonumber", "autonumberFormat": { "prefix": "CM", "date": "YYYYMM", "padding": 4, "separator": "-" } },
+        { "name": "booking", "label": "الحجز", "type": "relation", "relationEntity": "Booking", "required": true },
+        { "name": "tenant", "label": "الوكالة", "type": "relation", "relationEntity": "Tenant", "required": true },
+        { "name": "beneficiary", "label": "المستفيد", "type": "relation", "relationEntity": "Staff" },
+        { "name": "level", "label": "مستوى العمولة", "type": "status", "required": true,
+          "options": [ { "value": "الوكالة", "category": "info" }, { "value": "وكيل فرعي", "category": "neutral" }, { "value": "المنصة", "category": "positive" } ] },
+        { "name": "rate", "label": "النسبة (%)", "type": "percent", "required": true, "validation": { "min": 0.5, "max": 20 } },
+        { "name": "amountUsd", "label": "المبلغ (USD)", "type": "currency", "required": true },
+        { "name": "status", "label": "حالة العمولة", "type": "status", "required": true,
+          "options": [ { "value": "مستحقة", "category": "pending" }, { "value": "معتمدة", "category": "info" }, { "value": "مدفوعة", "category": "positive" } ],
+          "transitions": [
+            { "from": "مستحقة", "to": "معتمدة", "label": "اعتماد العمولة", "allowedRoles": ["superadmin", "centraladmin", "agencyadmin"] },
+            { "from": "معتمدة", "to": "مدفوعة", "label": "صرف العمولة", "allowedRoles": ["superadmin", "centraladmin", "agencyadmin"], "sideEffects": { "paidAt": "{{ $now }}" } }
+          ] },
+        { "name": "paidAt", "label": "تاريخ الصرف", "type": "datetime", "filledBy": "transition" }
+      ]
+    },
+    {
+      "name": "SubscriptionPlan", "label": "خطة اشتراك", "primaryField": "name",
+      "fields": [
+        { "name": "name", "label": "اسم الخطة", "type": "text", "required": true },
+        { "name": "monthlyFeeUsd", "label": "الرسوم الشهرية (USD)", "type": "currency", "required": true, "validation": { "min": 0, "max": 5000 } },
+        { "name": "maxStaff", "label": "الحد الأقصى للموظفين", "type": "number", "required": true, "validation": { "min": 1, "max": 500 } },
+        { "name": "maxBookingsPerMonth", "label": "الحد الأقصى للحجوزات شهريًا", "type": "number", "required": true, "validation": { "min": 10, "max": 100000 } },
+        { "name": "features", "label": "الوحدات المشمولة", "type": "longText" },
+        { "name": "active", "label": "متاحة للاشتراك", "type": "boolean" }
+      ]
+    },
+    {
+      "name": "Subscription", "label": "اشتراك", "primaryField": "code", "stateField": "status",
+      "fields": [
+        { "name": "code", "label": "رقم الاشتراك", "type": "autonumber", "autonumberFormat": { "prefix": "SUB", "date": "YYYY", "padding": 3, "separator": "-" } },
+        { "name": "tenant", "label": "الوكالة", "type": "relation", "relationEntity": "Tenant", "required": true },
+        { "name": "plan", "label": "الخطة", "type": "relation", "relationEntity": "SubscriptionPlan", "required": true },
+        { "name": "billingCycle", "label": "دورة الفوترة", "type": "status", "required": true,
+          "options": [ { "value": "شهري", "category": "info" }, { "value": "سنوي", "category": "positive" } ] },
+        { "name": "startsOn", "label": "بداية الاشتراك", "type": "date", "required": true },
+        { "name": "renewsOn", "label": "موعد التجديد", "type": "date", "required": true },
+        { "name": "status", "label": "حالة الاشتراك", "type": "status", "required": true,
+          "options": [ { "value": "تجريبي", "category": "pending" }, { "value": "نشط", "category": "positive" }, { "value": "متأخر السداد", "category": "negative" }, { "value": "منتهٍ", "category": "neutral" } ],
+          "transitions": [
+            { "from": "تجريبي", "to": "نشط", "label": "تفعيل الاشتراك", "allowedRoles": ["superadmin", "centraladmin"] },
+            { "from": "نشط", "to": "متأخر السداد", "label": "تسجيل تأخر السداد", "allowedRoles": ["superadmin", "centraladmin"] },
+            { "from": "متأخر السداد", "to": "نشط", "label": "تسوية السداد", "allowedRoles": ["superadmin", "centraladmin"] },
+            { "from": "نشط", "to": "منتهٍ", "label": "إنهاء الاشتراك", "allowedRoles": ["superadmin", "centraladmin"] }
+          ] },
+        { "name": "lastInvoiceUsd", "label": "آخر فاتورة (USD)", "type": "currency" }
+      ]
+    },
+    {
+      "name": "Task", "label": "مهمة تشغيلية", "primaryField": "title", "stateField": "status",
+      "fields": [
+        { "name": "title", "label": "المهمة", "type": "text", "required": true },
+        { "name": "tenant", "label": "الوكالة", "type": "relation", "relationEntity": "Tenant", "required": true },
+        { "name": "booking", "label": "الحجز", "type": "relation", "relationEntity": "Booking" },
+        { "name": "assignee", "label": "المكلّف", "type": "relation", "relationEntity": "Staff" },
+        { "name": "priority", "label": "الأولوية", "type": "status", "required": true,
+          "options": [ { "value": "عاجلة", "category": "negative" }, { "value": "عادية", "category": "info" }, { "value": "منخفضة", "category": "neutral" } ] },
+        { "name": "dueAt", "label": "موعد الاستحقاق (SLA)", "type": "datetime", "required": true },
+        { "name": "status", "label": "حالة المهمة", "type": "status", "required": true,
+          "options": [ { "value": "في الطابور", "category": "pending" }, { "value": "قيد التنفيذ", "category": "info" }, { "value": "منجزة", "category": "positive" }, { "value": "متأخرة", "category": "negative" } ],
+          "transitions": [
+            { "from": "في الطابور", "to": "قيد التنفيذ", "label": "بدء التنفيذ" },
+            { "from": "قيد التنفيذ", "to": "منجزة", "label": "إنجاز المهمة" },
+            { "from": "في الطابور", "to": "متأخرة", "label": "تجاوز SLA" },
+            { "from": "متأخرة", "to": "منجزة", "label": "إنجاز بعد التأخر" }
+          ] },
+        { "name": "description", "label": "الوصف", "type": "longText" }
+      ]
+    },
+    {
+      "name": "AuditLog", "label": "سجل تدقيق", "primaryField": "summary",
+      "fields": [
+        { "name": "summary", "label": "الملخص", "type": "text", "required": true },
+        { "name": "tenant", "label": "الوكالة", "type": "relation", "relationEntity": "Tenant" },
+        { "name": "actorRole", "label": "دور المنفّذ", "type": "status", "required": true,
+          "options": [ { "value": "superadmin", "category": "positive" }, { "value": "centraladmin", "category": "info" }, { "value": "agencyadmin", "category": "info" }, { "value": "subagent", "category": "neutral" }, { "value": "staff", "category": "neutral" }, { "value": "customer", "category": "neutral" } ] },
+        { "name": "action", "label": "الإجراء", "type": "status", "required": true,
+          "options": [ { "value": "إنشاء", "category": "info" }, { "value": "تعديل", "category": "info" }, { "value": "تغيير حالة", "category": "pending" }, { "value": "حذف", "category": "negative" }, { "value": "دخول", "category": "neutral" } ] },
+        { "name": "entityName", "label": "الكيان", "type": "status", "required": true,
+          "options": [ { "value": "حجز", "category": "neutral" }, { "value": "دفعة", "category": "neutral" }, { "value": "عمولة", "category": "neutral" }, { "value": "اشتراك", "category": "neutral" }, { "value": "وكالة", "category": "neutral" }, { "value": "عميل", "category": "neutral" }, { "value": "موظف", "category": "neutral" }, { "value": "مهمة", "category": "neutral" } ] },
+        { "name": "occurredAt", "label": "وقت الحدث", "type": "datetime", "required": true },
+        { "name": "details", "label": "التفاصيل", "type": "longText" }
+      ]
+    }
+  ],
+  "roles": {
+    "defaultRole": "customer",
+    "roles": {
+      "superadmin": { "label": "المدير الأعلى", "access": "*" },
+      "centraladmin": { "label": "المدير المركزي", "entities": {
+        "Tenant": { "read": true, "create": true, "update": true, "transitions": true },
+        "Staff": { "read": true, "create": true, "update": true, "delete": true },
+        "Customer": { "read": true, "update": true },
+        "Flight": { "read": true, "create": true, "update": true, "delete": true },
+        "Hotel": { "read": true, "create": true, "update": true, "delete": true },
+        "Booking": { "read": true, "update": true, "transitions": true, "actions": ["collect-payment", "collect-bankak", "split-commission"] },
+        "Payment": { "read": true, "transitions": true },
+        "Commission": { "read": true, "transitions": true },
+        "SubscriptionPlan": { "read": true, "create": true, "update": true, "delete": true },
+        "Subscription": { "read": true, "create": true, "update": true, "transitions": true },
+        "Task": { "read": true, "create": true, "update": true, "transitions": true },
+        "AuditLog": { "read": true } } },
+      "agencyadmin": { "label": "مدير الوكالة", "subject": { "entity": "Staff", "roleField": "role", "tenantField": "tenant" }, "entities": {
+        "Tenant": { "read": true },
+        "Staff": { "read": true, "create": true, "update": true },
+        "Customer": { "read": true, "create": true, "update": true, "delete": true },
+        "Flight": { "read": true },
+        "Hotel": { "read": true },
+        "Booking": { "read": true, "create": true, "update": true, "delete": true, "transitions": true, "actions": ["collect-payment", "collect-bankak", "split-commission"] },
+        "Payment": { "read": true, "create": true, "transitions": true },
+        "Commission": { "read": true, "transitions": true },
+        "Subscription": { "read": true },
+        "SubscriptionPlan": { "read": true },
+        "Task": { "read": true, "create": true, "update": true, "transitions": true },
+        "AuditLog": { "read": true } } },
+      "subagent": { "label": "وكيل فرعي", "subject": { "entity": "Staff", "roleField": "role", "tenantField": "tenant" }, "entities": {
+        "Tenant": { "read": true },
+        "Customer": { "read": true, "create": true, "update": true },
+        "Flight": { "read": true },
+        "Hotel": { "read": true },
+        "Booking": { "read": true, "create": true, "update": true, "transitions": true, "actions": ["collect-payment", "collect-bankak"] },
+        "Payment": { "read": true, "create": true },
+        "Commission": { "read": true },
+        "Task": { "read": true, "update": true, "transitions": true } } },
+      "staff": { "label": "موظف", "subject": { "entity": "Staff", "roleField": "role", "tenantField": "tenant" }, "entities": {
+        "Tenant": { "read": true },
+        "Customer": { "read": true, "create": true, "update": true },
+        "Flight": { "read": true },
+        "Hotel": { "read": true },
+        "Booking": { "read": true, "create": true, "update": true, "transitions": true, "actions": ["collect-payment", "collect-bankak"] },
+        "Payment": { "read": true, "create": true, "transitions": true },
+        "Task": { "read": true, "create": true, "update": true, "transitions": true } } },
+      "customer": { "label": "عميل", "subject": { "entity": "Customer" }, "entities": {
+        "Flight": { "read": true },
+        "Hotel": { "read": true },
+        "Booking": { "read": "record.customer == user.subjectId", "create": true, "transitions": true, "actions": ["collect-payment", "collect-bankak"] },
+        "Payment": { "read": true, "create": true } } }
+    }
+  },
+  "views": [
+    { "id": "dashboard", "title": "لوحة التحكم المركزية", "type": "Dashboard", "entities": ["Booking", "Payment", "Task", "Subscription", "Commission"] },
+    { "id": "revenue", "title": "الإيرادات واتجاه الحجوزات", "type": "ChartView", "entity": "Booking",
+      "charts": [
+        { "id": "revenue-by-month", "label": "الإيرادات حسب شهر السفر", "entity": "Booking", "field": "totalAmount", "aggregate": "sum", "dimension": "travelDate" },
+        { "id": "bookings-by-status", "label": "الحجوزات حسب الحالة", "entity": "Booking", "field": "status", "aggregate": "count", "dimension": "status" },
+        { "id": "bookings-by-tenant", "label": "الحجوزات حسب الوكالة", "entity": "Booking", "field": "totalAmount", "aggregate": "sum", "dimension": "tenant" }
+      ] },
+    { "id": "tenants", "title": "الوكالات", "type": "EntityList", "entity": "Tenant", "columns": ["name", "code", "country", "status", "parentTenant", "commissionRate", "bookingCount", "bookingRevenue"] },
+    { "id": "staff", "title": "موظفو الوكالات", "type": "EntityList", "entity": "Staff", "columns": ["name", "tenant", "role", "loginEmail", "phone", "active", "joinedAt"] },
+    { "id": "customers", "title": "العملاء", "type": "EntityList", "entity": "Customer", "columns": ["name", "tenant", "nationality", "passportNo", "phone", "preferredCurrency", "bookingCount"] },
+    { "id": "flights", "title": "بحث الرحلات", "type": "EntityList", "entity": "Flight", "columns": ["flightNo", "airline", "origin", "destination", "departureAt", "cabin", "fareUsd", "seatsAvailable", "status"] },
+    { "id": "flight-calendar", "title": "تقويم الرحلات", "type": "CalendarView", "entity": "Flight", "dateField": "departureAt" },
+    { "id": "hotels", "title": "بحث الفنادق", "type": "GalleryView", "entity": "Hotel", "cardFields": ["photo", "name", "city", "stars", "roomType", "nightlyRateUsd", "roomsAvailable"] },
+    { "id": "bookings", "title": "الحجوزات", "type": "EntityList", "entity": "Booking", "columns": ["code", "tenant", "customer", "kind", "flight", "hotel", "travelDate", "passengers", "totalAmount", "currency", "status", "paidTotal", "slaDueAt"] },
+    { "id": "booking-board", "title": "مسار الحجوزات", "type": "KanbanBoard", "entity": "Booking", "stateField": "status", "cardFields": ["customer", "kind", "travelDate", "totalAmount", "tenant"] },
+    { "id": "payments", "title": "المدفوعات", "type": "EntityList", "entity": "Payment", "columns": ["reference", "booking", "tenant", "gateway", "amountUsd", "amountSdg", "status", "gatewayReference", "settledAt"] },
+    { "id": "commissions", "title": "العمولات", "type": "EntityList", "entity": "Commission", "columns": ["code", "booking", "tenant", "beneficiary", "level", "rate", "amountUsd", "status", "paidAt"] },
+    { "id": "plans", "title": "خطط الاشتراك", "type": "EntityList", "entity": "SubscriptionPlan", "columns": ["name", "monthlyFeeUsd", "maxStaff", "maxBookingsPerMonth", "features", "active"] },
+    { "id": "subscriptions", "title": "اشتراكات الوكالات", "type": "EntityList", "entity": "Subscription", "columns": ["code", "tenant", "plan", "billingCycle", "startsOn", "renewsOn", "status", "lastInvoiceUsd"] },
+    { "id": "tasks", "title": "طابور المهام وتنبيهات SLA", "type": "KanbanBoard", "entity": "Task", "stateField": "status", "cardFields": ["tenant", "booking", "assignee", "priority", "dueAt"] },
+    { "id": "audit", "title": "تقرير التدقيق", "type": "EntityList", "entity": "AuditLog", "columns": ["summary", "tenant", "actorRole", "action", "entityName", "occurredAt", "details"] }
+  ],
+  "navigation": [
+    { "view": "dashboard", "label": "لوحة التحكم" },
+    { "view": "revenue", "label": "التحليلات", "group": "التحليلات" },
+    { "view": "flights", "label": "الرحلات", "group": "البحث والحجز" },
+    { "view": "flight-calendar", "label": "تقويم الرحلات", "group": "البحث والحجز" },
+    { "view": "hotels", "label": "الفنادق", "group": "البحث والحجز" },
+    { "view": "bookings", "label": "الحجوزات", "group": "البحث والحجز" },
+    { "view": "booking-board", "label": "مسار الحجوزات", "group": "البحث والحجز" },
+    { "view": "payments", "label": "المدفوعات", "group": "المالية" },
+    { "view": "commissions", "label": "العمولات", "group": "المالية" },
+    { "view": "tenants", "label": "الوكالات", "group": "الوكلاء" },
+    { "view": "staff", "label": "الموظفون", "group": "الوكلاء" },
+    { "view": "customers", "label": "العملاء", "group": "الوكلاء" },
+    { "view": "plans", "label": "خطط الاشتراك", "group": "الاشتراكات" },
+    { "view": "subscriptions", "label": "الاشتراكات", "group": "الاشتراكات" },
+    { "view": "tasks", "label": "طابور المهام", "group": "التشغيل" },
+    { "view": "audit", "label": "تقرير التدقيق", "group": "التشغيل" }
+  ],
+  "actions": [
+    { "id": "collect-payment", "label": "تحصيل الدفع (Stripe)", "entity": "Booking", "type": "run_workflow", "workflowId": "collect-payment", "allowedRoles": ["superadmin", "centraladmin", "agencyadmin", "staff", "customer"] },
+    { "id": "collect-bankak", "label": "تحصيل الدفع (Bankak)", "entity": "Booking", "type": "run_workflow", "workflowId": "collect-bankak", "allowedRoles": ["superadmin", "centraladmin", "agencyadmin", "staff", "customer"] },
+    { "id": "split-commission", "label": "احتساب العمولات", "entity": "Booking", "type": "run_workflow", "workflowId": "split-commission", "allowedRoles": ["superadmin", "centraladmin", "agencyadmin"] }
+  ],
+  "workflows": [
+    { "id": "collect-payment", "label": "تحصيل الدفع عبر Stripe", "enabled": true,
+      "trigger": { "type": "record_command", "entity": "Booking", "actionId": "collect-payment", "label": "تحصيل الدفع (Stripe)" },
+      "steps": [
+        { "id": "pay", "type": "create_record", "entity": "Payment", "values": { "booking": "$record.id", "tenant": "$record.tenant", "gateway": "Stripe", "amountUsd": "$record.totalAmount", "status": "معلقة" } },
+        { "id": "gateway", "type": "notify", "integration": "stripe", "title": "جلسة دفع Stripe للحجز {{code}}", "body": "المبلغ {{totalAmount}} USD · العميل {{customer}}" }
+      ] },
+    { "id": "collect-bankak", "label": "تحصيل الدفع عبر Bankak", "enabled": true,
+      "trigger": { "type": "record_command", "entity": "Booking", "actionId": "collect-bankak", "label": "تحصيل الدفع (Bankak)" },
+      "steps": [
+        { "id": "pay", "type": "create_record", "entity": "Payment", "values": { "booking": "$record.id", "tenant": "$record.tenant", "gateway": "Bankak", "amountUsd": "$record.totalAmount", "status": "معلقة" } },
+        { "id": "gateway", "type": "notify", "integration": "bankak", "title": "طلب دفع Bankak للحجز {{code}}", "body": "المبلغ {{totalAmount}} USD · العميل {{customer}}" }
+      ] },
+    { "id": "split-commission", "label": "احتساب العمولات", "enabled": true,
+      "trigger": { "type": "record_command", "entity": "Booking", "actionId": "split-commission", "label": "احتساب العمولات" },
+      "steps": [ { "id": "agency", "type": "create_record", "entity": "Commission", "values": { "booking": "$record.id", "tenant": "$record.tenant", "level": "الوكالة", "rate": 10, "amountUsd": "$record.totalAmount", "status": "مستحقة" } } ] },
+    { "id": "booking-confirmed", "label": "إشعار تأكيد الحجز", "enabled": true,
+      "trigger": { "type": "record_transitioned", "entity": "Booking", "field": "status", "to": "مؤكد" },
+      "steps": [ { "id": "inapp", "type": "notify", "integration": "inapp", "title": "تم تأكيد الحجز {{code}}", "body": "تاريخ السفر {{travelDate}} · الإجمالي {{totalAmount}} USD" } ] },
+    { "id": "payment-succeeded", "label": "تحديث الحجز بعد نجاح الدفع", "enabled": true,
+      "trigger": { "type": "record_transitioned", "entity": "Payment", "field": "status", "to": "ناجحة" },
+      "steps": [ { "id": "inapp", "type": "notify", "integration": "inapp", "title": "نجح الدفع {{reference}}", "body": "بوابة {{gateway}} · {{amountUsd}} USD" } ] }
+  ],
+  "integrations": [
+    { "id": "inapp", "type": "in_app", "label": "إشعارات داخل المنصة" },
+    { "id": "stripe", "kind": "webhook", "provider": "stripe", "name": "Stripe", "label": "بوابة Stripe للدفع", "config": { "urlEnv": "STRIPE_WEBHOOK_URL" } },
+    { "id": "bankak", "kind": "webhook", "provider": "bankak", "name": "Bankak payment gateway", "label": "بوابة Bankak للدفع", "config": { "urlEnv": "BANKAK_WEBHOOK_URL" } }
+  ],
+  "reminders": [
+    { "id": "sla-due", "entity": "Booking", "dateField": "slaDueAt", "offsetDays": 0, "unless": { "field": "status", "values": ["مؤكد", "مكتمل", "ملغي"] }, "recipientRoles": ["agencyadmin", "centraladmin"], "title": "تنبيه SLA: الحجز {{code}} يستحق التأكيد", "body": "حالة الحجز {{status}} · العميل {{customer}}" },
+    { "id": "renewal-due", "entity": "Subscription", "dateField": "renewsOn", "offsetDays": -7, "unless": { "field": "status", "values": ["منتهٍ"] }, "recipientRoles": ["centraladmin"], "title": "تجديد الاشتراك {{code}} خلال أسبوع", "body": "الوكالة {{tenant}} · الخطة {{plan}}" }
+  ],
+  "documents": [
+    { "id": "booking-voucher", "label": "قسيمة الحجز (PDF)", "entity": "Booking", "title": "قسيمة الحجز {{code}}",
+      "sections": [
+        { "kind": "fields", "fields": ["customer", "tenant", "kind", "flight", "hotel", "travelDate", "nights", "passengers", "totalAmount", "currency", "status"] },
+        { "kind": "text", "field": "notes", "label": "ملاحظات" }
+      ] }
+  ],
+  "roleLandingViews": { "superadmin": "dashboard", "centraladmin": "dashboard", "agencyadmin": "dashboard", "subagent": "dashboard", "staff": "dashboard", "customer": "dashboard" },
+  "evalAccess": {
+    "passcode": "EvalOnly!2026",
+    "accounts": [
+      { "identifier": "eval.role1@example.test", "role": "superadmin" },
+      { "identifier": "eval.role2@example.test", "role": "centraladmin" },
+      { "identifier": "eval.role3@example.test", "role": "agencyadmin", "subject": { "entity": "Staff", "id": "أحمد النور" } },
+      { "identifier": "eval.role4@example.test", "role": "subagent", "subject": { "entity": "Staff", "id": "سارة عثمان" } },
+      { "identifier": "eval.role5@example.test", "role": "staff", "subject": { "entity": "Staff", "id": "محمد الطيب" } },
+      { "identifier": "eval.role6@example.test", "role": "customer", "subject": { "entity": "Customer", "id": "فاطمة حسن" } }
+    ]
+  },
+  "translations": {
+    "en-US": {
+      "name": "TAOS · Travel Agency Operating System",
+      "subtitle": "One platform for flight and hotel bookings, payments, agents, commissions and subscriptions",
+      "entities": {
+        "Tenant": { "label": "Agency", "fields": { "name": "Agency name", "code": "Agency code", "country": "Country", "status": "Agency status", "parentTenant": "Parent agency", "commissionRate": "Agency commission rate (%)", "contactPhone": "Contact phone", "suspensionReason": "Suspension reason", "enabledModules": "Enabled modules", "bookingCount": "Bookings", "bookingRevenue": "Booking revenue" } },
+        "Staff": { "label": "Agency staff", "fields": { "name": "Name", "tenant": "Agency", "role": "Role", "loginEmail": "Login email", "phone": "Phone", "active": "Active", "joinedAt": "Joined on" } },
+        "Customer": { "label": "Customer", "fields": { "name": "Customer name", "tenant": "Agency", "nationality": "Nationality", "passportNo": "Passport no.", "phone": "Phone", "loginEmail": "Login email", "emergencyContact": "Emergency contact", "preferredCurrency": "Preferred currency", "bookingCount": "Bookings" } },
+        "Flight": { "label": "Flight", "fields": { "flightNo": "Flight no.", "airline": "Airline", "origin": "From", "destination": "To", "departureAt": "Departure", "arrivalAt": "Arrival", "cabin": "Cabin", "fareUsd": "Fare (USD)", "seatsAvailable": "Seats available", "status": "Flight status" } },
+        "Hotel": { "label": "Hotel", "fields": { "name": "Hotel name", "city": "City", "stars": "Rating (stars)", "roomType": "Room type", "nightlyRateUsd": "Nightly rate (USD)", "roomsAvailable": "Rooms available", "photo": "Hotel photo", "active": "Bookable" } },
+        "Booking": { "label": "Booking", "fields": { "code": "Booking no.", "tenant": "Agency", "customer": "Customer", "agent": "Handling agent", "kind": "Booking type", "flight": "Flight", "hotel": "Hotel", "travelDate": "Travel date", "nights": "Nights", "passengers": "Passengers", "totalAmount": "Total (USD)", "currency": "Display currency", "status": "Booking status", "paidAt": "Paid at", "confirmedAt": "Confirmed at", "cancelReason": "Cancellation reason", "slaDueAt": "Confirmation due (SLA)", "notes": "Notes", "paidTotal": "Paid so far" } },
+        "Payment": { "label": "Payment", "fields": { "reference": "Payment reference", "booking": "Booking", "tenant": "Agency", "gateway": "Payment gateway", "amountUsd": "Amount (USD)", "amountSdg": "Amount (SDG)", "status": "Payment status", "gatewayReference": "Gateway reference", "gatewayMessage": "Gateway message", "settledAt": "Settled at" } },
+        "Commission": { "label": "Commission", "fields": { "code": "Commission no.", "booking": "Booking", "tenant": "Agency", "beneficiary": "Beneficiary", "level": "Commission level", "rate": "Rate (%)", "amountUsd": "Amount (USD)", "status": "Commission status", "paidAt": "Paid out at" } },
+        "SubscriptionPlan": { "label": "Subscription plan", "fields": { "name": "Plan name", "monthlyFeeUsd": "Monthly fee (USD)", "maxStaff": "Max staff", "maxBookingsPerMonth": "Max bookings per month", "features": "Included modules", "active": "Available" } },
+        "Subscription": { "label": "Subscription", "fields": { "code": "Subscription no.", "tenant": "Agency", "plan": "Plan", "billingCycle": "Billing cycle", "startsOn": "Starts on", "renewsOn": "Renews on", "status": "Subscription status", "lastInvoiceUsd": "Last invoice (USD)" } },
+        "Task": { "label": "Operations task", "fields": { "title": "Task", "tenant": "Agency", "booking": "Booking", "assignee": "Assignee", "priority": "Priority", "dueAt": "Due (SLA)", "status": "Task status", "description": "Description" } },
+        "AuditLog": { "label": "Audit log", "fields": { "summary": "Summary", "tenant": "Agency", "actorRole": "Actor role", "action": "Action", "entityName": "Entity", "occurredAt": "Occurred at", "details": "Details" } }
+      },
+      "views": { "dashboard": "Central dashboard", "revenue": "Revenue & booking trends", "tenants": "Agencies", "staff": "Agency staff", "customers": "Customers", "flights": "Flight search", "flight-calendar": "Flight calendar", "hotels": "Hotel search", "bookings": "Bookings", "booking-board": "Booking pipeline", "payments": "Payments", "commissions": "Commissions", "plans": "Subscription plans", "subscriptions": "Agency subscriptions", "tasks": "Task queue & SLA alerts", "audit": "Audit report" },
+      "navigation": { "dashboard": "Dashboard", "revenue": "Analytics", "flights": "Flights", "flight-calendar": "Flight calendar", "hotels": "Hotels", "bookings": "Bookings", "booking-board": "Booking pipeline", "payments": "Payments", "commissions": "Commissions", "tenants": "Agencies", "staff": "Staff", "customers": "Customers", "plans": "Subscription plans", "subscriptions": "Subscriptions", "tasks": "Task queue", "audit": "Audit report" },
+      "navigationGroups": { "التحليلات": "Analytics", "البحث والحجز": "Search & booking", "المالية": "Finance", "الوكلاء": "Agents", "الاشتراكات": "Subscriptions", "التشغيل": "Operations" },
+      "roles": { "superadmin": "Super admin", "centraladmin": "Central admin", "agencyadmin": "Agency admin", "subagent": "Sub-agent", "staff": "Staff", "customer": "Customer" },
+      "actions": { "collect-payment": "Collect payment (Stripe)", "collect-bankak": "Collect payment (Bankak)", "split-commission": "Calculate commissions" },
+      "transitions": { "تفعيل الوكالة": "Activate agency", "تعليق الوكالة": "Suspend agency", "إعادة التفعيل": "Reactivate", "إرسال للدفع": "Send for payment", "تأكيد استلام الدفع": "Confirm payment received", "تأكيد الحجز": "Confirm booking", "إتمام الرحلة": "Complete trip", "إلغاء": "Cancel", "إلغاء مع استرداد": "Cancel with refund", "تأكيد نجاح الدفع": "Mark payment succeeded", "تسجيل فشل الدفع": "Record payment failure", "استرداد": "Refund", "اعتماد العمولة": "Approve commission", "صرف العمولة": "Pay out commission", "تفعيل الاشتراك": "Activate subscription", "تسجيل تأخر السداد": "Mark past due", "تسوية السداد": "Settle payment", "إنهاء الاشتراك": "End subscription", "بدء التنفيذ": "Start", "إنجاز المهمة": "Complete task", "تجاوز SLA": "SLA breached", "إنجاز بعد التأخر": "Complete (late)" },
+      "charts": { "revenue-by-month": "Revenue by travel month", "bookings-by-status": "Bookings by status", "bookings-by-tenant": "Bookings by agency" }
+    }
+  }
+}

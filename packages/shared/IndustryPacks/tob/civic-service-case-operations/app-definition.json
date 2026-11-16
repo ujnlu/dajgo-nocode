@@ -1,0 +1,801 @@
+{
+  "name": "政务事项受理审批台",
+  "description": "统一受理市民申请，开展材料核验、部门协同和办结通知。",
+  "category": "custom",
+  "archetype": "tob-pipeline",
+  "requiredKeywords": [
+    "政务公共服务",
+    "public-sector-civic",
+    "政务服务",
+    "市民申请",
+    "事项审批",
+    "government service",
+    "civic application"
+  ],
+  "keywords": [
+    "政务公共服务",
+    "public-sector-civic",
+    "政务服务",
+    "市民申请",
+    "事项审批",
+    "government service",
+    "civic application",
+    "运营后台",
+    "业务受理",
+    "状态机",
+    "operations",
+    "材料预审与部门流转并排的受理台"
+  ],
+  "prioritySignals": [
+    "政务公共服务",
+    "public-sector-civic",
+    "政务服务",
+    "市民申请",
+    "事项审批"
+  ],
+  "negativeKeywords": [
+    "企业合同",
+    "保险理赔",
+    "医疗预约"
+  ],
+  "primaryGoals": [
+    "运营政务事项",
+    "受理并推进办事申请",
+    "监控状态和业务量"
+  ],
+  "conversionActions": [
+    "新建政务事项",
+    "推进办事申请",
+    "查看运营分析"
+  ],
+  "modulePacks": [
+    "proof"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "civic-service-case-operations",
+  "audience": "tob",
+  "app": {
+    "id": "civic_service_case_operations",
+    "name": "政务事项受理审批台",
+    "subtitle": "统一受理市民申请，开展材料核验、部门协同和办结通知。",
+    "locale": "zh-CN",
+    "layout": "mixed",
+    "theme": "minimal",
+    "primaryColor": "#075985",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "CivicService",
+        "label": "政务事项",
+        "fields": [
+          {
+            "name": "name",
+            "label": "事项名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "department",
+            "label": "办理部门",
+            "type": "select",
+            "options": [
+              "市民服务",
+              "市场监管",
+              "住房保障",
+              "公共交通"
+            ]
+          },
+          {
+            "name": "description",
+            "label": "办事指南",
+            "type": "richText"
+          },
+          {
+            "name": "image",
+            "label": "事项图片",
+            "type": "image"
+          },
+          {
+            "name": "serviceFee",
+            "label": "办理费用",
+            "type": "currency",
+            "currencySymbol": "¥"
+          },
+          {
+            "name": "processingDays",
+            "label": "承诺时限（工作日）",
+            "type": "number"
+          },
+          {
+            "name": "requiredMaterials",
+            "label": "所需材料",
+            "type": "richText"
+          }
+        ],
+        "primaryField": "name",
+        "ui": {
+          "compactFields": [
+            "name",
+            "department",
+            "serviceFee"
+          ],
+          "searchFields": [
+            "name",
+            "description"
+          ]
+        }
+      },
+      {
+        "name": "CivicApplication",
+        "label": "办事申请",
+        "fields": [
+          {
+            "name": "applicationNo",
+            "label": "业务编号",
+            "type": "text",
+            "required": true,
+            "unique": true,
+            "minLength": 6,
+            "maxLength": 40,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{5,39}$"
+          },
+          {
+            "name": "ownerId",
+            "label": "归属用户 ID",
+            "type": "text",
+            "required": true,
+            "readOnly": true
+          },
+          {
+            "name": "customerName",
+            "label": "申请人",
+            "type": "text",
+            "required": true,
+            "dataClassification": "pii",
+            "minLength": 2,
+            "maxLength": 80,
+            "pattern": "^(?![0-9]+$).{2,80}$"
+          },
+          {
+            "name": "email",
+            "label": "联系邮箱",
+            "type": "email",
+            "required": true,
+            "dataClassification": "pii",
+            "maxLength": 254,
+            "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"
+          },
+          {
+            "name": "phone",
+            "label": "联系电话",
+            "type": "phone",
+            "dataClassification": "pii",
+            "minLength": 7,
+            "maxLength": 20,
+            "pattern": "^\\+?[0-9][0-9 ()-]{6,19}$"
+          },
+          {
+            "name": "offering",
+            "label": "申请事项",
+            "type": "relation",
+            "required": true,
+            "relationEntity": "CivicService"
+          },
+          {
+            "name": "residentId",
+            "label": "证件号码",
+            "type": "text",
+            "required": true,
+            "dataClassification": "restricted"
+          },
+          {
+            "name": "district",
+            "label": "所在行政区",
+            "type": "select",
+            "required": true,
+            "options": [
+              "东城区",
+              "西城区",
+              "南城区",
+              "北城区"
+            ]
+          },
+          {
+            "name": "materialSummary",
+            "label": "材料说明",
+            "type": "richText",
+            "required": true
+          },
+          {
+            "name": "status",
+            "label": "处理状态",
+            "type": "status",
+            "required": true,
+            "options": [
+              {
+                "value": "submitted",
+                "label": "已提交",
+                "color": "#38bdf8",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "accepted",
+                "label": "已受理",
+                "color": "#0ea5e9",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "reviewing",
+                "label": "审批中",
+                "color": "#f59e0b",
+                "category": "active",
+                "doneRatio": 60
+              },
+              {
+                "value": "completed",
+                "label": "已办结",
+                "color": "#22c55e",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              }
+            ],
+            "transitions": [
+              {
+                "from": "submitted",
+                "to": "accepted",
+                "label": "推进至已受理",
+                "action": "advance_accepted"
+              },
+              {
+                "from": "accepted",
+                "to": "reviewing",
+                "label": "推进至审批中",
+                "action": "advance_reviewing"
+              },
+              {
+                "from": "reviewing",
+                "to": "completed",
+                "label": "推进至已办结",
+                "action": "advance_completed",
+                "terminalType": "completed"
+              }
+            ]
+          },
+          {
+            "name": "submittedAt",
+            "label": "提交时间",
+            "type": "createdTime",
+            "readOnly": true
+          }
+        ],
+        "primaryField": "applicationNo",
+        "stateField": "status",
+        "ui": {
+          "compactFields": [
+            "applicationNo",
+            "customerName",
+            "offering",
+            "status"
+          ],
+          "searchFields": [
+            "applicationNo",
+            "customerName",
+            "email",
+            "phone"
+          ]
+        },
+        "actions": [
+          {
+            "id": "submit_CivicApplication_approval_policy",
+            "label": "办事申请审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_CivicApplication_approval_policy"
+          }
+        ]
+      }
+    ],
+    "relationships": [
+      {
+        "sourceEntity": "CivicApplication",
+        "sourceField": "offering",
+        "targetEntity": "CivicService",
+        "type": "relation"
+      }
+    ],
+    "actions": [
+      {
+        "entity": "CivicApplication",
+        "id": "submit_CivicApplication_approval_policy",
+        "label": "办事申请审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_CivicApplication_approval_policy"
+      }
+    ],
+    "queries": [],
+    "roles": {
+      "defaultRole": "operator",
+      "roles": {
+        "admin": {
+          "label": "管理员",
+          "access": "*"
+        },
+        "manager": {
+          "label": "经理",
+          "entities": {
+            "CivicService": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "CivicApplication": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "operator": {
+          "label": "业务人员",
+          "entities": {
+            "CivicService": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "CivicApplication": {
+              "read": "record.ownerId == user.id",
+              "create": true,
+              "update": "record.ownerId == user.id",
+              "delete": false
+            }
+          }
+        },
+        "auditor": {
+          "label": "审计员",
+          "entities": {
+            "CivicService": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "CivicApplication": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "super_admin": {
+          "label": "超级管理员",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "CivicApplication_owner_scope": {
+          "type": "sharing",
+          "entity": "CivicApplication",
+          "roles": [
+            "operator"
+          ],
+          "actions": [
+            "read",
+            "update"
+          ],
+          "condition": "record.ownerId == user.id"
+        }
+      },
+      "assignment": {
+        "CivicApplication_assign_current_user": {
+          "type": "assignment",
+          "label": "办事申请 owner assignment",
+          "entity": "CivicApplication",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "ownerId": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {},
+      "approval": {
+        "CivicApplication_approval_policy": {
+          "type": "approval",
+          "label": "办事申请审批规则",
+          "entity": "CivicApplication",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "triggerStates": [
+              "submitted"
+            ],
+            "approvedState": "accepted"
+          }
+        }
+      },
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_CivicApplication_assign_current_user",
+        "label": "办事申请 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "CivicApplication",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "ownerId": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_CivicApplication_approval_policy",
+        "label": "办事申请审批规则",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "CivicApplication",
+          "actionId": "submit_CivicApplication_approval_policy",
+          "label": "办事申请审批规则"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_CivicApplication_approval_policy",
+            "policyId": "policy_CivicApplication_approval_policy",
+            "requiredApprovals": 1
+          },
+          {
+            "id": "mark_approved",
+            "type": "set_state",
+            "field": "status",
+            "to": "accepted"
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "civic-service-case-operations-intake",
+        "type": "CompositeView",
+        "title": "事项材料受理与审批",
+        "children": [
+          {
+            "inline": {
+              "id": "civic-material-intake",
+              "type": "DataIntakeView",
+              "title": "申请材料预审",
+              "entity": "CivicApplication",
+              "summaryFields": [
+                "applicationNo",
+                "customerName",
+                "offering"
+              ],
+              "dateField": "submittedAt",
+              "resultField": "materialSummary",
+              "sourceField": "district",
+              "statusField": "status",
+              "ownerField": "ownerId"
+            }
+          },
+          {
+            "viewId": "civic-service-case-operations-workflow"
+          },
+          {
+            "viewId": "civic-service-case-operations-submissions"
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "civic-service-case-operations-dashboard",
+        "type": "Dashboard",
+        "title": "政务公共服务运营总览",
+        "entity": "CivicApplication",
+        "metrics": [
+          {
+            "id": "civic-service-case-operations-requests",
+            "label": "办事申请",
+            "entity": "CivicApplication",
+            "aggregate": "count",
+            "trend": "+12.8%"
+          },
+          {
+            "id": "civic-service-case-operations-offerings",
+            "label": "政务事项",
+            "entity": "CivicService",
+            "aggregate": "count",
+            "trend": "+4.2%"
+          }
+        ],
+        "charts": [
+          {
+            "id": "civic-service-case-operations-status-chart",
+            "chartType": "donut",
+            "title": "状态分布",
+            "entity": "CivicApplication",
+            "xField": "status",
+            "aggregate": "count"
+          }
+        ]
+      },
+      {
+        "id": "civic-service-case-operations-workflow",
+        "type": "KanbanBoard",
+        "title": "办事申请工作台",
+        "entity": "CivicApplication",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "states": [
+          "submitted",
+          "accepted",
+          "reviewing",
+          "completed"
+        ],
+        "cardFields": [
+          "applicationNo",
+          "customerName",
+          "offering",
+          "submittedAt"
+        ]
+      },
+      {
+        "id": "civic-service-case-operations-submissions",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "办事申请",
+        "entity": "CivicApplication",
+        "columns": [
+          "applicationNo",
+          "customerName",
+          "offering",
+          "status",
+          "submittedAt"
+        ],
+        "search": [
+          "applicationNo",
+          "customerName",
+          "email",
+          "phone"
+        ],
+        "filters": [
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "civic-service-case-operations-catalog",
+        "type": "EntityList",
+        "variant": "cards",
+        "title": "政务事项管理",
+        "entity": "CivicService",
+        "columns": [
+          "name",
+          "department",
+          "serviceFee"
+        ],
+        "search": [
+          "name",
+          "description"
+        ],
+        "filters": [
+          "department"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "civic-service-case-operations-detail",
+        "type": "EntityDetail",
+        "title": "办事申请详情",
+        "entity": "CivicApplication",
+        "actions": [
+          "update"
+        ],
+        "fields": [
+          "applicationNo",
+          "customerName",
+          "email",
+          "phone",
+          "offering",
+          "residentId",
+          "district",
+          "materialSummary",
+          "status",
+          "submittedAt"
+        ]
+      },
+      {
+        "id": "civic-service-case-operations--enterprise--record-highlights",
+        "type": "RecordHighlightsView",
+        "title": "记录摘要",
+        "entity": "CivicService",
+        "summaryFields": [
+          "name",
+          "department",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "civic-service-case-operations--enterprise--global-search",
+        "type": "GlobalSearchView",
+        "title": "全局搜索",
+        "entity": "CivicService",
+        "summaryFields": [
+          "name",
+          "department",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "civic-service-case-operations--enterprise--quick-action-bar",
+        "type": "QuickActionBarView",
+        "title": "快捷操作",
+        "entity": "CivicService",
+        "summaryFields": [
+          "name",
+          "department",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "civic-service-case-operations--enterprise--airecord-summary",
+        "type": "AIRecordSummaryView",
+        "title": "智能记录摘要",
+        "entity": "CivicService",
+        "summaryFields": [
+          "name",
+          "department",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "civic-service-case-operations--enterprise--approval-panel",
+        "type": "ApprovalPanelView",
+        "title": "审批面板",
+        "entity": "CivicService",
+        "summaryFields": [
+          "name",
+          "department",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "civic-service-case-operations--enterprise--bulk-edit",
+        "type": "BulkEditView",
+        "title": "批量编辑",
+        "entity": "CivicService",
+        "summaryFields": [
+          "name",
+          "department",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "civic-service-case-operations--enterprise--import-wizard",
+        "type": "ImportWizardView",
+        "title": "导入向导",
+        "entity": "CivicService",
+        "summaryFields": [
+          "name",
+          "department",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "civic-service-case-operations--enterprise--process-timeline",
+        "type": "ProcessTimelineView",
+        "title": "流程时间线",
+        "entity": "CivicService",
+        "summaryFields": [
+          "name",
+          "department",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "civic-service-case-operations--enterprise--data-quality",
+        "type": "DataQualityView",
+        "title": "数据质量",
+        "entity": "CivicService",
+        "summaryFields": [
+          "name",
+          "department",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "civic-service-case-operations--enterprise--quick-actions",
+        "type": "QuickActionsView",
+        "title": "快捷操作",
+        "entity": "CivicService",
+        "summaryFields": [
+          "name",
+          "department",
+          "description",
+          "image"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "事项材料受理与审批",
+        "viewId": "civic-service-case-operations-intake"
+      },
+      {
+        "label": "运营总览",
+        "viewId": "civic-service-case-operations-dashboard"
+      },
+      {
+        "label": "业务工作台",
+        "viewId": "civic-service-case-operations-workflow"
+      },
+      {
+        "label": "办事申请",
+        "viewId": "civic-service-case-operations-submissions"
+      },
+      {
+        "label": "政务事项",
+        "viewId": "civic-service-case-operations-catalog"
+      }
+    ]
+  }
+}

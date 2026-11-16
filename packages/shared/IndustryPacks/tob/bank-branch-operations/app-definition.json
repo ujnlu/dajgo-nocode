@@ -1,0 +1,2442 @@
+{
+  "name": "银行网点运营",
+  "description": "面向银行网点运营、柜面主管和合规团队的网点、柜员班次、现金箱、客户预约、KYC 复核、服务工单、库箱调拨和审计工作台",
+  "category": "custom",
+  "archetype": "tob-dashboard",
+  "requiredKeywords": [
+    "银行网点",
+    "柜员",
+    "现金箱",
+    "KYC",
+    "客户预约",
+    "bank branch",
+    "teller",
+    "cash box",
+    "kyc review"
+  ],
+  "keywords": [
+    "排队",
+    "库箱",
+    "尾箱",
+    "尽调",
+    "合规",
+    "大堂经理",
+    "服务票据",
+    "queue",
+    "vault transfer",
+    "customer appointment",
+    "branch audit",
+    "网点服务队列与现金箱日结账簿左右对照"
+  ],
+  "prioritySignals": [
+    "银行网点",
+    "柜员运营",
+    "现金箱",
+    "bank branch",
+    "branch operations"
+  ],
+  "negativeKeywords": [
+    "财务管理",
+    "保险理赔",
+    "支付结算",
+    "电商",
+    "网银官网"
+  ],
+  "primaryGoals": [
+    "manage branch teller shifts, cash boxes, customer appointments, KYC reviews, service tickets, vault transfers, and audit events",
+    "make branch cash operations and customer service traceable"
+  ],
+  "conversionActions": [
+    "open branch dashboard",
+    "review KYC case",
+    "close teller shift"
+  ],
+  "modulePacks": [
+    "proof",
+    "booking"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "bank-branch-operations",
+  "audience": "tob",
+  "app": {
+    "id": "bank_branch_operations",
+    "name": "银行网点运营",
+    "locale": "zh-CN",
+    "currency": "CNY",
+    "timezone": "Asia/Shanghai",
+    "layout": "top-nav",
+    "theme": "minimal",
+    "primaryColor": "#1e3a8a",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "Branch",
+        "label": "网点",
+        "fields": [
+          {
+            "name": "name",
+            "label": "网点名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "branchCode",
+            "label": "网点编码",
+            "type": "text"
+          },
+          {
+            "name": "region",
+            "label": "区域",
+            "type": "text"
+          },
+          {
+            "name": "manager",
+            "label": "负责人",
+            "type": "user"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "name"
+      },
+      {
+        "name": "TellerShift",
+        "label": "柜员班次",
+        "fields": [
+          {
+            "name": "shiftNo",
+            "label": "班次号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "branch",
+            "label": "网点",
+            "type": "relation",
+            "relationEntity": "Branch"
+          },
+          {
+            "name": "teller",
+            "label": "柜员",
+            "type": "user"
+          },
+          {
+            "name": "shiftDate",
+            "label": "班次日期",
+            "type": "date"
+          },
+          {
+            "name": "windowNo",
+            "label": "柜台",
+            "type": "text"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Planned",
+                "label": "Planned",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Open",
+                "label": "Open",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Closed",
+                "label": "Closed",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Exception",
+                "label": "Exception",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Planned",
+                "to": "Open",
+                "label": "开班"
+              },
+              {
+                "from": "Open",
+                "to": "Closed",
+                "label": "扎账关班",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Open",
+                "to": "Exception",
+                "label": "异常关班",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Planned",
+                "to": "Exception",
+                "label": "标记异常",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "shiftNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_TellerShift_approval_policy",
+            "label": "柜员班次审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_TellerShift_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "CashBox",
+        "label": "现金箱",
+        "fields": [
+          {
+            "name": "boxNo",
+            "label": "现金箱号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "branch",
+            "label": "网点",
+            "type": "relation",
+            "relationEntity": "Branch"
+          },
+          {
+            "name": "ownerShift",
+            "label": "柜员班次",
+            "type": "relation",
+            "relationEntity": "TellerShift"
+          },
+          {
+            "name": "currency",
+            "label": "币种",
+            "type": "select",
+            "options": [
+              "CNY",
+              "USD",
+              "HKD",
+              "EUR"
+            ]
+          },
+          {
+            "name": "balance",
+            "label": "余额",
+            "type": "number"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Sealed",
+                "label": "Sealed",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Checked out",
+                "label": "Checked out",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Reconciled",
+                "label": "Reconciled",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Shortage",
+                "label": "Shortage",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Sealed",
+                "to": "Checked out",
+                "label": "领用现金箱"
+              },
+              {
+                "from": "Checked out",
+                "to": "Reconciled",
+                "label": "复核无差错",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Checked out",
+                "to": "Shortage",
+                "label": "登记长短款",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Sealed",
+                "to": "Shortage",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "boxNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_CashBox_approval_policy",
+            "label": "现金箱审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_CashBox_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "CustomerAppointment",
+        "label": "客户预约",
+        "fields": [
+          {
+            "name": "appointmentNo",
+            "label": "预约号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "branch",
+            "label": "网点",
+            "type": "relation",
+            "relationEntity": "Branch"
+          },
+          {
+            "name": "customerName",
+            "label": "客户",
+            "type": "text"
+          },
+          {
+            "name": "serviceType",
+            "label": "业务类型",
+            "type": "select",
+            "options": [
+              "Account opening",
+              "Wealth",
+              "Loan",
+              "Card",
+              "KYC update"
+            ]
+          },
+          {
+            "name": "appointmentDate",
+            "label": "预约日期",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Booked",
+                "label": "Booked",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Checked in",
+                "label": "Checked in",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Served",
+                "label": "Served",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "No show",
+                "label": "No show",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Booked",
+                "to": "Checked in",
+                "label": "到店签到"
+              },
+              {
+                "from": "Checked in",
+                "to": "Served",
+                "label": "服务完成",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Booked",
+                "to": "No show",
+                "label": "未到店",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Checked in",
+                "to": "No show",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "appointmentNo",
+        "stateField": "status"
+      },
+      {
+        "name": "KycReview",
+        "label": "KYC 复核",
+        "fields": [
+          {
+            "name": "caseNo",
+            "label": "复核号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "branch",
+            "label": "网点",
+            "type": "relation",
+            "relationEntity": "Branch"
+          },
+          {
+            "name": "customerName",
+            "label": "客户",
+            "type": "text"
+          },
+          {
+            "name": "riskLevel",
+            "label": "风险等级",
+            "type": "status",
+            "options": [
+              "Low",
+              "Medium",
+              "High",
+              "Prohibited"
+            ]
+          },
+          {
+            "name": "owner",
+            "label": "复核人",
+            "type": "user"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "New",
+                "label": "New",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Reviewing",
+                "label": "Reviewing",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Approved",
+                "label": "Approved",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Rejected",
+                "label": "Rejected",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              },
+              {
+                "value": "Escalated",
+                "label": "Escalated",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 90
+              }
+            ],
+            "transitions": [
+              {
+                "from": "New",
+                "to": "Reviewing",
+                "label": "开始尽调"
+              },
+              {
+                "from": "Reviewing",
+                "to": "Approved",
+                "label": "复核通过",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Reviewing",
+                "to": "Rejected",
+                "label": "拒绝开户",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Reviewing",
+                "to": "Escalated",
+                "label": "升级合规"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "caseNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_KycReview_approval_policy",
+            "label": "KYC 复核审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_KycReview_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "ServiceTicket",
+        "label": "服务工单",
+        "fields": [
+          {
+            "name": "ticketNo",
+            "label": "工单号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "branch",
+            "label": "网点",
+            "type": "relation",
+            "relationEntity": "Branch"
+          },
+          {
+            "name": "category",
+            "label": "类别",
+            "type": "select",
+            "options": [
+              "Queue",
+              "Complaint",
+              "Device",
+              "Document",
+              "Account"
+            ]
+          },
+          {
+            "name": "owner",
+            "label": "负责人",
+            "type": "user"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "New",
+                "label": "New",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "In service",
+                "label": "In service",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Resolved",
+                "label": "Resolved",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Escalated",
+                "label": "Escalated",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "New",
+                "to": "In service",
+                "label": "受理"
+              },
+              {
+                "from": "In service",
+                "to": "Resolved",
+                "label": "处理完成",
+                "terminalType": "completed"
+              },
+              {
+                "from": "In service",
+                "to": "Escalated",
+                "label": "升级处理",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "New",
+                "to": "Escalated",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "ticketNo",
+        "stateField": "status"
+      },
+      {
+        "name": "VaultTransfer",
+        "label": "库箱调拨",
+        "fields": [
+          {
+            "name": "transferNo",
+            "label": "调拨号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "branch",
+            "label": "网点",
+            "type": "relation",
+            "relationEntity": "Branch"
+          },
+          {
+            "name": "cashBox",
+            "label": "现金箱",
+            "type": "relation",
+            "relationEntity": "CashBox"
+          },
+          {
+            "name": "amount",
+            "label": "金额",
+            "type": "number"
+          },
+          {
+            "name": "transferDate",
+            "label": "调拨日期",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Requested",
+                "label": "Requested",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Approved",
+                "label": "Approved",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Completed",
+                "label": "Completed",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Cancelled",
+                "label": "Cancelled",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Requested",
+                "to": "Approved",
+                "label": "主管批准"
+              },
+              {
+                "from": "Approved",
+                "to": "Completed",
+                "label": "完成调拨",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Requested",
+                "to": "Cancelled",
+                "label": "取消调拨",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Approved",
+                "to": "Cancelled",
+                "label": "取消调拨",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "transferNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_VaultTransfer_approval_policy",
+            "label": "库箱调拨审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_VaultTransfer_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "AuditLog",
+        "label": "审计日志",
+        "fields": [
+          {
+            "name": "message",
+            "label": "事件",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "level",
+            "label": "级别",
+            "type": "status",
+            "options": [
+              "info",
+              "warn",
+              "error"
+            ]
+          },
+          {
+            "name": "actor",
+            "label": "操作者",
+            "type": "user"
+          },
+          {
+            "name": "source",
+            "label": "来源",
+            "type": "select",
+            "options": [
+              "teller",
+              "cash",
+              "appointment",
+              "kyc",
+              "vault"
+            ]
+          },
+          {
+            "name": "detail",
+            "label": "详情",
+            "type": "richText"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "createdAt",
+            "label": "发生时间",
+            "type": "createdTime"
+          }
+        ],
+        "primaryField": "message",
+        "stateField": "level"
+      }
+    ],
+    "relationships": [
+      {
+        "sourceEntity": "TellerShift",
+        "sourceField": "branch",
+        "targetEntity": "Branch",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "CashBox",
+        "sourceField": "branch",
+        "targetEntity": "Branch",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "CashBox",
+        "sourceField": "ownerShift",
+        "targetEntity": "TellerShift",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "CustomerAppointment",
+        "sourceField": "branch",
+        "targetEntity": "Branch",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "KycReview",
+        "sourceField": "branch",
+        "targetEntity": "Branch",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "ServiceTicket",
+        "sourceField": "branch",
+        "targetEntity": "Branch",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "VaultTransfer",
+        "sourceField": "branch",
+        "targetEntity": "Branch",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "VaultTransfer",
+        "sourceField": "cashBox",
+        "targetEntity": "CashBox",
+        "type": "relation"
+      }
+    ],
+    "actions": [
+      {
+        "entity": "TellerShift",
+        "id": "submit_TellerShift_approval_policy",
+        "label": "柜员班次审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_TellerShift_approval_policy"
+      },
+      {
+        "entity": "CashBox",
+        "id": "submit_CashBox_approval_policy",
+        "label": "现金箱审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_CashBox_approval_policy"
+      },
+      {
+        "entity": "KycReview",
+        "id": "submit_KycReview_approval_policy",
+        "label": "KYC 复核审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_KycReview_approval_policy"
+      },
+      {
+        "entity": "VaultTransfer",
+        "id": "submit_VaultTransfer_approval_policy",
+        "label": "库箱调拨审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_VaultTransfer_approval_policy"
+      }
+    ],
+    "queries": [],
+    "roles": {
+      "defaultRole": "operator",
+      "roles": {
+        "admin": {
+          "label": "管理员",
+          "access": "*"
+        },
+        "manager": {
+          "label": "经理",
+          "entities": {
+            "Branch": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "TellerShift": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": true,
+              "delete": false
+            },
+            "CashBox": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": true,
+              "delete": false
+            },
+            "CustomerAppointment": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": true,
+              "delete": false
+            },
+            "KycReview": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": true,
+              "delete": false
+            },
+            "ServiceTicket": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": true,
+              "delete": false
+            },
+            "VaultTransfer": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "operator": {
+          "label": "业务人员",
+          "entities": {
+            "Branch": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "TellerShift": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "transitions": true,
+              "delete": false
+            },
+            "CashBox": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "transitions": true,
+              "delete": false
+            },
+            "CustomerAppointment": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "transitions": true,
+              "delete": false
+            },
+            "KycReview": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "transitions": true,
+              "delete": false
+            },
+            "ServiceTicket": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "transitions": true,
+              "delete": false
+            },
+            "VaultTransfer": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "transitions": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            }
+          }
+        },
+        "auditor": {
+          "label": "审计员",
+          "entities": {
+            "Branch": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "TellerShift": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "transitions": false,
+              "delete": false
+            },
+            "CashBox": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "transitions": false,
+              "delete": false
+            },
+            "CustomerAppointment": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "transitions": false,
+              "delete": false
+            },
+            "KycReview": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "transitions": false,
+              "delete": false
+            },
+            "ServiceTicket": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "transitions": false,
+              "delete": false
+            },
+            "VaultTransfer": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "transitions": false,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "tenant_admin": {
+          "label": "租户管理员",
+          "entities": {
+            "Branch": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "TellerShift": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": true,
+              "delete": false
+            },
+            "CashBox": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": true,
+              "delete": false
+            },
+            "CustomerAppointment": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": true,
+              "delete": false
+            },
+            "KycReview": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": true,
+              "delete": false
+            },
+            "ServiceTicket": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": true,
+              "delete": false
+            },
+            "VaultTransfer": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "super_admin": {
+          "label": "超级管理员",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "Branch_tenant_scope": {
+          "type": "sharing",
+          "entity": "Branch",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "TellerShift_tenant_scope": {
+          "type": "sharing",
+          "entity": "TellerShift",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "CashBox_tenant_scope": {
+          "type": "sharing",
+          "entity": "CashBox",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "CustomerAppointment_tenant_scope": {
+          "type": "sharing",
+          "entity": "CustomerAppointment",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "KycReview_tenant_scope": {
+          "type": "sharing",
+          "entity": "KycReview",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "ServiceTicket_tenant_scope": {
+          "type": "sharing",
+          "entity": "ServiceTicket",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "VaultTransfer_tenant_scope": {
+          "type": "sharing",
+          "entity": "VaultTransfer",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "AuditLog_tenant_scope": {
+          "type": "sharing",
+          "entity": "AuditLog",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        }
+      },
+      "assignment": {
+        "Branch_assign_current_user": {
+          "type": "assignment",
+          "label": "网点 owner assignment",
+          "entity": "Branch",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "manager": "$user.id"
+            }
+          }
+        },
+        "TellerShift_assign_current_user": {
+          "type": "assignment",
+          "label": "柜员班次 owner assignment",
+          "entity": "TellerShift",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "teller": "$user.id"
+            }
+          }
+        },
+        "KycReview_assign_current_user": {
+          "type": "assignment",
+          "label": "KYC 复核 owner assignment",
+          "entity": "KycReview",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "owner": "$user.id"
+            }
+          }
+        },
+        "ServiceTicket_assign_current_user": {
+          "type": "assignment",
+          "label": "服务工单 owner assignment",
+          "entity": "ServiceTicket",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "owner": "$user.id"
+            }
+          }
+        },
+        "AuditLog_assign_current_user": {
+          "type": "assignment",
+          "label": "审计日志 owner assignment",
+          "entity": "AuditLog",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "actor": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {
+        "branch-audit-log_admin_visibility": {
+          "type": "visibility",
+          "label": "审计日志 visibility",
+          "roles": [
+            "admin"
+          ],
+          "condition": "user.role == \"admin\"",
+          "effect": {
+            "view": "branch-audit-log",
+            "visible": true
+          }
+        }
+      },
+      "approval": {
+        "TellerShift_approval_policy": {
+          "type": "approval",
+          "label": "柜员班次审批规则",
+          "entity": "TellerShift",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "approvedState": "Closed"
+          }
+        },
+        "CashBox_approval_policy": {
+          "type": "approval",
+          "label": "现金箱审批规则",
+          "entity": "CashBox",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status"
+          }
+        },
+        "KycReview_approval_policy": {
+          "type": "approval",
+          "label": "KYC 复核审批规则",
+          "entity": "KycReview",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "triggerStates": [
+              "Reviewing"
+            ],
+            "approvedState": "Approved"
+          }
+        },
+        "VaultTransfer_approval_policy": {
+          "type": "approval",
+          "label": "库箱调拨审批规则",
+          "entity": "VaultTransfer",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "approvedState": "Approved"
+          }
+        }
+      },
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_Branch_assign_current_user",
+        "label": "网点 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "Branch",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "manager": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_TellerShift_assign_current_user",
+        "label": "柜员班次 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "TellerShift",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "teller": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_KycReview_assign_current_user",
+        "label": "KYC 复核 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "KycReview",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "owner": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_ServiceTicket_assign_current_user",
+        "label": "服务工单 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "ServiceTicket",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "owner": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_AuditLog_assign_current_user",
+        "label": "审计日志 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "AuditLog",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "actor": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_TellerShift_approval_policy",
+        "label": "柜员班次 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "TellerShift",
+          "actionId": "submit_TellerShift_approval_policy",
+          "label": "柜员班次 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_TellerShift_approval_policy",
+            "policyId": "policy_TellerShift_approval_policy",
+            "requiredApprovals": 1
+          },
+          {
+            "id": "mark_approved",
+            "type": "set_state",
+            "field": "status",
+            "to": "Closed"
+          }
+        ]
+      },
+      {
+        "id": "rule_CashBox_approval_policy",
+        "label": "现金箱 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "CashBox",
+          "actionId": "submit_CashBox_approval_policy",
+          "label": "现金箱 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_CashBox_approval_policy",
+            "policyId": "policy_CashBox_approval_policy",
+            "requiredApprovals": 1
+          }
+        ]
+      },
+      {
+        "id": "rule_KycReview_approval_policy",
+        "label": "KYC 复核 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "KycReview",
+          "actionId": "submit_KycReview_approval_policy",
+          "label": "KYC 复核 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_KycReview_approval_policy",
+            "policyId": "policy_KycReview_approval_policy",
+            "requiredApprovals": 1
+          },
+          {
+            "id": "mark_approved",
+            "type": "set_state",
+            "field": "status",
+            "to": "Approved"
+          }
+        ]
+      },
+      {
+        "id": "rule_VaultTransfer_approval_policy",
+        "label": "库箱调拨 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "VaultTransfer",
+          "actionId": "submit_VaultTransfer_approval_policy",
+          "label": "库箱调拨 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_VaultTransfer_approval_policy",
+            "policyId": "policy_VaultTransfer_approval_policy",
+            "requiredApprovals": 1
+          },
+          {
+            "id": "mark_approved",
+            "type": "set_state",
+            "field": "status",
+            "to": "Approved"
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "branch-command-center",
+        "type": "CompositeView",
+        "title": "银行网点运营中心",
+        "children": [
+          {
+            "inline": {
+              "id": "branch-kpi",
+              "type": "StatsGridView",
+              "title": "网点指标",
+              "entity": "TellerShift",
+              "columns": 3,
+              "stats": [
+                {
+                  "label": "柜员班次",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "landmark"
+                },
+                {
+                  "label": "现金箱余额",
+                  "entity": "CashBox",
+                  "aggregation": "sum",
+                  "field": "balance",
+                  "format": "currency",
+                  "icon": "banknote"
+                },
+                {
+                  "label": "KYC 复核",
+                  "entity": "KycReview",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "shield-check"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "branch-shift-scheduler",
+              "type": "ShiftSchedulerView",
+              "title": "柜员班次排程",
+              "entity": "TellerShift",
+              "summaryFields": [
+                "tenant"
+              ],
+              "titleField": "shiftNo",
+              "dateField": "shiftDate",
+              "categoryField": "windowNo",
+              "sourceField": "branch",
+              "statusField": "status",
+              "ownerField": "teller"
+            }
+          },
+          {
+            "inline": {
+              "id": "branch-approval-center",
+              "type": "ApprovalCenterView",
+              "title": "KYC 审批中心",
+              "entity": "KycReview",
+              "summaryFields": [
+                "customerName",
+                "tenant"
+              ],
+              "titleField": "caseNo",
+              "priorityField": "riskLevel",
+              "sourceField": "branch",
+              "statusField": "status",
+              "ownerField": "owner"
+            }
+          },
+          {
+            "inline": {
+              "id": "branch-sla-monitor",
+              "type": "SLAMonitorView",
+              "title": "客户预约 SLA",
+              "entity": "CustomerAppointment",
+              "summaryFields": [
+                "customerName",
+                "tenant"
+              ],
+              "titleField": "appointmentNo",
+              "dateField": "appointmentDate",
+              "categoryField": "serviceType",
+              "sourceField": "branch",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "branch-tabs",
+              "type": "TabContainerView",
+              "title": "网点对象",
+              "tabs": [
+                {
+                  "label": "柜员",
+                  "icon": "users",
+                  "inline": {
+                    "id": "teller-shift-list",
+                    "type": "EntityList",
+                    "title": "柜员班次",
+                    "entity": "TellerShift",
+                    "columns": [
+                      "shiftNo",
+                      "branch",
+                      "teller",
+                      "shiftDate",
+                      "windowNo",
+                      "status"
+                    ],
+                    "filters": [
+                      "status",
+                      "shiftDate"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "review"
+                    ]
+                  }
+                },
+                {
+                  "label": "现金",
+                  "icon": "banknote",
+                  "inline": {
+                    "id": "cash-box-list",
+                    "type": "EntityList",
+                    "title": "现金箱",
+                    "entity": "CashBox",
+                    "columns": [
+                      "boxNo",
+                      "branch",
+                      "ownerShift",
+                      "currency",
+                      "balance",
+                      "status"
+                    ],
+                    "filters": [
+                      "currency",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "review"
+                    ]
+                  }
+                },
+                {
+                  "label": "KYC",
+                  "icon": "shield-check",
+                  "inline": {
+                    "id": "kyc-review-list",
+                    "type": "EntityList",
+                    "title": "KYC 复核",
+                    "entity": "KycReview",
+                    "columns": [
+                      "caseNo",
+                      "branch",
+                      "customerName",
+                      "riskLevel",
+                      "owner",
+                      "status"
+                    ],
+                    "filters": [
+                      "riskLevel",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "review"
+                    ]
+                  }
+                },
+                {
+                  "label": "预约",
+                  "icon": "calendar-check",
+                  "inline": {
+                    "id": "appointment-list",
+                    "type": "EntityList",
+                    "title": "客户预约",
+                    "entity": "CustomerAppointment",
+                    "columns": [
+                      "appointmentNo",
+                      "branch",
+                      "customerName",
+                      "serviceType",
+                      "appointmentDate",
+                      "status"
+                    ],
+                    "filters": [
+                      "serviceType",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "库箱",
+                  "icon": "vault",
+                  "inline": {
+                    "id": "vault-transfer-list",
+                    "type": "EntityList",
+                    "title": "库箱调拨",
+                    "entity": "VaultTransfer",
+                    "columns": [
+                      "transferNo",
+                      "branch",
+                      "cashBox",
+                      "amount",
+                      "transferDate",
+                      "status"
+                    ],
+                    "filters": [
+                      "status",
+                      "transferDate"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "review"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "bank-customer-service-workspace",
+        "type": "CompositeView",
+        "title": "网点客户与服务运营工作台",
+        "children": [
+          {
+            "inline": {
+              "id": "bank-customer-360",
+              "type": "Customer360View",
+              "title": "到店客户 360",
+              "entity": "CustomerAppointment",
+              "summaryFields": [
+                "appointmentNo",
+                "tenant"
+              ],
+              "dateField": "appointmentDate",
+              "categoryField": "serviceType",
+              "sourceField": "branch",
+              "subjectField": "customerName",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "bank-service-console",
+              "type": "ServiceConsoleView",
+              "title": "网点服务工单台",
+              "entity": "ServiceTicket",
+              "summaryFields": [
+                "branch",
+                "tenant"
+              ],
+              "categoryField": "category",
+              "sourceField": "branch",
+              "subjectField": "ticketNo",
+              "statusField": "status",
+              "ownerField": "owner"
+            }
+          },
+          {
+            "inline": {
+              "id": "bank-activity-timeline",
+              "type": "ActivityTimelineView",
+              "title": "网点审计时间线",
+              "entity": "AuditLog",
+              "summaryFields": [
+                "tenant"
+              ],
+              "descriptionField": "detail",
+              "dateField": "createdAt",
+              "categoryField": "source",
+              "subjectField": "message",
+              "statusField": "level",
+              "ownerField": "actor"
+            }
+          },
+          {
+            "inline": {
+              "id": "bank-territory-board",
+              "type": "TerritoryBoardView",
+              "title": "网点区域版图",
+              "entity": "Branch",
+              "summaryFields": [
+                "branchCode",
+                "tenant"
+              ],
+              "groupField": "region",
+              "categoryField": "region",
+              "subjectField": "name",
+              "ownerField": "manager"
+            }
+          },
+          {
+            "inline": {
+              "id": "bank-customer-success",
+              "type": "CustomerSuccessView",
+              "title": "KYC 客户健康度",
+              "entity": "KycReview",
+              "summaryFields": [
+                "caseNo",
+                "tenant"
+              ],
+              "categoryField": "riskLevel",
+              "sourceField": "branch",
+              "subjectField": "customerName",
+              "statusField": "status",
+              "ownerField": "owner"
+            }
+          },
+          {
+            "inline": {
+              "id": "bank-contact-relationship",
+              "type": "ContactRelationshipView",
+              "title": "客户与网点关系",
+              "entity": "KycReview",
+              "summaryFields": [
+                "customerName",
+                "tenant"
+              ],
+              "targetField": "customerName",
+              "categoryField": "riskLevel",
+              "sourceField": "branch",
+              "subjectField": "caseNo",
+              "statusField": "status",
+              "ownerField": "owner"
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "branch-list",
+        "type": "EntityList",
+        "title": "网点列表",
+        "entity": "Branch",
+        "columns": [
+          "name",
+          "branchCode",
+          "region",
+          "manager"
+        ],
+        "filters": [
+          "region",
+          "manager"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "teller-shift-calendar",
+        "type": "CalendarView",
+        "title": "柜员班次日历",
+        "entity": "TellerShift",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "titleField": "shiftNo",
+        "dateField": "shiftDate",
+        "colorField": "status"
+      },
+      {
+        "id": "teller-shift-board",
+        "type": "KanbanBoard",
+        "title": "柜员班次看板",
+        "entity": "TellerShift",
+        "actions": [
+          "create",
+          "update",
+          "review"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "branch",
+          "teller",
+          "shiftDate",
+          "windowNo"
+        ]
+      },
+      {
+        "id": "cash-box-board",
+        "type": "KanbanBoard",
+        "title": "现金箱看板",
+        "entity": "CashBox",
+        "actions": [
+          "create",
+          "update",
+          "review"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "branch",
+          "ownerShift",
+          "currency",
+          "balance"
+        ]
+      },
+      {
+        "id": "appointment-calendar",
+        "type": "CalendarView",
+        "title": "客户预约日历",
+        "entity": "CustomerAppointment",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "titleField": "customerName",
+        "dateField": "appointmentDate",
+        "colorField": "status"
+      },
+      {
+        "id": "kyc-review-board",
+        "type": "KanbanBoard",
+        "title": "KYC 复核看板",
+        "entity": "KycReview",
+        "actions": [
+          "create",
+          "update",
+          "review"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "branch",
+          "customerName",
+          "riskLevel",
+          "owner"
+        ]
+      },
+      {
+        "id": "service-ticket-list",
+        "type": "EntityList",
+        "title": "服务工单",
+        "entity": "ServiceTicket",
+        "columns": [
+          "ticketNo",
+          "branch",
+          "category",
+          "owner",
+          "status"
+        ],
+        "filters": [
+          "category",
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "vault-transfer-board",
+        "type": "KanbanBoard",
+        "title": "库箱调拨看板",
+        "entity": "VaultTransfer",
+        "actions": [
+          "create",
+          "update",
+          "review"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "branch",
+          "cashBox",
+          "amount",
+          "transferDate"
+        ]
+      },
+      {
+        "id": "branch-audit-log",
+        "type": "LogView",
+        "title": "审计日志",
+        "entity": "AuditLog",
+        "timestampField": "createdAt",
+        "messageField": "message",
+        "levelField": "level",
+        "sourceField": "source",
+        "userField": "actor",
+        "detailField": "detail"
+      },
+      {
+        "id": "branch-agent",
+        "type": "AgentPanel",
+        "title": "银行网点助手",
+        "suggestions": [
+          {
+            "id": "cash-exception",
+            "title": "检查现金差错",
+            "description": "汇总现金箱、柜员班次和调拨异常",
+            "actionLabel": "查看现金"
+          },
+          {
+            "id": "kyc-risk",
+            "title": "识别高风险 KYC",
+            "description": "按风险等级和复核状态排序客户尽调",
+            "actionLabel": "查看 KYC"
+          },
+          {
+            "id": "queue-service",
+            "title": "优化客户预约",
+            "description": "结合预约、排队和服务工单安排窗口资源",
+            "actionLabel": "查看预约"
+          }
+        ]
+      },
+      {
+        "id": "bank-branch-operations--enterprise--record-highlights",
+        "type": "RecordHighlightsView",
+        "title": "Record highlights",
+        "entity": "Branch",
+        "summaryFields": [
+          "name",
+          "branchCode",
+          "region",
+          "manager"
+        ]
+      },
+      {
+        "id": "bank-branch-operations--enterprise--global-search",
+        "type": "GlobalSearchView",
+        "title": "Global search",
+        "entity": "Branch",
+        "summaryFields": [
+          "name",
+          "branchCode",
+          "region",
+          "manager"
+        ]
+      },
+      {
+        "id": "bank-branch-operations--enterprise--quick-action-bar",
+        "type": "QuickActionBarView",
+        "title": "Quick actions",
+        "entity": "Branch",
+        "summaryFields": [
+          "name",
+          "branchCode",
+          "region",
+          "manager"
+        ]
+      },
+      {
+        "id": "bank-branch-operations--enterprise--airecord-summary",
+        "type": "AIRecordSummaryView",
+        "title": "AI record summary",
+        "entity": "Branch",
+        "summaryFields": [
+          "name",
+          "branchCode",
+          "region",
+          "manager"
+        ]
+      },
+      {
+        "id": "bank-branch-operations--enterprise--approval-panel",
+        "type": "ApprovalPanelView",
+        "title": "Approval panel",
+        "entity": "Branch",
+        "summaryFields": [
+          "name",
+          "branchCode",
+          "region",
+          "manager"
+        ]
+      },
+      {
+        "id": "bank-branch-operations--enterprise--bulk-edit",
+        "type": "BulkEditView",
+        "title": "Bulk edit",
+        "entity": "Branch",
+        "summaryFields": [
+          "name",
+          "branchCode",
+          "region",
+          "manager"
+        ]
+      },
+      {
+        "id": "bank-branch-operations--enterprise--import-wizard",
+        "type": "ImportWizardView",
+        "title": "Import wizard",
+        "entity": "Branch",
+        "summaryFields": [
+          "name",
+          "branchCode",
+          "region",
+          "manager"
+        ]
+      },
+      {
+        "id": "bank-branch-operations--enterprise--process-timeline",
+        "type": "ProcessTimelineView",
+        "title": "Process timeline",
+        "entity": "Branch",
+        "summaryFields": [
+          "name",
+          "branchCode",
+          "region",
+          "manager"
+        ]
+      },
+      {
+        "id": "bank-branch-operations--enterprise--data-quality",
+        "type": "DataQualityView",
+        "title": "Data quality",
+        "entity": "Branch",
+        "summaryFields": [
+          "name",
+          "branchCode",
+          "region",
+          "manager"
+        ]
+      },
+      {
+        "id": "bank-branch-operations--enterprise--quick-actions",
+        "type": "QuickActionsView",
+        "title": "Quick actions",
+        "entity": "Branch",
+        "summaryFields": [
+          "name",
+          "branchCode",
+          "region",
+          "manager"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "银行网点运营中心",
+        "view": "branch-command-center",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "auditor",
+          "tenant_admin",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "客户服务工作台",
+        "view": "bank-customer-service-workspace",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "网点列表",
+        "view": "branch-list",
+        "roles": [
+          "admin",
+          "manager",
+          "tenant_admin",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "柜员班次日历",
+        "view": "teller-shift-calendar",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "柜员班次看板",
+        "view": "teller-shift-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "auditor",
+          "tenant_admin",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "现金箱看板",
+        "view": "cash-box-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "auditor",
+          "tenant_admin",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "客户预约日历",
+        "view": "appointment-calendar",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "KYC 复核看板",
+        "view": "kyc-review-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "auditor",
+          "tenant_admin",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "服务工单",
+        "view": "service-ticket-list",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "库箱调拨",
+        "view": "vault-transfer-board",
+        "roles": [
+          "admin",
+          "manager",
+          "auditor",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "网点审计日志",
+        "view": "branch-audit-log",
+        "roles": [
+          "admin",
+          "auditor",
+          "super_admin"
+        ]
+      }
+    ]
+  }
+}

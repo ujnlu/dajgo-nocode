@@ -1,0 +1,1154 @@
+{
+  "name": "客户门户",
+  "description": "面向客户的项目进度查看、文件下载、账单管理门户",
+  "category": "crm",
+  "archetype": "tob-pipeline",
+  "requiredKeywords": [
+    "门户",
+    "portal",
+    "客户门户",
+    "客户端",
+    "客户中心"
+  ],
+  "keywords": [
+    "项目",
+    "进度",
+    "文件",
+    "账单",
+    "发票",
+    "沟通",
+    "交付"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "client-portal",
+  "audience": "tob",
+  "app": {
+    "id": "client_portal",
+    "name": "客户门户",
+    "subtitle": "项目交付、文件与账单自助门户",
+    "layout": "top-nav",
+    "theme": "minimal",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "Project",
+        "label": "项目",
+        "fields": [
+          {
+            "name": "name",
+            "label": "项目名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "client",
+            "label": "客户",
+            "type": "text"
+          },
+          {
+            "name": "ownerId",
+            "label": "客户用户 ID",
+            "type": "text",
+            "readOnly": true
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "进行中",
+                "label": "进行中",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "已交付",
+                "label": "已交付",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "验收中",
+                "label": "验收中",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 60
+              },
+              {
+                "value": "已完结",
+                "label": "已完结",
+                "color": "gray",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              }
+            ],
+            "transitions": [
+              {
+                "from": "进行中",
+                "to": "验收中",
+                "label": "提交验收"
+              },
+              {
+                "from": "验收中",
+                "to": "已交付",
+                "label": "确认交付",
+                "sideEffects": {
+                  "progress": "100"
+                },
+                "terminalType": "completed"
+              },
+              {
+                "from": "已交付",
+                "to": "已完结",
+                "label": "项目完结",
+                "terminalType": "completed"
+              },
+              {
+                "from": "进行中",
+                "to": "已交付",
+                "label": "确认完成",
+                "terminalType": "completed"
+              },
+              {
+                "from": "已交付",
+                "to": "验收中",
+                "label": "开始处理"
+              },
+              {
+                "from": "验收中",
+                "to": "已完结",
+                "label": "确认完成",
+                "terminalType": "completed"
+              }
+            ]
+          },
+          {
+            "name": "progress",
+            "label": "进度",
+            "type": "percent"
+          },
+          {
+            "name": "currentMilestone",
+            "label": "当前里程碑",
+            "type": "text"
+          },
+          {
+            "name": "nextDecision",
+            "label": "待客户决策",
+            "type": "text"
+          },
+          {
+            "name": "deadline",
+            "label": "截止日期",
+            "type": "date"
+          },
+          {
+            "name": "projectNo",
+            "label": "编号",
+            "type": "autonumber"
+          }
+        ],
+        "primaryField": "name",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_Project_approval_policy",
+            "label": "项目审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_Project_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "Invoice",
+        "label": "账单",
+        "fields": [
+          {
+            "name": "invoiceNo",
+            "label": "编号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "project",
+            "label": "项目",
+            "type": "relation",
+            "relationEntity": "Project"
+          },
+          {
+            "name": "amount",
+            "label": "金额",
+            "type": "currency",
+            "currencySymbol": "¥"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "待支付",
+                "label": "待支付",
+                "color": "yellow",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "已支付",
+                "label": "已支付",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "已逾期",
+                "label": "已逾期",
+                "color": "red",
+                "category": "active",
+                "doneRatio": 90
+              }
+            ],
+            "transitions": [
+              {
+                "from": "待支付",
+                "to": "已支付",
+                "label": "确认支付",
+                "terminalType": "completed"
+              },
+              {
+                "from": "待支付",
+                "to": "已逾期",
+                "label": "标记逾期"
+              },
+              {
+                "from": "已逾期",
+                "to": "已支付",
+                "label": "逾期后收款",
+                "terminalType": "completed"
+              },
+              {
+                "from": "已支付",
+                "to": "已逾期",
+                "label": "开始处理"
+              }
+            ]
+          },
+          {
+            "name": "dueDate",
+            "label": "到期日",
+            "type": "date"
+          }
+        ],
+        "primaryField": "invoiceNo",
+        "stateField": "status"
+      },
+      {
+        "name": "File",
+        "label": "文件",
+        "fields": [
+          {
+            "name": "fileName",
+            "label": "文件名",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "project",
+            "label": "项目",
+            "type": "relation",
+            "relationEntity": "Project"
+          },
+          {
+            "name": "fileType",
+            "label": "类型",
+            "type": "select",
+            "options": [
+              "设计稿",
+              "文档",
+              "源码",
+              "报告"
+            ]
+          },
+          {
+            "name": "uploadedAt",
+            "label": "上传时间",
+            "type": "date"
+          }
+        ],
+        "primaryField": "fileName"
+      }
+    ],
+    "relationships": [
+      {
+        "sourceEntity": "Invoice",
+        "sourceField": "project",
+        "targetEntity": "Project",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "File",
+        "sourceField": "project",
+        "targetEntity": "Project",
+        "type": "relation"
+      }
+    ],
+    "actions": [
+      {
+        "entity": "Project",
+        "id": "submit_Project_approval_policy",
+        "label": "项目审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_Project_approval_policy"
+      }
+    ],
+    "queries": [],
+    "roles": {
+      "defaultRole": "operator",
+      "roles": {
+        "admin": {
+          "label": "管理员",
+          "access": "*"
+        },
+        "manager": {
+          "label": "经理",
+          "entities": {
+            "Project": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "Invoice": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "File": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "operator": {
+          "label": "业务人员",
+          "entities": {
+            "Project": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "Invoice": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "File": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "auditor": {
+          "label": "审计员",
+          "entities": {
+            "Project": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "Invoice": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "File": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "super_admin": {
+          "label": "超级管理员",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "Project_owner_scope": {
+          "type": "sharing",
+          "entity": "Project",
+          "roles": [
+            "operator"
+          ],
+          "actions": [
+            "read",
+            "update"
+          ],
+          "condition": "record.ownerId == user.id"
+        }
+      },
+      "assignment": {
+        "Project_assign_current_user": {
+          "type": "assignment",
+          "label": "项目 owner assignment",
+          "entity": "Project",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "ownerId": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {},
+      "approval": {
+        "Project_approval_policy": {
+          "type": "approval",
+          "label": "项目审批规则",
+          "entity": "Project",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status"
+          }
+        }
+      },
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_Project_assign_current_user",
+        "label": "项目 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "Project",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "ownerId": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_Project_approval_policy",
+        "label": "项目审批规则",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "Project",
+          "actionId": "submit_Project_approval_policy",
+          "label": "项目审批规则"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_Project_approval_policy",
+            "policyId": "policy_Project_approval_policy",
+            "requiredApprovals": 1
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "client-delivery-passport",
+        "type": "CompositeView",
+        "title": "客户交付护照",
+        "children": [
+          {
+            "inline": {
+              "id": "delivery-milestone-ledger",
+              "type": "MilestoneTrackerView",
+              "title": "交付里程碑账本",
+              "entity": "Project",
+              "summaryFields": [
+                "projectNo",
+                "nextDecision"
+              ],
+              "dueField": "deadline",
+              "categoryField": "currentMilestone",
+              "sourceField": "client",
+              "subjectField": "name",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "delivery-acceptance-desk",
+              "type": "ApprovalCenterView",
+              "title": "客户验收与待决事项",
+              "entity": "Project",
+              "summaryFields": [
+                "projectNo",
+                "currentMilestone"
+              ],
+              "dueField": "deadline",
+              "categoryField": "nextDecision",
+              "sourceField": "client",
+              "subjectField": "name",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "delivery-file-vault",
+              "type": "FileManagerView",
+              "title": "交付文件库",
+              "entity": "File",
+              "layout": "grid",
+              "dateField": "uploadedAt",
+              "typeField": "fileType",
+              "nameField": "fileName"
+            }
+          },
+          {
+            "inline": {
+              "id": "delivery-activity-trace",
+              "type": "ActivityTimelineView",
+              "title": "交付与文件轨迹",
+              "entity": "File",
+              "summaryFields": [
+                "project"
+              ],
+              "dateField": "uploadedAt",
+              "categoryField": "fileType",
+              "sourceField": "project",
+              "subjectField": "fileName"
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "client-delivery-board",
+        "type": "KanbanBoard",
+        "title": "客户交付进度板",
+        "entity": "Project",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "client",
+          "progress",
+          "deadline"
+        ]
+      },
+      {
+        "id": "portal-hub",
+        "type": "CompositeView",
+        "title": "客户门户中心",
+        "children": [
+          {
+            "inline": {
+              "id": "portal-kpi",
+              "type": "StatsGridView",
+              "title": "门户 KPI",
+              "entity": "Project",
+              "columns": 3,
+              "stats": [
+                {
+                  "label": "项目总数",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "📋"
+                },
+                {
+                  "label": "账单总额",
+                  "entity": "Invoice",
+                  "field": "amount",
+                  "aggregation": "sum",
+                  "format": "currency",
+                  "icon": "💰"
+                },
+                {
+                  "label": "文件总数",
+                  "entity": "File",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "📁"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "portal-sla-monitor",
+              "type": "SLAMonitorView",
+              "title": "账单到期 SLA",
+              "entity": "Invoice",
+              "summaryFields": [
+                "project",
+                "amount"
+              ],
+              "dueField": "dueDate",
+              "valueField": "amount",
+              "sourceField": "project",
+              "subjectField": "invoiceNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "portal-task-triage",
+              "type": "TaskTriageView",
+              "title": "项目交付分流",
+              "entity": "Project",
+              "summaryFields": [
+                "projectNo",
+                "client"
+              ],
+              "dueField": "deadline",
+              "sourceField": "client",
+              "subjectField": "name",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "portal-audit-trail",
+              "type": "AuditTrailView",
+              "title": "交付文件轨迹",
+              "entity": "File",
+              "summaryFields": [
+                "project",
+                "fileType"
+              ],
+              "dateField": "uploadedAt",
+              "categoryField": "fileType",
+              "sourceField": "project",
+              "subjectField": "fileName"
+            }
+          },
+          {
+            "inline": {
+              "id": "data-tabs",
+              "type": "TabContainerView",
+              "title": "数据管理",
+              "tabs": [
+                {
+                  "label": "项目",
+                  "icon": "list",
+                  "inline": {
+                    "id": "project-list",
+                    "type": "EntityList",
+                    "title": "我的项目",
+                    "entity": "Project",
+                    "columns": [
+                      "name",
+                      "client",
+                      "status",
+                      "progress",
+                      "deadline"
+                    ],
+                    "where": "record.ownerId == user.id",
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "账单",
+                  "icon": "folder",
+                  "inline": {
+                    "id": "invoice-list",
+                    "type": "EntityList",
+                    "title": "账单管理",
+                    "entity": "Invoice",
+                    "columns": [
+                      "invoiceNo",
+                      "project",
+                      "amount",
+                      "status",
+                      "dueDate"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "export"
+                    ]
+                  }
+                },
+                {
+                  "label": "文件",
+                  "icon": "link",
+                  "inline": {
+                    "id": "file-list",
+                    "type": "EntityList",
+                    "title": "文件下载",
+                    "entity": "File",
+                    "columns": [
+                      "fileName",
+                      "project",
+                      "fileType",
+                      "uploadedAt"
+                    ],
+                    "actions": [
+                      "create"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "client-portal-workspace",
+        "type": "CompositeView",
+        "title": "客户项目与账单协同工作台",
+        "children": [
+          {
+            "inline": {
+              "id": "portal-customer-360",
+              "type": "Customer360View",
+              "title": "门户客户 360",
+              "entity": "Project",
+              "summaryFields": [
+                "projectNo"
+              ],
+              "dateField": "deadline",
+              "scoreField": "progress",
+              "sourceField": "client",
+              "subjectField": "name",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "portal-account-plan",
+              "type": "AccountPlanView",
+              "title": "客户项目计划",
+              "entity": "Project",
+              "summaryFields": [
+                "projectNo"
+              ],
+              "dateField": "deadline",
+              "scoreField": "progress",
+              "sourceField": "client",
+              "subjectField": "name",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "portal-opportunity-stage",
+              "type": "OpportunityStageView",
+              "title": "客户项目阶段",
+              "entity": "Project",
+              "summaryFields": [
+                "projectNo"
+              ],
+              "dateField": "deadline",
+              "scoreField": "progress",
+              "stageField": "status",
+              "sourceField": "client",
+              "subjectField": "name",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "portal-forecast-commit",
+              "type": "ForecastCommitView",
+              "title": "客户账单预测",
+              "entity": "Invoice",
+              "summaryFields": [
+                "project"
+              ],
+              "dateField": "dueDate",
+              "valueField": "amount",
+              "sourceField": "project",
+              "subjectField": "invoiceNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "portal-contract-renewal",
+              "type": "ContractRenewalView",
+              "title": "账单到期管理",
+              "entity": "Invoice",
+              "summaryFields": [
+                "project"
+              ],
+              "dateField": "dueDate",
+              "valueField": "amount",
+              "sourceField": "project",
+              "subjectField": "invoiceNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "portal-service-console",
+              "type": "ServiceConsoleView",
+              "title": "客户账单服务台",
+              "entity": "Invoice",
+              "summaryFields": [
+                "project"
+              ],
+              "dueField": "dueDate",
+              "valueField": "amount",
+              "sourceField": "project",
+              "subjectField": "invoiceNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "portal-activity-timeline",
+              "type": "ActivityTimelineView",
+              "title": "项目文件时间线",
+              "entity": "File",
+              "summaryFields": [
+                "project"
+              ],
+              "dateField": "uploadedAt",
+              "categoryField": "fileType",
+              "sourceField": "project",
+              "subjectField": "fileName"
+            }
+          },
+          {
+            "inline": {
+              "id": "portal-knowledge-suggestion",
+              "type": "KnowledgeSuggestionView",
+              "title": "客户文件建议",
+              "entity": "File",
+              "summaryFields": [
+                "project"
+              ],
+              "dateField": "uploadedAt",
+              "categoryField": "fileType",
+              "sourceField": "project",
+              "subjectField": "fileName"
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "portal-analytics",
+        "type": "CompositeView",
+        "title": "门户分析",
+        "children": [
+          {
+            "inline": {
+              "id": "dashboard",
+              "type": "Dashboard",
+              "title": "总览",
+              "metrics": [
+                {
+                  "id": "active-projects",
+                  "label": "项目总数",
+                  "entity": "Project",
+                  "aggregate": "count"
+                },
+                {
+                  "id": "pending-invoices",
+                  "label": "账单总数",
+                  "entity": "Invoice",
+                  "aggregate": "count"
+                },
+                {
+                  "id": "total-files",
+                  "label": "文件总数",
+                  "entity": "File",
+                  "aggregate": "count"
+                },
+                {
+                  "id": "pending-amount",
+                  "label": "账单总额",
+                  "entity": "Invoice",
+                  "field": "amount",
+                  "aggregate": "sum"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "agent",
+        "type": "AgentPanel",
+        "title": "门户助手",
+        "suggestions": [
+          {
+            "id": "check-progress",
+            "title": "查看项目进度",
+            "description": "查看所有进行中项目的最新进展",
+            "actionLabel": "查看"
+          },
+          {
+            "id": "download-file",
+            "title": "下载交付物",
+            "description": "快速找到并下载项目文件",
+            "actionLabel": "下载"
+          },
+          {
+            "id": "pay-invoice",
+            "title": "处理账单",
+            "description": "查看和管理待支付账单",
+            "actionLabel": "处理"
+          }
+        ]
+      },
+      {
+        "id": "client-portal--enterprise--record-highlights",
+        "type": "RecordHighlightsView",
+        "title": "Record highlights",
+        "entity": "Project",
+        "summaryFields": [
+          "name",
+          "client",
+          "ownerId",
+          "status"
+        ]
+      },
+      {
+        "id": "client-portal--enterprise--global-search",
+        "type": "GlobalSearchView",
+        "title": "Global search",
+        "entity": "Project",
+        "summaryFields": [
+          "name",
+          "client",
+          "ownerId",
+          "status"
+        ]
+      },
+      {
+        "id": "client-portal--enterprise--quick-action-bar",
+        "type": "QuickActionBarView",
+        "title": "Quick actions",
+        "entity": "Project",
+        "summaryFields": [
+          "name",
+          "client",
+          "ownerId",
+          "status"
+        ]
+      },
+      {
+        "id": "client-portal--enterprise--airecord-summary",
+        "type": "AIRecordSummaryView",
+        "title": "AI record summary",
+        "entity": "Project",
+        "summaryFields": [
+          "name",
+          "client",
+          "ownerId",
+          "status"
+        ]
+      },
+      {
+        "id": "client-portal--enterprise--approval-panel",
+        "type": "ApprovalPanelView",
+        "title": "Approval panel",
+        "entity": "Project",
+        "summaryFields": [
+          "name",
+          "client",
+          "ownerId",
+          "status"
+        ]
+      },
+      {
+        "id": "client-portal--enterprise--bulk-edit",
+        "type": "BulkEditView",
+        "title": "Bulk edit",
+        "entity": "Project",
+        "summaryFields": [
+          "name",
+          "client",
+          "ownerId",
+          "status"
+        ]
+      },
+      {
+        "id": "client-portal--enterprise--import-wizard",
+        "type": "ImportWizardView",
+        "title": "Import wizard",
+        "entity": "Project",
+        "summaryFields": [
+          "name",
+          "client",
+          "ownerId",
+          "status"
+        ]
+      },
+      {
+        "id": "client-portal--enterprise--customer-timeline",
+        "type": "CustomerTimelineView",
+        "title": "Customer timeline",
+        "entity": "Project",
+        "summaryFields": [
+          "name",
+          "client",
+          "ownerId",
+          "status"
+        ]
+      },
+      {
+        "id": "client-portal--enterprise--activity-log",
+        "type": "ActivityLogView",
+        "title": "Activity log",
+        "entity": "Project",
+        "summaryFields": [
+          "name",
+          "client",
+          "ownerId",
+          "status"
+        ]
+      },
+      {
+        "id": "client-portal--enterprise--related-list",
+        "type": "RelatedListView",
+        "title": "Related records",
+        "entity": "Project",
+        "summaryFields": [
+          "name",
+          "client",
+          "ownerId",
+          "status"
+        ]
+      },
+      {
+        "id": "client-portal--enterprise--leaderboard",
+        "type": "LeaderboardView",
+        "title": "Leaderboard",
+        "entity": "Project",
+        "summaryFields": [
+          "name",
+          "client",
+          "ownerId",
+          "status"
+        ]
+      },
+      {
+        "id": "client-portal--enterprise--conversion-funnel",
+        "type": "ConversionFunnelView",
+        "title": "Conversion funnel",
+        "entity": "Project",
+        "summaryFields": [
+          "name",
+          "client",
+          "ownerId",
+          "status"
+        ]
+      },
+      {
+        "id": "file-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "文件管理",
+        "entity": "File",
+        "columns": [
+          "fileName",
+          "project",
+          "fileType",
+          "uploadedAt"
+        ],
+        "search": [
+          "fileName"
+        ],
+        "filters": [
+          "fileType"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "客户门户中心",
+        "view": "portal-hub",
+        "roles": [
+          "admin",
+          "manager",
+          "operator"
+        ]
+      },
+      {
+        "label": "客户项目与账单协同工作台",
+        "view": "client-portal-workspace",
+        "roles": [
+          "admin",
+          "manager",
+          "operator"
+        ]
+      },
+      {
+        "label": "门户分析",
+        "view": "portal-analytics",
+        "roles": [
+          "admin",
+          "manager",
+          "operator"
+        ]
+      },
+      {
+        "label": "门户助手",
+        "view": "agent",
+        "roles": [
+          "admin",
+          "manager",
+          "operator"
+        ]
+      }
+    ]
+  }
+}

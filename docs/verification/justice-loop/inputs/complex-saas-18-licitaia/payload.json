@@ -1,0 +1,1361 @@
+{
+  "name": "LicitaIA",
+  "subtitle": "招标信息聚合与管理：按客户过滤规则同步 AlertaLicitacao 招标机会，生成 PDF 报告，应用内通知",
+  "audience": "tob",
+  "locale": "zh-CN",
+  "currency": "BRL",
+  "visualSystem": {
+    "colorTokens": [
+      {
+        "token": "canvas",
+        "value": "#f4f7f6"
+      },
+      {
+        "token": "surface",
+        "value": "#ffffff"
+      },
+      {
+        "token": "text",
+        "value": "#142027"
+      },
+      {
+        "token": "accent",
+        "value": "#0f766e"
+      },
+      {
+        "token": "border",
+        "value": "#d6e0dd"
+      }
+    ],
+    "typography": [
+      {
+        "role": "display",
+        "family": "\"Manrope\", \"Noto Sans SC\", ui-sans-serif, system-ui, sans-serif"
+      },
+      {
+        "role": "body",
+        "family": "\"Inter\", \"Noto Sans SC\", ui-sans-serif, system-ui, sans-serif"
+      },
+      {
+        "role": "utility",
+        "family": "ui-monospace, SFMono-Regular, Menlo, monospace"
+      }
+    ],
+    "density": "compact",
+    "radius": "medium"
+  },
+  "entities": [
+    {
+      "name": "Client",
+      "label": "客户公司",
+      "primaryField": "companyName",
+      "fields": [
+        {
+          "name": "companyName",
+          "label": "公司名称",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "cnpj",
+          "label": "税号 CNPJ",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "contactName",
+          "label": "联系人",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "email",
+          "label": "登录邮箱",
+          "type": "email",
+          "required": true
+        },
+        {
+          "name": "password",
+          "label": "登录密码",
+          "type": "text"
+        },
+        {
+          "name": "role",
+          "label": "角色",
+          "type": "text",
+          "required": true,
+          "options": [
+            {
+              "value": "client",
+              "label": "普通用户",
+              "category": "neutral"
+            }
+          ]
+        },
+        {
+          "name": "plan",
+          "label": "套餐",
+          "type": "text",
+          "required": true,
+          "options": [
+            {
+              "value": "基础",
+              "category": "neutral"
+            },
+            {
+              "value": "专业",
+              "category": "positive"
+            }
+          ]
+        },
+        {
+          "name": "status",
+          "label": "账户状态",
+          "type": "status",
+          "options": [
+            {
+              "value": "启用",
+              "category": "positive"
+            },
+            {
+              "value": "停用",
+              "category": "negative"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "启用",
+              "to": "停用",
+              "label": "停用",
+              "allowedRoles": [
+                "admin"
+              ]
+            },
+            {
+              "from": "停用",
+              "to": "启用",
+              "label": "启用",
+              "allowedRoles": [
+                "admin"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "joinedOn",
+          "label": "开通日期",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "regionCount",
+          "label": "过滤规则数",
+          "type": "number",
+          "derived": true,
+          "rollup": {
+            "entity": "CompanyRegion",
+            "via": "client",
+            "aggregate": "count"
+          }
+        },
+        {
+          "name": "tenderCount",
+          "label": "匹配招标数",
+          "type": "number",
+          "derived": true,
+          "rollup": {
+            "entity": "Tender",
+            "via": "client",
+            "aggregate": "count"
+          }
+        },
+        {
+          "name": "reportCount",
+          "label": "已生成报告",
+          "type": "number",
+          "derived": true,
+          "rollup": {
+            "entity": "PdfReport",
+            "via": "client",
+            "aggregate": "count",
+            "where": {
+              "field": "status",
+              "equals": "已生成"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "CompanyRegion",
+      "label": "过滤规则（CompanyRegion）",
+      "primaryField": "name",
+      "fields": [
+        {
+          "name": "name",
+          "label": "规则名称",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "client",
+          "label": "客户公司",
+          "type": "relation",
+          "relationEntity": "Client",
+          "required": true
+        },
+        {
+          "name": "keywords",
+          "label": "关键词（逗号分隔）",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "states",
+          "label": "州 UF（多选）",
+          "type": "multiSelect",
+          "required": false,
+          "options": [
+            {
+              "value": "SP",
+              "category": "neutral"
+            },
+            {
+              "value": "RJ",
+              "category": "neutral"
+            },
+            {
+              "value": "MG",
+              "category": "neutral"
+            },
+            {
+              "value": "PR",
+              "category": "neutral"
+            },
+            {
+              "value": "RS",
+              "category": "neutral"
+            },
+            {
+              "value": "SC",
+              "category": "neutral"
+            },
+            {
+              "value": "BA",
+              "category": "neutral"
+            },
+            {
+              "value": "PE",
+              "category": "neutral"
+            },
+            {
+              "value": "CE",
+              "category": "neutral"
+            },
+            {
+              "value": "GO",
+              "category": "neutral"
+            },
+            {
+              "value": "DF",
+              "category": "neutral"
+            },
+            {
+              "value": "ES",
+              "category": "neutral"
+            }
+          ]
+        },
+        {
+          "name": "modality",
+          "label": "模态",
+          "type": "text",
+          "required": true,
+          "options": [
+            {
+              "value": "Pregão Eletrônico",
+              "category": "neutral"
+            },
+            {
+              "value": "Concorrência",
+              "category": "neutral"
+            },
+            {
+              "value": "Tomada de Preços",
+              "category": "neutral"
+            },
+            {
+              "value": "Dispensa",
+              "category": "neutral"
+            },
+            {
+              "value": "待定（全部）",
+              "category": "neutral"
+            }
+          ]
+        },
+        {
+          "name": "dateFrom",
+          "label": "发布日期从",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "dateTo",
+          "label": "发布日期至",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "active",
+          "label": "启用",
+          "type": "boolean"
+        },
+        {
+          "name": "updatedOn",
+          "label": "更新日期",
+          "type": "date",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "Tender",
+      "label": "招标机会（Licitação）",
+      "primaryField": "title",
+      "fields": [
+        {
+          "name": "title",
+          "label": "招标标题",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "client",
+          "label": "匹配客户",
+          "type": "relation",
+          "relationEntity": "Client",
+          "required": true
+        },
+        {
+          "name": "sourceUrl",
+          "label": "来源 URL（API link）",
+          "type": "url",
+          "required": true
+        },
+        {
+          "name": "uf",
+          "label": "州 UF",
+          "type": "text",
+          "required": true,
+          "options": [
+            {
+              "value": "SP",
+              "category": "neutral"
+            },
+            {
+              "value": "RJ",
+              "category": "neutral"
+            },
+            {
+              "value": "MG",
+              "category": "neutral"
+            },
+            {
+              "value": "PR",
+              "category": "neutral"
+            },
+            {
+              "value": "RS",
+              "category": "neutral"
+            },
+            {
+              "value": "SC",
+              "category": "neutral"
+            },
+            {
+              "value": "BA",
+              "category": "neutral"
+            },
+            {
+              "value": "PE",
+              "category": "neutral"
+            },
+            {
+              "value": "CE",
+              "category": "neutral"
+            },
+            {
+              "value": "GO",
+              "category": "neutral"
+            },
+            {
+              "value": "DF",
+              "category": "neutral"
+            },
+            {
+              "value": "ES",
+              "category": "neutral"
+            }
+          ]
+        },
+        {
+          "name": "modality",
+          "label": "模态",
+          "type": "text",
+          "required": true,
+          "options": [
+            {
+              "value": "Pregão Eletrônico",
+              "category": "neutral"
+            },
+            {
+              "value": "Concorrência",
+              "category": "neutral"
+            },
+            {
+              "value": "Tomada de Preços",
+              "category": "neutral"
+            },
+            {
+              "value": "Dispensa",
+              "category": "neutral"
+            }
+          ]
+        },
+        {
+          "name": "agency",
+          "label": "招标机关",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "keywords",
+          "label": "命中关键词",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "description",
+          "label": "描述",
+          "type": "longText",
+          "required": true
+        },
+        {
+          "name": "estimatedValue",
+          "label": "预估金额",
+          "type": "currency",
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "publishedOn",
+          "label": "发布日期",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "deadline",
+          "label": "投标截止",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "syncRun",
+          "label": "同步批次",
+          "type": "relation",
+          "relationEntity": "SyncRun"
+        },
+        {
+          "name": "status",
+          "label": "跟进状态",
+          "type": "status",
+          "options": [
+            {
+              "value": "新增",
+              "category": "pending"
+            },
+            {
+              "value": "关注中",
+              "category": "neutral"
+            },
+            {
+              "value": "已投标",
+              "category": "positive"
+            },
+            {
+              "value": "已放弃",
+              "category": "negative"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "新增",
+              "to": "关注中",
+              "label": "标记关注",
+              "allowedRoles": [
+                "client",
+                "admin"
+              ]
+            },
+            {
+              "from": "关注中",
+              "to": "已投标",
+              "label": "已提交投标",
+              "allowedRoles": [
+                "client",
+                "admin"
+              ]
+            },
+            {
+              "from": "新增",
+              "to": "已放弃",
+              "label": "放弃",
+              "allowedRoles": [
+                "client",
+                "admin"
+              ]
+            },
+            {
+              "from": "关注中",
+              "to": "已放弃",
+              "label": "放弃",
+              "allowedRoles": [
+                "client",
+                "admin"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "SyncRun",
+      "label": "同步操作记录",
+      "primaryField": "runId",
+      "fields": [
+        {
+          "name": "runId",
+          "label": "批次号",
+          "type": "text",
+          "required": true,
+          "sourceType": "autonumber",
+          "autonumberFormat": {
+            "prefix": "SYNC-",
+            "padding": 4
+          }
+        },
+        {
+          "name": "triggeredBy",
+          "label": "触发方式",
+          "type": "text",
+          "required": true,
+          "options": [
+            {
+              "value": "定时",
+              "category": "neutral"
+            },
+            {
+              "value": "手动",
+              "category": "neutral"
+            }
+          ]
+        },
+        {
+          "name": "client",
+          "label": "按客户规则",
+          "type": "relation",
+          "relationEntity": "Client"
+        },
+        {
+          "name": "uf",
+          "label": "UF 过滤（必填，禁止全量）",
+          "type": "text",
+          "required": true,
+          "options": [
+            {
+              "value": "SP",
+              "category": "neutral"
+            },
+            {
+              "value": "RJ",
+              "category": "neutral"
+            },
+            {
+              "value": "MG",
+              "category": "neutral"
+            },
+            {
+              "value": "PR",
+              "category": "neutral"
+            },
+            {
+              "value": "RS",
+              "category": "neutral"
+            },
+            {
+              "value": "SC",
+              "category": "neutral"
+            },
+            {
+              "value": "BA",
+              "category": "neutral"
+            },
+            {
+              "value": "PE",
+              "category": "neutral"
+            },
+            {
+              "value": "CE",
+              "category": "neutral"
+            },
+            {
+              "value": "GO",
+              "category": "neutral"
+            },
+            {
+              "value": "DF",
+              "category": "neutral"
+            },
+            {
+              "value": "ES",
+              "category": "neutral"
+            }
+          ]
+        },
+        {
+          "name": "keywords",
+          "label": "关键词",
+          "type": "text"
+        },
+        {
+          "name": "rateLimitPerSecond",
+          "label": "速率限制（次/秒）",
+          "type": "number",
+          "derived": true
+        },
+        {
+          "name": "startedAt",
+          "label": "开始时间",
+          "type": "datetime",
+          "derived": true
+        },
+        {
+          "name": "finishedAt",
+          "label": "结束时间",
+          "type": "datetime",
+          "derived": true
+        },
+        {
+          "name": "fetched",
+          "label": "API 返回条数",
+          "type": "number",
+          "derived": true
+        },
+        {
+          "name": "imported",
+          "label": "入库条数",
+          "type": "number",
+          "derived": true
+        },
+        {
+          "name": "apiStatusCode",
+          "label": "API 状态码",
+          "type": "number",
+          "derived": true
+        },
+        {
+          "name": "errorMessage",
+          "label": "错误信息",
+          "type": "longText",
+          "derived": true
+        },
+        {
+          "name": "status",
+          "label": "结果",
+          "type": "status",
+          "options": [
+            {
+              "value": "进行中",
+              "category": "pending"
+            },
+            {
+              "value": "成功",
+              "category": "positive"
+            },
+            {
+              "value": "失败",
+              "category": "negative"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "进行中",
+              "to": "成功",
+              "label": "标记成功",
+              "allowedRoles": [
+                "admin"
+              ]
+            },
+            {
+              "from": "进行中",
+              "to": "失败",
+              "label": "标记失败",
+              "allowedRoles": [
+                "admin"
+              ]
+            },
+            {
+              "from": "失败",
+              "to": "进行中",
+              "label": "重试",
+              "allowedRoles": [
+                "admin"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "PdfReport",
+      "label": "PDF 报告记录",
+      "primaryField": "reportNo",
+      "fields": [
+        {
+          "name": "reportNo",
+          "label": "报告编号",
+          "type": "text",
+          "required": true,
+          "sourceType": "autonumber",
+          "autonumberFormat": {
+            "prefix": "RPT-",
+            "padding": 4
+          }
+        },
+        {
+          "name": "tender",
+          "label": "招标机会",
+          "type": "relation",
+          "relationEntity": "Tender",
+          "required": true
+        },
+        {
+          "name": "client",
+          "label": "客户公司",
+          "type": "relation",
+          "relationEntity": "Client",
+          "derived": true
+        },
+        {
+          "name": "fileName",
+          "label": "文件名",
+          "type": "text",
+          "derived": true
+        },
+        {
+          "name": "pages",
+          "label": "页数",
+          "type": "number",
+          "derived": true
+        },
+        {
+          "name": "generatedAt",
+          "label": "生成时间",
+          "type": "datetime",
+          "derived": true
+        },
+        {
+          "name": "notes",
+          "label": "备注",
+          "type": "longText"
+        },
+        {
+          "name": "status",
+          "label": "状态",
+          "type": "status",
+          "options": [
+            {
+              "value": "已生成",
+              "category": "positive"
+            },
+            {
+              "value": "失败",
+              "category": "negative"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "失败",
+              "to": "已生成",
+              "label": "重新生成",
+              "allowedRoles": [
+                "client",
+                "admin"
+              ]
+            },
+            {
+              "from": "已生成",
+              "to": "失败",
+              "label": "标记失败",
+              "allowedRoles": [
+                "admin"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Notification",
+      "label": "应用内通知",
+      "primaryField": "title",
+      "fields": [
+        {
+          "name": "title",
+          "label": "标题",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "client",
+          "label": "客户公司",
+          "type": "relation",
+          "relationEntity": "Client",
+          "required": true
+        },
+        {
+          "name": "body",
+          "label": "内容",
+          "type": "longText"
+        },
+        {
+          "name": "sentAt",
+          "label": "时间",
+          "type": "datetime",
+          "required": true
+        },
+        {
+          "name": "status",
+          "label": "状态",
+          "type": "status",
+          "options": [
+            {
+              "value": "未读",
+              "category": "pending"
+            },
+            {
+              "value": "已读",
+              "category": "positive"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "未读",
+              "to": "已读",
+              "label": "标记已读",
+              "allowedRoles": [
+                "client",
+                "admin"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "documents": [
+    {
+      "id": "tender-report",
+      "entity": "Tender",
+      "label": "招标机会 PDF 报告",
+      "kind": "receipt",
+      "fields": [
+        {
+          "label": "招标标题",
+          "field": "title"
+        },
+        {
+          "label": "招标机关",
+          "field": "agency"
+        },
+        {
+          "label": "州 UF",
+          "field": "uf"
+        },
+        {
+          "label": "模态",
+          "field": "modality"
+        },
+        {
+          "label": "命中关键词",
+          "field": "keywords"
+        },
+        {
+          "label": "发布日期",
+          "field": "publishedOn"
+        },
+        {
+          "label": "投标截止",
+          "field": "deadline"
+        },
+        {
+          "label": "预估金额",
+          "field": "estimatedValue",
+          "currency": "BRL"
+        },
+        {
+          "label": "来源 URL",
+          "field": "sourceUrl"
+        },
+        {
+          "label": "描述",
+          "field": "description"
+        }
+      ],
+      "filename": {
+        "fields": [
+          {
+            "field": "title"
+          }
+        ]
+      }
+    }
+  ],
+  "queries": [
+    {
+      "id": "new-tenders",
+      "label": "新增的招标机会",
+      "source": "Tender",
+      "where": "record.status == \"新增\"",
+      "sort": [
+        {
+          "field": "deadline",
+          "dir": "asc"
+        }
+      ]
+    },
+    {
+      "id": "bid-tenders",
+      "label": "已投标",
+      "source": "Tender",
+      "where": "record.status == \"已投标\""
+    },
+    {
+      "id": "failed-syncs",
+      "label": "失败的同步",
+      "source": "SyncRun",
+      "where": "record.status == \"失败\""
+    },
+    {
+      "id": "ok-syncs",
+      "label": "成功的同步",
+      "source": "SyncRun",
+      "where": "record.status == \"成功\""
+    },
+    {
+      "id": "unread",
+      "label": "未读通知",
+      "source": "Notification",
+      "where": "record.status == \"未读\""
+    }
+  ],
+  "roles": {
+    "defaultRole": "client",
+    "roles": {
+      "admin": {
+        "label": "管理员",
+        "access": "*"
+      },
+      "client": {
+        "label": "普通用户（客户）",
+        "subject": {
+          "entity": "Client",
+          "roleField": "role",
+          "activeWhen": {
+            "field": "status",
+            "values": [
+              "启用"
+            ]
+          }
+        },
+        "entities": {
+          "Client": {
+            "read": "record.companyName == user.subjectId",
+            "update": "record.companyName == user.subjectId",
+            "updateFields": [
+              "contactName",
+              "password"
+            ]
+          },
+          "CompanyRegion": {
+            "read": "record.client == user.subjectId"
+          },
+          "Tender": {
+            "read": "record.client == user.subjectId",
+            "update": "record.client == user.subjectId",
+            "updateFields": [
+              "status"
+            ]
+          },
+          "PdfReport": {
+            "read": "record.client == user.subjectId",
+            "create": true
+          },
+          "Notification": {
+            "read": "record.client == user.subjectId",
+            "update": "record.client == user.subjectId"
+          },
+          "SyncRun": {
+            "read": "record.client == user.subjectId"
+          }
+        }
+      }
+    }
+  },
+  "views": [
+    {
+      "id": "dashboard",
+      "title": "仪表盘",
+      "type": "Dashboard",
+      "route": "/dashboard",
+      "entities": [
+        "Tender",
+        "PdfReport",
+        "SyncRun",
+        "Notification"
+      ],
+      "metrics": [
+        {
+          "id": "tenders",
+          "label": "匹配的招标机会",
+          "entity": "Tender",
+          "aggregate": "count"
+        },
+        {
+          "id": "new",
+          "label": "新增待处理",
+          "entity": "Tender",
+          "aggregate": "count",
+          "query": "new-tenders"
+        },
+        {
+          "id": "bids",
+          "label": "已投标",
+          "entity": "Tender",
+          "aggregate": "count",
+          "query": "bid-tenders"
+        },
+        {
+          "id": "reports",
+          "label": "已生成报告",
+          "entity": "PdfReport",
+          "aggregate": "count"
+        },
+        {
+          "id": "sync-fail",
+          "label": "同步失败",
+          "entity": "SyncRun",
+          "aggregate": "count",
+          "query": "failed-syncs"
+        }
+      ]
+    },
+    {
+      "id": "tenders",
+      "title": "招标机会",
+      "type": "EntityList",
+      "entity": "Tender",
+      "actions": [
+        "update"
+      ],
+      "columns": [
+        "title",
+        "agency",
+        "uf",
+        "modality",
+        "keywords",
+        "estimatedValue",
+        "publishedOn",
+        "deadline",
+        "status",
+        "client"
+      ],
+      "filterFields": [
+        "uf",
+        "modality",
+        "status",
+        "keywords",
+        "publishedOn",
+        "client"
+      ],
+      "colorField": "status",
+      "pageSize": 25
+    },
+    {
+      "id": "generate",
+      "title": "生成报告",
+      "type": "EntityForm",
+      "entity": "PdfReport",
+      "route": "/generate"
+    },
+    {
+      "id": "reports",
+      "title": "PDF 报告记录",
+      "type": "EntityList",
+      "entity": "PdfReport",
+      "columns": [
+        "reportNo",
+        "tender",
+        "client",
+        "fileName",
+        "pages",
+        "generatedAt",
+        "status"
+      ],
+      "filterFields": [
+        "status",
+        "client",
+        "generatedAt"
+      ],
+      "colorField": "status"
+    },
+    {
+      "id": "notifications",
+      "title": "应用内通知",
+      "type": "EntityList",
+      "entity": "Notification",
+      "columns": [
+        "title",
+        "client",
+        "body",
+        "sentAt",
+        "status"
+      ],
+      "filterFields": [
+        "status",
+        "client"
+      ],
+      "colorField": "status"
+    },
+    {
+      "id": "regions",
+      "title": "过滤规则配置",
+      "type": "EntityList",
+      "entity": "CompanyRegion",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "name",
+        "client",
+        "keywords",
+        "states",
+        "modality",
+        "dateFrom",
+        "dateTo",
+        "active",
+        "updatedOn"
+      ],
+      "filterFields": [
+        "client",
+        "active",
+        "modality"
+      ]
+    },
+    {
+      "id": "syncs",
+      "title": "同步操作记录",
+      "type": "EntityList",
+      "entity": "SyncRun",
+      "actions": [
+        "create"
+      ],
+      "columns": [
+        "runId",
+        "triggeredBy",
+        "client",
+        "uf",
+        "keywords",
+        "rateLimitPerSecond",
+        "startedAt",
+        "finishedAt",
+        "fetched",
+        "imported",
+        "apiStatusCode",
+        "status"
+      ],
+      "filterFields": [
+        "status",
+        "triggeredBy",
+        "uf"
+      ],
+      "colorField": "status"
+    },
+    {
+      "id": "clients",
+      "title": "用户管理",
+      "type": "EntityList",
+      "entity": "Client",
+      "actions": [
+        "create",
+        "update"
+      ],
+      "columns": [
+        "companyName",
+        "cnpj",
+        "contactName",
+        "email",
+        "plan",
+        "status",
+        "regionCount",
+        "tenderCount",
+        "reportCount",
+        "joinedOn"
+      ],
+      "filterFields": [
+        "status",
+        "plan"
+      ],
+      "colorField": "status"
+    }
+  ],
+  "navigation": [
+    {
+      "label": "仪表盘",
+      "view": "dashboard",
+      "group": "概览"
+    },
+    {
+      "label": "招标机会",
+      "view": "tenders",
+      "group": "招标"
+    },
+    {
+      "label": "生成报告",
+      "view": "generate",
+      "group": "招标"
+    },
+    {
+      "label": "PDF 报告记录",
+      "view": "reports",
+      "group": "招标"
+    },
+    {
+      "label": "应用内通知",
+      "view": "notifications",
+      "group": "概览"
+    },
+    {
+      "label": "过滤规则配置",
+      "view": "regions",
+      "group": "管理面板"
+    },
+    {
+      "label": "同步操作记录",
+      "view": "syncs",
+      "group": "管理面板",
+      "roles": [
+        "admin",
+        "client"
+      ]
+    },
+    {
+      "label": "用户管理",
+      "view": "clients",
+      "group": "管理面板",
+      "roles": [
+        "admin"
+      ]
+    }
+  ],
+  "roleLandingViews": {
+    "admin": "dashboard",
+    "client": "dashboard"
+  },
+  "workflows": [
+    {
+      "id": "report-generated-notice",
+      "label": "报告生成完成 → 应用内通知",
+      "enabled": true,
+      "trigger": {
+        "type": "record_created",
+        "entity": "PdfReport",
+        "phase": "after_save"
+      },
+      "steps": [
+        {
+          "id": "notify",
+          "type": "create_record",
+          "entity": "Notification",
+          "values": {
+            "title": "报告 {{ $record.reportNo }} 已生成：{{ $record.fileName }}",
+            "client": "{{ $record.client }}",
+            "body": "招标机会「{{ $record.tender }}」的 PDF 报告已生成，可在报告记录中下载。",
+            "sentAt": "{{ $now }}",
+            "status": "未读"
+          }
+        }
+      ]
+    },
+    {
+      "id": "tender-imported-notice",
+      "label": "新招标机会入库 → 应用内通知",
+      "enabled": true,
+      "trigger": {
+        "type": "record_created",
+        "entity": "Tender",
+        "phase": "after_save"
+      },
+      "steps": [
+        {
+          "id": "notify",
+          "type": "create_record",
+          "entity": "Notification",
+          "values": {
+            "title": "新的招标机会：{{ $record.title }}",
+            "client": "{{ $record.client }}",
+            "body": "{{ $record.uf }} · {{ $record.modality }} · 截止 {{ $record.deadline }}",
+            "sentAt": "{{ $now }}",
+            "status": "未读"
+          }
+        }
+      ]
+    }
+  ],
+  "integrations": [
+    {
+      "id": "alerta-licitacao",
+      "kind": "webhook",
+      "label": "AlertaLicitacao API（Header Token）",
+      "config": {
+        "url": "ALERTA_LICITACAO_API_URL",
+        "apiKey": "ALERTA_LICITACAO_API_KEY"
+      }
+    }
+  ],
+  "support": {
+    "notice": "招标数据来自 AlertaLicitacao API：同步必须按州（UF）过滤，速率限制 1 次/秒；API 凭证只通过环境变量 ALERTA_LICITACAO_API_KEY 注入。报告以 PDF 下载。"
+  },
+  "evalAccess": {
+    "passcode": "EvalOnly!2026",
+    "loginPath": "/login",
+    "accounts": [
+      {
+        "identifier": "eval.role1@example.test",
+        "role": "admin"
+      },
+      {
+        "identifier": "eval.role2@example.test",
+        "role": "client",
+        "subject": {
+          "entity": "Client",
+          "id": "initial-client-1"
+        }
+      }
+    ]
+  }
+}

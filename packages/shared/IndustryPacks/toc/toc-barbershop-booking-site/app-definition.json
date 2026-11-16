@@ -1,0 +1,497 @@
+{
+  "name": "Barbershop appointment request site",
+  "description": "An Austin-first cut guide and private appointment request flow without fabricated barbers, openings, prices, or confirmed bookings.",
+  "category": "toc-service",
+  "archetype": "toc-brand",
+  "requiredKeywords": [
+    "trimsync",
+    "barbershop",
+    "barber appointment",
+    "cut consultation",
+    "Austin barber"
+  ],
+  "keywords": [
+    "haircut",
+    "beard trim",
+    "appointment request",
+    "cut guide",
+    "private request"
+  ],
+  "prioritySignals": [
+    "barbershop appointment request",
+    "cut consultation"
+  ],
+  "negativeKeywords": [
+    "dashboard",
+    "management system",
+    "internal tool",
+    "admin"
+  ],
+  "primaryGoals": [
+    "Explain cut choices",
+    "Collect appointment requests",
+    "Protect client details"
+  ],
+  "conversionActions": [
+    "Build a cut brief",
+    "Request an appointment",
+    "Review my requests"
+  ],
+  "modulePacks": [
+    "launch",
+    "booking"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "toc-barbershop-booking-site",
+  "audience": "toc",
+  "app": {
+    "id": "toc_barbershop_booking_site",
+    "name": "TrimSync",
+    "subtitle": "Austin cut brief & appointment request",
+    "layout": "top-nav",
+    "theme": "light",
+    "locale": "en-US",
+    "country": "US",
+    "currency": "USD",
+    "timezone": "America/Chicago",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": false
+    },
+    "entities": [
+      {
+        "name": "BarberBooking",
+        "label": "Appointment request",
+        "primaryField": "customerName",
+        "stateField": "status",
+        "fields": [
+          {
+            "name": "customerName",
+            "label": "Client name",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "phone",
+            "label": "Phone",
+            "type": "phone",
+            "required": true
+          },
+          {
+            "name": "serviceName",
+            "label": "Cut brief",
+            "type": "select",
+            "required": true,
+            "options": [
+              "Short cut consultation",
+              "Long-form scissor consultation",
+              "Beard shape consultation",
+              "Cut and beard consultation",
+              "Not sure yet"
+            ]
+          },
+          {
+            "name": "preferredDate",
+            "label": "Preferred date",
+            "type": "date"
+          },
+          {
+            "name": "preferredTime",
+            "label": "Preferred contact window",
+            "type": "select",
+            "options": [
+              "Morning",
+              "Afternoon",
+              "Evening",
+              "Arrange later"
+            ]
+          },
+          {
+            "name": "partySize",
+            "label": "Clients",
+            "type": "number",
+            "min": 1,
+            "max": 4
+          },
+          {
+            "name": "note",
+            "label": "Hair goals, access needs, and questions",
+            "type": "richText"
+          },
+          {
+            "name": "ownerId",
+            "label": "Owner",
+            "type": "user",
+            "readOnly": true
+          },
+          {
+            "name": "status",
+            "label": "Request status",
+            "type": "status",
+            "options": [
+              {
+                "value": "Awaiting review",
+                "label": "Awaiting review",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Contacted",
+                "label": "Contacted",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 40
+              },
+              {
+                "value": "Appointment confirmed",
+                "label": "Appointment confirmed",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Cancelled",
+                "label": "Cancelled",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Awaiting review",
+                "to": "Contacted",
+                "label": "Record contact"
+              },
+              {
+                "from": "Contacted",
+                "to": "Appointment confirmed",
+                "label": "Confirm appointment",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Awaiting review",
+                "to": "Cancelled",
+                "label": "Cancel request",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Contacted",
+                "to": "Cancelled",
+                "label": "Cancel request",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "submittedAt",
+            "label": "Submitted",
+            "type": "createdTime"
+          }
+        ]
+      }
+    ],
+    "relationships": [],
+    "actions": [],
+    "queries": [],
+    "roles": {
+      "defaultRole": "visitor",
+      "roles": {
+        "visitor": {
+          "label": "Visitor",
+          "entities": {
+            "BarberBooking": {
+              "read": false,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "member": {
+          "label": "Client",
+          "entities": {
+            "BarberBooking": {
+              "read": "record.ownerId == user.id",
+              "create": true,
+              "update": false,
+              "transitions": [
+                "Cancel request"
+              ],
+              "delete": false
+            }
+          }
+        },
+        "content_manager": {
+          "label": "Appointment desk",
+          "entities": {
+            "BarberBooking": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": [
+                "Record contact",
+                "Confirm appointment",
+                "Cancel request"
+              ],
+              "delete": false
+            }
+          }
+        },
+        "admin": {
+          "label": "Administrator",
+          "entities": {
+            "BarberBooking": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": [
+                "Record contact",
+                "Confirm appointment",
+                "Cancel request"
+              ],
+              "delete": false
+            }
+          }
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "BarberBooking_member_submission": {
+          "type": "sharing",
+          "entity": "BarberBooking",
+          "roles": [
+            "member"
+          ],
+          "actions": [
+            "create"
+          ],
+          "condition": "true"
+        },
+        "BarberBooking_member_owner_scope": {
+          "type": "sharing",
+          "entity": "BarberBooking",
+          "roles": [
+            "member"
+          ],
+          "actions": [
+            "read",
+            "update"
+          ],
+          "condition": "record.ownerId == user.id"
+        }
+      },
+      "assignment": {
+        "BarberBooking_assign_current_user": {
+          "type": "assignment",
+          "label": "Appointment request owner assignment",
+          "entity": "BarberBooking",
+          "roles": [
+            "member"
+          ],
+          "effect": {
+            "set": {
+              "ownerId": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {},
+      "approval": {},
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_BarberBooking_assign_current_user",
+        "label": "Appointment request owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "BarberBooking",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "ownerId": "$user.id"
+            }
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "cut-guide",
+        "type": "PageSection",
+        "title": "Cut guide",
+        "sections": [
+          {
+            "type": "hero",
+            "badge": "AUSTIN / CUT BRIEF / 09",
+            "title": "Bring a better brief to the chair.",
+            "subtitle": "TrimSync is a fictional Austin cut-guide identity for private appointment requests. No barbershop, barber, service, opening, suitability, duration, price, review, address, product, guarantee, appointment, or payment method is verified.",
+            "actions": [
+              {
+                "label": "Build a private cut brief",
+                "intent": "navigate-view",
+                "targetView": "barber-appointment-request"
+              }
+            ],
+            "style": "light"
+          },
+          {
+            "type": "features",
+            "title": "Three mirrors for a useful consultation",
+            "columns": 3,
+            "items": [
+              {
+                "title": "Shape",
+                "description": "Describe length, outline, texture, and what you want to keep."
+              },
+              {
+                "title": "Routine",
+                "description": "Share styling time, product preferences, and maintenance questions."
+              },
+              {
+                "title": "Verify",
+                "description": "Confirm the shop, barber, service, opening, price, and policies separately."
+              }
+            ]
+          },
+          {
+            "type": "steps",
+            "title": "A request is not a reserved chair",
+            "items": [
+              {
+                "title": "01 · Brief",
+                "description": "Save your cut context and preferred contact window privately."
+              },
+              {
+                "title": "02 · Contact",
+                "description": "An authorized appointment desk may record contact."
+              },
+              {
+                "title": "03 · Confirm",
+                "description": "Only the declared confirmation state represents an appointment."
+              }
+            ]
+          },
+          {
+            "type": "cta",
+            "title": "Ready to organize the conversation?",
+            "subtitle": "Sign in to create an owner-scoped request. Submission does not reserve a chair or start payment.",
+            "actions": [
+              {
+                "label": "Open the private request",
+                "intent": "navigate-view",
+                "targetView": "barber-appointment-request"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "barber-appointment-request",
+        "type": "EntityForm",
+        "semanticRole": "self_service",
+        "title": "Build a private cut brief",
+        "description": "This owner-scoped request starts as Awaiting review. It does not verify a shop, barber, opening, service, price, appointment, or payment.",
+        "entity": "BarberBooking",
+        "fields": [
+          "customerName",
+          "phone",
+          "serviceName",
+          "preferredDate",
+          "preferredTime",
+          "partySize",
+          "note"
+        ],
+        "mode": "create",
+        "initialValues": {
+          "status": "Awaiting review"
+        }
+      },
+      {
+        "id": "my-appointment-requests",
+        "type": "EntityList",
+        "title": "My appointment requests",
+        "entity": "BarberBooking",
+        "columns": [
+          "customerName",
+          "serviceName",
+          "preferredDate",
+          "preferredTime",
+          "status",
+          "submittedAt"
+        ],
+        "actions": []
+      },
+      {
+        "id": "appointment-desk",
+        "type": "EntityList",
+        "title": "Appointment desk",
+        "entity": "BarberBooking",
+        "columns": [
+          "customerName",
+          "phone",
+          "serviceName",
+          "preferredDate",
+          "preferredTime",
+          "partySize",
+          "status",
+          "submittedAt"
+        ],
+        "actions": []
+      }
+    ],
+    "navigation": [
+      {
+        "label": "Cut guide",
+        "view": "cut-guide",
+        "roles": [
+          "visitor",
+          "member",
+          "content_manager",
+          "admin"
+        ]
+      },
+      {
+        "label": "New request",
+        "view": "barber-appointment-request",
+        "roles": [
+          "member",
+          "content_manager",
+          "admin"
+        ]
+      },
+      {
+        "label": "My requests",
+        "view": "my-appointment-requests",
+        "roles": [
+          "member"
+        ]
+      },
+      {
+        "label": "Appointment desk",
+        "view": "appointment-desk",
+        "roles": [
+          "content_manager",
+          "admin"
+        ]
+      }
+    ]
+  }
+}

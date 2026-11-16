@@ -1,0 +1,483 @@
+{
+  "name": "RUMSNIT materialekort",
+  "description": "Et københavnsk materialekort og privat rumforespørgsel uden opdigtede møbler, materialer, mål, priser, lager, butik, projekter, rådgivere, levering, montering, aftaler eller betaling.",
+  "category": "toc-home-furniture-lookbook",
+  "archetype": "toc-brand",
+  "requiredKeywords": [
+    "møbel lookbook",
+    "Copenhagen furniture consultation",
+    "rumindretning",
+    "material guide"
+  ],
+  "keywords": [
+    "materialekort",
+    "rumflow",
+    "møbelmål",
+    "privat forespørgsel"
+  ],
+  "prioritySignals": [
+    "København rumrådgivning",
+    "Danish furniture planning guide"
+  ],
+  "negativeKeywords": [
+    "real catalog",
+    "checkout",
+    "inventory dashboard"
+  ],
+  "primaryGoals": [
+    "Rammesæt rumspørgsmål",
+    "Indsaml private forespørgsler",
+    "Beskyt kundedata"
+  ],
+  "conversionActions": [
+    "Læs materialekortet",
+    "Åbn privat rumforespørgsel",
+    "Se mine forespørgsler"
+  ],
+  "modulePacks": [
+    "story"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "toc-home-furniture-lookbook",
+  "audience": "toc",
+  "app": {
+    "id": "toc_home_furniture_lookbook",
+    "name": "RUMSNIT",
+    "subtitle": "København materialekort",
+    "layout": "top-nav",
+    "theme": "light",
+    "locale": "da-DK",
+    "country": "DK",
+    "currency": "DKK",
+    "timezone": "Europe/Copenhagen",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": false
+    },
+    "entities": [
+      {
+        "name": "FurnitureConsultation",
+        "label": "Rumforespørgsel",
+        "primaryField": "customerName",
+        "stateField": "status",
+        "fields": [
+          {
+            "name": "customerName",
+            "label": "Navn",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "phone",
+            "label": "Telefon",
+            "type": "phone",
+            "required": true
+          },
+          {
+            "name": "room",
+            "label": "Rumfokus",
+            "type": "select",
+            "required": true,
+            "options": [
+              "Opholdsrum",
+              "Spiseområde",
+              "Soveområde",
+              "Arbejdsplads",
+              "Flere rum",
+              "Ikke afklaret"
+            ]
+          },
+          {
+            "name": "preferredStyle",
+            "label": "Materiale- og stemningsretning",
+            "type": "text"
+          },
+          {
+            "name": "budget",
+            "label": "Vejledende budgetramme (DKK)",
+            "type": "currency",
+            "min": 1,
+            "currencySymbol": "kr."
+          },
+          {
+            "name": "note",
+            "label": "Mål, adgang, behov og spørgsmål",
+            "type": "richText"
+          },
+          {
+            "name": "ownerId",
+            "label": "Ejer",
+            "type": "user",
+            "readOnly": true
+          },
+          {
+            "name": "status",
+            "label": "Status",
+            "type": "status",
+            "options": [
+              {
+                "value": "Modtaget",
+                "label": "Modtaget",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Kontakt startet",
+                "label": "Kontakt startet",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 40
+              },
+              {
+                "value": "Notat afsluttet",
+                "label": "Notat afsluttet",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Trukket tilbage",
+                "label": "Trukket tilbage",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Modtaget",
+                "to": "Kontakt startet",
+                "label": "Start kontakt"
+              },
+              {
+                "from": "Kontakt startet",
+                "to": "Notat afsluttet",
+                "label": "Afslut notat",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Modtaget",
+                "to": "Trukket tilbage",
+                "label": "Træk forespørgsel tilbage",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Kontakt startet",
+                "to": "Trukket tilbage",
+                "label": "Træk forespørgsel tilbage",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "submittedAt",
+            "label": "Indsendt",
+            "type": "createdTime"
+          }
+        ]
+      }
+    ],
+    "relationships": [],
+    "actions": [],
+    "queries": [],
+    "roles": {
+      "defaultRole": "visitor",
+      "roles": {
+        "visitor": {
+          "label": "Besøgende",
+          "entities": {
+            "FurnitureConsultation": {
+              "read": false,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "member": {
+          "label": "Kunde",
+          "entities": {
+            "FurnitureConsultation": {
+              "read": "record.ownerId == user.id",
+              "create": true,
+              "update": false,
+              "transitions": [
+                "Træk forespørgsel tilbage"
+              ],
+              "delete": false
+            }
+          }
+        },
+        "content_manager": {
+          "label": "Rumrådgivning",
+          "entities": {
+            "FurnitureConsultation": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": [
+                "Start kontakt",
+                "Afslut notat",
+                "Træk forespørgsel tilbage"
+              ],
+              "delete": false
+            }
+          }
+        },
+        "admin": {
+          "label": "Administrator",
+          "entities": {
+            "FurnitureConsultation": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": [
+                "Start kontakt",
+                "Afslut notat",
+                "Træk forespørgsel tilbage"
+              ],
+              "delete": false
+            }
+          }
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "FurnitureConsultation_member_submission": {
+          "type": "sharing",
+          "entity": "FurnitureConsultation",
+          "roles": [
+            "member"
+          ],
+          "actions": [
+            "create"
+          ],
+          "condition": "true"
+        },
+        "FurnitureConsultation_member_owner_scope": {
+          "type": "sharing",
+          "entity": "FurnitureConsultation",
+          "roles": [
+            "member"
+          ],
+          "actions": [
+            "read",
+            "update"
+          ],
+          "condition": "record.ownerId == user.id"
+        }
+      },
+      "assignment": {
+        "FurnitureConsultation_assign_current_user": {
+          "type": "assignment",
+          "label": "Rumforespørgsel ejer",
+          "entity": "FurnitureConsultation",
+          "roles": [
+            "member"
+          ],
+          "effect": {
+            "set": {
+              "ownerId": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {},
+      "approval": {},
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_FurnitureConsultation_assign_current_user",
+        "label": "Rumforespørgsel ejer",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "FurnitureConsultation",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "ownerId": "$user.id"
+            }
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "material-card",
+        "type": "PageSection",
+        "title": "Materialekort",
+        "sections": [
+          {
+            "type": "hero",
+            "badge": "KØBENHAVN / RUMSNIT / 17",
+            "title": "Mål rummet før møblet.",
+            "subtitle": "RUMSNIT er en opdigtet identitet. Ingen virksomhed, intet møbel, materiale, mål, pris, lager, butik, kundeprojekt, rådgiver, svartid, adresse, levering, montering, aftale, reservation eller betalingsmetode er verificeret.",
+            "actions": [
+              {
+                "label": "Åbn privat rumforespørgsel",
+                "targetView": "room-enquiry"
+              }
+            ],
+            "style": "light"
+          },
+          {
+            "type": "features",
+            "title": "Fire snit i rummet",
+            "columns": 4,
+            "items": [
+              {
+                "title": "Skala",
+                "description": "Notér mål, passager, døre, højde og de største bevægelser."
+              },
+              {
+                "title": "Overflade",
+                "description": "Spørg til materiale, vedligehold, lys, lyd og dokumentation."
+              },
+              {
+                "title": "Brug",
+                "description": "Kortlæg daglige handlinger, adgang, fleksibilitet og slid."
+              },
+              {
+                "title": "Levering",
+                "description": "Adskil adgang, lager, pris, levering, montering og ansvar."
+              }
+            ]
+          },
+          {
+            "type": "steps",
+            "title": "En forespørgsel er ikke en reservation",
+            "items": [
+              {
+                "title": "Mål",
+                "description": "Beskriv rumfokus og hvad der endnu ikke er afklaret."
+              },
+              {
+                "title": "Kontakt",
+                "description": "En autoriseret rådgiverrolle kan starte kontakt."
+              },
+              {
+                "title": "Notat",
+                "description": "Et notat kan afsluttes; produkt, pris, lager, aftale og betaling forbliver separate."
+              }
+            ]
+          },
+          {
+            "type": "cta",
+            "title": "Hvilket rumspørgsmål kommer først?",
+            "subtitle": "Log ind for at oprette en ejerspecifik forespørgsel. Indsendelse bekræfter ikke produkt, mål, materiale, pris, lager, rådgivning, levering, montering, aftale eller betaling.",
+            "actions": [
+              {
+                "label": "Åbn rumkortet",
+                "targetView": "room-enquiry"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "room-enquiry",
+        "type": "EntityForm",
+        "semanticRole": "self_service",
+        "title": "Åbn privat rumforespørgsel",
+        "description": "Forespørgslen starter som Modtaget og tilhører dig. Den bekræfter ikke produkt, materiale, mål, pris, lager, rådgiver, levering, montering, aftale eller betaling.",
+        "entity": "FurnitureConsultation",
+        "fields": [
+          "customerName",
+          "phone",
+          "room",
+          "preferredStyle",
+          "budget",
+          "note"
+        ],
+        "mode": "create",
+        "initialValues": {
+          "status": "Modtaget"
+        }
+      },
+      {
+        "id": "my-room-enquiries",
+        "type": "EntityList",
+        "title": "Mine rumforespørgsler",
+        "entity": "FurnitureConsultation",
+        "columns": [
+          "customerName",
+          "room",
+          "preferredStyle",
+          "budget",
+          "status",
+          "submittedAt"
+        ],
+        "actions": []
+      },
+      {
+        "id": "advisory-desk",
+        "type": "EntityList",
+        "title": "Rådgivningsbord",
+        "entity": "FurnitureConsultation",
+        "columns": [
+          "customerName",
+          "phone",
+          "room",
+          "preferredStyle",
+          "budget",
+          "status",
+          "submittedAt"
+        ],
+        "actions": []
+      }
+    ],
+    "navigation": [
+      {
+        "label": "Materialekort",
+        "view": "material-card",
+        "roles": [
+          "visitor",
+          "member",
+          "content_manager",
+          "admin"
+        ]
+      },
+      {
+        "label": "Ny rumforespørgsel",
+        "view": "room-enquiry",
+        "roles": [
+          "member",
+          "content_manager",
+          "admin"
+        ]
+      },
+      {
+        "label": "Mine forespørgsler",
+        "view": "my-room-enquiries",
+        "roles": [
+          "member"
+        ]
+      },
+      {
+        "label": "Rådgivningsbord",
+        "view": "advisory-desk",
+        "roles": [
+          "content_manager",
+          "admin"
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,38 @@
+import { chromium } from '/home/ubuntu/lhs/dajago/dajgo-app-template/assets/manus-web-dev/node_modules/playwright-core/index.mjs';
+import fs from 'node:fs';
+const url = process.argv[2]; const shots = '/tmp/jt-fable-digital/shots'; const out = {};
+const browser = await chromium.launch();
+const session = async (id, viewport = { width: 1440, height: 900 }) => { const ctx = await browser.newContext({ viewport }); const page = await ctx.newPage(); const errors = []; page.on('pageerror', e => errors.push(String(e).slice(0, 120))); page.on('response', r => { if (r.status() >= 400) errors.push(r.status() + ' ' + r.url().replace(url, '').slice(0, 80)); }); await page.goto(url + '/login', { waitUntil: 'networkidle' }); await page.fill('#eval-identifier', id); await page.fill('#eval-passcode', 'EvalOnly!2026'); await page.click('button[type=submit]'); await page.waitForTimeout(1500); return { page, errors, landed: page.url() }; };
+const text = async page => (await page.evaluate(() => (document.querySelector('main') || document.body).innerText.replace(/\s+/g, ' ')));
+const nav = async page => page.evaluate(() => [...document.querySelectorAll('nav a, aside a')].map(a => a.innerText.trim()).filter(Boolean));
+const buttons = async page => page.evaluate(() => [...new Set([...document.querySelectorAll('main button')].map(b => b.innerText.trim()).filter(t => t && t.length < 30))].slice(0, 40));
+const visit = async (page, path, name, n = 400) => { await page.goto(url + path, { waitUntil: 'networkidle' }); await page.waitForTimeout(1100); await page.screenshot({ path: `${shots}/${name}.png` }); return (await text(page)).slice(0, n); };
+const admin = await session('eval.role1@example.test'); out.adminLanded = admin.landed; out.adminNav = await nav(admin.page);
+out.dashboard = await visit(admin.page, '/dashboard', 'dashboard', 700);
+out.endDay = await visit(admin.page, '/end-day', 'end-day', 300); out.endDayLabels = await admin.page.evaluate(() => [...document.querySelectorAll('main label')].map(l => l.innerText.trim()).filter(Boolean));
+out.timeEntries = await visit(admin.page, '/time-entries', 'time-entries', 500); out.timeButtons = await buttons(admin.page);
+out.stundenbericht = await visit(admin.page, '/time-report', 'time-report', 300); out.reportRows = await admin.page.evaluate(() => [...document.querySelectorAll('main table tbody tr')].map(r => [...r.querySelectorAll('th,td')].map(c => c.innerText.trim()).join(' | ')).filter(r => /2026-0[789]/.test(r)));
+out.bonus = await visit(admin.page, '/bonus', 'bonus-board', 500); out.bonusColumns = await admin.page.evaluate(() => [...document.querySelectorAll('[data-kanban-column],[data-board-column]')].map(c => c.getAttribute('data-kanban-column') || c.getAttribute('data-board-column'))); out.bonusButtons = await buttons(admin.page);
+out.reports = await visit(admin.page, '/reports', 'reports', 400); out.reportHeaders = await admin.page.evaluate(() => [...document.querySelectorAll('main table thead th')].map(t => t.innerText.trim()));
+out.extraWork = await visit(admin.page, '/extra-work', 'extra-work', 300); out.extraButtons = await buttons(admin.page);
+out.staff = await visit(admin.page, '/staff', 'staff', 300);
+out.aliases = await visit(admin.page, '/aliases', 'aliases', 300);
+out.lvNew = await visit(admin.page, '/lv-new', 'lv-new', 300); out.lvOld = await visit(admin.page, '/lv-old', 'lv-old', 300);
+out.files = await visit(admin.page, '/project-files', 'project-files', 300);
+out.messages = await visit(admin.page, '/messages', 'messages', 300);
+const nb = admin.page.locator('main button', { hasText: /^新建|新增|添加/ }).first(); if (await nb.count()) { await nb.click(); await admin.page.waitForTimeout(800); await admin.page.screenshot({ path: `${shots}/message-form.png` }); out.messageForm = await admin.page.evaluate(() => [...document.querySelectorAll('[role=dialog] label, form label')].map(l => l.innerText.trim()).filter(Boolean)); await admin.page.keyboard.press('Escape'); }
+out.llm = await visit(admin.page, '/llm', 'llm', 300); out.backups = await visit(admin.page, '/backups', 'backups', 300);
+out.settings = await visit(admin.page, '/settings', 'settings', 300); out.settingsButtons = await buttons(admin.page);
+out.releases = await visit(admin.page, '/releases', 'releases', 200);
+out.adminErrors = admin.errors.slice(0, 6);
+const el = await session('eval.elektriker@example.test'); out.elLanded = el.landed; out.elNav = await nav(el.page);
+out.elDashboard = (await visit(el.page, '/dashboard', 'el-dashboard', 400));
+out.elReports = await visit(el.page, '/reports', 'el-reports', 300); out.elReportButtons = await buttons(el.page);
+out.elTimeEntries = await visit(el.page, '/time-entries', 'el-time', 200); out.elTimeRows = await el.page.locator('main tbody tr').count();
+out.elLlm = (await visit(el.page, '/llm', 'el-llm', 120));
+const bl = await session('eval.bauleiter@example.test'); out.blNav = await nav(bl.page); out.blTime = await visit(bl.page, '/time-entries', 'bl-time', 200); out.blTimeButtons = await buttons(bl.page);
+const hr = await session('eval.hr@example.test'); out.hrNav = await nav(hr.page); out.hrContracts = await visit(hr.page, '/contracts', 'hr-contracts', 300);
+const mob = await session('eval.role1@example.test', { width: 390, height: 844 }); for (const [p, n] of [['/dashboard', 'm-dashboard'], ['/staff', 'm-staff'], ['/bonus', 'm-bonus'], ['/lv-new', 'm-lv']]) { await mob.page.goto(url + p, { waitUntil: 'networkidle' }); await mob.page.waitForTimeout(900); await mob.page.screenshot({ path: `${shots}/${n}.png` }); }
+out.mobileOverflow = await mob.page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+out.mobileTableScroll = await mob.page.evaluate(() => [...document.querySelectorAll('main .overflow-x-auto, main [style*="overflow"]')].length);
+await browser.close(); fs.writeFileSync('/tmp/jt-fable-digital/score-probe.json', JSON.stringify(out, null, 1)); console.log(JSON.stringify(out, null, 1).slice(0, 9500));

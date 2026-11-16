@@ -1,0 +1,1226 @@
+{
+  "name": "五金店 POS",
+  "subtitle": "五金店收银与结账（Corte de Caja）：销售、报价转换、现金抽屉开关与结账差异",
+  "audience": "tob",
+  "locale": "zh-CN",
+  "currency": "MXN",
+  "entities": [
+    {
+      "name": "Product",
+      "label": "产品",
+      "requestTerm": "产品",
+      "primaryField": "name",
+      "fields": [
+        {
+          "name": "name",
+          "label": "产品名称",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "sku",
+          "label": "SKU",
+          "type": "text",
+          "sourceType": "autonumber",
+          "autonumberFormat": {
+            "prefix": "SKU",
+            "padding": 4,
+            "separator": "-"
+          }
+        },
+        {
+          "name": "category",
+          "label": "类别",
+          "type": "select",
+          "required": true,
+          "options": [
+            "手工具",
+            "电动工具",
+            "紧固件",
+            "电气",
+            "管道",
+            "油漆",
+            "建材"
+          ]
+        },
+        {
+          "name": "unit",
+          "label": "单位",
+          "type": "select",
+          "required": true,
+          "options": [
+            "件",
+            "盒",
+            "米",
+            "公斤",
+            "升"
+          ]
+        },
+        {
+          "name": "unitPrice",
+          "label": "不含税单价",
+          "type": "currency",
+          "required": true,
+          "validation": {
+            "min": 0.01
+          }
+        },
+        {
+          "name": "taxAmount",
+          "label": "税额（16% IVA）",
+          "type": "currency",
+          "formula": "unitPrice * 0.16",
+          "derived": true
+        },
+        {
+          "name": "priceWithTax",
+          "label": "含税价",
+          "type": "currency",
+          "formula": "unitPrice * 1.16",
+          "derived": true
+        },
+        {
+          "name": "stock",
+          "label": "库存数量",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "minStock",
+          "label": "最低库存",
+          "type": "number",
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "location",
+          "label": "货架位置",
+          "type": "text"
+        },
+        {
+          "name": "supplier",
+          "label": "供应商",
+          "type": "relation",
+          "relationEntity": "Supplier"
+        },
+        {
+          "name": "barcode",
+          "label": "条码",
+          "type": "text",
+          "validation": {
+            "pattern": "^[0-9]{13}$"
+          }
+        },
+        {
+          "name": "description",
+          "label": "说明",
+          "type": "longText"
+        },
+        {
+          "name": "salesCount",
+          "label": "销售次数",
+          "type": "number",
+          "rollup": {
+            "entity": "Sale",
+            "via": "product",
+            "aggregate": "count",
+            "where": {
+              "field": "status",
+              "notIn": [
+                "已取消"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Supplier",
+      "label": "供应商",
+      "requestTerm": "采购",
+      "primaryField": "name",
+      "fields": [
+        {
+          "name": "name",
+          "label": "供应商名称",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "contactName",
+          "label": "联系人",
+          "type": "text"
+        },
+        {
+          "name": "phone",
+          "label": "电话",
+          "type": "text",
+          "validation": {
+            "pattern": "^52[0-9]{10}$"
+          }
+        },
+        {
+          "name": "city",
+          "label": "城市",
+          "type": "select",
+          "options": [
+            "蒙特雷",
+            "瓜达拉哈拉",
+            "墨西哥城",
+            "普埃布拉",
+            "克雷塔罗"
+          ]
+        },
+        {
+          "name": "leadDays",
+          "label": "供货周期（天）",
+          "type": "number",
+          "validation": {
+            "min": 0,
+            "max": 60
+          }
+        },
+        {
+          "name": "purchaseCount",
+          "label": "采购单数",
+          "type": "number",
+          "rollup": {
+            "entity": "Purchase",
+            "via": "supplier",
+            "aggregate": "count"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Customer",
+      "label": "客户",
+      "requestTerm": "客户端",
+      "primaryField": "name",
+      "fields": [
+        {
+          "name": "name",
+          "label": "客户名称",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "kind",
+          "label": "类型",
+          "type": "select",
+          "required": true,
+          "options": [
+            "零售",
+            "承包商",
+            "企业"
+          ]
+        },
+        {
+          "name": "phone",
+          "label": "电话",
+          "type": "text",
+          "validation": {
+            "pattern": "^52[0-9]{10}$"
+          }
+        },
+        {
+          "name": "rfc",
+          "label": "RFC 税号",
+          "type": "text",
+          "validation": {
+            "pattern": "^[A-Z&Ñ]{3,4}[0-9]{6}[A-Z0-9]{3}$"
+          }
+        },
+        {
+          "name": "city",
+          "label": "城市",
+          "type": "select",
+          "options": [
+            "蒙特雷",
+            "瓜达拉哈拉",
+            "墨西哥城",
+            "普埃布拉",
+            "克雷塔罗"
+          ]
+        },
+        {
+          "name": "note",
+          "label": "备注",
+          "type": "longText"
+        },
+        {
+          "name": "salesTotal",
+          "label": "累计消费",
+          "type": "currency",
+          "rollup": {
+            "entity": "Sale",
+            "via": "customer",
+            "aggregate": "sum",
+            "field": "total",
+            "where": {
+              "field": "status",
+              "notIn": [
+                "已取消"
+              ]
+            }
+          }
+        },
+        {
+          "name": "quoteCount",
+          "label": "报价数",
+          "type": "number",
+          "rollup": {
+            "entity": "Quote",
+            "via": "customer",
+            "aggregate": "count"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Purchase",
+      "label": "采购单",
+      "requestTerm": "采购",
+      "primaryField": "code",
+      "stateField": "status",
+      "fields": [
+        {
+          "name": "code",
+          "label": "采购单号",
+          "type": "text",
+          "sourceType": "autonumber",
+          "autonumberFormat": {
+            "prefix": "COMP",
+            "date": "YYYYMM",
+            "padding": 3,
+            "separator": "-"
+          }
+        },
+        {
+          "name": "supplier",
+          "label": "供应商",
+          "type": "relation",
+          "relationEntity": "Supplier",
+          "required": true
+        },
+        {
+          "name": "product",
+          "label": "产品",
+          "type": "relation",
+          "relationEntity": "Product",
+          "required": true
+        },
+        {
+          "name": "quantity",
+          "label": "数量",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": 1
+          }
+        },
+        {
+          "name": "unitCost",
+          "label": "采购单价",
+          "type": "currency",
+          "required": true
+        },
+        {
+          "name": "total",
+          "label": "采购金额",
+          "type": "currency",
+          "filledBy": "server"
+        },
+        {
+          "name": "orderedOn",
+          "label": "下单日期（留空为今天）",
+          "type": "date",
+          "required": false
+        },
+        {
+          "name": "status",
+          "label": "状态",
+          "type": "select",
+          "required": true,
+          "options": [
+            {
+              "value": "待收货",
+              "category": "pending"
+            },
+            {
+              "value": "已入库",
+              "category": "positive"
+            },
+            {
+              "value": "已取消",
+              "category": "negative"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "待收货",
+              "to": "已入库",
+              "label": "确认入库",
+              "allowedRoles": [
+                "admin"
+              ],
+              "sideEffects": {
+                "receivedAt": "{{ $now }}"
+              }
+            },
+            {
+              "from": "待收货",
+              "to": "已取消",
+              "label": "取消",
+              "allowedRoles": [
+                "admin"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "receivedAt",
+          "label": "入库时间",
+          "type": "datetime",
+          "filledBy": "transition"
+        }
+      ]
+    },
+    {
+      "name": "CashRegister",
+      "label": "现金抽屉（Caja）",
+      "requestTerm": "现金抽屉",
+      "primaryField": "code",
+      "stateField": "status",
+      "fields": [
+        {
+          "name": "code",
+          "label": "结账编号（Corte）",
+          "type": "text",
+          "sourceType": "autonumber",
+          "autonumberFormat": {
+            "prefix": "CAJA",
+            "date": "YYYYMMDD",
+            "padding": 2,
+            "separator": "-"
+          }
+        },
+        {
+          "name": "openedAt",
+          "label": "开启时间",
+          "type": "datetime",
+          "required": true
+        },
+        {
+          "name": "openingAmount",
+          "label": "开启金额（Abrir Caja）",
+          "type": "currency",
+          "required": true,
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "cashier",
+          "label": "收银员",
+          "type": "text"
+        },
+        {
+          "name": "status",
+          "label": "抽屉状态",
+          "type": "select",
+          "required": true,
+          "options": [
+            {
+              "value": "开启",
+              "category": "positive"
+            },
+            {
+              "value": "已关闭",
+              "category": "neutral"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "开启",
+              "to": "已关闭",
+              "label": "Cerrar Caja（结账关闭）",
+              "allowedRoles": [
+                "admin"
+              ],
+              "requireFields": [
+                "closingAmount"
+              ],
+              "sideEffects": {
+                "closedAt": "{{ $now }}"
+              }
+            }
+          ]
+        },
+        {
+          "name": "closingAmount",
+          "label": "关闭时实际金额（Cerrar Caja）",
+          "type": "currency",
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "salesCount",
+          "label": "销售数量",
+          "type": "number",
+          "rollup": {
+            "entity": "Sale",
+            "via": "cashRegister",
+            "aggregate": "count",
+            "where": {
+              "field": "status",
+              "notIn": [
+                "已取消"
+              ]
+            }
+          }
+        },
+        {
+          "name": "salesTotal",
+          "label": "销售合计",
+          "type": "currency",
+          "rollup": {
+            "entity": "Sale",
+            "via": "cashRegister",
+            "aggregate": "sum",
+            "field": "total",
+            "where": {
+              "field": "status",
+              "notIn": [
+                "已取消"
+              ]
+            }
+          }
+        },
+        {
+          "name": "convertedCount",
+          "label": "报价转换销售数量",
+          "type": "number",
+          "filledBy": "server"
+        },
+        {
+          "name": "convertedTotal",
+          "label": "报价转换销售合计",
+          "type": "currency",
+          "filledBy": "server"
+        },
+        {
+          "name": "expectedAmount",
+          "label": "应有金额（开启 + 销售 + 转换）",
+          "type": "currency",
+          "filledBy": "server"
+        },
+        {
+          "name": "difference",
+          "label": "差异（实际 − 应有）",
+          "type": "currency",
+          "filledBy": "server"
+        },
+        {
+          "name": "closedAt",
+          "label": "关闭时间",
+          "type": "datetime",
+          "filledBy": "transition"
+        },
+        {
+          "name": "closingNote",
+          "label": "结账说明",
+          "type": "longText",
+          "filledBy": "server"
+        }
+      ]
+    },
+    {
+      "name": "Sale",
+      "label": "销售（Venta）",
+      "requestTerm": "销售",
+      "primaryField": "code",
+      "stateField": "status",
+      "fields": [
+        {
+          "name": "code",
+          "label": "销售单号",
+          "type": "text",
+          "sourceType": "autonumber",
+          "autonumberFormat": {
+            "prefix": "VTA",
+            "date": "YYYYMMDD",
+            "padding": 3,
+            "separator": "-"
+          }
+        },
+        {
+          "name": "cashRegister",
+          "label": "所属结账（Caja）",
+          "type": "relation",
+          "relationEntity": "CashRegister",
+          "required": true
+        },
+        {
+          "name": "customer",
+          "label": "客户",
+          "type": "relation",
+          "relationEntity": "Customer"
+        },
+        {
+          "name": "product",
+          "label": "产品",
+          "type": "relation",
+          "relationEntity": "Product",
+          "required": true
+        },
+        {
+          "name": "quantity",
+          "label": "数量",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": 1
+          }
+        },
+        {
+          "name": "unitPrice",
+          "label": "不含税单价（留空取产品价）",
+          "type": "currency"
+        },
+        {
+          "name": "subtotal",
+          "label": "小计",
+          "type": "currency",
+          "filledBy": "server"
+        },
+        {
+          "name": "tax",
+          "label": "税额（16%）",
+          "type": "currency",
+          "filledBy": "server"
+        },
+        {
+          "name": "total",
+          "label": "合计",
+          "type": "currency",
+          "filledBy": "server"
+        },
+        {
+          "name": "source",
+          "label": "来源",
+          "type": "select",
+          "required": true,
+          "options": [
+            "直接销售",
+            "报价转换"
+          ]
+        },
+        {
+          "name": "quote",
+          "label": "来源报价",
+          "type": "relation",
+          "relationEntity": "Quote"
+        },
+        {
+          "name": "paidWith",
+          "label": "支付方式",
+          "type": "select",
+          "required": true,
+          "options": [
+            "现金",
+            "银行卡",
+            "转账"
+          ]
+        },
+        {
+          "name": "soldAt",
+          "label": "销售时间",
+          "type": "datetime",
+          "required": true
+        },
+        {
+          "name": "status",
+          "label": "状态",
+          "type": "select",
+          "required": true,
+          "options": [
+            {
+              "value": "已完成",
+              "category": "positive"
+            },
+            {
+              "value": "已取消",
+              "category": "negative"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "已完成",
+              "to": "已取消",
+              "label": "取消销售",
+              "allowedRoles": [
+                "admin"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Quote",
+      "label": "报价（Cotización）",
+      "requestTerm": "报价",
+      "primaryField": "code",
+      "stateField": "status",
+      "fields": [
+        {
+          "name": "code",
+          "label": "报价单号",
+          "type": "text",
+          "sourceType": "autonumber",
+          "autonumberFormat": {
+            "prefix": "COT",
+            "date": "YYYYMMDD",
+            "padding": 3,
+            "separator": "-"
+          }
+        },
+        {
+          "name": "customer",
+          "label": "客户",
+          "type": "relation",
+          "relationEntity": "Customer",
+          "required": true
+        },
+        {
+          "name": "product",
+          "label": "产品",
+          "type": "relation",
+          "relationEntity": "Product",
+          "required": true
+        },
+        {
+          "name": "quantity",
+          "label": "数量",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": 1
+          }
+        },
+        {
+          "name": "unitPrice",
+          "label": "不含税单价（留空取产品价）",
+          "type": "currency"
+        },
+        {
+          "name": "total",
+          "label": "含税合计",
+          "type": "currency",
+          "filledBy": "server"
+        },
+        {
+          "name": "validUntil",
+          "label": "有效期至",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "status",
+          "label": "状态",
+          "type": "select",
+          "required": true,
+          "options": [
+            {
+              "value": "待处理",
+              "category": "pending"
+            },
+            {
+              "value": "已转换",
+              "category": "positive"
+            },
+            {
+              "value": "已过期",
+              "category": "neutral"
+            },
+            {
+              "value": "已拒绝",
+              "category": "negative"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "待处理",
+              "to": "已转换",
+              "label": "转换为销售",
+              "allowedRoles": [
+                "admin",
+                "cashier"
+              ],
+              "sideEffects": {
+                "convertedAt": "{{ $now }}"
+              }
+            },
+            {
+              "from": "待处理",
+              "to": "已拒绝",
+              "label": "客户拒绝",
+              "allowedRoles": [
+                "admin",
+                "cashier"
+              ]
+            },
+            {
+              "from": "待处理",
+              "to": "已过期",
+              "label": "标记过期",
+              "allowedRoles": [
+                "admin"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "convertedAt",
+          "label": "转换时间",
+          "type": "datetime",
+          "filledBy": "transition"
+        },
+        {
+          "name": "note",
+          "label": "备注",
+          "type": "longText"
+        }
+      ]
+    }
+  ],
+  "roles": {
+    "defaultRole": "cashier",
+    "roles": {
+      "admin": {
+        "label": "管理员",
+        "access": "*"
+      },
+      "cashier": {
+        "label": "收银员",
+        "entities": {
+          "Product": {
+            "read": true
+          },
+          "Supplier": {
+            "read": true
+          },
+          "Customer": {
+            "read": true,
+            "create": true,
+            "update": true
+          },
+          "Purchase": {
+            "read": true
+          },
+          "CashRegister": {
+            "read": true
+          },
+          "Sale": {
+            "read": true,
+            "create": true
+          },
+          "Quote": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "transitions": true
+          }
+        }
+      }
+    }
+  },
+  "views": [
+    {
+      "id": "dashboard",
+      "type": "Dashboard",
+      "title": "总览",
+      "entity": "Product"
+    },
+    {
+      "id": "corte-caja",
+      "type": "EntityList",
+      "title": "结账（Corte de Caja）",
+      "entity": "CashRegister",
+      "route": "/corte-caja",
+      "columns": [
+        "code",
+        "openedAt",
+        "openingAmount",
+        "status",
+        "salesCount",
+        "salesTotal",
+        "convertedCount",
+        "convertedTotal",
+        "expectedAmount",
+        "closingAmount",
+        "difference",
+        "closedAt"
+      ]
+    },
+    {
+      "id": "corte-detail",
+      "type": "EntityDetail",
+      "title": "结账详情（Detalle del corte）",
+      "entity": "CashRegister",
+      "route": "/corte-caja/detalle"
+    },
+    {
+      "id": "sales",
+      "type": "EntityList",
+      "title": "销售记录",
+      "entity": "Sale",
+      "columns": [
+        "code",
+        "soldAt",
+        "cashRegister",
+        "customer",
+        "product",
+        "quantity",
+        "subtotal",
+        "tax",
+        "total",
+        "source",
+        "paidWith",
+        "status"
+      ],
+      "pageSize": 10
+    },
+    {
+      "id": "quotes",
+      "type": "EntityList",
+      "title": "报价记录",
+      "entity": "Quote",
+      "columns": [
+        "code",
+        "customer",
+        "product",
+        "quantity",
+        "unitPrice",
+        "total",
+        "validUntil",
+        "status",
+        "convertedAt"
+      ],
+      "pageSize": 10
+    },
+    {
+      "id": "sales-stats",
+      "type": "ChartView",
+      "title": "销售统计",
+      "entity": "Sale",
+      "charts": [
+        {
+          "id": "by-source",
+          "type": "bar",
+          "title": "销售数量：直接销售 vs 报价转换",
+          "groupBy": "source",
+          "aggregate": "count"
+        },
+        {
+          "id": "total-by-source",
+          "type": "bar",
+          "title": "销售金额按来源",
+          "groupBy": "source",
+          "aggregate": "sum",
+          "field": "total"
+        },
+        {
+          "id": "by-day",
+          "type": "line",
+          "title": "每日销售金额",
+          "groupBy": "soldAt",
+          "aggregate": "sum",
+          "field": "total"
+        }
+      ]
+    },
+    {
+      "id": "products",
+      "type": "EntityList",
+      "title": "产品列表",
+      "entity": "Product",
+      "columns": [
+        "name",
+        "sku",
+        "category",
+        "unit",
+        "unitPrice",
+        "taxAmount",
+        "priceWithTax",
+        "stock",
+        "location"
+      ],
+      "pageSize": 10
+    },
+    {
+      "id": "inventory",
+      "type": "EntityList",
+      "title": "库存",
+      "entity": "Product",
+      "columns": [
+        "name",
+        "sku",
+        "category",
+        "stock",
+        "minStock",
+        "location",
+        "supplier",
+        "salesCount"
+      ],
+      "pageSize": 10
+    },
+    {
+      "id": "new-product",
+      "type": "EntityForm",
+      "title": "新产品",
+      "entity": "Product",
+      "route": "/products/new"
+    },
+    {
+      "id": "customers",
+      "type": "EntityList",
+      "title": "客户",
+      "entity": "Customer",
+      "columns": [
+        "name",
+        "kind",
+        "phone",
+        "rfc",
+        "city",
+        "salesTotal",
+        "quoteCount"
+      ],
+      "pageSize": 10
+    },
+    {
+      "id": "purchases",
+      "type": "EntityList",
+      "title": "采购",
+      "entity": "Purchase",
+      "columns": [
+        "code",
+        "supplier",
+        "product",
+        "quantity",
+        "unitCost",
+        "total",
+        "orderedOn",
+        "status"
+      ],
+      "pageSize": 10
+    },
+    {
+      "id": "suppliers",
+      "type": "EntityList",
+      "title": "供应商",
+      "entity": "Supplier",
+      "columns": [
+        "name",
+        "contactName",
+        "phone",
+        "city",
+        "leadDays",
+        "purchaseCount"
+      ],
+      "pageSize": 10
+    }
+  ],
+  "navigation": [
+    {
+      "view": "dashboard",
+      "label": "总览"
+    },
+    {
+      "view": "corte-caja",
+      "label": "结账 Corte de Caja",
+      "group": "收银"
+    },
+    {
+      "view": "sales",
+      "label": "销售记录",
+      "group": "收银"
+    },
+    {
+      "view": "quotes",
+      "label": "报价记录",
+      "group": "收银"
+    },
+    {
+      "view": "sales-stats",
+      "label": "销售统计",
+      "group": "收银"
+    },
+    {
+      "view": "products",
+      "label": "产品列表",
+      "group": "商品"
+    },
+    {
+      "view": "new-product",
+      "label": "新产品",
+      "group": "商品",
+      "roles": [
+        "admin"
+      ]
+    },
+    {
+      "view": "inventory",
+      "label": "库存",
+      "group": "商品"
+    },
+    {
+      "view": "customers",
+      "label": "客户",
+      "group": "往来"
+    },
+    {
+      "view": "purchases",
+      "label": "采购",
+      "group": "往来",
+      "roles": [
+        "admin"
+      ]
+    },
+    {
+      "view": "suppliers",
+      "label": "供应商",
+      "group": "往来",
+      "roles": [
+        "admin"
+      ]
+    }
+  ],
+  "documents": [
+    {
+      "id": "corte-pdf",
+      "entity": "CashRegister",
+      "label": "导出结账详情 PDF",
+      "kind": "receipt",
+      "fields": [
+        {
+          "label": "结账编号",
+          "field": "code"
+        },
+        {
+          "label": "开启时间",
+          "field": "openedAt"
+        },
+        {
+          "label": "开启金额",
+          "field": "openingAmount"
+        },
+        {
+          "label": "销售数量",
+          "field": "salesCount"
+        },
+        {
+          "label": "销售合计",
+          "field": "salesTotal"
+        },
+        {
+          "label": "报价转换销售数量",
+          "field": "convertedCount"
+        },
+        {
+          "label": "报价转换销售合计",
+          "field": "convertedTotal"
+        },
+        {
+          "label": "应有金额",
+          "field": "expectedAmount"
+        },
+        {
+          "label": "关闭时实际金额",
+          "field": "closingAmount"
+        },
+        {
+          "label": "差异",
+          "field": "difference"
+        },
+        {
+          "label": "关闭时间",
+          "field": "closedAt"
+        },
+        {
+          "label": "结账说明",
+          "field": "closingNote"
+        }
+      ],
+      "filename": {
+        "fields": [
+          {
+            "field": "code"
+          }
+        ]
+      }
+    }
+  ],
+  "roleLandingViews": {
+    "admin": "dashboard",
+    "cashier": "dashboard"
+  },
+  "evalAccess": {
+    "passcode": "EvalOnly!2026",
+    "accounts": [
+      {
+        "identifier": "eval.role1@example.test",
+        "role": "admin"
+      },
+      {
+        "identifier": "admin",
+        "role": "admin"
+      }
+    ]
+  },
+  "actions": [
+    {
+      "id": "reorder",
+      "label": "一键补货采购",
+      "entity": "Product",
+      "type": "run_workflow",
+      "workflow": "reorder-purchase",
+      "roles": [
+        "admin"
+      ]
+    }
+  ],
+  "workflows": [
+    {
+      "id": "reorder-purchase",
+      "label": "按最低库存生成采购单",
+      "enabled": true,
+      "trigger": {
+        "type": "record_command",
+        "entity": "Product",
+        "actionId": "reorder",
+        "label": "一键补货采购"
+      },
+      "steps": [
+        {
+          "id": "create-purchase",
+          "type": "create_record",
+          "entity": "Purchase",
+          "values": {
+            "supplier": "$record.supplier",
+            "product": "$record.id",
+            "quantity": "$record.minStock",
+            "unitCost": "$record.unitPrice",
+            "status": "待收货"
+          }
+        }
+      ]
+    }
+  ]
+}

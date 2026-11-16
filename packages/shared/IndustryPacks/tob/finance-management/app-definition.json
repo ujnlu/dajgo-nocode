@@ -1,0 +1,1751 @@
+{
+  "name": "财务管理",
+  "description": "发票、报销和预算全流程管理，含报销向导、催款邮件和收支分析",
+  "category": "finance",
+  "archetype": "tob-dashboard",
+  "requiredKeywords": [
+    "财务",
+    "发票",
+    "报销",
+    "预算",
+    "会计",
+    "收支",
+    "账单",
+    "记账",
+    "finance",
+    "invoice",
+    "budget",
+    "expense",
+    "accounting",
+    "billing",
+    "payment",
+    "receipt",
+    "bookkeeping"
+  ],
+  "keywords": [
+    "审批",
+    "对账",
+    "成本",
+    "利润",
+    "税务",
+    "报表",
+    "应收",
+    "应付",
+    "出纳",
+    "凭证",
+    "tax",
+    "revenue",
+    "profit",
+    "cost",
+    "ledger"
+  ],
+  "minHits": 1,
+  "schemaVersion": 1,
+  "sourceName": "finance-management",
+  "audience": "tob",
+  "app": {
+    "id": "finance_management",
+    "name": "财务管理",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "Invoice",
+        "label": "发票",
+        "fields": [
+          {
+            "name": "title",
+            "label": "发票标题",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "invoiceNo",
+            "label": "发票号",
+            "type": "autonumber"
+          },
+          {
+            "name": "type",
+            "label": "类型",
+            "type": "select",
+            "options": [
+              "增值税专票",
+              "增值税普票",
+              "收据",
+              "其他"
+            ]
+          },
+          {
+            "name": "amount",
+            "label": "金额",
+            "type": "currency",
+            "currencySymbol": "¥"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "待开票",
+                "label": "待开票",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "已开票",
+                "label": "已开票",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "已收款",
+                "label": "已收款",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "已作废",
+                "label": "已作废",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "待开票",
+                "to": "已开票",
+                "label": "确认开票",
+                "sideEffects": {
+                  "issueDate": "$now"
+                }
+              },
+              {
+                "from": "已开票",
+                "to": "已收款",
+                "label": "确认收款",
+                "terminalType": "completed"
+              },
+              {
+                "from": "待开票",
+                "to": "已作废",
+                "label": "作废发票",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "已开票",
+                "to": "已作废",
+                "label": "作废发票",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "client",
+            "label": "客户名称",
+            "type": "text"
+          },
+          {
+            "name": "issueDate",
+            "label": "开票日期",
+            "type": "date"
+          },
+          {
+            "name": "dueDate",
+            "label": "到期日",
+            "type": "date"
+          },
+          {
+            "name": "category",
+            "label": "费用类别",
+            "type": "select",
+            "options": [
+              "服务费",
+              "咨询费",
+              "软件费",
+              "硬件费",
+              "办公费",
+              "差旅费"
+            ]
+          },
+          {
+            "name": "attachment",
+            "label": "附件",
+            "type": "file"
+          },
+          {
+            "name": "notes",
+            "label": "备注",
+            "type": "richText"
+          },
+          {
+            "name": "createdTime",
+            "label": "创建时间",
+            "type": "createdTime"
+          }
+        ],
+        "primaryField": "title",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_Invoice_approval_policy",
+            "label": "发票审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_Invoice_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "Expense",
+        "label": "报销",
+        "fields": [
+          {
+            "name": "title",
+            "label": "报销事由",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "expenseNo",
+            "label": "报销单号",
+            "type": "autonumber"
+          },
+          {
+            "name": "amount",
+            "label": "报销金额",
+            "type": "currency",
+            "currencySymbol": "¥"
+          },
+          {
+            "name": "category",
+            "label": "费用类别",
+            "type": "select",
+            "options": [
+              "差旅",
+              "办公",
+              "交通",
+              "餐饮",
+              "通讯",
+              "培训",
+              "其他"
+            ]
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "草稿",
+                "label": "草稿",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "待审批",
+                "label": "待审批",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "已通过",
+                "label": "已通过",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "已打款",
+                "label": "已打款",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "已驳回",
+                "label": "已驳回",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "草稿",
+                "to": "待审批",
+                "label": "提交审批",
+                "requireFields": [
+                  "receipt",
+                  "approver"
+                ]
+              },
+              {
+                "from": "待审批",
+                "to": "已通过",
+                "label": "审批通过"
+              },
+              {
+                "from": "待审批",
+                "to": "已驳回",
+                "label": "驳回申请",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "已驳回",
+                "to": "草稿",
+                "label": "重新编辑"
+              },
+              {
+                "from": "已通过",
+                "to": "已打款",
+                "label": "确认打款",
+                "terminalType": "completed"
+              }
+            ]
+          },
+          {
+            "name": "applicant",
+            "label": "申请人",
+            "type": "user"
+          },
+          {
+            "name": "department",
+            "label": "部门",
+            "type": "department"
+          },
+          {
+            "name": "expenseDate",
+            "label": "费用日期",
+            "type": "date"
+          },
+          {
+            "name": "receipt",
+            "label": "票据",
+            "type": "file"
+          },
+          {
+            "name": "approver",
+            "label": "审批人",
+            "type": "user"
+          },
+          {
+            "name": "notes",
+            "label": "说明",
+            "type": "richText"
+          },
+          {
+            "name": "createdTime",
+            "label": "创建时间",
+            "type": "createdTime"
+          }
+        ],
+        "primaryField": "title",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_Expense_approval_policy",
+            "label": "报销审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_Expense_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "Budget",
+        "label": "预算",
+        "fields": [
+          {
+            "name": "name",
+            "label": "预算名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "department",
+            "label": "部门",
+            "type": "department"
+          },
+          {
+            "name": "totalAmount",
+            "label": "预算总额",
+            "type": "currency",
+            "currencySymbol": "¥"
+          },
+          {
+            "name": "usedAmount",
+            "label": "已使用",
+            "type": "currency",
+            "currencySymbol": "¥"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "规划中",
+                "label": "规划中",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "执行中",
+                "label": "执行中",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "已超支",
+                "label": "已超支",
+                "color": "red",
+                "category": "active",
+                "doneRatio": 60
+              },
+              {
+                "value": "已结算",
+                "label": "已结算",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              }
+            ],
+            "transitions": [
+              {
+                "from": "规划中",
+                "to": "执行中",
+                "label": "启用预算"
+              },
+              {
+                "from": "执行中",
+                "to": "已超支",
+                "label": "标记超支"
+              },
+              {
+                "from": "执行中",
+                "to": "已结算",
+                "label": "结算预算",
+                "terminalType": "completed"
+              },
+              {
+                "from": "已超支",
+                "to": "已结算",
+                "label": "结算预算",
+                "terminalType": "completed"
+              }
+            ]
+          },
+          {
+            "name": "period",
+            "label": "周期",
+            "type": "select",
+            "options": [
+              "月度",
+              "季度",
+              "半年",
+              "年度"
+            ]
+          },
+          {
+            "name": "startDate",
+            "label": "开始日期",
+            "type": "date"
+          },
+          {
+            "name": "endDate",
+            "label": "结束日期",
+            "type": "date"
+          },
+          {
+            "name": "notes",
+            "label": "备注",
+            "type": "richText"
+          },
+          {
+            "name": "budgetNo",
+            "label": "预算编号",
+            "type": "autonumber"
+          },
+          {
+            "name": "createdTime",
+            "label": "创建时间",
+            "type": "createdTime"
+          }
+        ],
+        "primaryField": "name",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_Budget_approval_policy",
+            "label": "预算审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_Budget_approval_policy"
+          }
+        ]
+      }
+    ],
+    "relationships": [],
+    "actions": [
+      {
+        "entity": "Invoice",
+        "id": "submit_Invoice_approval_policy",
+        "label": "发票审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_Invoice_approval_policy"
+      },
+      {
+        "entity": "Expense",
+        "id": "submit_Expense_approval_policy",
+        "label": "报销审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_Expense_approval_policy"
+      },
+      {
+        "entity": "Budget",
+        "id": "submit_Budget_approval_policy",
+        "label": "预算审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_Budget_approval_policy"
+      }
+    ],
+    "queries": [],
+    "roles": {
+      "defaultRole": "operator",
+      "roles": {
+        "admin": {
+          "label": "管理员",
+          "access": "*"
+        },
+        "manager": {
+          "label": "经理",
+          "entities": {
+            "Invoice": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": true,
+              "delete": false
+            },
+            "Expense": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": true,
+              "delete": false
+            },
+            "Budget": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": true,
+              "delete": false
+            }
+          }
+        },
+        "operator": {
+          "label": "业务人员",
+          "entities": {
+            "Invoice": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": true,
+              "delete": false
+            },
+            "Expense": {
+              "read": "record.applicant == user.id",
+              "create": true,
+              "update": "record.applicant == user.id",
+              "transitions": [
+                "提交审批",
+                "重新编辑"
+              ],
+              "delete": false
+            },
+            "Budget": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": true,
+              "delete": false
+            }
+          }
+        },
+        "auditor": {
+          "label": "审计员",
+          "entities": {
+            "Invoice": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "Expense": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "Budget": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "super_admin": {
+          "label": "超级管理员",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "Expense_owner_scope": {
+          "type": "sharing",
+          "entity": "Expense",
+          "roles": [
+            "operator"
+          ],
+          "actions": [
+            "read",
+            "update"
+          ],
+          "condition": "record.applicant == user.id"
+        }
+      },
+      "assignment": {
+        "Expense_assign_current_user": {
+          "type": "assignment",
+          "label": "报销 owner assignment",
+          "entity": "Expense",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "applicant": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {},
+      "approval": {
+        "Invoice_approval_policy": {
+          "type": "approval",
+          "label": "发票审批规则",
+          "entity": "Invoice",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "triggerStates": [
+              "待开票"
+            ]
+          }
+        },
+        "Expense_approval_policy": {
+          "type": "approval",
+          "label": "报销审批规则",
+          "entity": "Expense",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "triggerStates": [
+              "待审批"
+            ],
+            "approvedState": "已通过"
+          }
+        },
+        "Budget_approval_policy": {
+          "type": "approval",
+          "label": "预算审批规则",
+          "entity": "Budget",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status"
+          }
+        }
+      },
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_Expense_assign_current_user",
+        "label": "报销 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "Expense",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "applicant": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_Invoice_approval_policy",
+        "label": "发票 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "Invoice",
+          "actionId": "submit_Invoice_approval_policy",
+          "label": "发票 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_Invoice_approval_policy",
+            "policyId": "policy_Invoice_approval_policy",
+            "requiredApprovals": 1
+          }
+        ]
+      },
+      {
+        "id": "rule_Expense_approval_policy",
+        "label": "报销 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "Expense",
+          "actionId": "submit_Expense_approval_policy",
+          "label": "报销 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_Expense_approval_policy",
+            "policyId": "policy_Expense_approval_policy",
+            "requiredApprovals": 1
+          },
+          {
+            "id": "mark_approved",
+            "type": "set_state",
+            "field": "status",
+            "to": "已通过"
+          }
+        ]
+      },
+      {
+        "id": "rule_Budget_approval_policy",
+        "label": "预算 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "Budget",
+          "actionId": "submit_Budget_approval_policy",
+          "label": "预算 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_Budget_approval_policy",
+            "policyId": "policy_Budget_approval_policy",
+            "requiredApprovals": 1
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "finance-control-workspace",
+        "type": "CompositeView",
+        "title": "现金流、预算偏差与审批风险",
+        "children": [
+          {
+            "viewId": "finance-analytics"
+          },
+          {
+            "viewId": "budget-scorecard"
+          },
+          {
+            "viewId": "expense-kanban"
+          },
+          {
+            "viewId": "finance-hub"
+          }
+        ],
+        "spacing": "compact"
+      },
+      {
+        "id": "finance-hub",
+        "type": "CompositeView",
+        "title": "财务中心",
+        "children": [
+          {
+            "inline": {
+              "id": "finance-kpi",
+              "type": "StatsGridView",
+              "title": "财务 KPI",
+              "entity": "Invoice",
+              "columns": 3,
+              "stats": [
+                {
+                  "label": "发票总额",
+                  "field": "amount",
+                  "aggregation": "sum",
+                  "format": "currency",
+                  "icon": "💰"
+                },
+                {
+                  "label": "报销总额",
+                  "entity": "Expense",
+                  "field": "amount",
+                  "aggregation": "sum",
+                  "format": "currency",
+                  "icon": "📝"
+                },
+                {
+                  "label": "预算项目",
+                  "entity": "Budget",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "📊"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "finance-command-center",
+              "type": "CommandCenterView",
+              "title": "财务指挥台",
+              "entity": "Invoice",
+              "titleField": "title",
+              "suggestions": [
+                "找出逾期待收款",
+                "生成本周报销审批摘要",
+                "检查部门预算超支风险"
+              ],
+              "signals": [
+                {
+                  "label": "现金流",
+                  "value": "滚动预测",
+                  "tone": "success"
+                },
+                {
+                  "label": "审批",
+                  "value": "待处理",
+                  "tone": "warning"
+                }
+              ],
+              "placeholder": "输入客户、发票或预算风险，生成财务跟进行动...",
+              "promptField": "notes",
+              "responseField": "notes",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "finance-control-bento",
+              "type": "BentoGridView",
+              "title": "财务控制模块",
+              "description": "把发票、报销、预算和审批留痕组合成财务运营首页。",
+              "columns": 3,
+              "items": [
+                {
+                  "title": "发票催收",
+                  "description": "按到期日和状态集中跟踪应收款。",
+                  "badge": "应收",
+                  "metric": "到期",
+                  "tone": "accent"
+                },
+                {
+                  "title": "预算预警",
+                  "description": "部门预算使用、超支和结算状态一屏查看。",
+                  "badge": "预算",
+                  "metric": "三季度",
+                  "span": "wide"
+                },
+                {
+                  "title": "审批留痕",
+                  "description": "报销流转、审批人和票据附件保持可审计。",
+                  "badge": "审计",
+                  "metric": "留痕",
+                  "tone": "dark"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "finance-cashflow-calculator",
+              "type": "ValueCalculatorView",
+              "title": "现金流估算器",
+              "description": "用应收、报销和预算假设快速估算短期现金压力。",
+              "inputs": [
+                {
+                  "id": "receivables",
+                  "label": "本月应收",
+                  "value": 620000,
+                  "unit": "¥"
+                },
+                {
+                  "id": "expenses",
+                  "label": "待支付报销",
+                  "value": 86000,
+                  "unit": "¥"
+                },
+                {
+                  "id": "budgetBurn",
+                  "label": "预算消耗率",
+                  "value": 63,
+                  "unit": "%"
+                }
+              ],
+              "results": [
+                {
+                  "label": "预计净流入",
+                  "value": "¥534,000",
+                  "description": "已扣除待打款报销和常规预算消耗。"
+                },
+                {
+                  "label": "优先处理",
+                  "value": "3 张发票",
+                  "description": "到期日临近且金额较高的应收款。"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "finance-approval-process",
+              "type": "ProcessStepsView",
+              "title": "报销审批路径",
+              "layout": "horizontal",
+              "steps": [
+                {
+                  "title": "草稿填报",
+                  "description": "填写金额、类别、日期并上传票据。",
+                  "status": "待提交"
+                },
+                {
+                  "title": "提交审批",
+                  "description": "进入审批人队列并校验必填票据。",
+                  "status": "审批中"
+                },
+                {
+                  "title": "审批通过",
+                  "description": "确认预算归属和付款条件。",
+                  "status": "待复核"
+                },
+                {
+                  "title": "确认打款",
+                  "description": "完成付款并进入财务归档。",
+                  "status": "待付款"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "finance-control-metrics",
+              "type": "MetricStoryView",
+              "title": "财务控制指标",
+              "stats": [
+                {
+                  "label": "审批时效",
+                  "value": "1.8 天",
+                  "description": "从提交到审批通过的平均周期。"
+                },
+                {
+                  "label": "异常拦截",
+                  "value": "9 项",
+                  "description": "高金额、重复票据和预算超支优先复核。"
+                }
+              ],
+              "items": [
+                {
+                  "title": "现金流预判",
+                  "metric": "¥53.4万",
+                  "description": "扣除待支付报销后的预计净流入。",
+                  "badge": "现金流"
+                },
+                {
+                  "title": "预算健康",
+                  "metric": "63%",
+                  "description": "部门预算消耗进入可控区间。",
+                  "badge": "预算"
+                }
+              ],
+              "eyebrow": "财务控制证明"
+            }
+          },
+          {
+            "inline": {
+              "id": "finance-approval-center",
+              "type": "ApprovalCenterView",
+              "title": "报销审批中心",
+              "entity": "Expense",
+              "summaryFields": [
+                "department",
+                "approver",
+                "expenseNo"
+              ],
+              "titleField": "title",
+              "descriptionField": "notes",
+              "dateField": "expenseDate",
+              "categoryField": "category",
+              "valueField": "amount",
+              "statusField": "status",
+              "ownerField": "applicant"
+            }
+          },
+          {
+            "inline": {
+              "id": "finance-audit-trail",
+              "type": "AuditTrailView",
+              "title": "财务审计轨迹",
+              "entity": "Expense",
+              "summaryFields": [
+                "applicant",
+                "category",
+                "receipt"
+              ],
+              "titleField": "title",
+              "descriptionField": "notes",
+              "dateField": "expenseDate",
+              "categoryField": "department",
+              "valueField": "amount",
+              "statusField": "status",
+              "ownerField": "approver"
+            }
+          },
+          {
+            "inline": {
+              "id": "finance-scenario-planner",
+              "type": "ScenarioPlannerView",
+              "title": "预算情景规划",
+              "entity": "Budget",
+              "summaryFields": [
+                "period",
+                "endDate",
+                "budgetNo"
+              ],
+              "titleField": "name",
+              "descriptionField": "notes",
+              "dateField": "startDate",
+              "metricField": "usedAmount",
+              "categoryField": "department",
+              "valueField": "totalAmount",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "finance-anomaly-detection",
+              "type": "AnomalyDetectionView",
+              "title": "应收异常检测",
+              "entity": "Invoice",
+              "summaryFields": [
+                "client",
+                "type",
+                "invoiceNo"
+              ],
+              "titleField": "title",
+              "descriptionField": "notes",
+              "dateField": "dueDate",
+              "categoryField": "category",
+              "valueField": "amount",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "data-tabs",
+              "type": "TabContainerView",
+              "title": "财务数据",
+              "tabs": [
+                {
+                  "label": "发票",
+                  "icon": "list",
+                  "inline": {
+                    "id": "invoice-list",
+                    "type": "EntityList",
+                    "variant": "stat-cards",
+                    "title": "发票列表",
+                    "entity": "Invoice",
+                    "columns": [
+                      "title",
+                      "invoiceNo",
+                      "type",
+                      "amount",
+                      "status",
+                      "client",
+                      "issueDate",
+                      "dueDate",
+                      "category"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "export"
+                    ]
+                  }
+                },
+                {
+                  "label": "报销",
+                  "icon": "folder",
+                  "inline": {
+                    "id": "expense-list",
+                    "type": "EntityList",
+                    "title": "报销列表",
+                    "entity": "Expense",
+                    "columns": [
+                      "title",
+                      "expenseNo",
+                      "amount",
+                      "category",
+                      "status",
+                      "applicant",
+                      "department",
+                      "expenseDate",
+                      "approver"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "export"
+                    ]
+                  }
+                },
+                {
+                  "label": "预算",
+                  "icon": "chart",
+                  "inline": {
+                    "id": "budget-list",
+                    "type": "EntityList",
+                    "title": "预算管理",
+                    "entity": "Budget",
+                    "columns": [
+                      "name",
+                      "department",
+                      "totalAmount",
+                      "usedAmount",
+                      "status",
+                      "period",
+                      "startDate",
+                      "endDate"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "export"
+                    ]
+                  }
+                },
+                {
+                  "label": "票据导入",
+                  "icon": "upload",
+                  "inline": {
+                    "id": "expense-intake",
+                    "type": "DataIntakeView",
+                    "title": "票据导入与识别",
+                    "entity": "Expense",
+                    "summaryFields": [
+                      "category",
+                      "applicant",
+                      "department",
+                      "expenseNo"
+                    ],
+                    "dateField": "expenseDate",
+                    "acceptedFormats": [
+                      "PDF",
+                      "JPG",
+                      "PNG",
+                      "XLSX"
+                    ],
+                    "fileField": "receipt",
+                    "resultField": "notes",
+                    "confidenceField": "amount",
+                    "sourceField": "title",
+                    "statusField": "status",
+                    "ownerField": "approver"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "expense-kanban",
+        "type": "KanbanBoard",
+        "title": "报销看板",
+        "entity": "Expense",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "amount",
+          "category",
+          "applicant"
+        ]
+      },
+      {
+        "id": "payment-calendar",
+        "type": "CalendarView",
+        "title": "收款日历",
+        "entity": "Invoice",
+        "actions": [
+          "create"
+        ],
+        "titleField": "title",
+        "dateField": "dueDate",
+        "colorField": "status"
+      },
+      {
+        "id": "finance-analytics",
+        "type": "CompositeView",
+        "title": "收支分析",
+        "children": [
+          {
+            "inline": {
+              "id": "finance-dashboard",
+              "type": "Dashboard",
+              "title": "财务概览",
+              "metrics": [
+                {
+                  "id": "invoice-total",
+                  "label": "发票总额",
+                  "entity": "Invoice",
+                  "aggregate": "sum",
+                  "field": "amount"
+                },
+                {
+                  "id": "expense-total",
+                  "label": "报销总额",
+                  "entity": "Expense",
+                  "aggregate": "sum",
+                  "field": "amount"
+                },
+                {
+                  "id": "budget-count",
+                  "label": "预算项目",
+                  "entity": "Budget",
+                  "aggregate": "count"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "finance-charts",
+              "type": "ChartView",
+              "title": "收支图表",
+              "charts": [
+                {
+                  "id": "expense-category",
+                  "chartType": "number",
+                  "title": "费用类别分布",
+                  "entity": "Expense",
+                  "xField": "category",
+                  "aggregate": "sum",
+                  "yField": "amount"
+                },
+                {
+                  "id": "invoice-status",
+                  "chartType": "funnel",
+                  "title": "发票状态统计",
+                  "entity": "Invoice",
+                  "xField": "status",
+                  "aggregate": "count"
+                },
+                {
+                  "id": "budget-usage",
+                  "chartType": "heatmap",
+                  "title": "部门预算使用",
+                  "entity": "Budget",
+                  "xField": "department",
+                  "aggregate": "sum",
+                  "yField": "usedAmount"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "budget-comparison",
+              "type": "ComparisonView",
+              "title": "部门预算对比",
+              "entity": "Budget",
+              "columns": 3,
+              "criteriaFields": [
+                "totalAmount",
+                "usedAmount",
+                "status",
+                "period",
+                "endDate"
+              ],
+              "itemField": "name",
+              "scoreField": "usedAmount",
+              "categoryField": "department"
+            }
+          }
+        ]
+      },
+      {
+        "id": "budget-scorecard",
+        "type": "ScorecardView",
+        "title": "预算风险评分",
+        "entity": "Budget",
+        "breakdownFields": [
+          "totalAmount",
+          "period",
+          "startDate",
+          "endDate"
+        ],
+        "recommendationField": "notes",
+        "scoreField": "usedAmount",
+        "scoreMax": 100000,
+        "segmentField": "department",
+        "subjectField": "name",
+        "statusField": "status"
+      },
+      {
+        "id": "finance-report-builder",
+        "type": "DocumentBuilderView",
+        "title": "财务简报构建器",
+        "entity": "Invoice",
+        "titleField": "title",
+        "sectionField": "category",
+        "contentField": "notes",
+        "exportFormats": [
+          "md",
+          "docx",
+          "pdf"
+        ],
+        "orderField": "invoiceNo",
+        "statusField": "status",
+        "ownerField": "client",
+        "evidenceField": "attachment"
+      },
+      {
+        "id": "expense-wizard",
+        "type": "WizardView",
+        "title": "报销申请",
+        "entity": "Expense",
+        "steps": [
+          {
+            "id": "step1",
+            "title": "费用信息",
+            "fields": [
+              "title",
+              "amount",
+              "category",
+              "expenseDate"
+            ]
+          },
+          {
+            "id": "step2",
+            "title": "票据上传",
+            "fields": [
+              "receipt",
+              "notes"
+            ]
+          },
+          {
+            "id": "step3",
+            "title": "审批提交",
+            "fields": [
+              "approver",
+              "department"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "invoice-print",
+        "type": "PrintView",
+        "title": "发票打印",
+        "entity": "Invoice",
+        "titleField": "title",
+        "dateField": "issueDate",
+        "templateType": "receipt",
+        "bodyFields": [
+          "invoiceNo",
+          "type",
+          "amount",
+          "client",
+          "category"
+        ]
+      },
+      {
+        "id": "payment-email",
+        "type": "EmailView",
+        "title": "催款邮件",
+        "entity": "Invoice",
+        "layout": "list",
+        "dateField": "dueDate",
+        "bodyField": "notes",
+        "senderField": "client",
+        "subjectField": "title"
+      },
+      {
+        "id": "payment-notifications",
+        "type": "NotificationView",
+        "title": "收款提醒",
+        "entity": "Invoice",
+        "titleField": "title",
+        "dateField": "dueDate",
+        "typeField": "status",
+        "messageField": "client"
+      },
+      {
+        "id": "finance-log",
+        "type": "LogView",
+        "title": "操作日志",
+        "entity": "Expense",
+        "timestampField": "createdTime",
+        "messageField": "title",
+        "levelField": "status",
+        "sourceField": "department",
+        "userField": "applicant"
+      },
+      {
+        "id": "finance-settings",
+        "type": "SettingsView",
+        "title": "财务设置",
+        "entity": "Budget",
+        "layout": "sidebar",
+        "sections": [
+          {
+            "title": "审批流程",
+            "fields": [
+              "status",
+              "period"
+            ],
+            "icon": "⚙️"
+          },
+          {
+            "title": "预算规则",
+            "fields": [
+              "totalAmount",
+              "department"
+            ],
+            "icon": "💰"
+          },
+          {
+            "title": "编号规则",
+            "fields": [
+              "budgetNo"
+            ],
+            "icon": "🔢"
+          }
+        ]
+      },
+      {
+        "id": "finance-agent",
+        "type": "AgentPanel",
+        "title": "财务助手",
+        "suggestions": [
+          {
+            "id": "create-expense",
+            "title": "提交报销",
+            "description": "快速填写报销申请单",
+            "actionLabel": "新建报销"
+          },
+          {
+            "id": "invoice-stats",
+            "title": "收入统计",
+            "description": "查看本月发票和收款情况",
+            "actionLabel": "查看统计"
+          },
+          {
+            "id": "budget-alert",
+            "title": "预算预警",
+            "description": "检查各部门预算使用率",
+            "actionLabel": "查看预警"
+          }
+        ]
+      },
+      {
+        "id": "finance-management--enterprise--record-highlights",
+        "type": "RecordHighlightsView",
+        "title": "Record highlights",
+        "entity": "Invoice",
+        "summaryFields": [
+          "title",
+          "invoiceNo",
+          "type",
+          "amount"
+        ]
+      },
+      {
+        "id": "finance-management--enterprise--global-search",
+        "type": "GlobalSearchView",
+        "title": "Global search",
+        "entity": "Invoice",
+        "summaryFields": [
+          "title",
+          "invoiceNo",
+          "type",
+          "amount"
+        ]
+      },
+      {
+        "id": "finance-management--enterprise--quick-action-bar",
+        "type": "QuickActionBarView",
+        "title": "Quick actions",
+        "entity": "Invoice",
+        "summaryFields": [
+          "title",
+          "invoiceNo",
+          "type",
+          "amount"
+        ]
+      },
+      {
+        "id": "finance-management--enterprise--airecord-summary",
+        "type": "AIRecordSummaryView",
+        "title": "AI record summary",
+        "entity": "Invoice",
+        "summaryFields": [
+          "title",
+          "invoiceNo",
+          "type",
+          "amount"
+        ]
+      },
+      {
+        "id": "finance-management--enterprise--approval-panel",
+        "type": "ApprovalPanelView",
+        "title": "Approval panel",
+        "entity": "Invoice",
+        "summaryFields": [
+          "title",
+          "invoiceNo",
+          "type",
+          "amount"
+        ]
+      },
+      {
+        "id": "finance-management--enterprise--bulk-edit",
+        "type": "BulkEditView",
+        "title": "Bulk edit",
+        "entity": "Invoice",
+        "summaryFields": [
+          "title",
+          "invoiceNo",
+          "type",
+          "amount"
+        ]
+      },
+      {
+        "id": "finance-management--enterprise--import-wizard",
+        "type": "ImportWizardView",
+        "title": "Import wizard",
+        "entity": "Invoice",
+        "summaryFields": [
+          "title",
+          "invoiceNo",
+          "type",
+          "amount"
+        ]
+      },
+      {
+        "id": "finance-management--enterprise--approval-chain",
+        "type": "ApprovalChainView",
+        "title": "Approval chain",
+        "entity": "Invoice",
+        "summaryFields": [
+          "title",
+          "invoiceNo",
+          "type",
+          "amount"
+        ]
+      },
+      {
+        "id": "finance-management--enterprise--decision-table",
+        "type": "DecisionTableView",
+        "title": "Decision table",
+        "entity": "Invoice",
+        "summaryFields": [
+          "title",
+          "invoiceNo",
+          "type",
+          "amount"
+        ]
+      },
+      {
+        "id": "finance-management--enterprise--airisk-explanation",
+        "type": "AIRiskExplanationView",
+        "title": "AI risk explanation",
+        "entity": "Invoice",
+        "summaryFields": [
+          "title",
+          "invoiceNo",
+          "type",
+          "amount"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "现金流、预算偏差与审批风险",
+        "view": "finance-control-workspace",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "auditor",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "财务中心",
+        "view": "finance-hub",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "auditor",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "报销看板",
+        "view": "expense-kanban",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "auditor",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "收款日历",
+        "view": "payment-calendar",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "auditor",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "收支分析",
+        "view": "finance-analytics",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "auditor",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "预算风险评分",
+        "view": "budget-scorecard",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "auditor",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "财务简报构建器",
+        "view": "finance-report-builder",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "auditor",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "报销申请",
+        "view": "expense-wizard",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "auditor",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "发票打印",
+        "view": "invoice-print",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "auditor",
+          "super_admin"
+        ]
+      }
+    ]
+  }
+}

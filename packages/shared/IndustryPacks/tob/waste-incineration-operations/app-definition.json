@@ -1,0 +1,2041 @@
+{
+  "name": "垃圾焚烧厂运行",
+  "description": "面向生活垃圾焚烧厂、环保运营公司和生产值班团队的入厂计量、炉排运行、烟气排放、飞灰螯合、渗滤液和检修工单工作台",
+  "category": "custom",
+  "archetype": "tob-dashboard",
+  "requiredKeywords": [
+    "垃圾焚烧",
+    "焚烧厂",
+    "炉排",
+    "烟气",
+    "飞灰",
+    "运行",
+    "waste incineration",
+    "flue gas",
+    "bottom ash",
+    "fly ash"
+  ],
+  "keywords": [
+    "垃圾坑",
+    "锅炉",
+    "汽机",
+    "环保排放",
+    "渗滤液",
+    "二噁英",
+    "活性炭",
+    "石灰",
+    "grate",
+    "boiler",
+    "emission",
+    "leachate"
+  ],
+  "prioritySignals": [
+    "垃圾焚烧厂运行",
+    "炉排烟气",
+    "飞灰处置",
+    "waste incineration",
+    "flue gas operations"
+  ],
+  "negativeKeywords": [
+    "啤酒厂",
+    "矿山",
+    "气象站",
+    "水族馆",
+    "社区食堂"
+  ],
+  "primaryGoals": [
+    "monitor waste intake, furnace runs, emissions, fly ash batches, leachate treatment, and maintenance tickets",
+    "coordinate environmental compliance and plant operating shifts"
+  ],
+  "conversionActions": [
+    "review furnace run",
+    "check emission alert",
+    "release fly ash batch"
+  ],
+  "modulePacks": [
+    "proof"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "waste-incineration-operations",
+  "audience": "tob",
+  "app": {
+    "id": "waste_incineration_operations",
+    "name": "垃圾焚烧厂运行",
+    "layout": "sidebar-left",
+    "theme": "minimal",
+    "primaryColor": "#475569",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "PlantUnit",
+        "label": "机组",
+        "fields": [
+          {
+            "name": "unitNo",
+            "label": "机组号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "name",
+            "label": "机组名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "linePhoto",
+            "label": "炉线现场图",
+            "type": "image"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              "在线运行",
+              "待机",
+              "维护中",
+              "停机"
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "运营单位",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "unitNo",
+        "stateField": "status"
+      },
+      {
+        "name": "WasteIntake",
+        "label": "入厂计量",
+        "fields": [
+          {
+            "name": "ticketNo",
+            "label": "过磅单",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "intakeDate",
+            "label": "入厂日期",
+            "type": "date"
+          },
+          {
+            "name": "wasteSource",
+            "label": "来源",
+            "type": "text"
+          },
+          {
+            "name": "weightTon",
+            "label": "重量吨",
+            "type": "number"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              "排队中",
+              "已接收",
+              "已拒收",
+              "已入仓"
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "运营单位",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "ticketNo",
+        "stateField": "status"
+      },
+      {
+        "name": "FurnaceRun",
+        "label": "炉排运行",
+        "fields": [
+          {
+            "name": "runNo",
+            "label": "运行号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "unit",
+            "label": "机组",
+            "type": "relation",
+            "relationEntity": "PlantUnit"
+          },
+          {
+            "name": "runDate",
+            "label": "运行日期",
+            "type": "date"
+          },
+          {
+            "name": "grateTempC",
+            "label": "炉排温度",
+            "type": "number"
+          },
+          {
+            "name": "steamTph",
+            "label": "蒸汽量 t/h",
+            "type": "number"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Planned",
+                "label": "Planned",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Feeding",
+                "label": "Feeding",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Combusting",
+                "label": "Combusting",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 36
+              },
+              {
+                "value": "Steam stable",
+                "label": "Steam stable",
+                "color": "green",
+                "category": "active",
+                "doneRatio": 54
+              },
+              {
+                "value": "Shutdown",
+                "label": "Shutdown",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Aborted",
+                "label": "Aborted",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Planned",
+                "to": "Feeding",
+                "label": "开始给料"
+              },
+              {
+                "from": "Feeding",
+                "to": "Combusting",
+                "label": "进入燃烧"
+              },
+              {
+                "from": "Combusting",
+                "to": "Steam stable",
+                "label": "蒸汽稳定"
+              },
+              {
+                "from": "Steam stable",
+                "to": "Shutdown",
+                "label": "停炉收尾",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Feeding",
+                "to": "Aborted",
+                "label": "异常停炉",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Combusting",
+                "to": "Aborted",
+                "label": "异常停炉",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Planned",
+                "to": "Aborted",
+                "label": "取消",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Steam stable",
+                "to": "Aborted",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "运营单位",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "runNo",
+        "stateField": "status"
+      },
+      {
+        "name": "EmissionReading",
+        "label": "烟气读数",
+        "fields": [
+          {
+            "name": "readingNo",
+            "label": "读数号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "unit",
+            "label": "机组",
+            "type": "relation",
+            "relationEntity": "PlantUnit"
+          },
+          {
+            "name": "readingDate",
+            "label": "读数日期",
+            "type": "date"
+          },
+          {
+            "name": "nox",
+            "label": "NOx",
+            "type": "number"
+          },
+          {
+            "name": "so2",
+            "label": "SO2",
+            "type": "number"
+          },
+          {
+            "name": "dust",
+            "label": "颗粒物",
+            "type": "number"
+          },
+          {
+            "name": "co",
+            "label": "CO",
+            "type": "number"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              "正常",
+              "关注",
+              "超限",
+              "无效读数"
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "运营单位",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "readingNo",
+        "stateField": "status"
+      },
+      {
+        "name": "FlyAshBatch",
+        "label": "飞灰批次",
+        "fields": [
+          {
+            "name": "batchNo",
+            "label": "飞灰批次",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "run",
+            "label": "炉排运行",
+            "type": "relation",
+            "relationEntity": "FurnaceRun"
+          },
+          {
+            "name": "weightTon",
+            "label": "重量吨",
+            "type": "number"
+          },
+          {
+            "name": "chelationStatus",
+            "label": "螯合检测",
+            "type": "status",
+            "options": [
+              "Pending",
+              "Passed",
+              "Failed"
+            ]
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Collected",
+                "label": "Collected",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Chelating",
+                "label": "Chelating",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "QC hold",
+                "label": "QC hold",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Released",
+                "label": "Released",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Rejected",
+                "label": "Rejected",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Collected",
+                "to": "Chelating",
+                "label": "开始螯合"
+              },
+              {
+                "from": "Chelating",
+                "to": "QC hold",
+                "label": "提交检测"
+              },
+              {
+                "from": "QC hold",
+                "to": "Released",
+                "label": "转运放行",
+                "terminalType": "completed"
+              },
+              {
+                "from": "QC hold",
+                "to": "Rejected",
+                "label": "检测不合格",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Collected",
+                "to": "Rejected",
+                "label": "拒绝",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Chelating",
+                "to": "Rejected",
+                "label": "拒绝",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "运营单位",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "batchNo",
+        "stateField": "status"
+      },
+      {
+        "name": "LeachateTreatment",
+        "label": "渗滤液处理",
+        "fields": [
+          {
+            "name": "runNo",
+            "label": "处理号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "runDate",
+            "label": "处理日期",
+            "type": "date"
+          },
+          {
+            "name": "volumeM3",
+            "label": "处理量 m3",
+            "type": "number"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Planned",
+                "label": "Planned",
+                "color": "#94a3b8",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Running",
+                "label": "Running",
+                "color": "#d97706",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Compliant",
+                "label": "Compliant"
+              },
+              {
+                "value": "Exceeded",
+                "label": "Exceeded"
+              },
+              {
+                "value": "Maintenance",
+                "label": "Maintenance",
+                "color": "#d97706",
+                "category": "active",
+                "doneRatio": 90
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Planned",
+                "to": "Running",
+                "label": "开始处理"
+              },
+              {
+                "from": "Running",
+                "to": "Compliant",
+                "label": "流转到Compliant"
+              },
+              {
+                "from": "Compliant",
+                "to": "Exceeded",
+                "label": "流转到Exceeded"
+              },
+              {
+                "from": "Exceeded",
+                "to": "Maintenance",
+                "label": "开始处理"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "运营单位",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "runNo",
+        "stateField": "status"
+      },
+      {
+        "name": "MaintenanceTicket",
+        "label": "检修工单",
+        "fields": [
+          {
+            "name": "ticketNo",
+            "label": "工单号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "unit",
+            "label": "机组",
+            "type": "relation",
+            "relationEntity": "PlantUnit"
+          },
+          {
+            "name": "issueType",
+            "label": "问题类型",
+            "type": "select",
+            "options": [
+              "炉排",
+              "锅炉",
+              "烟气系统",
+              "汽轮机",
+              "渗滤液"
+            ]
+          },
+          {
+            "name": "dueDate",
+            "label": "截止日期",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Queued",
+                "label": "Queued",
+                "color": "#94a3b8",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Assigned",
+                "label": "Assigned",
+                "color": "#d97706",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Working",
+                "label": "Working",
+                "color": "#d97706",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Verified",
+                "label": "Verified"
+              },
+              {
+                "value": "Deferred",
+                "label": "Deferred"
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Queued",
+                "to": "Assigned",
+                "label": "分配"
+              },
+              {
+                "from": "Assigned",
+                "to": "Working",
+                "label": "开始处理"
+              },
+              {
+                "from": "Working",
+                "to": "Verified",
+                "label": "流转到Verified"
+              },
+              {
+                "from": "Verified",
+                "to": "Deferred",
+                "label": "流转到Deferred"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "运营单位",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "ticketNo",
+        "stateField": "status"
+      },
+      {
+        "name": "AuditLog",
+        "label": "审计日志",
+        "fields": [
+          {
+            "name": "message",
+            "label": "事件",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "level",
+            "label": "级别",
+            "type": "status",
+            "options": [
+              "info",
+              "warn",
+              "error"
+            ]
+          },
+          {
+            "name": "actor",
+            "label": "操作者",
+            "type": "user"
+          },
+          {
+            "name": "source",
+            "label": "来源",
+            "type": "select",
+            "options": [
+              "intake",
+              "furnace",
+              "emission",
+              "ash",
+              "maintenance"
+            ]
+          },
+          {
+            "name": "detail",
+            "label": "详情",
+            "type": "richText"
+          },
+          {
+            "name": "tenant",
+            "label": "运营单位",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "createdAt",
+            "label": "发生时间",
+            "type": "createdTime"
+          }
+        ],
+        "primaryField": "message",
+        "stateField": "level"
+      }
+    ],
+    "relationships": [
+      {
+        "sourceEntity": "FurnaceRun",
+        "sourceField": "unit",
+        "targetEntity": "PlantUnit",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "EmissionReading",
+        "sourceField": "unit",
+        "targetEntity": "PlantUnit",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "FlyAshBatch",
+        "sourceField": "run",
+        "targetEntity": "FurnaceRun",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "MaintenanceTicket",
+        "sourceField": "unit",
+        "targetEntity": "PlantUnit",
+        "type": "relation"
+      }
+    ],
+    "actions": [],
+    "queries": [],
+    "roles": {
+      "defaultRole": "operator",
+      "roles": {
+        "admin": {
+          "label": "管理员",
+          "access": "*"
+        },
+        "manager": {
+          "label": "经理",
+          "entities": {
+            "PlantUnit": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "WasteIntake": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "FurnaceRun": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "EmissionReading": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "FlyAshBatch": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "LeachateTreatment": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "MaintenanceTicket": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "operator": {
+          "label": "业务人员",
+          "entities": {
+            "PlantUnit": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "WasteIntake": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "FurnaceRun": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "EmissionReading": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "FlyAshBatch": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "LeachateTreatment": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "MaintenanceTicket": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "AuditLog": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            }
+          }
+        },
+        "auditor": {
+          "label": "审计员",
+          "entities": {
+            "PlantUnit": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "WasteIntake": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "FurnaceRun": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "EmissionReading": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "FlyAshBatch": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "LeachateTreatment": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "MaintenanceTicket": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "tenant_admin": {
+          "label": "租户管理员",
+          "entities": {
+            "PlantUnit": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "WasteIntake": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "FurnaceRun": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "EmissionReading": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "FlyAshBatch": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "LeachateTreatment": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "MaintenanceTicket": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "super_admin": {
+          "label": "超级管理员",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "PlantUnit_tenant_scope": {
+          "type": "sharing",
+          "entity": "PlantUnit",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "WasteIntake_tenant_scope": {
+          "type": "sharing",
+          "entity": "WasteIntake",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "FurnaceRun_tenant_scope": {
+          "type": "sharing",
+          "entity": "FurnaceRun",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "EmissionReading_tenant_scope": {
+          "type": "sharing",
+          "entity": "EmissionReading",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "FlyAshBatch_tenant_scope": {
+          "type": "sharing",
+          "entity": "FlyAshBatch",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "LeachateTreatment_tenant_scope": {
+          "type": "sharing",
+          "entity": "LeachateTreatment",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "MaintenanceTicket_tenant_scope": {
+          "type": "sharing",
+          "entity": "MaintenanceTicket",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "AuditLog_tenant_scope": {
+          "type": "sharing",
+          "entity": "AuditLog",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        }
+      },
+      "assignment": {
+        "AuditLog_assign_current_user": {
+          "type": "assignment",
+          "label": "审计日志 owner assignment",
+          "entity": "AuditLog",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "actor": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {
+        "waste-audit-log_admin_visibility": {
+          "type": "visibility",
+          "label": "审计日志 visibility",
+          "roles": [
+            "admin"
+          ],
+          "condition": "user.role == \"admin\"",
+          "effect": {
+            "view": "waste-audit-log",
+            "visible": true
+          }
+        }
+      },
+      "approval": {},
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_AuditLog_assign_current_user",
+        "label": "审计日志 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "AuditLog",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "actor": "$user.id"
+            }
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "waste-command-center",
+        "type": "CompositeView",
+        "title": "焚烧厂运行中心",
+        "children": [
+          {
+            "inline": {
+              "id": "furnace-line-gallery",
+              "type": "GalleryView",
+              "title": "焚烧炉线现场",
+              "entity": "PlantUnit",
+              "columns": 2,
+              "badgeField": "status",
+              "titleField": "name",
+              "coverField": "linePhoto",
+              "subtitleField": "unitNo",
+              "visibleFields": [
+                "tenant"
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "furnace-process-flow",
+              "type": "ProcessStepsView",
+              "title": "焚烧与烟气处理流程",
+              "layout": "horizontal",
+              "steps": [
+                {
+                  "title": "垃圾入仓",
+                  "description": "核对来源、重量与料仓接收状态。",
+                  "status": "待接收"
+                },
+                {
+                  "title": "炉排燃烧",
+                  "description": "监控给料、炉温与蒸汽稳定性。",
+                  "status": "运行中"
+                },
+                {
+                  "title": "烟气净化",
+                  "description": "连续监测 NOx、SO2、颗粒物与 CO。",
+                  "status": "监测中"
+                },
+                {
+                  "title": "飞灰处置",
+                  "description": "完成螯合、质检与转运放行。",
+                  "status": "待处置"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "flue-gas-monitor",
+              "type": "RiskRadarView",
+              "title": "烟气排放连续监测",
+              "entity": "EmissionReading",
+              "summaryFields": [
+                "so2",
+                "dust",
+                "tenant"
+              ],
+              "dateField": "readingDate",
+              "scoreField": "co",
+              "metricField": "nox",
+              "sourceField": "unit",
+              "subjectField": "readingNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "waste-kpi",
+              "type": "StatsGridView",
+              "title": "运行与环保指标",
+              "entity": "FurnaceRun",
+              "columns": 3,
+              "stats": [
+                {
+                  "label": "运行记录",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "flame"
+                },
+                {
+                  "label": "入厂吨数",
+                  "entity": "WasteIntake",
+                  "field": "weightTon",
+                  "aggregation": "sum",
+                  "format": "number",
+                  "icon": "truck"
+                },
+                {
+                  "label": "飞灰批次",
+                  "entity": "FlyAshBatch",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "package-check"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "waste-risk-radar",
+              "type": "RiskRadarView",
+              "title": "烟气排放风险",
+              "entity": "EmissionReading",
+              "summaryFields": [
+                "so2",
+                "dust",
+                "tenant"
+              ],
+              "dateField": "readingDate",
+              "scoreField": "co",
+              "metricField": "nox",
+              "sourceField": "unit",
+              "subjectField": "readingNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "waste-release-tracker",
+              "type": "ReleaseTrackerView",
+              "title": "炉排运行追踪",
+              "entity": "FurnaceRun",
+              "summaryFields": [
+                "unit",
+                "tenant"
+              ],
+              "dateField": "runDate",
+              "scoreField": "grateTempC",
+              "metricField": "steamTph",
+              "sourceField": "unit",
+              "subjectField": "runNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "waste-sla-monitor",
+              "type": "SLAMonitorView",
+              "title": "设备检修 SLA",
+              "entity": "MaintenanceTicket",
+              "summaryFields": [
+                "unit",
+                "tenant"
+              ],
+              "dueField": "dueDate",
+              "categoryField": "issueType",
+              "sourceField": "unit",
+              "subjectField": "ticketNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "waste-tabs",
+              "type": "TabContainerView",
+              "title": "运行对象",
+              "tabs": [
+                {
+                  "label": "入厂",
+                  "icon": "truck",
+                  "inline": {
+                    "id": "waste-intake-tab-list",
+                    "type": "EntityList",
+                    "title": "入厂计量",
+                    "entity": "WasteIntake",
+                    "columns": [
+                      "ticketNo",
+                      "intakeDate",
+                      "wasteSource",
+                      "weightTon",
+                      "status"
+                    ],
+                    "filters": [
+                      "status",
+                      "wasteSource"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "export"
+                    ]
+                  }
+                },
+                {
+                  "label": "炉排",
+                  "icon": "flame",
+                  "inline": {
+                    "id": "furnace-run-list",
+                    "type": "EntityList",
+                    "title": "炉排运行",
+                    "entity": "FurnaceRun",
+                    "columns": [
+                      "runNo",
+                      "unit",
+                      "runDate",
+                      "grateTempC",
+                      "steamTph",
+                      "status"
+                    ],
+                    "filters": [
+                      "status",
+                      "unit"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "烟气",
+                  "icon": "activity",
+                  "inline": {
+                    "id": "emission-reading-list-tab",
+                    "type": "EntityList",
+                    "title": "烟气读数",
+                    "entity": "EmissionReading",
+                    "columns": [
+                      "readingNo",
+                      "unit",
+                      "readingDate",
+                      "nox",
+                      "so2",
+                      "dust",
+                      "status"
+                    ],
+                    "filters": [
+                      "status",
+                      "unit"
+                    ],
+                    "actions": [
+                      "export"
+                    ]
+                  }
+                },
+                {
+                  "label": "飞灰",
+                  "icon": "package-check",
+                  "inline": {
+                    "id": "fly-ash-list",
+                    "type": "EntityList",
+                    "title": "飞灰批次",
+                    "entity": "FlyAshBatch",
+                    "columns": [
+                      "batchNo",
+                      "run",
+                      "weightTon",
+                      "chelationStatus",
+                      "status"
+                    ],
+                    "filters": [
+                      "status",
+                      "chelationStatus"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "emission-reading-list",
+        "type": "EntityList",
+        "title": "烟气遥测读数",
+        "entity": "EmissionReading",
+        "columns": [
+          "readingNo",
+          "unit",
+          "readingDate",
+          "nox",
+          "so2",
+          "dust",
+          "co",
+          "status"
+        ],
+        "filters": [
+          "status",
+          "unit"
+        ],
+        "actions": [
+          "export",
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "waste-plant-service-workspace",
+        "type": "CompositeView",
+        "title": "焚烧产线与设备服务工作台",
+        "children": [
+          {
+            "inline": {
+              "id": "waste-customer-360",
+              "type": "Customer360View",
+              "title": "焚烧产线 360",
+              "entity": "PlantUnit",
+              "summaryFields": [
+                "tenant"
+              ],
+              "sourceField": "unitNo",
+              "subjectField": "name",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "waste-account-plan",
+              "type": "AccountPlanView",
+              "title": "焚烧产线运营计划",
+              "entity": "PlantUnit",
+              "summaryFields": [
+                "tenant"
+              ],
+              "sourceField": "unitNo",
+              "subjectField": "name",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "waste-customer-success",
+              "type": "CustomerSuccessView",
+              "title": "排放运行健康度",
+              "entity": "EmissionReading",
+              "summaryFields": [
+                "co",
+                "tenant"
+              ],
+              "dateField": "readingDate",
+              "scoreField": "nox",
+              "metricField": "so2",
+              "valueField": "dust",
+              "sourceField": "unit",
+              "subjectField": "readingNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "waste-service-console",
+              "type": "ServiceConsoleView",
+              "title": "焚烧设备维修台",
+              "entity": "MaintenanceTicket",
+              "summaryFields": [
+                "tenant"
+              ],
+              "dueField": "dueDate",
+              "categoryField": "issueType",
+              "sourceField": "unit",
+              "subjectField": "ticketNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "waste-sales-cadence",
+              "type": "SalesCadenceView",
+              "title": "设备维保节奏",
+              "entity": "MaintenanceTicket",
+              "summaryFields": [
+                "tenant"
+              ],
+              "dueField": "dueDate",
+              "categoryField": "issueType",
+              "sourceField": "unit",
+              "subjectField": "ticketNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "waste-forecast-commit",
+              "type": "ForecastCommitView",
+              "title": "垃圾入厂处理预测",
+              "entity": "WasteIntake",
+              "summaryFields": [
+                "tenant"
+              ],
+              "dateField": "intakeDate",
+              "valueField": "weightTon",
+              "sourceField": "wasteSource",
+              "subjectField": "ticketNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "waste-contract-renewal",
+              "type": "ContractRenewalView",
+              "title": "设备检修到期管理",
+              "entity": "MaintenanceTicket",
+              "summaryFields": [
+                "tenant"
+              ],
+              "dueField": "dueDate",
+              "categoryField": "issueType",
+              "sourceField": "unit",
+              "subjectField": "ticketNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "waste-activity-timeline",
+              "type": "ActivityTimelineView",
+              "title": "焚烧运行审计时间线",
+              "entity": "AuditLog",
+              "summaryFields": [
+                "tenant"
+              ],
+              "descriptionField": "detail",
+              "dateField": "createdAt",
+              "categoryField": "source",
+              "subjectField": "message",
+              "statusField": "level",
+              "ownerField": "actor"
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "waste-intake-list",
+        "type": "EntityList",
+        "title": "入厂计量台账",
+        "entity": "WasteIntake",
+        "columns": [
+          "ticketNo",
+          "intakeDate",
+          "wasteSource",
+          "weightTon",
+          "status"
+        ],
+        "filters": [
+          "status",
+          "wasteSource"
+        ],
+        "actions": [
+          "export",
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "furnace-dashboard",
+        "type": "ChartView",
+        "title": "炉排运行分析",
+        "charts": [
+          {
+            "id": "grate-temp",
+            "chartType": "line",
+            "title": "炉排温度",
+            "entity": "FurnaceRun",
+            "xField": "runDate",
+            "yField": "grateTempC",
+            "aggregate": "average"
+          },
+          {
+            "id": "steam-output",
+            "chartType": "bar",
+            "title": "蒸汽量",
+            "entity": "FurnaceRun",
+            "xField": "runDate",
+            "yField": "steamTph",
+            "aggregate": "average"
+          }
+        ]
+      },
+      {
+        "id": "furnace-run-board",
+        "type": "KanbanBoard",
+        "title": "炉排运行看板",
+        "entity": "FurnaceRun",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "unit",
+          "runDate",
+          "grateTempC",
+          "steamTph"
+        ]
+      },
+      {
+        "id": "emission-dashboard",
+        "type": "ChartView",
+        "title": "烟气排放分析",
+        "charts": [
+          {
+            "id": "nox-trend",
+            "chartType": "line",
+            "title": "NOx 趋势",
+            "entity": "EmissionReading",
+            "xField": "readingDate",
+            "yField": "nox",
+            "aggregate": "average"
+          },
+          {
+            "id": "dust-trend",
+            "chartType": "line",
+            "title": "颗粒物趋势",
+            "entity": "EmissionReading",
+            "xField": "readingDate",
+            "yField": "dust",
+            "aggregate": "average"
+          },
+          {
+            "id": "emission-status",
+            "chartType": "bar",
+            "title": "排放状态",
+            "entity": "EmissionReading",
+            "xField": "status",
+            "yField": "readingNo",
+            "aggregate": "count"
+          }
+        ]
+      },
+      {
+        "id": "fly-ash-board",
+        "type": "KanbanBoard",
+        "title": "飞灰处置看板",
+        "entity": "FlyAshBatch",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "run",
+          "weightTon",
+          "chelationStatus"
+        ]
+      },
+      {
+        "id": "leachate-list",
+        "type": "EntityList",
+        "title": "渗滤液处理",
+        "entity": "LeachateTreatment",
+        "columns": [
+          "runNo",
+          "runDate",
+          "volumeM3",
+          "status"
+        ],
+        "filters": [
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "maintenance-board",
+        "type": "KanbanBoard",
+        "title": "检修工单",
+        "entity": "MaintenanceTicket",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "unit",
+          "issueType",
+          "dueDate"
+        ]
+      },
+      {
+        "id": "waste-audit-log",
+        "type": "LogView",
+        "title": "审计日志",
+        "entity": "AuditLog",
+        "timestampField": "createdAt",
+        "messageField": "message",
+        "levelField": "level",
+        "sourceField": "source",
+        "userField": "actor",
+        "detailField": "detail"
+      },
+      {
+        "id": "waste-agent",
+        "type": "AgentPanel",
+        "title": "焚烧运行助手",
+        "suggestions": [
+          {
+            "id": "furnace-stability",
+            "title": "检查炉排稳定性",
+            "description": "汇总炉温、蒸汽量和异常停炉风险",
+            "actionLabel": "查看炉排"
+          },
+          {
+            "id": "emission-watch",
+            "title": "研判烟气排放",
+            "description": "按 NOx、SO2、颗粒物和 CO 查找超限读数",
+            "actionLabel": "查看烟气"
+          },
+          {
+            "id": "ash-release",
+            "title": "整理飞灰处置",
+            "description": "检查螯合检测、QC hold 和待转运批次",
+            "actionLabel": "查看飞灰"
+          }
+        ]
+      },
+      {
+        "id": "waste-incineration-operations--enterprise--record-highlights",
+        "type": "RecordHighlightsView",
+        "title": "Record highlights",
+        "entity": "PlantUnit",
+        "summaryFields": [
+          "unitNo",
+          "name",
+          "linePhoto",
+          "status"
+        ]
+      },
+      {
+        "id": "waste-incineration-operations--enterprise--global-search",
+        "type": "GlobalSearchView",
+        "title": "Global search",
+        "entity": "PlantUnit",
+        "summaryFields": [
+          "unitNo",
+          "name",
+          "linePhoto",
+          "status"
+        ]
+      },
+      {
+        "id": "waste-incineration-operations--enterprise--quick-action-bar",
+        "type": "QuickActionBarView",
+        "title": "Quick actions",
+        "entity": "PlantUnit",
+        "summaryFields": [
+          "unitNo",
+          "name",
+          "linePhoto",
+          "status"
+        ]
+      },
+      {
+        "id": "waste-incineration-operations--enterprise--airecord-summary",
+        "type": "AIRecordSummaryView",
+        "title": "AI record summary",
+        "entity": "PlantUnit",
+        "summaryFields": [
+          "unitNo",
+          "name",
+          "linePhoto",
+          "status"
+        ]
+      },
+      {
+        "id": "waste-incineration-operations--enterprise--approval-panel",
+        "type": "ApprovalPanelView",
+        "title": "Approval panel",
+        "entity": "PlantUnit",
+        "summaryFields": [
+          "unitNo",
+          "name",
+          "linePhoto",
+          "status"
+        ]
+      },
+      {
+        "id": "waste-incineration-operations--enterprise--bulk-edit",
+        "type": "BulkEditView",
+        "title": "Bulk edit",
+        "entity": "PlantUnit",
+        "summaryFields": [
+          "unitNo",
+          "name",
+          "linePhoto",
+          "status"
+        ]
+      },
+      {
+        "id": "waste-incineration-operations--enterprise--import-wizard",
+        "type": "ImportWizardView",
+        "title": "Import wizard",
+        "entity": "PlantUnit",
+        "summaryFields": [
+          "unitNo",
+          "name",
+          "linePhoto",
+          "status"
+        ]
+      },
+      {
+        "id": "waste-incineration-operations--enterprise--process-timeline",
+        "type": "ProcessTimelineView",
+        "title": "Process timeline",
+        "entity": "PlantUnit",
+        "summaryFields": [
+          "unitNo",
+          "name",
+          "linePhoto",
+          "status"
+        ]
+      },
+      {
+        "id": "waste-incineration-operations--enterprise--data-quality",
+        "type": "DataQualityView",
+        "title": "Data quality",
+        "entity": "PlantUnit",
+        "summaryFields": [
+          "unitNo",
+          "name",
+          "linePhoto",
+          "status"
+        ]
+      },
+      {
+        "id": "waste-incineration-operations--enterprise--quick-actions",
+        "type": "QuickActionsView",
+        "title": "Quick actions",
+        "entity": "PlantUnit",
+        "summaryFields": [
+          "unitNo",
+          "name",
+          "linePhoto",
+          "status"
+        ]
+      },
+      {
+        "id": "plant-unit-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "机组管理",
+        "entity": "PlantUnit",
+        "columns": [
+          "unitNo",
+          "name",
+          "linePhoto",
+          "status",
+          "tenant"
+        ],
+        "search": [
+          "unitNo",
+          "name",
+          "tenant"
+        ],
+        "filters": [
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "maintenance-ticket-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "检修工单管理",
+        "entity": "MaintenanceTicket",
+        "columns": [
+          "ticketNo",
+          "unit",
+          "issueType",
+          "dueDate",
+          "status",
+          "tenant"
+        ],
+        "search": [
+          "ticketNo",
+          "tenant"
+        ],
+        "filters": [
+          "issueType",
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "焚烧厂运行中心",
+        "view": "waste-command-center",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "焚烧产线与设备服务工作台",
+        "view": "waste-plant-service-workspace",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "入厂计量台账",
+        "view": "waste-intake-list",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "炉排运行分析",
+        "view": "furnace-dashboard",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "炉排运行看板",
+        "view": "furnace-run-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "烟气排放分析",
+        "view": "emission-dashboard",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "飞灰处置看板",
+        "view": "fly-ash-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "渗滤液处理",
+        "view": "leachate-list",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      }
+    ]
+  }
+}

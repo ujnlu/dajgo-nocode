@@ -1,0 +1,709 @@
+{
+  "name": "IT 网络工单管理系统",
+  "subtitle": "记录与跟踪 IT 网络部门的工单，从管理员建单到技术员签名关单。",
+  "audience": "tob",
+  "locale": "zh-CN",
+  "entities": [
+    {
+      "name": "Ticket",
+      "label": "工单",
+      "requestTerm": "工单",
+      "primaryField": "code",
+      "fields": [
+        {
+          "name": "code",
+          "label": "编号",
+          "type": "autonumber",
+          "autonumberFormat": {
+            "prefix": "SIR-OS- ",
+            "padding": 6
+          }
+        },
+        {
+          "name": "openedAt",
+          "label": "日期时间",
+          "type": "text",
+          "derived": true
+        },
+        {
+          "name": "department",
+          "label": "申请部门",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "faultDescription",
+          "label": "故障描述",
+          "type": "longText",
+          "required": true
+        },
+        {
+          "name": "faultTypes",
+          "label": "故障类型",
+          "type": "multiSelect",
+          "options": [
+            {
+              "value": "有线网络",
+              "label": "有线网络",
+              "category": "neutral"
+            },
+            {
+              "value": "无线网络",
+              "label": "无线网络",
+              "category": "neutral"
+            },
+            {
+              "value": "布线",
+              "label": "布线",
+              "category": "neutral"
+            },
+            {
+              "value": "配置无线网络",
+              "label": "配置无线网络",
+              "category": "neutral"
+            },
+            {
+              "value": "其他",
+              "label": "其他",
+              "category": "info"
+            }
+          ]
+        },
+        {
+          "name": "status",
+          "label": "状态",
+          "type": "status",
+          "required": true,
+          "options": [
+            {
+              "value": "open",
+              "label": "未关闭",
+              "category": "pending"
+            },
+            {
+              "value": "closed",
+              "label": "已关闭",
+              "category": "positive"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "open",
+              "to": "closed",
+              "label": "提交并关闭工单",
+              "terminalType": "completed",
+              "allowedRoles": [
+                "technician",
+                "superadmin"
+              ],
+              "requireFields": [
+                "workDone",
+                "customerSignature"
+              ],
+              "sideEffects": {
+                "technician": "{{ $user.subjectId }}",
+                "closedAt": "{{ $now | dmy }} {{ $now | time }}"
+              }
+            }
+          ]
+        },
+        {
+          "name": "technician",
+          "label": "技术员姓名",
+          "type": "relation",
+          "relationEntity": "User",
+          "filledBy": "technician"
+        },
+        {
+          "name": "workDone",
+          "label": "已完成工作",
+          "type": "longText",
+          "filledBy": "technician"
+        },
+        {
+          "name": "remarks",
+          "label": "备注",
+          "type": "longText",
+          "filledBy": "technician"
+        },
+        {
+          "name": "customerSignature",
+          "label": "客户签名",
+          "type": "file",
+          "filledBy": "technician"
+        },
+        {
+          "name": "closedAt",
+          "label": "关闭时间",
+          "type": "text",
+          "derived": true
+        }
+      ]
+    },
+    {
+      "name": "User",
+      "label": "用户",
+      "requestTerm": "用户",
+      "primaryField": "username",
+      "fields": [
+        {
+          "name": "username",
+          "label": "用户名",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "fullName",
+          "label": "姓名",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "password",
+          "label": "密码",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "role",
+          "label": "角色",
+          "type": "select",
+          "required": true,
+          "options": [
+            {
+              "value": "technician",
+              "label": "技术员",
+              "category": "neutral"
+            },
+            {
+              "value": "admin",
+              "label": "管理员",
+              "category": "info"
+            },
+            {
+              "value": "superadmin",
+              "label": "总管理员",
+              "category": "warning"
+            }
+          ]
+        },
+        {
+          "name": "accountStatus",
+          "label": "账号状态",
+          "type": "select",
+          "required": true,
+          "options": [
+            {
+              "value": "启用",
+              "label": "启用",
+              "category": "positive"
+            },
+            {
+              "value": "停用",
+              "label": "停用",
+              "category": "negative"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "roles": {
+    "defaultRole": "technician",
+    "roles": {
+      "technician": {
+        "label": "技术员",
+        "entities": {
+          "Ticket": {
+            "read": true,
+            "update": true,
+            "transitions": true
+          },
+          "User": {
+            "read": true,
+            "readFields": [
+              "username",
+              "fullName",
+              "role"
+            ]
+          }
+        },
+        "subject": {
+          "entity": "User",
+          "roleField": "role",
+          "bindRelations": false,
+          "activeWhen": {
+            "field": "accountStatus",
+            "values": [
+              "启用"
+            ]
+          }
+        }
+      },
+      "admin": {
+        "label": "管理员",
+        "entities": {
+          "Ticket": {
+            "read": true,
+            "create": true,
+            "update": true
+          },
+          "User": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "delete": true,
+            "manageRoles": [
+              "technician",
+              "admin"
+            ]
+          }
+        },
+        "subject": {
+          "entity": "User",
+          "roleField": "role",
+          "bindRelations": false,
+          "activeWhen": {
+            "field": "accountStatus",
+            "values": [
+              "启用"
+            ]
+          }
+        }
+      },
+      "superadmin": {
+        "label": "总管理员",
+        "subject": {
+          "entity": "User",
+          "roleField": "role",
+          "bindRelations": false,
+          "activeWhen": {
+            "field": "accountStatus",
+            "values": [
+              "启用"
+            ]
+          }
+        },
+        "entities": {
+          "Ticket": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "delete": true,
+            "transitions": true
+          },
+          "User": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "delete": true
+          }
+        }
+      }
+    }
+  },
+  "queries": [
+    {
+      "id": "open-tickets",
+      "label": "可处理的工单",
+      "source": "Ticket",
+      "where": "record.status == open",
+      "sort": [
+        {
+          "field": "code",
+          "dir": "desc"
+        }
+      ]
+    },
+    {
+      "id": "closed-tickets",
+      "label": "已关闭工单",
+      "source": "Ticket",
+      "where": "record.status == closed",
+      "sort": [
+        {
+          "field": "code",
+          "dir": "desc"
+        }
+      ]
+    }
+  ],
+  "views": [
+    {
+      "id": "dashboard",
+      "type": "Dashboard",
+      "title": "工单总览",
+      "route": "/dashboard",
+      "entity": "Ticket",
+      "quickCreate": [
+        "Ticket"
+      ],
+      "metrics": [
+        {
+          "id": "tickets-open",
+          "label": "未关闭工单",
+          "entity": "Ticket",
+          "aggregate": "count",
+          "query": "open-tickets"
+        },
+        {
+          "id": "tickets-closed",
+          "label": "已关闭工单",
+          "entity": "Ticket",
+          "aggregate": "count",
+          "query": "closed-tickets"
+        },
+        {
+          "id": "tickets-total",
+          "label": "工单总数",
+          "entity": "Ticket",
+          "aggregate": "count"
+        }
+      ]
+    },
+    {
+      "id": "ticket-queue",
+      "type": "EntityList",
+      "title": "可处理的工单",
+      "entity": "Ticket",
+      "query": "open-tickets",
+      "pageSize": 20,
+      "columns": [
+        "code",
+        "openedAt",
+        "department",
+        "faultTypes",
+        "status"
+      ],
+      "filterFields": [
+        "department",
+        "faultTypes"
+      ],
+      "actions": [
+        "update"
+      ]
+    },
+    {
+      "id": "ticket-detail",
+      "type": "EntityDetail",
+      "title": "工单详情与处理",
+      "entity": "Ticket",
+      "route": "/ticket",
+      "routeParam": "code",
+      "actions": [
+        "update"
+      ]
+    },
+    {
+      "id": "ticket-create",
+      "type": "EntityForm",
+      "title": "创建工单",
+      "entity": "Ticket",
+      "actions": [
+        "create"
+      ]
+    },
+    {
+      "id": "ticket-archive",
+      "type": "EntityList",
+      "title": "全部工单",
+      "entity": "Ticket",
+      "pageSize": 20,
+      "columns": [
+        "code",
+        "openedAt",
+        "department",
+        "faultTypes",
+        "technician",
+        "status"
+      ],
+      "filterFields": [
+        "status",
+        "department"
+      ],
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "id": "user-admin",
+      "type": "EntityList",
+      "title": "用户管理面板",
+      "entity": "User",
+      "columns": [
+        "username",
+        "fullName",
+        "role",
+        "accountStatus"
+      ],
+      "filterFields": [
+        "role",
+        "accountStatus"
+      ],
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ]
+    }
+  ],
+  "navigation": [
+    {
+      "label": "工单总览",
+      "view": "dashboard",
+      "group": "工单"
+    },
+    {
+      "label": "可处理的工单",
+      "view": "ticket-queue",
+      "group": "工单"
+    },
+    {
+      "label": "工单详情与处理",
+      "view": "ticket-detail",
+      "group": "工单"
+    },
+    {
+      "label": "创建工单",
+      "view": "ticket-create",
+      "group": "工单",
+      "roles": [
+        "admin",
+        "superadmin"
+      ]
+    },
+    {
+      "label": "全部工单",
+      "view": "ticket-archive",
+      "group": "工单"
+    },
+    {
+      "label": "用户管理面板",
+      "view": "user-admin",
+      "group": "系统管理",
+      "roles": [
+        "admin",
+        "superadmin"
+      ]
+    }
+  ],
+  "roleLandingViews": {
+    "technician": "ticket-queue",
+    "admin": "dashboard",
+    "superadmin": "dashboard"
+  },
+  "rules": {
+    "assignment": {
+      "stamp-opened-at": {
+        "type": "assignment",
+        "entity": "Ticket",
+        "roles": [
+          "admin",
+          "superadmin",
+          "technician"
+        ],
+        "effect": {
+          "set": {
+            "openedAt": "{{ $now | dmy }} {{ $now | time }}"
+          }
+        }
+      }
+    },
+    "validation": {
+      "close-needs-signature": {
+        "type": "validation",
+        "entity": "Ticket",
+        "roles": [
+          "technician",
+          "superadmin"
+        ],
+        "actions": [
+          "update"
+        ],
+        "condition": "关闭工单前必须填写已完成工作并采集客户手写签名"
+      }
+    }
+  },
+  "support": {
+    "notice": "评测环境：登录标识为用户名 —— 技术员 yamil / tomas / adrian / martin / ignacio / cristian / isaias / diegoll，管理员 ian / ricardo / diegoc，总管理员 marcelo；口令见交付说明 HANDOVER.md。",
+    "guide": {
+      "label": "操作指引",
+      "roles": [
+        "technician",
+        "admin",
+        "superadmin"
+      ],
+      "items": [
+        {
+          "id": "create-ticket",
+          "label": "管理员创建工单（编号与日期时间自动生成）",
+          "entity": "Ticket",
+          "view": "ticket-create",
+          "requiredFields": [
+            "department",
+            "faultDescription"
+          ]
+        },
+        {
+          "id": "close-ticket",
+          "label": "技术员填写已完成工作、备注并采集客户签名后关闭工单",
+          "entity": "Ticket",
+          "view": "ticket-queue",
+          "requiredFields": [
+            "workDone",
+            "customerSignature"
+          ]
+        },
+        {
+          "id": "manage-users",
+          "label": "管理员在用户管理面板维护账号",
+          "entity": "User",
+          "view": "user-admin",
+          "requiredFields": [
+            "username",
+            "role"
+          ]
+        }
+      ]
+    }
+  },
+  "entityPresentation": [
+    {
+      "entityName": "Ticket",
+      "preferredPattern": "Status-led work queue with a signature-bearing detail envelope",
+      "rationale": "工单是一条按状态推进的作业，列表要先说明还剩几张没关，详情页要能同时读故障描述和客户签名。"
+    },
+    {
+      "entityName": "User",
+      "preferredPattern": "Compact account roster with role column and inline credential edit",
+      "rationale": "用户表只被管理员打开，读的是谁能进来、以什么角色进来。"
+    }
+  ],
+  "knowledge": {
+    "industryKnowledge": {
+      "processes": [
+        "工单由管理员建立，编号按 SIR-OS- 前缀连续递增，日期时间在建单一刻写入，之后不再改动。",
+        "技术员在现场完成处理后当着客户的面手写签名，签名与已完成工作一起构成关单的凭据。",
+        "建单时服务端写入日期时间，格式 DD/MM/YYYY HH:MM，之后不再改动。"
+      ],
+      "permissions": [
+        "只有管理员与总管理员建单；只有技术员与总管理员能驱动关闭这条边。",
+        "用户账号的增删改只在管理员面板里发生，技术员读得到姓名是为了在工单上显示处理人。"
+      ]
+    },
+    "acceptanceCriteria": {
+      "criticalFlows": [
+        "管理员建单 → 技术员在可处理列表里打开 → 填写已完成工作与备注 → 画下客户签名 → 关闭工单，工单上留下该技术员的姓名。"
+      ]
+    }
+  },
+  "evalAccess": {
+    "passcode": "EvalOnly!2026",
+    "accounts": [
+      {
+        "identifier": "yamil",
+        "role": "technician",
+        "subject": {
+          "entity": "User",
+          "id": "initial-user-1"
+        }
+      },
+      {
+        "identifier": "tomas",
+        "role": "technician",
+        "subject": {
+          "entity": "User",
+          "id": "initial-user-2"
+        }
+      },
+      {
+        "identifier": "adrian",
+        "role": "technician",
+        "subject": {
+          "entity": "User",
+          "id": "initial-user-3"
+        }
+      },
+      {
+        "identifier": "martin",
+        "role": "technician",
+        "subject": {
+          "entity": "User",
+          "id": "initial-user-4"
+        }
+      },
+      {
+        "identifier": "ignacio",
+        "role": "technician",
+        "subject": {
+          "entity": "User",
+          "id": "initial-user-5"
+        }
+      },
+      {
+        "identifier": "cristian",
+        "role": "technician",
+        "subject": {
+          "entity": "User",
+          "id": "initial-user-6"
+        }
+      },
+      {
+        "identifier": "isaias",
+        "role": "technician",
+        "subject": {
+          "entity": "User",
+          "id": "initial-user-7"
+        }
+      },
+      {
+        "identifier": "diegoll",
+        "role": "technician",
+        "subject": {
+          "entity": "User",
+          "id": "initial-user-8"
+        }
+      },
+      {
+        "identifier": "ian",
+        "role": "admin",
+        "subject": {
+          "entity": "User",
+          "id": "initial-user-9"
+        }
+      },
+      {
+        "identifier": "ricardo",
+        "role": "admin",
+        "subject": {
+          "entity": "User",
+          "id": "initial-user-10"
+        }
+      },
+      {
+        "identifier": "diegoc",
+        "role": "admin",
+        "subject": {
+          "entity": "User",
+          "id": "initial-user-11"
+        }
+      },
+      {
+        "identifier": "marcelo",
+        "role": "superadmin",
+        "subject": {
+          "entity": "User",
+          "id": "initial-user-12"
+        }
+      },
+      {
+        "identifier": "eval.role1@example.test",
+        "role": "superadmin",
+        "subject": {
+          "entity": "User",
+          "id": "initial-user-12"
+        }
+      }
+    ]
+  }
+}

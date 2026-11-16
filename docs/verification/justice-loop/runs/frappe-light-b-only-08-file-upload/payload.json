@@ -1,0 +1,445 @@
+{
+  "name": "文件上传与摄入系统",
+  "subtitle": "网页上传一个或多个文件，保存到 data/uploads，摄入语义内存并返回存储路径",
+  "audience": "tob",
+  "locale": "zh-CN",
+  "entities": [
+    {
+      "name": "UploadedFile",
+      "label": "上传文件",
+      "requestTerm": "文件",
+      "primaryField": "fileName",
+      "primaryFieldRepeats": true,
+      "fields": [
+        {
+          "name": "fileName",
+          "label": "文件名（留空则用原始文件名）",
+          "type": "text"
+        },
+        {
+          "name": "content",
+          "label": "文件内容",
+          "type": "file",
+          "required": true,
+          "batchUpload": "records"
+        },
+        {
+          "name": "folderPath",
+          "label": "所属文件夹",
+          "type": "text"
+        },
+        {
+          "name": "source",
+          "label": "来源",
+          "type": "text",
+          "options": [
+            {
+              "value": "网页上传"
+            },
+            {
+              "value": "路径摄入"
+            }
+          ]
+        },
+        {
+          "name": "status",
+          "label": "摄入状态",
+          "type": "status",
+          "options": [
+            {
+              "value": "已上传",
+              "category": "neutral"
+            },
+            {
+              "value": "摄入中",
+              "category": "neutral"
+            },
+            {
+              "value": "已摄入",
+              "category": "positive"
+            },
+            {
+              "value": "摄入失败",
+              "category": "negative"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "已上传",
+              "to": "摄入中",
+              "label": "开始摄入"
+            },
+            {
+              "from": "摄入中",
+              "to": "已摄入",
+              "label": "摄入完成"
+            },
+            {
+              "from": "摄入中",
+              "to": "摄入失败",
+              "label": "标记失败"
+            },
+            {
+              "from": "摄入失败",
+              "to": "摄入中",
+              "label": "重新摄入"
+            }
+          ]
+        },
+        {
+          "name": "storedPath",
+          "label": "存储路径",
+          "type": "text",
+          "derived": true
+        },
+        {
+          "name": "sizeBytes",
+          "label": "大小（字节）",
+          "type": "number",
+          "derived": true
+        },
+        {
+          "name": "mimeType",
+          "label": "文件类型",
+          "type": "text",
+          "derived": true
+        },
+        {
+          "name": "chunkCount",
+          "label": "切块数",
+          "type": "number",
+          "derived": true,
+          "rollup": {
+            "entity": "IngestChunk",
+            "via": "file",
+            "aggregate": "count"
+          }
+        },
+        {
+          "name": "ingestMessage",
+          "label": "摄入结果",
+          "type": "longText",
+          "derived": true
+        }
+      ]
+    },
+    {
+      "name": "IngestChunk",
+      "label": "摄入切块",
+      "requestTerm": "chunk",
+      "primaryField": "chunkKey",
+      "fields": [
+        {
+          "name": "chunkKey",
+          "label": "切块标识",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "file",
+          "label": "所属文件",
+          "type": "relation",
+          "relationEntity": "UploadedFile"
+        },
+        {
+          "name": "sourcePath",
+          "label": "来源路径",
+          "type": "text"
+        },
+        {
+          "name": "chunkIndex",
+          "label": "序号",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "text",
+          "label": "切块内容",
+          "type": "longText"
+        },
+        {
+          "name": "tokenCount",
+          "label": "token 数",
+          "type": "number"
+        },
+        {
+          "name": "memoryKey",
+          "label": "语义内存键",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "name": "PathIngestRequest",
+      "label": "路径摄入请求",
+      "requestTerm": "路径摄入",
+      "primaryField": "path",
+      "primaryFieldRepeats": true,
+      "fields": [
+        {
+          "name": "path",
+          "label": "文件路径",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "requestedBy",
+          "label": "请求方",
+          "type": "text",
+          "options": [
+            {
+              "value": "agent 工具"
+            },
+            {
+              "value": "用户"
+            }
+          ]
+        },
+        {
+          "name": "userInitiated",
+          "label": "用户发起",
+          "type": "boolean"
+        },
+        {
+          "name": "status",
+          "label": "状态",
+          "type": "status",
+          "options": [
+            {
+              "value": "排队中",
+              "category": "neutral"
+            },
+            {
+              "value": "已摄入",
+              "category": "positive"
+            },
+            {
+              "value": "失败",
+              "category": "negative"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "排队中",
+              "to": "已摄入",
+              "label": "摄入完成"
+            },
+            {
+              "from": "排队中",
+              "to": "失败",
+              "label": "标记失败"
+            },
+            {
+              "from": "失败",
+              "to": "排队中",
+              "label": "重试"
+            }
+          ]
+        },
+        {
+          "name": "storedPath",
+          "label": "存储路径",
+          "type": "text",
+          "derived": true
+        },
+        {
+          "name": "chunkCount",
+          "label": "切块数",
+          "type": "number",
+          "derived": true
+        },
+        {
+          "name": "message",
+          "label": "响应信息",
+          "type": "longText",
+          "derived": true
+        }
+      ]
+    }
+  ],
+  "roles": {
+    "user": {
+      "label": "评测用户",
+      "entities": {
+        "UploadedFile": {
+          "read": true,
+          "create": true,
+          "update": true,
+          "delete": true
+        },
+        "IngestChunk": {
+          "read": true
+        },
+        "PathIngestRequest": {
+          "read": true,
+          "create": true,
+          "update": true,
+          "delete": true
+        }
+      }
+    }
+  },
+  "views": [
+    {
+      "id": "dashboard",
+      "type": "Dashboard",
+      "title": "上传总览",
+      "entities": [
+        "UploadedFile",
+        "IngestChunk",
+        "PathIngestRequest"
+      ],
+      "quickCreate": [
+        "UploadedFile"
+      ],
+      "metrics": [
+        {
+          "id": "file-count",
+          "label": "已上传文件",
+          "entity": "UploadedFile",
+          "aggregate": "count"
+        },
+        {
+          "id": "chunk-count",
+          "label": "切块总数",
+          "entity": "IngestChunk",
+          "aggregate": "count"
+        },
+        {
+          "id": "bytes-total",
+          "label": "存储总字节",
+          "entity": "UploadedFile",
+          "field": "sizeBytes",
+          "aggregate": "sum"
+        },
+        {
+          "id": "path-requests",
+          "label": "路径摄入请求",
+          "entity": "PathIngestRequest",
+          "aggregate": "count"
+        }
+      ]
+    },
+    {
+      "id": "upload",
+      "type": "EntityForm",
+      "title": "上传文件",
+      "entity": "UploadedFile"
+    },
+    {
+      "id": "files",
+      "type": "EntityList",
+      "title": "文件列表",
+      "entity": "UploadedFile",
+      "columns": [
+        "fileName",
+        "storedPath",
+        "sizeBytes",
+        "mimeType",
+        "status",
+        "chunkCount",
+        "source"
+      ],
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "filterFields": [
+        "status",
+        "source"
+      ]
+    },
+    {
+      "id": "chunks",
+      "type": "EntityList",
+      "title": "摄入切块",
+      "entity": "IngestChunk",
+      "columns": [
+        "chunkKey",
+        "file",
+        "chunkIndex",
+        "tokenCount",
+        "memoryKey",
+        "text"
+      ],
+      "filterFields": [
+        "file"
+      ]
+    },
+    {
+      "id": "path-ingest",
+      "type": "EntityList",
+      "title": "路径摄入（agent 工具）",
+      "entity": "PathIngestRequest",
+      "columns": [
+        "path",
+        "requestedBy",
+        "userInitiated",
+        "status",
+        "storedPath",
+        "chunkCount",
+        "message"
+      ],
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "filterFields": [
+        "status",
+        "requestedBy"
+      ]
+    },
+    {
+      "id": "path-ingest-form",
+      "type": "EntityForm",
+      "title": "按路径摄入",
+      "entity": "PathIngestRequest"
+    }
+  ],
+  "navigation": [
+    {
+      "label": "上传总览",
+      "view": "dashboard",
+      "group": "总览"
+    },
+    {
+      "label": "上传文件",
+      "view": "upload",
+      "group": "文件上传"
+    },
+    {
+      "label": "文件列表",
+      "view": "files",
+      "group": "文件上传"
+    },
+    {
+      "label": "摄入切块",
+      "view": "chunks",
+      "group": "语义内存"
+    },
+    {
+      "label": "路径摄入",
+      "view": "path-ingest",
+      "group": "语义内存"
+    },
+    {
+      "label": "按路径摄入",
+      "view": "path-ingest-form",
+      "group": "语义内存"
+    }
+  ],
+  "roleLandingViews": {
+    "user": "dashboard"
+  },
+  "evalAccess": {
+    "passcode": "EvalOnly!2026",
+    "accounts": [
+      {
+        "identifier": "eval.role1@example.test",
+        "role": "user"
+      }
+    ]
+  }
+}

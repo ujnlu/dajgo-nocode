@@ -1,0 +1,486 @@
+{
+  "name": "Produkt-Prüfblatt",
+  "description": "Deutsche Ein-Produkt-Seite für eine private, belegorientierte Kaufprüfung",
+  "category": "toc-consumer",
+  "archetype": "toc-storefront",
+  "requiredKeywords": [
+    "single product",
+    "Einzelprodukt",
+    "Produktprüfung",
+    "Nachweis",
+    "Kaufentscheidung"
+  ],
+  "keywords": [
+    "Akustik",
+    "Laufzeit",
+    "Material",
+    "Kompatibilität",
+    "Verfügbarkeit"
+  ],
+  "prioritySignals": [
+    "single product landing",
+    "product launch",
+    "Produktseite"
+  ],
+  "negativeKeywords": [
+    "Kurs",
+    "Coaching",
+    "Terminbuchung",
+    "Marktplatz"
+  ],
+  "primaryGoals": [
+    "Evidence-led product orientation",
+    "Private verification request",
+    "Truthful purchase boundary"
+  ],
+  "conversionActions": [
+    "Prüfanfrage öffnen",
+    "Meine Anfragen ansehen"
+  ],
+  "modulePacks": [
+    "consumer",
+    "evidence",
+    "service"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "toc-single-product",
+  "audience": "toc",
+  "app": {
+    "id": "toc_single_product",
+    "name": "KLANGPRÜF",
+    "subtitle": "Berlin Referenzblatt",
+    "locale": "de-DE",
+    "currency": "EUR",
+    "timeZone": "Europe/Berlin",
+    "layout": "top-nav",
+    "theme": "default",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": false
+    },
+    "entities": [
+      {
+        "name": "ProductEvidenceRequest",
+        "label": "Produkt-Nachweisanfrage",
+        "primaryField": "contactName",
+        "stateField": "status",
+        "fields": [
+          {
+            "name": "contactName",
+            "label": "Kontaktperson",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "email",
+            "label": "E-Mail-Adresse",
+            "type": "email",
+            "required": true
+          },
+          {
+            "name": "evidenceArea",
+            "label": "Nachweisbereich",
+            "type": "select",
+            "required": true,
+            "options": [
+              "Akustik und Abschirmung",
+              "Laufzeit und Laden",
+              "Material und Tragekomfort",
+              "Kompatibilität und Steuerung",
+              "Preis und Verfügbarkeit"
+            ]
+          },
+          {
+            "name": "usageContext",
+            "label": "Nutzungskontext und offene Prüfpunkte",
+            "type": "richText"
+          },
+          {
+            "name": "ownerId",
+            "label": "Eigentümer",
+            "type": "user",
+            "readOnly": true
+          },
+          {
+            "name": "status",
+            "label": "Status",
+            "type": "status",
+            "options": [
+              {
+                "value": "Eingegangen",
+                "label": "Eingegangen",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Prüfung läuft",
+                "label": "Prüfung läuft",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 55
+              },
+              {
+                "value": "Prüfnotiz abgeschlossen",
+                "label": "Prüfnotiz abgeschlossen",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Zurückgezogen",
+                "label": "Zurückgezogen",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Eingegangen",
+                "to": "Prüfung läuft",
+                "label": "Prüfung starten"
+              },
+              {
+                "from": "Prüfung läuft",
+                "to": "Prüfnotiz abgeschlossen",
+                "label": "Prüfnotiz abschließen",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Eingegangen",
+                "to": "Zurückgezogen",
+                "label": "Anfrage zurückziehen",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Prüfung läuft",
+                "to": "Zurückgezogen",
+                "label": "Anfrage zurückziehen",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "submittedAt",
+            "label": "Eingereicht",
+            "type": "createdTime"
+          }
+        ]
+      }
+    ],
+    "relationships": [],
+    "actions": [],
+    "queries": [],
+    "roles": {
+      "defaultRole": "visitor",
+      "roles": {
+        "visitor": {
+          "label": "Besucher",
+          "entities": {
+            "ProductEvidenceRequest": {
+              "read": false,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "member": {
+          "label": "Interessent",
+          "entities": {
+            "ProductEvidenceRequest": {
+              "read": "record.ownerId == user.id",
+              "create": true,
+              "update": "record.ownerId == user.id",
+              "delete": false,
+              "transitions": [
+                "Anfrage zurückziehen"
+              ],
+              "fields": {
+                "ownerId": "readonly",
+                "status": "readonly",
+                "submittedAt": "readonly"
+              },
+              "scope": "own",
+              "ownerField": "ownerId"
+            }
+          }
+        },
+        "content_manager": {
+          "label": "Prüfstelle",
+          "entities": {
+            "ProductEvidenceRequest": {
+              "read": true,
+              "create": false,
+              "update": true,
+              "delete": false,
+              "transitions": [
+                "Prüfung starten",
+                "Prüfnotiz abschließen",
+                "Anfrage zurückziehen"
+              ]
+            }
+          }
+        },
+        "admin": {
+          "label": "Verwaltung",
+          "entities": {
+            "ProductEvidenceRequest": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false,
+              "transitions": [
+                "Prüfung starten",
+                "Prüfnotiz abschließen",
+                "Anfrage zurückziehen"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "ProductEvidenceRequest_member_submission": {
+          "type": "sharing",
+          "entity": "ProductEvidenceRequest",
+          "roles": [
+            "member"
+          ],
+          "actions": [
+            "create"
+          ],
+          "condition": "true"
+        },
+        "ProductEvidenceRequest_member_owner_scope": {
+          "type": "sharing",
+          "entity": "ProductEvidenceRequest",
+          "roles": [
+            "member"
+          ],
+          "actions": [
+            "read",
+            "update"
+          ],
+          "condition": "record.ownerId == user.id"
+        }
+      },
+      "assignment": {
+        "ProductEvidenceRequest_assign_current_user": {
+          "type": "assignment",
+          "label": "Eigentümer zuweisen",
+          "entity": "ProductEvidenceRequest",
+          "roles": [
+            "member"
+          ],
+          "effect": {
+            "set": {
+              "ownerId": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {},
+      "approval": {},
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_ProductEvidenceRequest_assign_current_user",
+        "label": "Eigentümer zuweisen",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "ProductEvidenceRequest",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "ownerId": "$user.id"
+            }
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "product-proof-sheet",
+        "type": "PageSection",
+        "title": "Referenzblatt",
+        "sections": [
+          {
+            "type": "hero",
+            "badge": "BERLIN / REFERENZ 01 / NACHWEISE OFFEN",
+            "title": "Nicht die Behauptung. Erst der Beleg.",
+            "subtitle": "KLANGPRÜF und Referenz Eins sind fiktiv. Produkt, Akustik, Abschirmung, Laufzeit, Ladeleistung, Material, Komfort, Zertifizierung, Kompatibilität, Preis, Bestand, Bewertung, Lieferung, Rückgabe, Garantie und Zahlung sind nicht verifiziert.",
+            "actions": [
+              {
+                "label": "Private Prüfanfrage öffnen",
+                "targetView": "product-evidence-request"
+              }
+            ],
+            "style": "light"
+          },
+          {
+            "type": "features",
+            "title": "Fünf Messkanäle vor der Kaufentscheidung",
+            "columns": 5,
+            "items": [
+              {
+                "title": "Akustik",
+                "description": "Messaufbau, Frequenzgang und Abschirmung getrennt belegen."
+              },
+              {
+                "title": "Energie",
+                "description": "Laufzeit, Ladezyklen und Testbedingungen offenlegen."
+              },
+              {
+                "title": "Material",
+                "description": "Zusammensetzung, Gewicht und Hautkontakt nachweisen."
+              },
+              {
+                "title": "System",
+                "description": "Geräte, Betriebssysteme und Steuerung verifizieren."
+              },
+              {
+                "title": "Verkauf",
+                "description": "Preis, Steuer, Bestand und Service beim echten Anbieter prüfen."
+              }
+            ]
+          },
+          {
+            "type": "steps",
+            "title": "Ein Prüfblatt ist kein Warenkorb",
+            "items": [
+              {
+                "title": "Kontext",
+                "description": "Eine erwachsene Person nennt Nutzung und offenen Nachweisbereich."
+              },
+              {
+                "title": "Quelle",
+                "description": "Die Prüfstelle kann Quellen sammeln, ohne Ergebnis oder Frist zu versprechen."
+              },
+              {
+                "title": "Notiz",
+                "description": "Die Prüfung endet als Notiz; Kauf, Zahlung und Lieferung bleiben außerhalb."
+              }
+            ]
+          },
+          {
+            "type": "cta",
+            "title": "Welcher Beleg fehlt Ihrer Entscheidung?",
+            "subtitle": "Nach dem Login entsteht eine private, eigentümergebundene Anfrage — kein Warenkorb, keine Bestellung und kein Kaufvertrag.",
+            "actions": [
+              {
+                "label": "Prüfanfrage öffnen",
+                "targetView": "product-evidence-request"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "product-evidence-request",
+        "type": "EntityForm",
+        "title": "Private Produktprüfung öffnen",
+        "description": "Gespeichert werden nur Kontaktdaten einer erwachsenen Person, Nachweisbereich und Nutzungskontext.",
+        "entity": "ProductEvidenceRequest",
+        "mode": "create",
+        "fields": [
+          "contactName",
+          "email",
+          "evidenceArea",
+          "usageContext"
+        ],
+        "actions": [
+          "create"
+        ],
+        "roles": [
+          "member"
+        ]
+      },
+      {
+        "id": "my-product-evidence-requests",
+        "type": "EntityList",
+        "variant": "cards",
+        "title": "Meine Prüfanfragen",
+        "authRequired": true,
+        "entity": "ProductEvidenceRequest",
+        "columns": [
+          "contactName",
+          "evidenceArea",
+          "status",
+          "submittedAt"
+        ],
+        "where": "record.ownerId == user.id",
+        "actions": []
+      },
+      {
+        "id": "product-evidence-queue",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "Prüftisch",
+        "authRequired": true,
+        "entity": "ProductEvidenceRequest",
+        "columns": [
+          "contactName",
+          "email",
+          "evidenceArea",
+          "status",
+          "submittedAt"
+        ],
+        "actions": []
+      }
+    ],
+    "navigation": [
+      {
+        "label": "Referenzblatt",
+        "view": "product-proof-sheet",
+        "roles": [
+          "visitor",
+          "member",
+          "content_manager",
+          "admin"
+        ]
+      },
+      {
+        "label": "Neue Prüfanfrage",
+        "view": "product-evidence-request",
+        "roles": [
+          "member",
+          "content_manager",
+          "admin"
+        ]
+      },
+      {
+        "label": "Meine Anfragen",
+        "view": "my-product-evidence-requests",
+        "roles": [
+          "member"
+        ]
+      },
+      {
+        "label": "Prüftisch",
+        "view": "product-evidence-queue",
+        "roles": [
+          "content_manager",
+          "admin"
+        ]
+      }
+    ]
+  }
+}

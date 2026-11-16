@@ -1,0 +1,3190 @@
+{
+  "name": "AdvTech Atendimento",
+  "subtitle": "Painel administrativo de atendimento: contas, workspaces, chamados, leads, chamadas com transcrição, assinaturas e monitoramento",
+  "audience": "tob",
+  "locale": "pt-BR",
+  "currency": "BRL",
+  "entities": [
+    {
+      "name": "Account",
+      "label": "Conta empresarial",
+      "requestTerm": [
+        "accounts",
+        "企业账户",
+        "账户"
+      ],
+      "primaryField": "name",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Empresa",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "cnpj",
+          "label": "CNPJ",
+          "type": "text",
+          "required": true,
+          "validation": {
+            "pattern": "^\\d{2}\\.\\d{3}\\.\\d{3}/\\d{4}-\\d{2}$"
+          }
+        },
+        {
+          "name": "segment",
+          "label": "Segmento",
+          "type": "select",
+          "options": [
+            "Varejo",
+            "Saúde",
+            "Educação",
+            "Serviços",
+            "Indústria",
+            "Tecnologia"
+          ]
+        },
+        {
+          "name": "contactName",
+          "label": "Contato principal",
+          "type": "text"
+        },
+        {
+          "name": "contactEmail",
+          "label": "E-mail de contato",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "phone",
+          "label": "Telefone",
+          "type": "text"
+        },
+        {
+          "name": "moduleChat",
+          "label": "Módulo chat",
+          "type": "boolean"
+        },
+        {
+          "name": "moduleTickets",
+          "label": "Módulo chamados",
+          "type": "boolean"
+        },
+        {
+          "name": "moduleCallAgent",
+          "label": "Módulo call agent",
+          "type": "boolean"
+        },
+        {
+          "name": "moduleAcademy",
+          "label": "Módulo Academia",
+          "type": "boolean"
+        },
+        {
+          "name": "status",
+          "label": "Status",
+          "type": "select",
+          "required": true,
+          "options": [
+            {
+              "value": "Ativa",
+              "category": "positive"
+            },
+            {
+              "value": "Suspensa",
+              "category": "warning"
+            },
+            {
+              "value": "Cancelada",
+              "category": "negative"
+            }
+          ]
+        },
+        {
+          "name": "createdOn",
+          "label": "Cliente desde",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "workspaceCount",
+          "label": "Workspaces",
+          "type": "number",
+          "derived": true,
+          "rollup": {
+            "entity": "Workspace",
+            "via": "account",
+            "aggregate": "count"
+          }
+        },
+        {
+          "name": "openTickets",
+          "label": "Chamados abertos",
+          "type": "number",
+          "derived": true,
+          "rollup": {
+            "entity": "Ticket",
+            "via": "account",
+            "aggregate": "count",
+            "where": {
+              "field": "status",
+              "in": [
+                "Aberto",
+                "Em atendimento",
+                "Aguardando cliente"
+              ]
+            }
+          }
+        },
+        {
+          "name": "paidTotal",
+          "label": "Total pago",
+          "type": "currency",
+          "derived": true,
+          "rollup": {
+            "entity": "Payment",
+            "via": "account",
+            "aggregate": "sum",
+            "field": "amount",
+            "where": {
+              "field": "status",
+              "equals": "Aprovado"
+            }
+          }
+        },
+        {
+          "name": "notes",
+          "label": "Observações",
+          "type": "longText"
+        }
+      ]
+    },
+    {
+      "name": "Workspace",
+      "label": "Workspace",
+      "requestTerm": [
+        "workspaces",
+        "工作区"
+      ],
+      "primaryField": "name",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Workspace",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "account",
+          "label": "Conta",
+          "type": "relation",
+          "relationEntity": "Account",
+          "required": true
+        },
+        {
+          "name": "channelWhatsapp",
+          "label": "WhatsApp conectado",
+          "type": "boolean"
+        },
+        {
+          "name": "channelTelegram",
+          "label": "Telegram conectado",
+          "type": "boolean"
+        },
+        {
+          "name": "channelDiscord",
+          "label": "Discord conectado",
+          "type": "boolean"
+        },
+        {
+          "name": "harveyEnabled",
+          "label": "Assistente Harvey ativo",
+          "type": "boolean"
+        },
+        {
+          "name": "harveyVoice",
+          "label": "Voz do Harvey",
+          "type": "select",
+          "options": [
+            "Masculina",
+            "Feminina"
+          ]
+        },
+        {
+          "name": "status",
+          "label": "Status",
+          "type": "select",
+          "required": true,
+          "options": [
+            {
+              "value": "Ativo",
+              "category": "positive"
+            },
+            {
+              "value": "Pausado",
+              "category": "warning"
+            },
+            {
+              "value": "Arquivado",
+              "category": "neutral"
+            }
+          ]
+        },
+        {
+          "name": "memberCount",
+          "label": "Membros",
+          "type": "number",
+          "derived": true,
+          "rollup": {
+            "entity": "Member",
+            "via": "workspace",
+            "aggregate": "count"
+          }
+        },
+        {
+          "name": "openTickets",
+          "label": "Chamados abertos",
+          "type": "number",
+          "derived": true,
+          "rollup": {
+            "entity": "Ticket",
+            "via": "workspace",
+            "aggregate": "count",
+            "where": {
+              "field": "status",
+              "in": [
+                "Aberto",
+                "Em atendimento",
+                "Aguardando cliente"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Member",
+      "label": "Usuário interno",
+      "requestTerm": [
+        "users",
+        "用户",
+        "成员",
+        "Gestor",
+        "Coordenador",
+        "Operador"
+      ],
+      "primaryField": "name",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Nome",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "email",
+          "label": "E-mail",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "workspace",
+          "label": "Workspace",
+          "type": "relation",
+          "relationEntity": "Workspace",
+          "required": true
+        },
+        {
+          "name": "memberRole",
+          "label": "Papel",
+          "type": "select",
+          "required": true,
+          "options": [
+            "Gestor",
+            "Coordenador",
+            "Operador"
+          ]
+        },
+        {
+          "name": "status",
+          "label": "Status",
+          "type": "select",
+          "required": true,
+          "options": [
+            {
+              "value": "Ativo",
+              "category": "positive"
+            },
+            {
+              "value": "Convidado",
+              "category": "pending"
+            },
+            {
+              "value": "Inativo",
+              "category": "neutral"
+            }
+          ]
+        },
+        {
+          "name": "invitedOn",
+          "label": "Convidado em",
+          "type": "date"
+        },
+        {
+          "name": "lastLoginAt",
+          "label": "Último acesso",
+          "type": "datetime"
+        },
+        {
+          "name": "openTickets",
+          "label": "Chamados em aberto",
+          "type": "number",
+          "derived": true,
+          "rollup": {
+            "entity": "Ticket",
+            "via": "assignee",
+            "aggregate": "count",
+            "where": {
+              "field": "status",
+              "in": [
+                "Aberto",
+                "Em atendimento",
+                "Aguardando cliente"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Customer",
+      "label": "Cliente final",
+      "requestTerm": [
+        "Clientes",
+        "客户",
+        "企业最终用户"
+      ],
+      "primaryField": "name",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Nome",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "email",
+          "label": "E-mail",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "phone",
+          "label": "Telefone",
+          "type": "text"
+        },
+        {
+          "name": "account",
+          "label": "Conta",
+          "type": "relation",
+          "relationEntity": "Account",
+          "required": true
+        },
+        {
+          "name": "preferredChannel",
+          "label": "Canal preferido",
+          "type": "select",
+          "options": [
+            "Chat web",
+            "WhatsApp",
+            "Telegram",
+            "Discord",
+            "E-mail"
+          ]
+        },
+        {
+          "name": "appInstalled",
+          "label": "APK instalado",
+          "type": "boolean"
+        },
+        {
+          "name": "status",
+          "label": "Status",
+          "type": "select",
+          "required": true,
+          "options": [
+            {
+              "value": "Ativo",
+              "category": "positive"
+            },
+            {
+              "value": "Bloqueado",
+              "category": "negative"
+            }
+          ]
+        },
+        {
+          "name": "ticketCount",
+          "label": "Chamados",
+          "type": "number",
+          "derived": true,
+          "rollup": {
+            "entity": "Ticket",
+            "via": "customer",
+            "aggregate": "count"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Lead",
+      "label": "Lead",
+      "requestTerm": [
+        "leads",
+        "线索",
+        "ligação"
+      ],
+      "primaryField": "name",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Lead",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "company",
+          "label": "Empresa",
+          "type": "text"
+        },
+        {
+          "name": "phone",
+          "label": "Telefone",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "email",
+          "label": "E-mail",
+          "type": "text"
+        },
+        {
+          "name": "workspace",
+          "label": "Workspace",
+          "type": "relation",
+          "relationEntity": "Workspace",
+          "required": true
+        },
+        {
+          "name": "source",
+          "label": "Origem",
+          "type": "select",
+          "options": [
+            "Site",
+            "WhatsApp",
+            "Telegram",
+            "Discord",
+            "Indicação"
+          ]
+        },
+        {
+          "name": "responsible",
+          "label": "Responsável",
+          "type": "relation",
+          "relationEntity": "Member"
+        },
+        {
+          "name": "status",
+          "label": "Status",
+          "type": "status",
+          "options": [
+            {
+              "value": "novo",
+              "label": "Novo",
+              "category": "pending"
+            },
+            {
+              "value": "contato",
+              "label": "Em contato",
+              "category": "info"
+            },
+            {
+              "value": "ligação",
+              "label": "Ligação",
+              "category": "warning"
+            },
+            {
+              "value": "qualificado",
+              "label": "Qualificado",
+              "category": "positive"
+            },
+            {
+              "value": "convertido",
+              "label": "Convertido",
+              "category": "positive"
+            },
+            {
+              "value": "perdido",
+              "label": "Perdido",
+              "category": "negative"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "novo",
+              "to": "contato",
+              "label": "Iniciar contato",
+              "sideEffects": {
+                "contactedAt": "{{ $now }}"
+              }
+            },
+            {
+              "from": "contato",
+              "to": "ligação",
+              "label": "Agendar ligação",
+              "sideEffects": {
+                "callRequestedAt": "{{ $now }}"
+              }
+            },
+            {
+              "from": "ligação",
+              "to": "qualificado",
+              "label": "Qualificar"
+            },
+            {
+              "from": "qualificado",
+              "to": "convertido",
+              "label": "Converter",
+              "sideEffects": {
+                "convertedAt": "{{ $now }}"
+              }
+            },
+            {
+              "from": "contato",
+              "to": "perdido",
+              "label": "Marcar como perdido",
+              "requireFields": [
+                "lostReason"
+              ]
+            },
+            {
+              "from": "ligação",
+              "to": "perdido",
+              "label": "Marcar como perdido",
+              "requireFields": [
+                "lostReason"
+              ]
+            },
+            {
+              "from": "qualificado",
+              "to": "perdido",
+              "label": "Marcar como perdido",
+              "requireFields": [
+                "lostReason"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "contactedAt",
+          "label": "Primeiro contato",
+          "type": "datetime"
+        },
+        {
+          "name": "callRequestedAt",
+          "label": "Ligação solicitada em",
+          "type": "datetime"
+        },
+        {
+          "name": "convertedAt",
+          "label": "Convertido em",
+          "type": "datetime"
+        },
+        {
+          "name": "lostReason",
+          "label": "Motivo da perda",
+          "type": "text"
+        },
+        {
+          "name": "callCount",
+          "label": "Ligações",
+          "type": "number",
+          "derived": true,
+          "rollup": {
+            "entity": "CallRecord",
+            "via": "lead",
+            "aggregate": "count"
+          }
+        },
+        {
+          "name": "notes",
+          "label": "Observações",
+          "type": "longText"
+        }
+      ]
+    },
+    {
+      "name": "Ticket",
+      "label": "Chamado",
+      "requestTerm": [
+        "tickets",
+        "工单"
+      ],
+      "primaryField": "code",
+      "fields": [
+        {
+          "name": "code",
+          "label": "Número",
+          "type": "text",
+          "required": true,
+          "sourceType": "autonumber",
+          "autonumberFormat": {
+            "prefix": "CH-",
+            "date": "YYYYMM",
+            "separator": "-",
+            "padding": 4
+          }
+        },
+        {
+          "name": "subject",
+          "label": "Assunto",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "description",
+          "label": "Descrição",
+          "type": "longText",
+          "required": true
+        },
+        {
+          "name": "account",
+          "label": "Conta (preenchida pelo cliente final)",
+          "type": "relation",
+          "relationEntity": "Account",
+          "required": false
+        },
+        {
+          "name": "workspace",
+          "label": "Workspace",
+          "type": "relation",
+          "relationEntity": "Workspace",
+          "required": false
+        },
+        {
+          "name": "customer",
+          "label": "Cliente",
+          "type": "relation",
+          "relationEntity": "Customer",
+          "required": false
+        },
+        {
+          "name": "channel",
+          "label": "Canal",
+          "type": "select",
+          "required": true,
+          "options": [
+            "Chat web",
+            "WhatsApp",
+            "Telegram",
+            "Discord",
+            "E-mail",
+            "Telefone"
+          ]
+        },
+        {
+          "name": "category",
+          "label": "Categoria",
+          "type": "select",
+          "required": true,
+          "options": [
+            "Suporte",
+            "Financeiro",
+            "Técnico",
+            "Comercial",
+            "Assinatura"
+          ]
+        },
+        {
+          "name": "priority",
+          "label": "Prioridade",
+          "type": "select",
+          "required": true,
+          "options": [
+            {
+              "value": "Baixa",
+              "category": "neutral"
+            },
+            {
+              "value": "Média",
+              "category": "info"
+            },
+            {
+              "value": "Alta",
+              "category": "warning"
+            },
+            {
+              "value": "Urgente",
+              "category": "negative"
+            }
+          ]
+        },
+        {
+          "name": "assignee",
+          "label": "Atendente",
+          "type": "relation",
+          "relationEntity": "Member"
+        },
+        {
+          "name": "assignmentMode",
+          "label": "Atribuição",
+          "type": "select",
+          "options": [
+            "Automática",
+            "Manual"
+          ]
+        },
+        {
+          "name": "handledByHarvey",
+          "label": "Iniciado pelo Harvey (IA)",
+          "type": "boolean"
+        },
+        {
+          "name": "status",
+          "label": "Status",
+          "type": "status",
+          "options": [
+            {
+              "value": "Aberto",
+              "category": "pending"
+            },
+            {
+              "value": "Em atendimento",
+              "category": "info"
+            },
+            {
+              "value": "Aguardando cliente",
+              "category": "warning"
+            },
+            {
+              "value": "Resolvido",
+              "category": "positive"
+            },
+            {
+              "value": "Fechado",
+              "category": "neutral"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "Aberto",
+              "to": "Em atendimento",
+              "label": "Assumir atendimento",
+              "sideEffects": {
+                "startedAt": "{{ $now }}"
+              }
+            },
+            {
+              "from": "Em atendimento",
+              "to": "Aguardando cliente",
+              "label": "Aguardar cliente"
+            },
+            {
+              "from": "Aguardando cliente",
+              "to": "Em atendimento",
+              "label": "Cliente respondeu"
+            },
+            {
+              "from": "Em atendimento",
+              "to": "Resolvido",
+              "label": "Resolver",
+              "requireFields": [
+                "resolution"
+              ],
+              "sideEffects": {
+                "resolvedAt": "{{ $now }}"
+              }
+            },
+            {
+              "from": "Resolvido",
+              "to": "Fechado",
+              "label": "Fechar",
+              "sideEffects": {
+                "closedAt": "{{ $now }}"
+              }
+            },
+            {
+              "from": "Resolvido",
+              "to": "Em atendimento",
+              "label": "Reabrir"
+            }
+          ]
+        },
+        {
+          "name": "openedAt",
+          "label": "Aberto em",
+          "type": "datetime",
+          "required": true
+        },
+        {
+          "name": "dueAt",
+          "label": "Prazo SLA",
+          "type": "datetime"
+        },
+        {
+          "name": "startedAt",
+          "label": "Início do atendimento",
+          "type": "datetime"
+        },
+        {
+          "name": "resolvedAt",
+          "label": "Resolvido em",
+          "type": "datetime"
+        },
+        {
+          "name": "closedAt",
+          "label": "Fechado em",
+          "type": "datetime"
+        },
+        {
+          "name": "resolution",
+          "label": "Resolução",
+          "type": "longText"
+        },
+        {
+          "name": "messageCount",
+          "label": "Mensagens",
+          "type": "number",
+          "derived": true,
+          "rollup": {
+            "entity": "Message",
+            "via": "ticket",
+            "aggregate": "count"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Message",
+      "label": "Mensagem",
+      "requestTerm": [
+        "聊天",
+        "消息",
+        "chat",
+        "语音消息转录"
+      ],
+      "primaryField": "summary",
+      "fields": [
+        {
+          "name": "summary",
+          "label": "Resumo",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "ticket",
+          "label": "Chamado",
+          "type": "relation",
+          "relationEntity": "Ticket",
+          "required": true
+        },
+        {
+          "name": "sender",
+          "label": "Remetente",
+          "type": "select",
+          "required": true,
+          "options": [
+            "Cliente",
+            "Atendente",
+            "Harvey (IA)"
+          ]
+        },
+        {
+          "name": "channel",
+          "label": "Canal",
+          "type": "select",
+          "options": [
+            "Chat web",
+            "WhatsApp",
+            "Telegram",
+            "Discord",
+            "E-mail"
+          ]
+        },
+        {
+          "name": "body",
+          "label": "Conteúdo",
+          "type": "longText",
+          "required": true
+        },
+        {
+          "name": "sentAt",
+          "label": "Enviada em",
+          "type": "datetime",
+          "required": true
+        },
+        {
+          "name": "voiceMessage",
+          "label": "Mensagem de voz",
+          "type": "boolean"
+        },
+        {
+          "name": "transcription",
+          "label": "Transcrição",
+          "type": "longText"
+        }
+      ]
+    },
+    {
+      "name": "CallPrompt",
+      "label": "Prompt de chamada",
+      "requestTerm": [
+        "呼叫代理",
+        "外呼提示",
+        "Call Agent"
+      ],
+      "primaryField": "name",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Prompt",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "workspace",
+          "label": "Workspace (agente de mensagens)",
+          "type": "relation",
+          "relationEntity": "Workspace",
+          "required": true
+        },
+        {
+          "name": "triggerStatus",
+          "label": "Dispara quando o lead entra em",
+          "type": "select",
+          "required": true,
+          "options": [
+            "ligação",
+            "qualificado",
+            "contato"
+          ]
+        },
+        {
+          "name": "voice",
+          "label": "Voz (ElevenLabs)",
+          "type": "select",
+          "required": true,
+          "options": [
+            "Masculina",
+            "Feminina"
+          ]
+        },
+        {
+          "name": "phase",
+          "label": "Fase",
+          "type": "select",
+          "options": [
+            "Fase 2",
+            "Fase 3",
+            "Fase 4",
+            "Fase 5"
+          ]
+        },
+        {
+          "name": "script",
+          "label": "Roteiro",
+          "type": "longText",
+          "required": true
+        },
+        {
+          "name": "active",
+          "label": "Ativo",
+          "type": "boolean"
+        },
+        {
+          "name": "callCount",
+          "label": "Chamadas realizadas",
+          "type": "number",
+          "derived": true,
+          "rollup": {
+            "entity": "CallRecord",
+            "via": "prompt",
+            "aggregate": "count"
+          }
+        }
+      ]
+    },
+    {
+      "name": "CallRecord",
+      "label": "Chamada",
+      "requestTerm": [
+        "通话转录",
+        "call_transcriptions",
+        "自动外呼",
+        "语音外呼"
+      ],
+      "primaryField": "code",
+      "fields": [
+        {
+          "name": "code",
+          "label": "Chamada",
+          "type": "text",
+          "required": true,
+          "sourceType": "autonumber",
+          "autonumberFormat": {
+            "prefix": "LIG-",
+            "date": "YYYYMM",
+            "separator": "-",
+            "padding": 4
+          }
+        },
+        {
+          "name": "lead",
+          "label": "Lead",
+          "type": "relation",
+          "relationEntity": "Lead",
+          "required": true
+        },
+        {
+          "name": "prompt",
+          "label": "Prompt",
+          "type": "relation",
+          "relationEntity": "CallPrompt",
+          "required": false
+        },
+        {
+          "name": "scheduledAt",
+          "label": "Agendada para",
+          "type": "datetime",
+          "required": true
+        },
+        {
+          "name": "durationSeconds",
+          "label": "Duração (s)",
+          "type": "number",
+          "validation": {
+            "min": 0,
+            "max": 7200
+          }
+        },
+        {
+          "name": "outcome",
+          "label": "Resultado",
+          "type": "select",
+          "options": [
+            "Atendida",
+            "Caixa postal",
+            "Sem resposta",
+            "Número inválido"
+          ]
+        },
+        {
+          "name": "status",
+          "label": "Status",
+          "type": "status",
+          "options": [
+            {
+              "value": "Agendada",
+              "category": "pending"
+            },
+            {
+              "value": "Em andamento",
+              "category": "info"
+            },
+            {
+              "value": "Concluída",
+              "category": "positive"
+            },
+            {
+              "value": "Falhou",
+              "category": "negative"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "Agendada",
+              "to": "Em andamento",
+              "label": "Iniciar chamada",
+              "sideEffects": {
+                "startedAt": "{{ $now }}"
+              }
+            },
+            {
+              "from": "Em andamento",
+              "to": "Concluída",
+              "label": "Encerrar e transcrever",
+              "sideEffects": {
+                "endedAt": "{{ $now }}",
+                "transcriptionStatus": "Transcrita"
+              }
+            },
+            {
+              "from": "Em andamento",
+              "to": "Falhou",
+              "label": "Registrar falha",
+              "requireFields": [
+                "failureReason"
+              ]
+            },
+            {
+              "from": "Agendada",
+              "to": "Falhou",
+              "label": "Registrar falha",
+              "requireFields": [
+                "failureReason"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "startedAt",
+          "label": "Iniciada em",
+          "type": "datetime"
+        },
+        {
+          "name": "endedAt",
+          "label": "Encerrada em",
+          "type": "datetime"
+        },
+        {
+          "name": "transcriptionStatus",
+          "label": "Transcrição",
+          "type": "select",
+          "options": [
+            {
+              "value": "Pendente",
+              "category": "pending"
+            },
+            {
+              "value": "Transcrita",
+              "category": "positive"
+            },
+            {
+              "value": "Sem áudio",
+              "category": "neutral"
+            }
+          ]
+        },
+        {
+          "name": "transcription",
+          "label": "Texto da transcrição",
+          "type": "longText"
+        },
+        {
+          "name": "audioFile",
+          "label": "Áudio",
+          "type": "file"
+        },
+        {
+          "name": "failureReason",
+          "label": "Motivo da falha",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "name": "Plan",
+      "label": "Plano de assinatura",
+      "requestTerm": [
+        "订阅计划",
+        "订阅",
+        "Plano"
+      ],
+      "primaryField": "name",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Plano",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "price",
+          "label": "Preço mensal",
+          "type": "currency",
+          "required": true,
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "billingCycle",
+          "label": "Ciclo",
+          "type": "select",
+          "required": true,
+          "options": [
+            "Mensal",
+            "Trimestral",
+            "Anual"
+          ]
+        },
+        {
+          "name": "maxUsers",
+          "label": "Usuários inclusos",
+          "type": "number",
+          "validation": {
+            "min": 1,
+            "max": 10000
+          }
+        },
+        {
+          "name": "includesHarvey",
+          "label": "Inclui Harvey (IA)",
+          "type": "boolean"
+        },
+        {
+          "name": "includesCallAgent",
+          "label": "Inclui call agent",
+          "type": "boolean"
+        },
+        {
+          "name": "features",
+          "label": "Recursos",
+          "type": "longText"
+        },
+        {
+          "name": "cover",
+          "label": "Imagem",
+          "type": "image"
+        },
+        {
+          "name": "active",
+          "label": "Disponível para venda",
+          "type": "boolean"
+        },
+        {
+          "name": "subscriberCount",
+          "label": "Assinantes ativos",
+          "type": "number",
+          "derived": true,
+          "rollup": {
+            "entity": "Subscription",
+            "via": "plan",
+            "aggregate": "count",
+            "where": {
+              "field": "status",
+              "equals": "Ativa"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Subscription",
+      "label": "Assinatura",
+      "requestTerm": [
+        "订阅",
+        "购买订阅计划",
+        "付费"
+      ],
+      "primaryField": "code",
+      "fields": [
+        {
+          "name": "code",
+          "label": "Assinatura",
+          "type": "text",
+          "required": true,
+          "sourceType": "autonumber",
+          "autonumberFormat": {
+            "prefix": "AS-",
+            "date": "YYYYMM",
+            "separator": "-",
+            "padding": 4
+          }
+        },
+        {
+          "name": "account",
+          "label": "Conta",
+          "type": "relation",
+          "relationEntity": "Account",
+          "required": true
+        },
+        {
+          "name": "plan",
+          "label": "Plano",
+          "type": "relation",
+          "relationEntity": "Plan",
+          "required": true
+        },
+        {
+          "name": "amount",
+          "label": "Valor",
+          "type": "currency",
+          "required": true,
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "paymentMethod",
+          "label": "Forma de pagamento",
+          "type": "select",
+          "required": true,
+          "options": [
+            "Cartão de crédito",
+            "Pix",
+            "Boleto"
+          ]
+        },
+        {
+          "name": "startedOn",
+          "label": "Início",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "renewsOn",
+          "label": "Próxima renovação",
+          "type": "date"
+        },
+        {
+          "name": "status",
+          "label": "Status",
+          "type": "status",
+          "options": [
+            {
+              "value": "Aguardando pagamento",
+              "category": "pending"
+            },
+            {
+              "value": "Ativa",
+              "category": "positive"
+            },
+            {
+              "value": "Inadimplente",
+              "category": "negative"
+            },
+            {
+              "value": "Cancelada",
+              "category": "neutral"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "Aguardando pagamento",
+              "to": "Ativa",
+              "label": "Confirmar pagamento",
+              "sideEffects": {
+                "activatedAt": "{{ $now }}"
+              }
+            },
+            {
+              "from": "Ativa",
+              "to": "Inadimplente",
+              "label": "Marcar inadimplência"
+            },
+            {
+              "from": "Inadimplente",
+              "to": "Ativa",
+              "label": "Regularizar"
+            },
+            {
+              "from": "Ativa",
+              "to": "Cancelada",
+              "label": "Cancelar",
+              "requireFields": [
+                "cancelReason"
+              ],
+              "sideEffects": {
+                "cancelledAt": "{{ $now }}"
+              }
+            },
+            {
+              "from": "Inadimplente",
+              "to": "Cancelada",
+              "label": "Cancelar",
+              "requireFields": [
+                "cancelReason"
+              ],
+              "sideEffects": {
+                "cancelledAt": "{{ $now }}"
+              }
+            }
+          ]
+        },
+        {
+          "name": "activatedAt",
+          "label": "Ativada em",
+          "type": "datetime"
+        },
+        {
+          "name": "cancelledAt",
+          "label": "Cancelada em",
+          "type": "datetime"
+        },
+        {
+          "name": "cancelReason",
+          "label": "Motivo do cancelamento",
+          "type": "text"
+        },
+        {
+          "name": "paidTotal",
+          "label": "Total pago",
+          "type": "currency",
+          "derived": true,
+          "rollup": {
+            "entity": "Payment",
+            "via": "subscription",
+            "aggregate": "sum",
+            "field": "amount",
+            "where": {
+              "field": "status",
+              "equals": "Aprovado"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Payment",
+      "label": "Pagamento",
+      "requestTerm": [
+        "支付",
+        "支付网关",
+        "付费"
+      ],
+      "primaryField": "code",
+      "fields": [
+        {
+          "name": "code",
+          "label": "Pagamento",
+          "type": "text",
+          "required": true,
+          "sourceType": "autonumber",
+          "autonumberFormat": {
+            "prefix": "PG-",
+            "date": "YYYYMM",
+            "separator": "-",
+            "padding": 4
+          }
+        },
+        {
+          "name": "subscription",
+          "label": "Assinatura",
+          "type": "relation",
+          "relationEntity": "Subscription",
+          "required": true
+        },
+        {
+          "name": "account",
+          "label": "Conta",
+          "type": "relation",
+          "relationEntity": "Account",
+          "required": true
+        },
+        {
+          "name": "amount",
+          "label": "Valor",
+          "type": "currency",
+          "required": true,
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "gateway",
+          "label": "Gateway",
+          "type": "select",
+          "required": true,
+          "options": [
+            "Stripe",
+            "Pagar.me",
+            "Asaas",
+            "Mercado Pago"
+          ]
+        },
+        {
+          "name": "method",
+          "label": "Forma",
+          "type": "select",
+          "options": [
+            "Cartão de crédito",
+            "Pix",
+            "Boleto"
+          ]
+        },
+        {
+          "name": "paidAt",
+          "label": "Data",
+          "type": "datetime",
+          "required": true
+        },
+        {
+          "name": "gatewayReference",
+          "label": "Referência no gateway",
+          "type": "text"
+        },
+        {
+          "name": "status",
+          "label": "Status",
+          "type": "select",
+          "required": true,
+          "options": [
+            {
+              "value": "Aprovado",
+              "category": "positive"
+            },
+            {
+              "value": "Pendente",
+              "category": "pending"
+            },
+            {
+              "value": "Recusado",
+              "category": "negative"
+            },
+            {
+              "value": "Estornado",
+              "category": "neutral"
+            }
+          ]
+        },
+        {
+          "name": "emailSent",
+          "label": "E-mail de confirmação enviado",
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "name": "AcademyContent",
+      "label": "Conteúdo da Academia",
+      "requestTerm": [
+        "培训模块",
+        "Academia",
+        "商业内容"
+      ],
+      "primaryField": "title",
+      "fields": [
+        {
+          "name": "title",
+          "label": "Título",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "kind",
+          "label": "Formato",
+          "type": "select",
+          "required": true,
+          "options": [
+            "Vídeo",
+            "Artigo",
+            "Curso",
+            "Webinar"
+          ]
+        },
+        {
+          "name": "topic",
+          "label": "Tema",
+          "type": "select",
+          "options": [
+            "Atendimento",
+            "Vendas",
+            "Harvey (IA)",
+            "Canais",
+            "Financeiro"
+          ]
+        },
+        {
+          "name": "summary",
+          "label": "Resumo",
+          "type": "longText"
+        },
+        {
+          "name": "cover",
+          "label": "Capa",
+          "type": "image"
+        },
+        {
+          "name": "link",
+          "label": "Link",
+          "type": "url"
+        },
+        {
+          "name": "durationMinutes",
+          "label": "Duração (min)",
+          "type": "number",
+          "validation": {
+            "min": 1,
+            "max": 600
+          }
+        },
+        {
+          "name": "publishedOn",
+          "label": "Publicado em",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "status",
+          "label": "Status",
+          "type": "select",
+          "required": true,
+          "options": [
+            {
+              "value": "Publicado",
+              "category": "positive"
+            },
+            {
+              "value": "Rascunho",
+              "category": "pending"
+            },
+            {
+              "value": "Arquivado",
+              "category": "neutral"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ServerStatus",
+      "label": "Servidor (Azure)",
+      "requestTerm": [
+        "监控",
+        "Azure",
+        "服务器状态"
+      ],
+      "primaryField": "name",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Servidor",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "region",
+          "label": "Região",
+          "type": "select",
+          "options": [
+            "Brazil South",
+            "Brazil Southeast",
+            "East US"
+          ]
+        },
+        {
+          "name": "service",
+          "label": "Serviço",
+          "type": "select",
+          "options": [
+            "API",
+            "Chat",
+            "Banco de dados",
+            "Call agent",
+            "Fila de e-mails"
+          ]
+        },
+        {
+          "name": "status",
+          "label": "Status",
+          "type": "status",
+          "options": [
+            {
+              "value": "Online",
+              "category": "positive"
+            },
+            {
+              "value": "Degradado",
+              "category": "warning"
+            },
+            {
+              "value": "Offline",
+              "category": "negative"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "Online",
+              "to": "Degradado",
+              "label": "Registrar degradação",
+              "sideEffects": {
+                "incidentStartedAt": "{{ $now }}"
+              }
+            },
+            {
+              "from": "Online",
+              "to": "Offline",
+              "label": "Registrar queda",
+              "sideEffects": {
+                "incidentStartedAt": "{{ $now }}"
+              }
+            },
+            {
+              "from": "Degradado",
+              "to": "Offline",
+              "label": "Registrar queda"
+            },
+            {
+              "from": "Degradado",
+              "to": "Online",
+              "label": "Marcar como recuperado",
+              "sideEffects": {
+                "recoveredAt": "{{ $now }}"
+              }
+            },
+            {
+              "from": "Offline",
+              "to": "Online",
+              "label": "Marcar como recuperado",
+              "sideEffects": {
+                "recoveredAt": "{{ $now }}"
+              }
+            }
+          ]
+        },
+        {
+          "name": "checkedAt",
+          "label": "Última verificação",
+          "type": "datetime",
+          "required": true
+        },
+        {
+          "name": "cpuPercent",
+          "label": "CPU (%)",
+          "type": "number",
+          "validation": {
+            "min": 0,
+            "max": 100
+          }
+        },
+        {
+          "name": "memoryPercent",
+          "label": "Memória (%)",
+          "type": "number",
+          "validation": {
+            "min": 0,
+            "max": 100
+          }
+        },
+        {
+          "name": "incidentStartedAt",
+          "label": "Incidente desde",
+          "type": "datetime"
+        },
+        {
+          "name": "recoveredAt",
+          "label": "Recuperado em",
+          "type": "datetime"
+        },
+        {
+          "name": "notes",
+          "label": "Observações",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "name": "EmailTemplate",
+      "label": "Modelo de e-mail",
+      "requestTerm": [
+        "邮件服务",
+        "模板邮件",
+        "验证码邮件",
+        "SendGrid"
+      ],
+      "primaryField": "name",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Modelo",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "kind",
+          "label": "Tipo",
+          "type": "select",
+          "required": true,
+          "options": [
+            "Código de verificação",
+            "Boas-vindas",
+            "Confirmação de pagamento",
+            "Recuperação de serviço",
+            "Convite de membro"
+          ]
+        },
+        {
+          "name": "subject",
+          "label": "Assunto",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "body",
+          "label": "Corpo (acentuação preservada)",
+          "type": "longText",
+          "required": true
+        },
+        {
+          "name": "provider",
+          "label": "Provedor",
+          "type": "select",
+          "options": [
+            "SendGrid",
+            "Resend"
+          ]
+        },
+        {
+          "name": "active",
+          "label": "Ativo",
+          "type": "boolean"
+        }
+      ]
+    }
+  ],
+  "roles": {
+    "defaultRole": "operador",
+    "roles": {
+      "admin": {
+        "label": "Administrador",
+        "access": "*"
+      },
+      "gestor": {
+        "label": "Gestor",
+        "entities": {
+          "Account": [
+            "read"
+          ],
+          "Workspace": [
+            "read",
+            "update"
+          ],
+          "Member": [
+            "read",
+            "create",
+            "update"
+          ],
+          "Customer": [
+            "read",
+            "create",
+            "update"
+          ],
+          "Lead": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "transitions": true,
+            "actions": true
+          },
+          "Ticket": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "transitions": true,
+            "actions": true
+          },
+          "Message": [
+            "read",
+            "create"
+          ],
+          "CallPrompt": [
+            "read",
+            "create",
+            "update"
+          ],
+          "CallRecord": {
+            "read": true,
+            "create": true,
+            "transitions": true
+          },
+          "Plan": [
+            "read"
+          ],
+          "Subscription": [
+            "read"
+          ],
+          "Payment": [
+            "read"
+          ],
+          "AcademyContent": [
+            "read"
+          ],
+          "ServerStatus": [
+            "read"
+          ]
+        }
+      },
+      "coordenador": {
+        "label": "Coordenador",
+        "entities": {
+          "Workspace": [
+            "read"
+          ],
+          "Member": [
+            "read"
+          ],
+          "Customer": [
+            "read",
+            "create",
+            "update"
+          ],
+          "Lead": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "transitions": true,
+            "actions": true
+          },
+          "Ticket": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "transitions": true,
+            "actions": true
+          },
+          "Message": [
+            "read",
+            "create"
+          ],
+          "CallPrompt": [
+            "read"
+          ],
+          "CallRecord": {
+            "read": true,
+            "transitions": true
+          },
+          "AcademyContent": [
+            "read"
+          ],
+          "ServerStatus": [
+            "read"
+          ],
+          "Account": [
+            "read"
+          ]
+        }
+      },
+      "operador": {
+        "label": "Operador",
+        "entities": {
+          "Customer": [
+            "read"
+          ],
+          "Lead": {
+            "read": true,
+            "update": true,
+            "transitions": true
+          },
+          "Ticket": {
+            "read": true,
+            "update": true,
+            "transitions": true
+          },
+          "Message": [
+            "read",
+            "create"
+          ],
+          "CallRecord": [
+            "read"
+          ],
+          "AcademyContent": [
+            "read"
+          ]
+        }
+      },
+      "cliente": {
+        "label": "Cliente",
+        "subject": {
+          "entity": "Customer"
+        },
+        "entities": {
+          "Ticket": {
+            "read": "record.customer == user.id",
+            "create": true
+          },
+          "Message": {
+            "read": true,
+            "scope": "own",
+            "create": true
+          },
+          "Plan": [
+            "read"
+          ],
+          "Subscription": {
+            "read": "record.account == user.id"
+          },
+          "AcademyContent": [
+            "read"
+          ]
+        }
+      }
+    }
+  },
+  "integrations": [
+    {
+      "id": "email",
+      "kind": "smtp",
+      "label": "E-mail transacional (SendGrid / Resend)",
+      "config": {
+        "hostEnv": "SMTP_HOST",
+        "portEnv": "SMTP_PORT",
+        "userEnv": "SMTP_USER",
+        "passwordEnv": "SMTP_PASSWORD",
+        "fromEnv": "SMTP_FROM",
+        "recipientFromPayload": true
+      }
+    },
+    {
+      "id": "telephony",
+      "kind": "webhook",
+      "label": "Call agent (telefonia + ElevenLabs)",
+      "config": {
+        "urlEnv": "CALL_AGENT_WEBHOOK_URL",
+        "secretEnv": "CALL_AGENT_WEBHOOK_SECRET"
+      }
+    },
+    {
+      "id": "gateway",
+      "kind": "webhook",
+      "label": "Gateway de pagamento",
+      "config": {
+        "urlEnv": "PAYMENT_GATEWAY_WEBHOOK_URL",
+        "secretEnv": "PAYMENT_GATEWAY_WEBHOOK_SECRET"
+      }
+    }
+  ],
+  "actions": [
+    {
+      "id": "trigger-call",
+      "label": "Disparar ligação automática",
+      "entity": "Lead",
+      "type": "run_workflow",
+      "workflowId": "wf-trigger-call"
+    },
+    {
+      "id": "notify-recovery",
+      "label": "Notificar recuperação aos usuários",
+      "entity": "ServerStatus",
+      "type": "run_workflow",
+      "workflowId": "wf-notify-recovery"
+    },
+    {
+      "id": "send-invite",
+      "label": "Enviar convite por e-mail",
+      "entity": "Member",
+      "type": "run_workflow",
+      "workflowId": "wf-send-invite"
+    },
+    {
+      "id": "send-payment-email",
+      "label": "Enviar confirmação por e-mail",
+      "entity": "Payment",
+      "type": "run_workflow",
+      "workflowId": "wf-payment-email"
+    }
+  ],
+  "workflows": [
+    {
+      "id": "wf-trigger-call",
+      "label": "Disparar ligação do call agent",
+      "enabled": true,
+      "trigger": {
+        "type": "record_command",
+        "entity": "Lead",
+        "actionId": "trigger-call",
+        "label": "Disparar ligação automática"
+      },
+      "steps": [
+        {
+          "id": "call",
+          "type": "create_record",
+          "entity": "CallRecord",
+          "values": {
+            "lead": "$record.id",
+            "scheduledAt": "$now",
+            "status": "Agendada",
+            "transcriptionStatus": "Pendente"
+          }
+        },
+        {
+          "id": "hook",
+          "type": "notify",
+          "integration": "telephony",
+          "title": "Ligação para {{name}}",
+          "body": "Lead {{name}} ({{phone}}) entrou em {{status}}; disparar prompt do call agent."
+        }
+      ]
+    },
+    {
+      "id": "wf-notify-recovery",
+      "label": "Avisar usuários que o serviço voltou",
+      "enabled": true,
+      "trigger": {
+        "type": "record_command",
+        "entity": "ServerStatus",
+        "actionId": "notify-recovery",
+        "label": "Notificar recuperação aos usuários"
+      },
+      "steps": [
+        {
+          "id": "mail",
+          "type": "notify",
+          "integration": "email",
+          "title": "Serviço {{name}} restabelecido",
+          "body": "O servidor {{name}} ({{service}}) voltou a operar normalmente em {{recoveredAt}}."
+        }
+      ]
+    },
+    {
+      "id": "wf-send-invite",
+      "label": "Convite de membro por e-mail",
+      "enabled": true,
+      "trigger": {
+        "type": "record_command",
+        "entity": "Member",
+        "actionId": "send-invite",
+        "label": "Enviar convite por e-mail"
+      },
+      "steps": [
+        {
+          "id": "mail",
+          "type": "notify",
+          "integration": "email",
+          "title": "Você foi convidado para o AdvTech",
+          "body": "Olá {{name}}, seu acesso como {{memberRole}} no workspace {{workspace}} está pronto. Confirme o código de verificação enviado para {{email}}."
+        }
+      ]
+    },
+    {
+      "id": "wf-payment-email",
+      "label": "Confirmação de pagamento por e-mail",
+      "enabled": true,
+      "trigger": {
+        "type": "record_command",
+        "entity": "Payment",
+        "actionId": "send-payment-email",
+        "label": "Enviar confirmação por e-mail"
+      },
+      "steps": [
+        {
+          "id": "mail",
+          "type": "notify",
+          "integration": "email",
+          "title": "Pagamento {{code}} confirmado",
+          "body": "Recebemos R$ {{amount}} via {{gateway}} para a assinatura {{subscription}}. Obrigado!"
+        },
+        {
+          "id": "flag",
+          "type": "update_record",
+          "entity": "Payment",
+          "values": {
+            "emailSent": true
+          }
+        }
+      ]
+    }
+  ],
+  "reports": [
+    {
+      "id": "monthly-operations",
+      "label": "Relatório mensal de atendimento e receita",
+      "roles": [
+        "admin",
+        "gestor"
+      ],
+      "currency": "BRL",
+      "sources": [
+        {
+          "key": "tickets",
+          "entity": "Ticket",
+          "aggregate": "count",
+          "dateField": "openedAt"
+        },
+        {
+          "key": "resolved",
+          "entity": "Ticket",
+          "aggregate": "count",
+          "dateField": "openedAt",
+          "where": [
+            {
+              "field": "status",
+              "operator": "in",
+              "value": [
+                "Resolvido",
+                "Fechado"
+              ]
+            }
+          ]
+        },
+        {
+          "key": "calls",
+          "entity": "CallRecord",
+          "aggregate": "count",
+          "dateField": "scheduledAt"
+        },
+        {
+          "key": "revenue",
+          "entity": "Payment",
+          "field": "amount",
+          "dateField": "paidAt",
+          "where": [
+            {
+              "field": "status",
+              "operator": "==",
+              "value": "Aprovado"
+            }
+          ]
+        }
+      ],
+      "columns": [
+        {
+          "key": "tickets",
+          "label": "Chamados abertos"
+        },
+        {
+          "key": "resolved",
+          "label": "Resolvidos/fechados"
+        },
+        {
+          "key": "calls",
+          "label": "Ligações"
+        },
+        {
+          "key": "revenue",
+          "label": "Receita aprovada (R$)"
+        }
+      ]
+    }
+  ],
+  "documents": [
+    {
+      "id": "payment-receipt",
+      "entity": "Payment",
+      "label": "Recibo de pagamento",
+      "kind": "receipt",
+      "roles": [
+        "admin",
+        "gestor"
+      ],
+      "fields": [
+        {
+          "label": "Pagamento",
+          "field": "code"
+        },
+        {
+          "label": "Conta",
+          "field": "account"
+        },
+        {
+          "label": "Assinatura",
+          "field": "subscription"
+        },
+        {
+          "label": "Valor",
+          "field": "amount"
+        },
+        {
+          "label": "Gateway",
+          "field": "gateway"
+        },
+        {
+          "label": "Forma",
+          "field": "method"
+        },
+        {
+          "label": "Data",
+          "field": "paidAt"
+        },
+        {
+          "label": "Status",
+          "field": "status"
+        }
+      ]
+    },
+    {
+      "id": "call-transcript",
+      "entity": "CallRecord",
+      "label": "Transcrição da chamada",
+      "kind": "receipt",
+      "roles": [
+        "admin",
+        "gestor",
+        "coordenador"
+      ],
+      "fields": [
+        {
+          "label": "Chamada",
+          "field": "code"
+        },
+        {
+          "label": "Lead",
+          "field": "lead"
+        },
+        {
+          "label": "Prompt",
+          "field": "prompt"
+        },
+        {
+          "label": "Agendada para",
+          "field": "scheduledAt"
+        },
+        {
+          "label": "Duração (s)",
+          "field": "durationSeconds"
+        },
+        {
+          "label": "Resultado",
+          "field": "outcome"
+        },
+        {
+          "label": "Transcrição",
+          "field": "transcription"
+        }
+      ]
+    }
+  ],
+  "queries": [
+    {
+      "id": "open-tickets",
+      "label": "Chamados em aberto",
+      "source": "Ticket",
+      "where": "record.status == \"Aberto\" || record.status == \"Em atendimento\" || record.status == \"Aguardando cliente\""
+    },
+    {
+      "id": "urgent-tickets",
+      "label": "Chamados urgentes",
+      "source": "Ticket",
+      "where": "record.priority == \"Urgente\""
+    },
+    {
+      "id": "leads-call",
+      "label": "Leads em ligação",
+      "source": "Lead",
+      "where": "record.status == \"ligação\""
+    },
+    {
+      "id": "active-subscriptions",
+      "label": "Assinaturas ativas",
+      "source": "Subscription",
+      "where": "record.status == \"Ativa\""
+    },
+    {
+      "id": "servers-down",
+      "label": "Servidores com incidente",
+      "source": "ServerStatus",
+      "where": "record.status != \"Online\""
+    },
+    {
+      "id": "active-accounts",
+      "label": "Contas ativas",
+      "source": "Account",
+      "where": "record.status == \"Ativa\""
+    }
+  ],
+  "rules": {
+    "validation": {
+      "member-email-unique": {
+        "type": "validation",
+        "entity": "Member",
+        "effect": {
+          "unique": [
+            "email"
+          ],
+          "message": "Já existe um usuário com este e-mail"
+        }
+      },
+      "account-cnpj-unique": {
+        "type": "validation",
+        "entity": "Account",
+        "effect": {
+          "unique": [
+            "cnpj"
+          ],
+          "message": "Já existe uma conta com este CNPJ"
+        }
+      }
+    }
+  },
+  "views": [
+    {
+      "id": "dashboard",
+      "title": "Painel",
+      "type": "Dashboard",
+      "entities": [
+        "Ticket",
+        "Lead",
+        "Subscription",
+        "ServerStatus"
+      ],
+      "metrics": [
+        {
+          "id": "m-open",
+          "label": "Chamados em aberto",
+          "entity": "Ticket",
+          "aggregate": "count",
+          "query": "open-tickets"
+        },
+        {
+          "id": "m-urgent",
+          "label": "Urgentes",
+          "entity": "Ticket",
+          "aggregate": "count",
+          "query": "urgent-tickets"
+        },
+        {
+          "id": "m-leads-call",
+          "label": "Leads em ligação",
+          "entity": "Lead",
+          "aggregate": "count",
+          "query": "leads-call"
+        },
+        {
+          "id": "m-subs",
+          "label": "Assinaturas ativas",
+          "entity": "Subscription",
+          "aggregate": "count",
+          "query": "active-subscriptions"
+        },
+        {
+          "id": "m-down",
+          "label": "Servidores com incidente",
+          "entity": "ServerStatus",
+          "aggregate": "count",
+          "query": "servers-down"
+        }
+      ],
+      "charts": [
+        {
+          "id": "tickets-by-channel",
+          "title": "Chamados por canal",
+          "entity": "Ticket",
+          "xField": "channel",
+          "chartType": "donut",
+          "aggregate": "count"
+        },
+        {
+          "id": "revenue-by-month",
+          "title": "Receita aprovada por mês",
+          "entity": "Payment",
+          "xField": "paidAt",
+          "chartType": "bar",
+          "aggregate": "sum",
+          "yField": "amount"
+        }
+      ]
+    },
+    {
+      "id": "accounts",
+      "title": "Contas empresariais",
+      "type": "EntityList",
+      "entity": "Account",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "name",
+        "cnpj",
+        "segment",
+        "contactEmail",
+        "status",
+        "createdOn",
+        "workspaceCount",
+        "openTickets",
+        "paidTotal"
+      ],
+      "filterFields": [
+        "segment",
+        "status"
+      ]
+    },
+    {
+      "id": "workspaces",
+      "title": "Workspaces",
+      "type": "EntityList",
+      "entity": "Workspace",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "name",
+        "account",
+        "channelWhatsapp",
+        "channelTelegram",
+        "channelDiscord",
+        "harveyEnabled",
+        "harveyVoice",
+        "status",
+        "memberCount",
+        "openTickets"
+      ],
+      "filterFields": [
+        "account",
+        "status"
+      ]
+    },
+    {
+      "id": "members",
+      "title": "Usuários e papéis",
+      "type": "EntityList",
+      "entity": "Member",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "name",
+        "email",
+        "workspace",
+        "memberRole",
+        "status",
+        "invitedOn",
+        "lastLoginAt",
+        "openTickets"
+      ],
+      "filterFields": [
+        "workspace",
+        "memberRole",
+        "status"
+      ]
+    },
+    {
+      "id": "customers",
+      "title": "Clientes finais",
+      "type": "EntityList",
+      "entity": "Customer",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "name",
+        "email",
+        "phone",
+        "account",
+        "preferredChannel",
+        "appInstalled",
+        "status",
+        "ticketCount"
+      ],
+      "filterFields": [
+        "account",
+        "preferredChannel",
+        "status"
+      ]
+    },
+    {
+      "id": "leads",
+      "title": "Leads",
+      "type": "KanbanBoard",
+      "entity": "Lead",
+      "stateField": "status",
+      "colorField": "status",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "name",
+        "company",
+        "phone",
+        "workspace",
+        "source",
+        "responsible",
+        "status",
+        "callCount"
+      ]
+    },
+    {
+      "id": "tickets",
+      "title": "Chamados",
+      "type": "EntityList",
+      "entity": "Ticket",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "code",
+        "subject",
+        "customer",
+        "workspace",
+        "channel",
+        "category",
+        "priority",
+        "assignee",
+        "openedAt",
+        "dueAt",
+        "status"
+      ],
+      "filterFields": [
+        "workspace",
+        "channel",
+        "category",
+        "priority",
+        "status",
+        "openedAt"
+      ],
+      "colorField": "priority"
+    },
+    {
+      "id": "ticket-board",
+      "title": "Fila de atendimento",
+      "type": "KanbanBoard",
+      "entity": "Ticket",
+      "stateField": "status",
+      "colorField": "priority",
+      "actions": [
+        "create",
+        "update"
+      ],
+      "columns": [
+        "code",
+        "subject",
+        "customer",
+        "priority",
+        "assignee",
+        "channel"
+      ]
+    },
+    {
+      "id": "messages",
+      "title": "Conversas",
+      "type": "EntityList",
+      "entity": "Message",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "sentAt",
+        "ticket",
+        "sender",
+        "channel",
+        "summary",
+        "voiceMessage"
+      ],
+      "filterFields": [
+        "ticket",
+        "sender",
+        "channel"
+      ]
+    },
+    {
+      "id": "call-prompts",
+      "title": "Call agent · Prompts",
+      "type": "EntityList",
+      "entity": "CallPrompt",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "name",
+        "workspace",
+        "triggerStatus",
+        "voice",
+        "phase",
+        "active",
+        "callCount"
+      ],
+      "filterFields": [
+        "workspace",
+        "triggerStatus",
+        "voice",
+        "active"
+      ]
+    },
+    {
+      "id": "calls",
+      "title": "Chamadas e transcrições",
+      "type": "EntityList",
+      "entity": "CallRecord",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "code",
+        "lead",
+        "prompt",
+        "scheduledAt",
+        "durationSeconds",
+        "outcome",
+        "transcriptionStatus",
+        "status"
+      ],
+      "filterFields": [
+        "prompt",
+        "outcome",
+        "transcriptionStatus",
+        "status",
+        "scheduledAt"
+      ],
+      "colorField": "status"
+    },
+    {
+      "id": "plans",
+      "title": "Planos",
+      "type": "GalleryView",
+      "entity": "Plan",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "cover",
+        "name",
+        "price",
+        "billingCycle",
+        "maxUsers",
+        "includesHarvey",
+        "includesCallAgent",
+        "active",
+        "subscriberCount"
+      ],
+      "filterFields": [
+        "billingCycle",
+        "active"
+      ]
+    },
+    {
+      "id": "subscriptions",
+      "title": "Assinaturas",
+      "type": "EntityList",
+      "entity": "Subscription",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "code",
+        "account",
+        "plan",
+        "amount",
+        "paymentMethod",
+        "startedOn",
+        "renewsOn",
+        "status",
+        "paidTotal"
+      ],
+      "filterFields": [
+        "plan",
+        "paymentMethod",
+        "status"
+      ],
+      "colorField": "status"
+    },
+    {
+      "id": "payments",
+      "title": "Pagamentos",
+      "type": "EntityList",
+      "entity": "Payment",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "code",
+        "account",
+        "subscription",
+        "amount",
+        "gateway",
+        "method",
+        "paidAt",
+        "status",
+        "emailSent"
+      ],
+      "filterFields": [
+        "gateway",
+        "method",
+        "status",
+        "paidAt"
+      ]
+    },
+    {
+      "id": "academy",
+      "title": "Academia",
+      "type": "GalleryView",
+      "entity": "AcademyContent",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "cover",
+        "title",
+        "kind",
+        "topic",
+        "durationMinutes",
+        "publishedOn",
+        "status"
+      ],
+      "filterFields": [
+        "kind",
+        "topic",
+        "status"
+      ]
+    },
+    {
+      "id": "monitoring",
+      "title": "Monitoramento Azure",
+      "type": "EntityList",
+      "entity": "ServerStatus",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "name",
+        "service",
+        "region",
+        "status",
+        "checkedAt",
+        "cpuPercent",
+        "memoryPercent",
+        "incidentStartedAt",
+        "recoveredAt"
+      ],
+      "filterFields": [
+        "service",
+        "region",
+        "status"
+      ],
+      "colorField": "status"
+    },
+    {
+      "id": "email-templates",
+      "title": "Modelos de e-mail",
+      "type": "EntityList",
+      "entity": "EmailTemplate",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "name",
+        "kind",
+        "subject",
+        "provider",
+        "active"
+      ],
+      "filterFields": [
+        "kind",
+        "provider",
+        "active"
+      ]
+    },
+    {
+      "id": "monthly-report",
+      "title": "Relatório mensal",
+      "type": "Dashboard",
+      "systemResource": "report",
+      "reportId": "monthly-operations",
+      "entities": [
+        "Ticket",
+        "CallRecord",
+        "Payment"
+      ]
+    }
+  ],
+  "navigation": [
+    {
+      "label": "Painel",
+      "view": "dashboard",
+      "group": "Visão geral"
+    },
+    {
+      "label": "Chamados",
+      "view": "tickets",
+      "group": "Atendimento",
+      "roles": [
+        "admin",
+        "gestor",
+        "coordenador",
+        "operador",
+        "cliente"
+      ]
+    },
+    {
+      "label": "Fila de atendimento",
+      "view": "ticket-board",
+      "group": "Atendimento",
+      "roles": [
+        "admin",
+        "gestor",
+        "coordenador",
+        "operador",
+        "cliente"
+      ]
+    },
+    {
+      "label": "Conversas",
+      "view": "messages",
+      "group": "Atendimento",
+      "roles": [
+        "admin",
+        "gestor",
+        "coordenador",
+        "operador",
+        "cliente"
+      ]
+    },
+    {
+      "label": "Clientes finais",
+      "view": "customers",
+      "group": "Atendimento",
+      "roles": [
+        "admin",
+        "gestor",
+        "coordenador",
+        "operador"
+      ]
+    },
+    {
+      "label": "Leads",
+      "view": "leads",
+      "group": "Comercial",
+      "roles": [
+        "admin",
+        "gestor",
+        "coordenador",
+        "operador"
+      ]
+    },
+    {
+      "label": "Call agent · Prompts",
+      "view": "call-prompts",
+      "group": "Comercial",
+      "roles": [
+        "admin",
+        "gestor",
+        "coordenador"
+      ]
+    },
+    {
+      "label": "Chamadas e transcrições",
+      "view": "calls",
+      "group": "Comercial",
+      "roles": [
+        "admin",
+        "gestor",
+        "coordenador",
+        "operador"
+      ]
+    },
+    {
+      "label": "Contas empresariais",
+      "view": "accounts",
+      "group": "Administração",
+      "roles": [
+        "admin",
+        "gestor"
+      ]
+    },
+    {
+      "label": "Workspaces",
+      "view": "workspaces",
+      "group": "Administração",
+      "roles": [
+        "admin",
+        "gestor",
+        "coordenador"
+      ]
+    },
+    {
+      "label": "Usuários e papéis",
+      "view": "members",
+      "group": "Administração",
+      "roles": [
+        "admin",
+        "gestor",
+        "coordenador"
+      ]
+    },
+    {
+      "label": "Modelos de e-mail",
+      "view": "email-templates",
+      "group": "Administração",
+      "roles": [
+        "admin"
+      ]
+    },
+    {
+      "label": "Monitoramento Azure",
+      "view": "monitoring",
+      "group": "Administração",
+      "roles": [
+        "admin",
+        "gestor",
+        "coordenador"
+      ]
+    },
+    {
+      "label": "Planos",
+      "view": "plans",
+      "group": "Financeiro",
+      "roles": [
+        "admin",
+        "gestor",
+        "cliente"
+      ]
+    },
+    {
+      "label": "Assinaturas",
+      "view": "subscriptions",
+      "group": "Financeiro",
+      "roles": [
+        "admin",
+        "gestor",
+        "cliente"
+      ]
+    },
+    {
+      "label": "Pagamentos",
+      "view": "payments",
+      "group": "Financeiro",
+      "roles": [
+        "admin",
+        "gestor"
+      ]
+    },
+    {
+      "label": "Relatório mensal",
+      "view": "monthly-report",
+      "group": "Financeiro",
+      "roles": [
+        "admin",
+        "gestor"
+      ]
+    },
+    {
+      "label": "Academia",
+      "view": "academy",
+      "group": "Academia",
+      "roles": [
+        "admin",
+        "gestor",
+        "coordenador",
+        "operador",
+        "cliente"
+      ]
+    }
+  ],
+  "roleLandingViews": {
+    "admin": "dashboard",
+    "gestor": "dashboard",
+    "coordenador": "dashboard",
+    "operador": "dashboard",
+    "cliente": "dashboard"
+  },
+  "entityPresentation": [
+    {
+      "entityName": "Account",
+      "preferredPattern": "Tenant directory with module toggles",
+      "rationale": "contas com módulos habilitados"
+    },
+    {
+      "entityName": "Workspace",
+      "preferredPattern": "Workspace directory with channel connections",
+      "rationale": "canais e Harvey por workspace"
+    },
+    {
+      "entityName": "Member",
+      "preferredPattern": "Team roster with roles",
+      "rationale": "RBAC Gestor/Coordenador/Operador"
+    },
+    {
+      "entityName": "Customer",
+      "preferredPattern": "Contact directory",
+      "rationale": "clientes finais por conta"
+    },
+    {
+      "entityName": "Lead",
+      "preferredPattern": "Status-driven pipeline",
+      "rationale": "novo → contato → ligação → qualificado"
+    },
+    {
+      "entityName": "Ticket",
+      "preferredPattern": "Priority-coloured queue",
+      "rationale": "SLA e prioridade"
+    },
+    {
+      "entityName": "Message",
+      "preferredPattern": "Chronological conversation log",
+      "rationale": "mensagens por chamado"
+    },
+    {
+      "entityName": "CallPrompt",
+      "preferredPattern": "Configuration list",
+      "rationale": "prompts do call agent"
+    },
+    {
+      "entityName": "CallRecord",
+      "preferredPattern": "Call log with transcription",
+      "rationale": "chamadas e transcrições"
+    },
+    {
+      "entityName": "Plan",
+      "preferredPattern": "Pricing cards",
+      "rationale": "planos à venda"
+    },
+    {
+      "entityName": "Subscription",
+      "preferredPattern": "Status ledger",
+      "rationale": "ciclo de assinatura"
+    },
+    {
+      "entityName": "Payment",
+      "preferredPattern": "Payment ledger",
+      "rationale": "gateway e status"
+    },
+    {
+      "entityName": "AcademyContent",
+      "preferredPattern": "Media-assisted content cards",
+      "rationale": "conteúdo comercial"
+    },
+    {
+      "entityName": "ServerStatus",
+      "preferredPattern": "Status board",
+      "rationale": "monitoramento Azure"
+    },
+    {
+      "entityName": "EmailTemplate",
+      "preferredPattern": "Template list",
+      "rationale": "e-mails transacionais"
+    }
+  ],
+  "evalAccess": {
+    "passcode": "EvalOnly!2026",
+    "loginPath": "/login",
+    "accounts": [
+      {
+        "identifier": "eval.role1@example.test",
+        "role": "admin"
+      },
+      {
+        "identifier": "eval.role2@example.test",
+        "role": "cliente"
+      },
+      {
+        "identifier": "eval.role3@example.test",
+        "role": "gestor"
+      },
+      {
+        "identifier": "eval.coordenador@example.test",
+        "role": "coordenador"
+      },
+      {
+        "identifier": "eval.operador@example.test",
+        "role": "operador"
+      }
+    ]
+  }
+}

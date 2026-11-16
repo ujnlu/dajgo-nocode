@@ -1,0 +1,2380 @@
+{
+  "name": "水产养殖池塘运营",
+  "description": "面向水产养殖基地、合作社和养殖技术团队的池塘、投苗批次、投喂计划、水质读数、病害预警、捕捞计划、销售发运、设备维护和审计日志工作台",
+  "category": "custom",
+  "archetype": "tob-scheduler",
+  "requiredKeywords": [
+    "水产养殖",
+    "池塘",
+    "投苗",
+    "投喂",
+    "水质",
+    "aquaculture",
+    "fish farming",
+    "pond"
+  ],
+  "keywords": [
+    "虾塘",
+    "鱼塘",
+    "溶氧",
+    "氨氮",
+    "病害",
+    "捕捞",
+    "饲料",
+    "增氧机",
+    "stocking batch",
+    "feed plan",
+    "water quality",
+    "harvest plan"
+  ],
+  "prioritySignals": [
+    "水产养殖",
+    "池塘养殖",
+    "投苗投喂",
+    "aquaculture pond",
+    "fish farming"
+  ],
+  "negativeKeywords": [
+    "水族馆",
+    "渔港拍卖",
+    "农业巡检",
+    "社区食堂",
+    "冷链园区"
+  ],
+  "primaryGoals": [
+    "manage farm areas, ponds, stocking batches, feed plans, water quality readings, disease alerts, harvest plans, sales dispatches, equipment maintenance, and audit logs",
+    "make aquaculture production, water quality, disease response, feeding, harvest, and sales dispatch visible to operators"
+  ],
+  "conversionActions": [
+    "record water quality",
+    "schedule feeding",
+    "plan harvest"
+  ],
+  "modulePacks": [
+    "proof",
+    "booking"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "aquaculture-pond-operations",
+  "audience": "tob",
+  "app": {
+    "id": "aquaculture_pond_operations",
+    "name": "水产养殖池塘运营",
+    "layout": "top-nav",
+    "theme": "minimal",
+    "primaryColor": "#0e7490",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "FarmArea",
+        "label": "养殖基地",
+        "fields": [
+          {
+            "name": "areaName",
+            "label": "基地名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "region",
+            "label": "区域",
+            "type": "text"
+          },
+          {
+            "name": "technician",
+            "label": "技术员",
+            "type": "user"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "areaName"
+      },
+      {
+        "name": "Pond",
+        "label": "养殖池塘",
+        "fields": [
+          {
+            "name": "pondNo",
+            "label": "池塘编号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "farmArea",
+            "label": "养殖基地",
+            "type": "relation",
+            "relationEntity": "FarmArea"
+          },
+          {
+            "name": "species",
+            "label": "养殖品种",
+            "type": "select",
+            "options": [
+              "Shrimp",
+              "Tilapia",
+              "Crab",
+              "Carp",
+              "Sea bass"
+            ]
+          },
+          {
+            "name": "areaMu",
+            "label": "面积亩",
+            "type": "number"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Empty",
+                "label": "Empty",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Preparing",
+                "label": "Preparing",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Stocked",
+                "label": "Stocked",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Harvesting",
+                "label": "Harvesting",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Quarantine",
+                "label": "Quarantine",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Empty",
+                "to": "Preparing",
+                "label": "清塘准备"
+              },
+              {
+                "from": "Preparing",
+                "to": "Stocked",
+                "label": "完成投苗"
+              },
+              {
+                "from": "Stocked",
+                "to": "Harvesting",
+                "label": "进入捕捞",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Preparing",
+                "to": "Quarantine",
+                "label": "隔离处理",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Stocked",
+                "to": "Quarantine",
+                "label": "隔离处理",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Empty",
+                "to": "Quarantine",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "pondNo",
+        "stateField": "status"
+      },
+      {
+        "name": "StockingBatch",
+        "label": "投苗批次",
+        "fields": [
+          {
+            "name": "batchNo",
+            "label": "批次号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "pond",
+            "label": "养殖池塘",
+            "type": "relation",
+            "relationEntity": "Pond"
+          },
+          {
+            "name": "supplier",
+            "label": "苗种供应商",
+            "type": "text"
+          },
+          {
+            "name": "stockingDate",
+            "label": "投苗日期",
+            "type": "date"
+          },
+          {
+            "name": "quantity",
+            "label": "数量",
+            "type": "number"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Planned",
+                "label": "Planned",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Acclimating",
+                "label": "Acclimating",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Released",
+                "label": "Released",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Rejected",
+                "label": "Rejected",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Planned",
+                "to": "Acclimating",
+                "label": "暂养适应"
+              },
+              {
+                "from": "Acclimating",
+                "to": "Released",
+                "label": "放苗完成",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Planned",
+                "to": "Rejected",
+                "label": "苗种退回",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Acclimating",
+                "to": "Rejected",
+                "label": "苗种退回",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "batchNo",
+        "stateField": "status"
+      },
+      {
+        "name": "FeedPlan",
+        "label": "投喂计划",
+        "fields": [
+          {
+            "name": "planNo",
+            "label": "计划号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "pond",
+            "label": "养殖池塘",
+            "type": "relation",
+            "relationEntity": "Pond"
+          },
+          {
+            "name": "feedType",
+            "label": "饲料类型",
+            "type": "select",
+            "options": [
+              "Starter",
+              "Grower",
+              "Finisher",
+              "Medicinal"
+            ]
+          },
+          {
+            "name": "plannedAt",
+            "label": "计划时间",
+            "type": "date"
+          },
+          {
+            "name": "quantityKg",
+            "label": "投喂公斤",
+            "type": "number"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Scheduled",
+                "label": "Scheduled",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Feeding",
+                "label": "Feeding",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Recorded",
+                "label": "Recorded",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Skipped",
+                "label": "Skipped",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Scheduled",
+                "to": "Feeding",
+                "label": "开始投喂"
+              },
+              {
+                "from": "Feeding",
+                "to": "Recorded",
+                "label": "记录完成",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Scheduled",
+                "to": "Skipped",
+                "label": "跳过投喂",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Feeding",
+                "to": "Skipped",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "planNo",
+        "stateField": "status"
+      },
+      {
+        "name": "WaterQualityReading",
+        "label": "水质读数",
+        "fields": [
+          {
+            "name": "readingNo",
+            "label": "读数编号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "pond",
+            "label": "养殖池塘",
+            "type": "relation",
+            "relationEntity": "Pond"
+          },
+          {
+            "name": "readingAt",
+            "label": "采集时间",
+            "type": "date"
+          },
+          {
+            "name": "dissolvedOxygen",
+            "label": "溶氧",
+            "type": "number"
+          },
+          {
+            "name": "ammonia",
+            "label": "氨氮",
+            "type": "number"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Normal",
+                "label": "Normal",
+                "color": "green",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Watch",
+                "label": "Watch",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Aerating",
+                "label": "Aerating",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 60
+              },
+              {
+                "value": "Critical",
+                "label": "Critical",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Normal",
+                "to": "Watch",
+                "label": "进入关注"
+              },
+              {
+                "from": "Watch",
+                "to": "Aerating",
+                "label": "开启增氧"
+              },
+              {
+                "from": "Aerating",
+                "to": "Normal",
+                "label": "恢复正常",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Watch",
+                "to": "Critical",
+                "label": "升级告警",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Aerating",
+                "to": "Critical",
+                "label": "升级告警",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Normal",
+                "to": "Critical",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "readingNo",
+        "stateField": "status"
+      },
+      {
+        "name": "DiseaseAlert",
+        "label": "病害预警",
+        "fields": [
+          {
+            "name": "alertNo",
+            "label": "预警编号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "pond",
+            "label": "养殖池塘",
+            "type": "relation",
+            "relationEntity": "Pond"
+          },
+          {
+            "name": "symptom",
+            "label": "症状",
+            "type": "text"
+          },
+          {
+            "name": "severity",
+            "label": "严重度",
+            "type": "select",
+            "options": [
+              "Low",
+              "Medium",
+              "High",
+              "Severe"
+            ]
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Reported",
+                "label": "Reported",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Diagnosing",
+                "label": "Diagnosing",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Treating",
+                "label": "Treating",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Recovered",
+                "label": "Recovered",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Emergency harvest",
+                "label": "Emergency harvest",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Reported",
+                "to": "Diagnosing",
+                "label": "技术诊断"
+              },
+              {
+                "from": "Diagnosing",
+                "to": "Treating",
+                "label": "处置用药"
+              },
+              {
+                "from": "Treating",
+                "to": "Recovered",
+                "label": "恢复观察",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Diagnosing",
+                "to": "Emergency harvest",
+                "label": "紧急捕捞",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Treating",
+                "to": "Emergency harvest",
+                "label": "紧急捕捞",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Reported",
+                "to": "Emergency harvest",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "alertNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_DiseaseAlert_approval_policy",
+            "label": "病害预警审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_DiseaseAlert_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "HarvestPlan",
+        "label": "捕捞计划",
+        "fields": [
+          {
+            "name": "harvestNo",
+            "label": "捕捞编号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "pond",
+            "label": "养殖池塘",
+            "type": "relation",
+            "relationEntity": "Pond"
+          },
+          {
+            "name": "plannedDate",
+            "label": "计划日期",
+            "type": "date"
+          },
+          {
+            "name": "estimatedKg",
+            "label": "预计公斤",
+            "type": "number"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Planned",
+                "label": "Planned",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Netting",
+                "label": "Netting",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Grading",
+                "label": "Grading",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Completed",
+                "label": "Completed",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Delayed",
+                "label": "Delayed",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Planned",
+                "to": "Netting",
+                "label": "开始起捕"
+              },
+              {
+                "from": "Netting",
+                "to": "Grading",
+                "label": "分级称重"
+              },
+              {
+                "from": "Grading",
+                "to": "Completed",
+                "label": "捕捞完成",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Planned",
+                "to": "Delayed",
+                "label": "延期捕捞",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Netting",
+                "to": "Delayed",
+                "label": "取消",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Grading",
+                "to": "Delayed",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "harvestNo",
+        "stateField": "status"
+      },
+      {
+        "name": "SalesDispatch",
+        "label": "销售发运",
+        "fields": [
+          {
+            "name": "dispatchNo",
+            "label": "发运单号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "harvestPlan",
+            "label": "捕捞计划",
+            "type": "relation",
+            "relationEntity": "HarvestPlan"
+          },
+          {
+            "name": "buyer",
+            "label": "采购商",
+            "type": "text"
+          },
+          {
+            "name": "coldChainTruck",
+            "label": "冷链车辆",
+            "type": "text"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Booked",
+                "label": "Booked",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Loading",
+                "label": "Loading",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Shipped",
+                "label": "Shipped",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Rejected",
+                "label": "Rejected",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Booked",
+                "to": "Loading",
+                "label": "装车发运"
+              },
+              {
+                "from": "Loading",
+                "to": "Shipped",
+                "label": "发运完成",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Booked",
+                "to": "Rejected",
+                "label": "收货拒收",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Loading",
+                "to": "Rejected",
+                "label": "收货拒收",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "dispatchNo",
+        "stateField": "status"
+      },
+      {
+        "name": "EquipmentMaintenance",
+        "label": "设备维护",
+        "fields": [
+          {
+            "name": "ticketNo",
+            "label": "维护单号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "pond",
+            "label": "养殖池塘",
+            "type": "relation",
+            "relationEntity": "Pond"
+          },
+          {
+            "name": "equipmentType",
+            "label": "设备类型",
+            "type": "select",
+            "options": [
+              "Aerator",
+              "Pump",
+              "Feeder",
+              "Sensor",
+              "Generator"
+            ]
+          },
+          {
+            "name": "reportedAt",
+            "label": "上报时间",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Reported",
+                "label": "Reported",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Repairing",
+                "label": "Repairing",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Recovered",
+                "label": "Recovered",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Replaced",
+                "label": "Replaced",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Reported",
+                "to": "Repairing",
+                "label": "维修处理"
+              },
+              {
+                "from": "Repairing",
+                "to": "Recovered",
+                "label": "恢复运行",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Repairing",
+                "to": "Replaced",
+                "label": "更换设备",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Reported",
+                "to": "Replaced",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "ticketNo",
+        "stateField": "status"
+      },
+      {
+        "name": "AuditLog",
+        "label": "审计日志",
+        "fields": [
+          {
+            "name": "message",
+            "label": "事件",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "level",
+            "label": "级别",
+            "type": "status",
+            "options": [
+              "info",
+              "warn",
+              "error"
+            ]
+          },
+          {
+            "name": "actor",
+            "label": "操作者",
+            "type": "user"
+          },
+          {
+            "name": "source",
+            "label": "来源",
+            "type": "select",
+            "options": [
+              "pond",
+              "stocking",
+              "feed",
+              "water",
+              "disease",
+              "harvest",
+              "dispatch"
+            ]
+          },
+          {
+            "name": "detail",
+            "label": "详情",
+            "type": "richText"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "createdAt",
+            "label": "发生时间",
+            "type": "createdTime"
+          }
+        ],
+        "primaryField": "message",
+        "stateField": "level"
+      }
+    ],
+    "relationships": [
+      {
+        "sourceEntity": "Pond",
+        "sourceField": "farmArea",
+        "targetEntity": "FarmArea",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "StockingBatch",
+        "sourceField": "pond",
+        "targetEntity": "Pond",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "FeedPlan",
+        "sourceField": "pond",
+        "targetEntity": "Pond",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "WaterQualityReading",
+        "sourceField": "pond",
+        "targetEntity": "Pond",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "DiseaseAlert",
+        "sourceField": "pond",
+        "targetEntity": "Pond",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "HarvestPlan",
+        "sourceField": "pond",
+        "targetEntity": "Pond",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "SalesDispatch",
+        "sourceField": "harvestPlan",
+        "targetEntity": "HarvestPlan",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "EquipmentMaintenance",
+        "sourceField": "pond",
+        "targetEntity": "Pond",
+        "type": "relation"
+      }
+    ],
+    "actions": [
+      {
+        "entity": "DiseaseAlert",
+        "id": "submit_DiseaseAlert_approval_policy",
+        "label": "病害预警审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_DiseaseAlert_approval_policy"
+      }
+    ],
+    "queries": [],
+    "roles": {
+      "defaultRole": "operator",
+      "roles": {
+        "admin": {
+          "label": "管理员",
+          "access": "*"
+        },
+        "manager": {
+          "label": "经理",
+          "entities": {
+            "FarmArea": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "Pond": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "StockingBatch": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "FeedPlan": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "WaterQualityReading": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "DiseaseAlert": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "HarvestPlan": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "SalesDispatch": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "EquipmentMaintenance": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "operator": {
+          "label": "业务人员",
+          "entities": {
+            "FarmArea": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "Pond": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "StockingBatch": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "FeedPlan": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "WaterQualityReading": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "DiseaseAlert": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "HarvestPlan": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "SalesDispatch": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "EquipmentMaintenance": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "AuditLog": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            }
+          }
+        },
+        "auditor": {
+          "label": "审计员",
+          "entities": {
+            "FarmArea": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "Pond": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "StockingBatch": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "FeedPlan": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "WaterQualityReading": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "DiseaseAlert": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "HarvestPlan": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "SalesDispatch": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "EquipmentMaintenance": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "tenant_admin": {
+          "label": "租户管理员",
+          "entities": {
+            "FarmArea": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "Pond": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "StockingBatch": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "FeedPlan": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "WaterQualityReading": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "DiseaseAlert": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "HarvestPlan": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "SalesDispatch": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "EquipmentMaintenance": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "super_admin": {
+          "label": "超级管理员",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "FarmArea_tenant_scope": {
+          "type": "sharing",
+          "entity": "FarmArea",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "Pond_tenant_scope": {
+          "type": "sharing",
+          "entity": "Pond",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "StockingBatch_tenant_scope": {
+          "type": "sharing",
+          "entity": "StockingBatch",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "FeedPlan_tenant_scope": {
+          "type": "sharing",
+          "entity": "FeedPlan",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "WaterQualityReading_tenant_scope": {
+          "type": "sharing",
+          "entity": "WaterQualityReading",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "DiseaseAlert_tenant_scope": {
+          "type": "sharing",
+          "entity": "DiseaseAlert",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "HarvestPlan_tenant_scope": {
+          "type": "sharing",
+          "entity": "HarvestPlan",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "SalesDispatch_tenant_scope": {
+          "type": "sharing",
+          "entity": "SalesDispatch",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "EquipmentMaintenance_tenant_scope": {
+          "type": "sharing",
+          "entity": "EquipmentMaintenance",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "AuditLog_tenant_scope": {
+          "type": "sharing",
+          "entity": "AuditLog",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        }
+      },
+      "assignment": {
+        "FarmArea_assign_current_user": {
+          "type": "assignment",
+          "label": "养殖基地 owner assignment",
+          "entity": "FarmArea",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "technician": "$user.id"
+            }
+          }
+        },
+        "AuditLog_assign_current_user": {
+          "type": "assignment",
+          "label": "审计日志 owner assignment",
+          "entity": "AuditLog",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "actor": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {
+        "aquaculture-audit-log_admin_visibility": {
+          "type": "visibility",
+          "label": "审计日志 visibility",
+          "roles": [
+            "admin"
+          ],
+          "condition": "user.role == \"admin\"",
+          "effect": {
+            "view": "aquaculture-audit-log",
+            "visible": true
+          }
+        }
+      },
+      "approval": {
+        "DiseaseAlert_approval_policy": {
+          "type": "approval",
+          "label": "病害预警审批规则",
+          "entity": "DiseaseAlert",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status"
+          }
+        }
+      },
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_FarmArea_assign_current_user",
+        "label": "养殖基地 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "FarmArea",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "technician": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_AuditLog_assign_current_user",
+        "label": "审计日志 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "AuditLog",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "actor": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_DiseaseAlert_approval_policy",
+        "label": "病害预警 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "DiseaseAlert",
+          "actionId": "submit_DiseaseAlert_approval_policy",
+          "label": "病害预警 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_DiseaseAlert_approval_policy",
+            "policyId": "policy_DiseaseAlert_approval_policy",
+            "requiredApprovals": 1
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "aquaculture-command-center",
+        "type": "CompositeView",
+        "title": "水产养殖运营中心",
+        "children": [
+          {
+            "inline": {
+              "id": "aquaculture-kpi",
+              "type": "StatsGridView",
+              "title": "养殖指标",
+              "entity": "Pond",
+              "columns": 3,
+              "stats": [
+                {
+                  "label": "池塘",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "waves"
+                },
+                {
+                  "label": "水质读数",
+                  "entity": "WaterQualityReading",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "droplets"
+                },
+                {
+                  "label": "捕捞计划",
+                  "entity": "HarvestPlan",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "ship-wheel"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "aquaculture-resource-utilization",
+              "type": "ResourceUtilizationView",
+              "title": "池塘产能利用",
+              "entity": "Pond",
+              "summaryFields": [
+                "farmArea",
+                "tenant"
+              ],
+              "metricField": "areaMu",
+              "categoryField": "species",
+              "sourceField": "farmArea",
+              "subjectField": "pondNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "aquaculture-anomaly-detection",
+              "type": "AnomalyDetectionView",
+              "title": "水质异常检测",
+              "entity": "WaterQualityReading",
+              "summaryFields": [
+                "pond",
+                "tenant"
+              ],
+              "dateField": "readingAt",
+              "scoreField": "ammonia",
+              "metricField": "dissolvedOxygen",
+              "sourceField": "pond",
+              "subjectField": "readingNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "aquaculture-sla-monitor",
+              "type": "SLAMonitorView",
+              "title": "捕捞发运 SLA",
+              "entity": "HarvestPlan",
+              "summaryFields": [
+                "pond",
+                "tenant"
+              ],
+              "dueField": "plannedDate",
+              "valueField": "estimatedKg",
+              "sourceField": "pond",
+              "subjectField": "harvestNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "aquaculture-tabs",
+              "type": "TabContainerView",
+              "title": "养殖对象",
+              "tabs": [
+                {
+                  "label": "池塘",
+                  "icon": "waves",
+                  "inline": {
+                    "id": "pond-inline-list",
+                    "type": "EntityList",
+                    "title": "养殖池塘",
+                    "entity": "Pond",
+                    "columns": [
+                      "pondNo",
+                      "farmArea",
+                      "species",
+                      "areaMu",
+                      "status"
+                    ],
+                    "filters": [
+                      "farmArea",
+                      "species",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "投苗",
+                  "icon": "fish",
+                  "inline": {
+                    "id": "stocking-list",
+                    "type": "EntityList",
+                    "title": "投苗批次",
+                    "entity": "StockingBatch",
+                    "columns": [
+                      "batchNo",
+                      "pond",
+                      "supplier",
+                      "stockingDate",
+                      "status"
+                    ],
+                    "filters": [
+                      "pond",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "投喂",
+                  "icon": "wheat",
+                  "inline": {
+                    "id": "feed-list",
+                    "type": "EntityList",
+                    "title": "投喂计划",
+                    "entity": "FeedPlan",
+                    "columns": [
+                      "planNo",
+                      "pond",
+                      "feedType",
+                      "plannedAt",
+                      "quantityKg",
+                      "status"
+                    ],
+                    "filters": [
+                      "feedType",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "水质",
+                  "icon": "droplets",
+                  "inline": {
+                    "id": "water-list",
+                    "type": "EntityList",
+                    "title": "水质读数",
+                    "entity": "WaterQualityReading",
+                    "columns": [
+                      "readingNo",
+                      "pond",
+                      "readingAt",
+                      "dissolvedOxygen",
+                      "ammonia",
+                      "status"
+                    ],
+                    "filters": [
+                      "pond",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "病害",
+                  "icon": "shield-alert",
+                  "inline": {
+                    "id": "disease-list",
+                    "type": "EntityList",
+                    "title": "病害预警",
+                    "entity": "DiseaseAlert",
+                    "columns": [
+                      "alertNo",
+                      "pond",
+                      "symptom",
+                      "severity",
+                      "status"
+                    ],
+                    "filters": [
+                      "severity",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "review"
+                    ]
+                  }
+                },
+                {
+                  "label": "捕捞",
+                  "icon": "ship-wheel",
+                  "inline": {
+                    "id": "harvest-list",
+                    "type": "EntityList",
+                    "title": "捕捞计划",
+                    "entity": "HarvestPlan",
+                    "columns": [
+                      "harvestNo",
+                      "pond",
+                      "plannedDate",
+                      "estimatedKg",
+                      "status"
+                    ],
+                    "filters": [
+                      "pond",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "pond-list",
+        "type": "EntityList",
+        "title": "养殖池塘台账",
+        "entity": "Pond",
+        "columns": [
+          "pondNo",
+          "farmArea",
+          "species",
+          "areaMu",
+          "status"
+        ],
+        "filters": [
+          "farmArea",
+          "species",
+          "status"
+        ],
+        "actions": [
+          "export",
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "stocking-batch-board",
+        "type": "KanbanBoard",
+        "title": "投苗批次看板",
+        "entity": "StockingBatch",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "pond",
+          "supplier",
+          "stockingDate",
+          "quantity"
+        ]
+      },
+      {
+        "id": "feed-plan-calendar",
+        "type": "CalendarView",
+        "title": "投喂日历",
+        "entity": "FeedPlan",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "titleField": "planNo",
+        "dateField": "plannedAt",
+        "colorField": "status"
+      },
+      {
+        "id": "water-quality-board",
+        "type": "KanbanBoard",
+        "title": "水质读数看板",
+        "entity": "WaterQualityReading",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "pond",
+          "readingAt",
+          "dissolvedOxygen",
+          "ammonia"
+        ]
+      },
+      {
+        "id": "disease-alert-board",
+        "type": "KanbanBoard",
+        "title": "病害预警看板",
+        "entity": "DiseaseAlert",
+        "actions": [
+          "create",
+          "update",
+          "review"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "pond",
+          "symptom",
+          "severity"
+        ]
+      },
+      {
+        "id": "harvest-plan-board",
+        "type": "KanbanBoard",
+        "title": "捕捞计划看板",
+        "entity": "HarvestPlan",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "pond",
+          "plannedDate",
+          "estimatedKg"
+        ]
+      },
+      {
+        "id": "sales-dispatch-board",
+        "type": "KanbanBoard",
+        "title": "销售发运看板",
+        "entity": "SalesDispatch",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "harvestPlan",
+          "buyer",
+          "coldChainTruck"
+        ]
+      },
+      {
+        "id": "equipment-maintenance-board",
+        "type": "KanbanBoard",
+        "title": "设备维护看板",
+        "entity": "EquipmentMaintenance",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "pond",
+          "equipmentType",
+          "reportedAt"
+        ]
+      },
+      {
+        "id": "aquaculture-audit-log",
+        "type": "LogView",
+        "title": "审计日志",
+        "entity": "AuditLog",
+        "timestampField": "createdAt",
+        "messageField": "message",
+        "levelField": "level",
+        "sourceField": "source",
+        "userField": "actor",
+        "detailField": "detail"
+      },
+      {
+        "id": "aquaculture-agent",
+        "type": "AgentPanel",
+        "title": "养殖助手",
+        "suggestions": [
+          {
+            "id": "water-risk",
+            "title": "识别水质风险",
+            "description": "按溶氧、氨氮和增氧处置状态汇总高风险池塘",
+            "actionLabel": "查看水质"
+          },
+          {
+            "id": "harvest-ready",
+            "title": "生成捕捞建议",
+            "description": "结合投苗日期、饲料计划和病害预警找出可捕捞池塘",
+            "actionLabel": "查看捕捞"
+          }
+        ]
+      },
+      {
+        "id": "aquaculture-pond-operations--enterprise--record-highlights",
+        "type": "RecordHighlightsView",
+        "title": "Record highlights",
+        "entity": "FarmArea",
+        "summaryFields": [
+          "areaName",
+          "region",
+          "technician",
+          "tenant"
+        ]
+      },
+      {
+        "id": "aquaculture-pond-operations--enterprise--global-search",
+        "type": "GlobalSearchView",
+        "title": "Global search",
+        "entity": "FarmArea",
+        "summaryFields": [
+          "areaName",
+          "region",
+          "technician",
+          "tenant"
+        ]
+      },
+      {
+        "id": "aquaculture-pond-operations--enterprise--quick-action-bar",
+        "type": "QuickActionBarView",
+        "title": "Quick actions",
+        "entity": "FarmArea",
+        "summaryFields": [
+          "areaName",
+          "region",
+          "technician",
+          "tenant"
+        ]
+      },
+      {
+        "id": "aquaculture-pond-operations--enterprise--airecord-summary",
+        "type": "AIRecordSummaryView",
+        "title": "AI record summary",
+        "entity": "FarmArea",
+        "summaryFields": [
+          "areaName",
+          "region",
+          "technician",
+          "tenant"
+        ]
+      },
+      {
+        "id": "aquaculture-pond-operations--enterprise--approval-panel",
+        "type": "ApprovalPanelView",
+        "title": "Approval panel",
+        "entity": "FarmArea",
+        "summaryFields": [
+          "areaName",
+          "region",
+          "technician",
+          "tenant"
+        ]
+      },
+      {
+        "id": "aquaculture-pond-operations--enterprise--bulk-edit",
+        "type": "BulkEditView",
+        "title": "Bulk edit",
+        "entity": "FarmArea",
+        "summaryFields": [
+          "areaName",
+          "region",
+          "technician",
+          "tenant"
+        ]
+      },
+      {
+        "id": "aquaculture-pond-operations--enterprise--import-wizard",
+        "type": "ImportWizardView",
+        "title": "Import wizard",
+        "entity": "FarmArea",
+        "summaryFields": [
+          "areaName",
+          "region",
+          "technician",
+          "tenant"
+        ]
+      },
+      {
+        "id": "aquaculture-pond-operations--enterprise--process-timeline",
+        "type": "ProcessTimelineView",
+        "title": "Process timeline",
+        "entity": "FarmArea",
+        "summaryFields": [
+          "areaName",
+          "region",
+          "technician",
+          "tenant"
+        ]
+      },
+      {
+        "id": "aquaculture-pond-operations--enterprise--data-quality",
+        "type": "DataQualityView",
+        "title": "Data quality",
+        "entity": "FarmArea",
+        "summaryFields": [
+          "areaName",
+          "region",
+          "technician",
+          "tenant"
+        ]
+      },
+      {
+        "id": "aquaculture-pond-operations--enterprise--quick-actions",
+        "type": "QuickActionsView",
+        "title": "Quick actions",
+        "entity": "FarmArea",
+        "summaryFields": [
+          "areaName",
+          "region",
+          "technician",
+          "tenant"
+        ]
+      },
+      {
+        "id": "farm-area-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "养殖基地管理",
+        "entity": "FarmArea",
+        "columns": [
+          "areaName",
+          "region",
+          "technician",
+          "tenant"
+        ],
+        "search": [
+          "areaName",
+          "region",
+          "tenant"
+        ],
+        "filters": [],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "sales-dispatch-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "销售发运管理",
+        "entity": "SalesDispatch",
+        "columns": [
+          "dispatchNo",
+          "harvestPlan",
+          "buyer",
+          "coldChainTruck",
+          "status",
+          "tenant"
+        ],
+        "search": [
+          "dispatchNo",
+          "buyer",
+          "coldChainTruck",
+          "tenant"
+        ],
+        "filters": [
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "equipment-maintenance-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "设备维护管理",
+        "entity": "EquipmentMaintenance",
+        "columns": [
+          "ticketNo",
+          "pond",
+          "equipmentType",
+          "reportedAt",
+          "status",
+          "tenant"
+        ],
+        "search": [
+          "ticketNo",
+          "tenant"
+        ],
+        "filters": [
+          "equipmentType",
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "水产养殖运营中心",
+        "view": "aquaculture-command-center",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "养殖池塘台账",
+        "view": "pond-list",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "投苗批次看板",
+        "view": "stocking-batch-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "投喂日历",
+        "view": "feed-plan-calendar",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "水质读数看板",
+        "view": "water-quality-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "病害预警看板",
+        "view": "disease-alert-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "捕捞计划看板",
+        "view": "harvest-plan-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "销售发运看板",
+        "view": "sales-dispatch-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      }
+    ]
+  }
+}

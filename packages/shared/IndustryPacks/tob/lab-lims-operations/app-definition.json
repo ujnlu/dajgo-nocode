@@ -1,0 +1,2934 @@
+{
+  "name": "实验室 LIMS 运营工作台",
+  "description": "面向实验室样本流转、仪器预约、检测批次、质控复核、试剂库存和维护审计的 LIMS 工作台",
+  "category": "custom",
+  "archetype": "tob-scheduler",
+  "requiredKeywords": [
+    "LIMS",
+    "lims",
+    "实验室",
+    "样本",
+    "仪器预约",
+    "质控",
+    "检测批次",
+    "lab operations",
+    "sample tracking",
+    "instrument booking",
+    "quality control"
+  ],
+  "keywords": [
+    "课题组",
+    "研究项目",
+    "检测",
+    "实验",
+    "试剂",
+    "耗材",
+    "校准",
+    "维护",
+    "预约",
+    "批次",
+    "样本编号",
+    "QC",
+    "qc",
+    "reagent",
+    "calibration",
+    "assay",
+    "specimen"
+  ],
+  "prioritySignals": [
+    "LIMS",
+    "lims",
+    "临床实验室",
+    "实验室排期",
+    "仪器预约",
+    "样本追踪",
+    "质控复核",
+    "lab operations",
+    "sample tracking"
+  ],
+  "negativeKeywords": [
+    "医疗诊所",
+    "门诊挂号",
+    "宠物医院",
+    "旅游预订",
+    "KOL",
+    "维修工单",
+    "FiveM",
+    "气象站",
+    "观测站",
+    "雷达",
+    "探空"
+  ],
+  "primaryGoals": [
+    "schedule instruments and track samples through test batches",
+    "prove quality control, reagent inventory, and audit readiness"
+  ],
+  "conversionActions": [
+    "book instrument",
+    "receive samples",
+    "approve qc run"
+  ],
+  "modulePacks": [
+    "proof",
+    "booking"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "lab-lims-operations",
+  "audience": "tob",
+  "app": {
+    "id": "lab_lims_operations",
+    "name": "实验室 LIMS 运营工作台",
+    "layout": "top-nav",
+    "theme": "minimal",
+    "primaryColor": "#0e7490",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "Lab",
+        "label": "实验室",
+        "fields": [
+          {
+            "name": "name",
+            "label": "实验室名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "site",
+            "label": "园区",
+            "type": "text"
+          },
+          {
+            "name": "biosafetyLevel",
+            "label": "生物安全等级",
+            "type": "select",
+            "options": [
+              "BSL-1",
+              "BSL-2",
+              "BSL-3"
+            ]
+          },
+          {
+            "name": "manager",
+            "label": "负责人",
+            "type": "user"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "name"
+      },
+      {
+        "name": "ResearchProject",
+        "label": "研究项目",
+        "fields": [
+          {
+            "name": "title",
+            "label": "项目名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "principalInvestigator",
+            "label": "PI",
+            "type": "user"
+          },
+          {
+            "name": "lab",
+            "label": "所属实验室",
+            "type": "relation",
+            "relationEntity": "Lab"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Planning",
+                "label": "规划中"
+              },
+              {
+                "value": "Active",
+                "label": "进行中",
+                "color": "#d97706",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Paused",
+                "label": "已暂停",
+                "color": "#d97706",
+                "category": "active",
+                "doneRatio": 60
+              },
+              {
+                "value": "Completed",
+                "label": "已完成",
+                "color": "#10b981",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Planning",
+                "to": "Active",
+                "label": "启用"
+              },
+              {
+                "from": "Active",
+                "to": "Paused",
+                "label": "暂停"
+              },
+              {
+                "from": "Paused",
+                "to": "Completed",
+                "label": "确认完成",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Paused",
+                "to": "Active",
+                "label": "恢复"
+              }
+            ]
+          },
+          {
+            "name": "startDate",
+            "label": "开始日期",
+            "type": "date"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "title",
+        "stateField": "status"
+      },
+      {
+        "name": "Instrument",
+        "label": "仪器",
+        "fields": [
+          {
+            "name": "name",
+            "label": "仪器名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "lab",
+            "label": "实验室",
+            "type": "relation",
+            "required": true,
+            "relationEntity": "Lab"
+          },
+          {
+            "name": "instrumentType",
+            "label": "仪器类型",
+            "type": "select",
+            "options": [
+              {
+                "value": "Sequencer",
+                "label": "测序仪"
+              },
+              {
+                "value": "HPLC",
+                "label": "高效液相色谱仪"
+              },
+              {
+                "value": "Microscope",
+                "label": "显微镜"
+              },
+              {
+                "value": "PCR",
+                "label": "PCR 仪"
+              },
+              {
+                "value": "Mass spectrometer",
+                "label": "质谱仪"
+              }
+            ]
+          },
+          {
+            "name": "serialNo",
+            "label": "序列号",
+            "type": "text"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Available",
+                "label": "可预约",
+                "color": "#94a3b8",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Booked",
+                "label": "已预约"
+              },
+              {
+                "value": "Maintenance",
+                "label": "维护中",
+                "color": "#d97706",
+                "category": "active",
+                "doneRatio": 60
+              },
+              {
+                "value": "Offline",
+                "label": "已离线"
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Available",
+                "to": "Maintenance",
+                "label": "开始处理"
+              },
+              {
+                "from": "Maintenance",
+                "to": "Available",
+                "label": "流转到Available"
+              }
+            ]
+          },
+          {
+            "name": "calibrationDue",
+            "label": "校准到期",
+            "type": "date"
+          },
+          {
+            "name": "owner",
+            "label": "管理员",
+            "type": "user"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "name",
+        "stateField": "status"
+      },
+      {
+        "name": "InstrumentBooking",
+        "label": "仪器预约",
+        "fields": [
+          {
+            "name": "bookingNo",
+            "label": "预约号",
+            "type": "autonumber"
+          },
+          {
+            "name": "instrument",
+            "label": "仪器",
+            "type": "relation",
+            "required": true,
+            "relationEntity": "Instrument"
+          },
+          {
+            "name": "project",
+            "label": "研究项目",
+            "type": "relation",
+            "relationEntity": "ResearchProject"
+          },
+          {
+            "name": "requester",
+            "label": "预约人",
+            "type": "user"
+          },
+          {
+            "name": "startDate",
+            "label": "开始日期",
+            "type": "date"
+          },
+          {
+            "name": "timeWindow",
+            "label": "时间段",
+            "type": "text"
+          },
+          {
+            "name": "purpose",
+            "label": "用途",
+            "type": "text"
+          },
+          {
+            "name": "status",
+            "label": "预约状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Requested",
+                "label": "待审批",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Approved",
+                "label": "已批准",
+                "color": "green",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "In use",
+                "label": "使用中",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Completed",
+                "label": "已完成",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Cancelled",
+                "label": "已取消",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Requested",
+                "to": "Approved",
+                "label": "批准预约",
+                "requireFields": [
+                  "instrument",
+                  "startDate"
+                ]
+              },
+              {
+                "from": "Approved",
+                "to": "In use",
+                "label": "开始使用"
+              },
+              {
+                "from": "In use",
+                "to": "Completed",
+                "label": "结束使用",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Requested",
+                "to": "Cancelled",
+                "label": "取消预约",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Approved",
+                "to": "Cancelled",
+                "label": "取消预约",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "In use",
+                "to": "Cancelled",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "bookingNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_InstrumentBooking_approval_policy",
+            "label": "仪器预约审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_InstrumentBooking_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "SampleBatch",
+        "label": "样本批次",
+        "fields": [
+          {
+            "name": "batchNo",
+            "label": "批次号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "project",
+            "label": "研究项目",
+            "type": "relation",
+            "relationEntity": "ResearchProject"
+          },
+          {
+            "name": "receivedDate",
+            "label": "接收日期",
+            "type": "date"
+          },
+          {
+            "name": "sampleCount",
+            "label": "样本数",
+            "type": "number"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Received",
+                "label": "已接收",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Prepared",
+                "label": "已制备",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Testing",
+                "label": "检测中",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 36
+              },
+              {
+                "value": "QC review",
+                "label": "质控复核",
+                "color": "orange",
+                "category": "active",
+                "doneRatio": 54
+              },
+              {
+                "value": "Released",
+                "label": "已放行",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Rejected",
+                "label": "已拒收",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Received",
+                "to": "Prepared",
+                "label": "完成制备",
+                "requireFields": [
+                  "sampleCount"
+                ]
+              },
+              {
+                "from": "Prepared",
+                "to": "Testing",
+                "label": "进入检测"
+              },
+              {
+                "from": "Testing",
+                "to": "QC review",
+                "label": "提交质控"
+              },
+              {
+                "from": "QC review",
+                "to": "Released",
+                "label": "放行结果",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Received",
+                "to": "Rejected",
+                "label": "拒收批次",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Prepared",
+                "to": "Rejected",
+                "label": "拒收批次",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Testing",
+                "to": "Rejected",
+                "label": "拒收批次",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "QC review",
+                "to": "Rejected",
+                "label": "拒收批次",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "owner",
+            "label": "负责人",
+            "type": "user"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "batchNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_SampleBatch_approval_policy",
+            "label": "样本批次审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_SampleBatch_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "TestSample",
+        "label": "检测样本",
+        "fields": [
+          {
+            "name": "sampleNo",
+            "label": "样本编号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "batch",
+            "label": "样本批次",
+            "type": "relation",
+            "required": true,
+            "relationEntity": "SampleBatch"
+          },
+          {
+            "name": "sampleType",
+            "label": "样本类型",
+            "type": "select",
+            "options": [
+              {
+                "value": "DNA",
+                "label": "DNA"
+              },
+              {
+                "value": "RNA",
+                "label": "RNA"
+              },
+              {
+                "value": "Serum",
+                "label": "血清"
+              },
+              {
+                "value": "Water",
+                "label": "水样"
+              },
+              {
+                "value": "Soil",
+                "label": "土壤"
+              }
+            ]
+          },
+          {
+            "name": "storageLocation",
+            "label": "存储位置",
+            "type": "text"
+          },
+          {
+            "name": "resultValue",
+            "label": "检测值",
+            "type": "number"
+          },
+          {
+            "name": "resultUnit",
+            "label": "单位",
+            "type": "text"
+          },
+          {
+            "name": "flag",
+            "label": "标记",
+            "type": "select",
+            "options": [
+              {
+                "value": "Normal",
+                "label": "正常"
+              },
+              {
+                "value": "Outlier",
+                "label": "异常值"
+              },
+              {
+                "value": "Repeat required",
+                "label": "需要复测"
+              }
+            ]
+          }
+        ],
+        "primaryField": "sampleNo"
+      },
+      {
+        "name": "QCResult",
+        "label": "质控结果",
+        "fields": [
+          {
+            "name": "runNo",
+            "label": "质控编号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "batch",
+            "label": "样本批次",
+            "type": "relation",
+            "relationEntity": "SampleBatch"
+          },
+          {
+            "name": "instrument",
+            "label": "仪器",
+            "type": "relation",
+            "relationEntity": "Instrument"
+          },
+          {
+            "name": "controlValue",
+            "label": "控制值",
+            "type": "number"
+          },
+          {
+            "name": "passRate",
+            "label": "通过率",
+            "type": "percent"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Pending review",
+                "label": "待复核",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Reviewing",
+                "label": "复核中",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Passed",
+                "label": "已通过",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Failed",
+                "label": "未通过",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Pending review",
+                "to": "Reviewing",
+                "label": "开始复核"
+              },
+              {
+                "from": "Reviewing",
+                "to": "Passed",
+                "label": "质控通过",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Pending review",
+                "to": "Failed",
+                "label": "质控失败",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Reviewing",
+                "to": "Failed",
+                "label": "质控失败",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "reviewer",
+            "label": "复核人",
+            "type": "user"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "runNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_QCResult_approval_policy",
+            "label": "质控结果审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_QCResult_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "Reagent",
+        "label": "试剂库存",
+        "fields": [
+          {
+            "name": "name",
+            "label": "试剂名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "sku",
+            "label": "SKU",
+            "type": "text"
+          },
+          {
+            "name": "category",
+            "label": "分类",
+            "type": "select",
+            "options": [
+              {
+                "value": "Buffer",
+                "label": "缓冲液"
+              },
+              {
+                "value": "Primer",
+                "label": "引物"
+              },
+              {
+                "value": "Solvent",
+                "label": "溶剂"
+              },
+              {
+                "value": "Control",
+                "label": "质控品"
+              },
+              {
+                "value": "Consumable",
+                "label": "耗材"
+              }
+            ]
+          },
+          {
+            "name": "quantityOnHand",
+            "label": "现有库存",
+            "type": "number"
+          },
+          {
+            "name": "minStock",
+            "label": "最低库存",
+            "type": "number"
+          },
+          {
+            "name": "location",
+            "label": "库位",
+            "type": "text"
+          },
+          {
+            "name": "expiryDate",
+            "label": "有效期",
+            "type": "date"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "name"
+      },
+      {
+        "name": "InstrumentMaintenance",
+        "label": "仪器维护",
+        "fields": [
+          {
+            "name": "ticketNo",
+            "label": "维护单号",
+            "type": "autonumber"
+          },
+          {
+            "name": "instrument",
+            "label": "仪器",
+            "type": "relation",
+            "required": true,
+            "relationEntity": "Instrument"
+          },
+          {
+            "name": "maintenanceType",
+            "label": "维护类型",
+            "type": "select",
+            "options": [
+              {
+                "value": "Calibration",
+                "label": "校准"
+              },
+              {
+                "value": "Preventive",
+                "label": "预防性维护"
+              },
+              {
+                "value": "Repair",
+                "label": "维修"
+              },
+              {
+                "value": "Validation",
+                "label": "验证"
+              }
+            ]
+          },
+          {
+            "name": "dueDate",
+            "label": "计划日期",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Scheduled",
+                "label": "已排期",
+                "color": "#d97706",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "In progress",
+                "label": "进行中",
+                "color": "#d97706",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Completed",
+                "label": "已完成",
+                "color": "#10b981",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Overdue",
+                "label": "已逾期"
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Scheduled",
+                "to": "In progress",
+                "label": "开始处理"
+              },
+              {
+                "from": "In progress",
+                "to": "Completed",
+                "label": "确认完成",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Completed",
+                "to": "Overdue",
+                "label": "流转到Overdue"
+              }
+            ]
+          },
+          {
+            "name": "owner",
+            "label": "负责人",
+            "type": "user"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "ticketNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_InstrumentMaintenance_approval_policy",
+            "label": "仪器维护审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_InstrumentMaintenance_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "AuditLog",
+        "label": "审计日志",
+        "fields": [
+          {
+            "name": "message",
+            "label": "事件",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "level",
+            "label": "级别",
+            "type": "status",
+            "options": [
+              "info",
+              "warn",
+              "error"
+            ]
+          },
+          {
+            "name": "actor",
+            "label": "操作者",
+            "type": "user"
+          },
+          {
+            "name": "source",
+            "label": "来源",
+            "type": "select",
+            "options": [
+              "sample",
+              "instrument",
+              "qc",
+              "inventory"
+            ]
+          },
+          {
+            "name": "detail",
+            "label": "详情",
+            "type": "richText"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "createdAt",
+            "label": "发生时间",
+            "type": "createdTime"
+          }
+        ],
+        "primaryField": "message",
+        "stateField": "level"
+      }
+    ],
+    "relationships": [
+      {
+        "sourceEntity": "ResearchProject",
+        "sourceField": "lab",
+        "targetEntity": "Lab",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "Instrument",
+        "sourceField": "lab",
+        "targetEntity": "Lab",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "InstrumentBooking",
+        "sourceField": "instrument",
+        "targetEntity": "Instrument",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "InstrumentBooking",
+        "sourceField": "project",
+        "targetEntity": "ResearchProject",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "SampleBatch",
+        "sourceField": "project",
+        "targetEntity": "ResearchProject",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "TestSample",
+        "sourceField": "batch",
+        "targetEntity": "SampleBatch",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "QCResult",
+        "sourceField": "batch",
+        "targetEntity": "SampleBatch",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "QCResult",
+        "sourceField": "instrument",
+        "targetEntity": "Instrument",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "InstrumentMaintenance",
+        "sourceField": "instrument",
+        "targetEntity": "Instrument",
+        "type": "relation"
+      }
+    ],
+    "actions": [
+      {
+        "entity": "InstrumentBooking",
+        "id": "submit_InstrumentBooking_approval_policy",
+        "label": "仪器预约审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_InstrumentBooking_approval_policy"
+      },
+      {
+        "entity": "SampleBatch",
+        "id": "submit_SampleBatch_approval_policy",
+        "label": "样本批次审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_SampleBatch_approval_policy"
+      },
+      {
+        "entity": "QCResult",
+        "id": "submit_QCResult_approval_policy",
+        "label": "质控结果审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_QCResult_approval_policy"
+      },
+      {
+        "entity": "InstrumentMaintenance",
+        "id": "submit_InstrumentMaintenance_approval_policy",
+        "label": "仪器维护审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_InstrumentMaintenance_approval_policy"
+      }
+    ],
+    "queries": [],
+    "roles": {
+      "defaultRole": "operator",
+      "roles": {
+        "admin": {
+          "label": "管理员",
+          "access": "*"
+        },
+        "manager": {
+          "label": "经理",
+          "entities": {
+            "Lab": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ResearchProject": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "Instrument": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "InstrumentBooking": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "SampleBatch": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "TestSample": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "QCResult": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "Reagent": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "InstrumentMaintenance": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "operator": {
+          "label": "业务人员",
+          "entities": {
+            "Lab": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "ResearchProject": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "Instrument": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "InstrumentBooking": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "SampleBatch": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "TestSample": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "QCResult": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "Reagent": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "InstrumentMaintenance": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "AuditLog": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            }
+          }
+        },
+        "auditor": {
+          "label": "审计员",
+          "entities": {
+            "Lab": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "ResearchProject": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "Instrument": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "InstrumentBooking": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "SampleBatch": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "TestSample": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "QCResult": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "Reagent": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "InstrumentMaintenance": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "tenant_admin": {
+          "label": "租户管理员",
+          "entities": {
+            "Lab": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ResearchProject": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "Instrument": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "InstrumentBooking": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "SampleBatch": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "TestSample": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "QCResult": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "Reagent": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "InstrumentMaintenance": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "super_admin": {
+          "label": "超级管理员",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "Lab_tenant_scope": {
+          "type": "sharing",
+          "entity": "Lab",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "ResearchProject_tenant_scope": {
+          "type": "sharing",
+          "entity": "ResearchProject",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "Instrument_tenant_scope": {
+          "type": "sharing",
+          "entity": "Instrument",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "InstrumentBooking_tenant_scope": {
+          "type": "sharing",
+          "entity": "InstrumentBooking",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "SampleBatch_tenant_scope": {
+          "type": "sharing",
+          "entity": "SampleBatch",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "QCResult_tenant_scope": {
+          "type": "sharing",
+          "entity": "QCResult",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "Reagent_tenant_scope": {
+          "type": "sharing",
+          "entity": "Reagent",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "InstrumentMaintenance_tenant_scope": {
+          "type": "sharing",
+          "entity": "InstrumentMaintenance",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "AuditLog_tenant_scope": {
+          "type": "sharing",
+          "entity": "AuditLog",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        }
+      },
+      "assignment": {
+        "Lab_assign_current_user": {
+          "type": "assignment",
+          "label": "实验室 owner assignment",
+          "entity": "Lab",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "manager": "$user.id"
+            }
+          }
+        },
+        "ResearchProject_assign_current_user": {
+          "type": "assignment",
+          "label": "研究项目 owner assignment",
+          "entity": "ResearchProject",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "principalInvestigator": "$user.id"
+            }
+          }
+        },
+        "Instrument_assign_current_user": {
+          "type": "assignment",
+          "label": "仪器 owner assignment",
+          "entity": "Instrument",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "owner": "$user.id"
+            }
+          }
+        },
+        "InstrumentBooking_assign_current_user": {
+          "type": "assignment",
+          "label": "仪器预约 owner assignment",
+          "entity": "InstrumentBooking",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "requester": "$user.id"
+            }
+          }
+        },
+        "SampleBatch_assign_current_user": {
+          "type": "assignment",
+          "label": "样本批次 owner assignment",
+          "entity": "SampleBatch",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "owner": "$user.id"
+            }
+          }
+        },
+        "QCResult_assign_current_user": {
+          "type": "assignment",
+          "label": "质控结果 owner assignment",
+          "entity": "QCResult",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "reviewer": "$user.id"
+            }
+          }
+        },
+        "InstrumentMaintenance_assign_current_user": {
+          "type": "assignment",
+          "label": "仪器维护 owner assignment",
+          "entity": "InstrumentMaintenance",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "owner": "$user.id"
+            }
+          }
+        },
+        "AuditLog_assign_current_user": {
+          "type": "assignment",
+          "label": "审计日志 owner assignment",
+          "entity": "AuditLog",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "actor": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {
+        "lims-audit-log_admin_visibility": {
+          "type": "visibility",
+          "label": "审计日志 visibility",
+          "roles": [
+            "admin"
+          ],
+          "condition": "user.role == \"admin\"",
+          "effect": {
+            "view": "lims-audit-log",
+            "visible": true
+          }
+        }
+      },
+      "approval": {
+        "InstrumentBooking_approval_policy": {
+          "type": "approval",
+          "label": "仪器预约审批规则",
+          "entity": "InstrumentBooking",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "approvedState": "Approved"
+          }
+        },
+        "SampleBatch_approval_policy": {
+          "type": "approval",
+          "label": "样本批次审批规则",
+          "entity": "SampleBatch",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "triggerStates": [
+              "QC review"
+            ]
+          }
+        },
+        "QCResult_approval_policy": {
+          "type": "approval",
+          "label": "质控结果审批规则",
+          "entity": "QCResult",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "triggerStates": [
+              "Pending review"
+            ],
+            "approvedState": "Passed"
+          }
+        },
+        "InstrumentMaintenance_approval_policy": {
+          "type": "approval",
+          "label": "仪器维护审批规则",
+          "entity": "InstrumentMaintenance",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "approvedState": "Completed"
+          }
+        }
+      },
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_Lab_assign_current_user",
+        "label": "实验室 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "Lab",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "manager": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_ResearchProject_assign_current_user",
+        "label": "研究项目 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "ResearchProject",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "principalInvestigator": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_Instrument_assign_current_user",
+        "label": "仪器 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "Instrument",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "owner": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_InstrumentBooking_assign_current_user",
+        "label": "仪器预约 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "InstrumentBooking",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "requester": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_SampleBatch_assign_current_user",
+        "label": "样本批次 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "SampleBatch",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "owner": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_QCResult_assign_current_user",
+        "label": "质控结果 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "QCResult",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "reviewer": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_InstrumentMaintenance_assign_current_user",
+        "label": "仪器维护 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "InstrumentMaintenance",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "owner": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_AuditLog_assign_current_user",
+        "label": "审计日志 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "AuditLog",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "actor": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_InstrumentBooking_approval_policy",
+        "label": "仪器预约 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "InstrumentBooking",
+          "actionId": "submit_InstrumentBooking_approval_policy",
+          "label": "仪器预约 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_InstrumentBooking_approval_policy",
+            "policyId": "policy_InstrumentBooking_approval_policy",
+            "requiredApprovals": 1
+          },
+          {
+            "id": "mark_approved",
+            "type": "set_state",
+            "field": "status",
+            "to": "Approved"
+          }
+        ]
+      },
+      {
+        "id": "rule_SampleBatch_approval_policy",
+        "label": "样本批次 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "SampleBatch",
+          "actionId": "submit_SampleBatch_approval_policy",
+          "label": "样本批次 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_SampleBatch_approval_policy",
+            "policyId": "policy_SampleBatch_approval_policy",
+            "requiredApprovals": 1
+          }
+        ]
+      },
+      {
+        "id": "rule_QCResult_approval_policy",
+        "label": "质控结果 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "QCResult",
+          "actionId": "submit_QCResult_approval_policy",
+          "label": "质控结果 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_QCResult_approval_policy",
+            "policyId": "policy_QCResult_approval_policy",
+            "requiredApprovals": 1
+          },
+          {
+            "id": "mark_approved",
+            "type": "set_state",
+            "field": "status",
+            "to": "Passed"
+          }
+        ]
+      },
+      {
+        "id": "rule_InstrumentMaintenance_approval_policy",
+        "label": "仪器维护 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "InstrumentMaintenance",
+          "actionId": "submit_InstrumentMaintenance_approval_policy",
+          "label": "仪器维护 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_InstrumentMaintenance_approval_policy",
+            "policyId": "policy_InstrumentMaintenance_approval_policy",
+            "requiredApprovals": 1
+          },
+          {
+            "id": "mark_approved",
+            "type": "set_state",
+            "field": "status",
+            "to": "Completed"
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "lims-command-center",
+        "type": "CompositeView",
+        "title": "实验室运营中心",
+        "children": [
+          {
+            "inline": {
+              "id": "lims-kpi",
+              "type": "StatsGridView",
+              "title": "实验室指标",
+              "entity": "SampleBatch",
+              "columns": 3,
+              "stats": [
+                {
+                  "label": "样本批次",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "🧪"
+                },
+                {
+                  "label": "仪器预约",
+                  "entity": "InstrumentBooking",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "📅"
+                },
+                {
+                  "label": "质控结果",
+                  "entity": "QCResult",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "✅"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "lims-resource-utilization",
+              "type": "ResourceUtilizationView",
+              "title": "仪器利用率",
+              "entity": "Instrument",
+              "summaryFields": [
+                "serialNo",
+                "tenant"
+              ],
+              "dueField": "calibrationDue",
+              "groupField": "lab",
+              "categoryField": "instrumentType",
+              "subjectField": "name",
+              "statusField": "status",
+              "ownerField": "owner"
+            }
+          },
+          {
+            "inline": {
+              "id": "lims-sla-monitor",
+              "type": "SLAMonitorView",
+              "title": "仪器预约 SLA",
+              "entity": "InstrumentBooking",
+              "summaryFields": [
+                "project",
+                "tenant"
+              ],
+              "descriptionField": "purpose",
+              "dateField": "startDate",
+              "groupField": "instrument",
+              "categoryField": "timeWindow",
+              "subjectField": "bookingNo",
+              "statusField": "status",
+              "ownerField": "requester"
+            }
+          },
+          {
+            "inline": {
+              "id": "lims-approval-center",
+              "type": "ApprovalCenterView",
+              "title": "QC 审核中心",
+              "entity": "QCResult",
+              "summaryFields": [
+                "batch",
+                "tenant"
+              ],
+              "scoreField": "passRate",
+              "groupField": "instrument",
+              "metricField": "controlValue",
+              "sourceField": "batch",
+              "subjectField": "runNo",
+              "statusField": "status",
+              "ownerField": "reviewer"
+            }
+          },
+          {
+            "inline": {
+              "id": "lims-tabs",
+              "type": "TabContainerView",
+              "title": "实验室对象",
+              "tabs": [
+                {
+                  "label": "样本",
+                  "icon": "flask",
+                  "inline": {
+                    "id": "sample-batch-list",
+                    "type": "EntityList",
+                    "title": "样本批次",
+                    "entity": "SampleBatch",
+                    "columns": [
+                      "batchNo",
+                      "project",
+                      "receivedDate",
+                      "sampleCount",
+                      "status",
+                      "owner"
+                    ],
+                    "filters": [
+                      "status",
+                      "owner"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "export"
+                    ]
+                  }
+                },
+                {
+                  "label": "仪器",
+                  "icon": "calendar",
+                  "inline": {
+                    "id": "instrument-list",
+                    "type": "EntityList",
+                    "title": "仪器台账",
+                    "entity": "Instrument",
+                    "columns": [
+                      "name",
+                      "lab",
+                      "instrumentType",
+                      "serialNo",
+                      "status",
+                      "calibrationDue",
+                      "owner"
+                    ],
+                    "filters": [
+                      "status",
+                      "instrumentType"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "export"
+                    ]
+                  }
+                },
+                {
+                  "label": "质控",
+                  "icon": "check",
+                  "inline": {
+                    "id": "qc-list",
+                    "type": "EntityList",
+                    "title": "质控结果",
+                    "entity": "QCResult",
+                    "columns": [
+                      "runNo",
+                      "batch",
+                      "instrument",
+                      "passRate",
+                      "status",
+                      "reviewer"
+                    ],
+                    "filters": [
+                      "status",
+                      "reviewer"
+                    ],
+                    "actions": [
+                      "update",
+                      "approve",
+                      "export"
+                    ]
+                  }
+                },
+                {
+                  "label": "库存",
+                  "icon": "box",
+                  "inline": {
+                    "id": "reagent-list",
+                    "type": "EntityList",
+                    "title": "试剂库存",
+                    "entity": "Reagent",
+                    "columns": [
+                      "name",
+                      "sku",
+                      "category",
+                      "quantityOnHand",
+                      "minStock",
+                      "location",
+                      "expiryDate"
+                    ],
+                    "filters": [
+                      "category",
+                      "location"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "export"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "lims-research-workspace",
+        "type": "CompositeView",
+        "title": "科研项目与仪器服务工作台",
+        "children": [
+          {
+            "inline": {
+              "id": "lims-customer-360",
+              "type": "Customer360View",
+              "title": "科研项目 360",
+              "entity": "ResearchProject",
+              "summaryFields": [
+                "tenant"
+              ],
+              "dateField": "startDate",
+              "sourceField": "lab",
+              "subjectField": "title",
+              "statusField": "status",
+              "ownerField": "principalInvestigator"
+            }
+          },
+          {
+            "inline": {
+              "id": "lims-account-plan",
+              "type": "AccountPlanView",
+              "title": "实验室运营计划",
+              "entity": "Lab",
+              "summaryFields": [
+                "tenant"
+              ],
+              "groupField": "site",
+              "categoryField": "biosafetyLevel",
+              "subjectField": "name",
+              "ownerField": "manager"
+            }
+          },
+          {
+            "inline": {
+              "id": "lims-lead-routing",
+              "type": "LeadRoutingView",
+              "title": "仪器预约分流",
+              "entity": "InstrumentBooking",
+              "summaryFields": [
+                "timeWindow",
+                "tenant"
+              ],
+              "dateField": "startDate",
+              "targetField": "instrument",
+              "categoryField": "purpose",
+              "sourceField": "project",
+              "subjectField": "bookingNo",
+              "statusField": "status",
+              "ownerField": "requester"
+            }
+          },
+          {
+            "inline": {
+              "id": "lims-sales-cadence",
+              "type": "SalesCadenceView",
+              "title": "仪器服务节奏",
+              "entity": "InstrumentBooking",
+              "summaryFields": [
+                "timeWindow",
+                "tenant"
+              ],
+              "dateField": "startDate",
+              "targetField": "instrument",
+              "categoryField": "purpose",
+              "sourceField": "project",
+              "subjectField": "bookingNo",
+              "statusField": "status",
+              "ownerField": "requester"
+            }
+          },
+          {
+            "inline": {
+              "id": "lims-customer-success",
+              "type": "CustomerSuccessView",
+              "title": "质控结果健康度",
+              "entity": "QCResult",
+              "summaryFields": [
+                "tenant"
+              ],
+              "scoreField": "passRate",
+              "targetField": "instrument",
+              "metricField": "controlValue",
+              "sourceField": "batch",
+              "subjectField": "runNo",
+              "statusField": "status",
+              "ownerField": "reviewer"
+            }
+          },
+          {
+            "inline": {
+              "id": "lims-contract-renewal",
+              "type": "ContractRenewalView",
+              "title": "仪器校准到期管理",
+              "entity": "Instrument",
+              "summaryFields": [
+                "serialNo",
+                "tenant"
+              ],
+              "dateField": "calibrationDue",
+              "categoryField": "instrumentType",
+              "sourceField": "lab",
+              "subjectField": "name",
+              "statusField": "status",
+              "ownerField": "owner"
+            }
+          },
+          {
+            "inline": {
+              "id": "lims-service-console",
+              "type": "ServiceConsoleView",
+              "title": "仪器维护服务台",
+              "entity": "InstrumentMaintenance",
+              "summaryFields": [
+                "tenant"
+              ],
+              "dueField": "dueDate",
+              "categoryField": "maintenanceType",
+              "sourceField": "instrument",
+              "subjectField": "ticketNo",
+              "statusField": "status",
+              "ownerField": "owner"
+            }
+          },
+          {
+            "inline": {
+              "id": "lims-activity-timeline",
+              "type": "ActivityTimelineView",
+              "title": "实验室审计时间线",
+              "entity": "AuditLog",
+              "summaryFields": [
+                "tenant"
+              ],
+              "descriptionField": "detail",
+              "dateField": "createdAt",
+              "categoryField": "source",
+              "subjectField": "message",
+              "statusField": "level",
+              "ownerField": "actor"
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "instrument-scheduler",
+        "type": "CalendarView",
+        "title": "仪器预约日历",
+        "entity": "InstrumentBooking",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "titleField": "instrument",
+        "dateField": "startDate",
+        "colorField": "status"
+      },
+      {
+        "id": "sample-intake-workbench",
+        "type": "WizardView",
+        "title": "样本接收向导",
+        "entity": "SampleBatch",
+        "steps": [
+          {
+            "id": "batch",
+            "title": "批次信息",
+            "fields": [
+              "batchNo",
+              "project",
+              "receivedDate",
+              "sampleCount"
+            ]
+          },
+          {
+            "id": "prep",
+            "title": "制备安排",
+            "fields": [
+              "status",
+              "owner"
+            ]
+          },
+          {
+            "id": "release",
+            "title": "放行信息",
+            "fields": [
+              "status",
+              "tenant"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "qc-review-board",
+        "type": "KanbanBoard",
+        "title": "质控复核看板",
+        "entity": "QCResult",
+        "actions": [
+          "review",
+          "approve",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "batch",
+          "instrument",
+          "passRate",
+          "reviewer"
+        ]
+      },
+      {
+        "id": "reagent-inventory",
+        "type": "InventoryView",
+        "title": "试剂库存",
+        "entity": "Reagent",
+        "categoryField": "category",
+        "nameField": "name",
+        "quantityField": "quantityOnHand",
+        "minStockField": "minStock",
+        "skuField": "sku",
+        "locationField": "location"
+      },
+      {
+        "id": "maintenance-board",
+        "type": "KanbanBoard",
+        "title": "仪器维护看板",
+        "entity": "InstrumentMaintenance",
+        "actions": [
+          "create",
+          "update",
+          "review"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "instrument",
+          "maintenanceType",
+          "dueDate",
+          "owner"
+        ]
+      },
+      {
+        "id": "lims-analytics",
+        "type": "ChartView",
+        "title": "实验室分析",
+        "charts": [
+          {
+            "id": "batch-status",
+            "chartType": "funnel",
+            "title": "样本批次状态",
+            "entity": "SampleBatch",
+            "xField": "status",
+            "aggregate": "count"
+          },
+          {
+            "id": "instrument-usage",
+            "chartType": "ranking",
+            "title": "仪器预约量",
+            "entity": "InstrumentBooking",
+            "xField": "instrument",
+            "aggregate": "count"
+          },
+          {
+            "id": "qc-pass-rate",
+            "chartType": "bar",
+            "title": "质控通过率",
+            "entity": "QCResult",
+            "xField": "status",
+            "yField": "passRate",
+            "aggregate": "average"
+          }
+        ]
+      },
+      {
+        "id": "lims-audit-log",
+        "type": "LogView",
+        "title": "审计日志",
+        "entity": "AuditLog",
+        "timestampField": "createdAt",
+        "messageField": "message",
+        "levelField": "level",
+        "sourceField": "source",
+        "userField": "actor",
+        "detailField": "detail"
+      },
+      {
+        "id": "lims-agent",
+        "type": "AgentPanel",
+        "title": "实验室助手",
+        "suggestions": [
+          {
+            "id": "qc-risk",
+            "title": "检查质控风险",
+            "description": "汇总失败、待复核和低通过率的质控结果",
+            "actionLabel": "查看质控"
+          },
+          {
+            "id": "instrument-conflict",
+            "title": "发现预约冲突",
+            "description": "检查同一仪器的重叠预约和维护窗口",
+            "actionLabel": "检查预约"
+          },
+          {
+            "id": "reagent-expiry",
+            "title": "试剂库存预警",
+            "description": "找出低库存和即将过期的试剂耗材",
+            "actionLabel": "查看库存"
+          }
+        ]
+      },
+      {
+        "id": "lab-lims-operations--enterprise--record-highlights",
+        "type": "RecordHighlightsView",
+        "title": "Record highlights",
+        "entity": "Lab",
+        "summaryFields": [
+          "name",
+          "site",
+          "biosafetyLevel",
+          "manager"
+        ]
+      },
+      {
+        "id": "lab-lims-operations--enterprise--global-search",
+        "type": "GlobalSearchView",
+        "title": "Global search",
+        "entity": "Lab",
+        "summaryFields": [
+          "name",
+          "site",
+          "biosafetyLevel",
+          "manager"
+        ]
+      },
+      {
+        "id": "lab-lims-operations--enterprise--quick-action-bar",
+        "type": "QuickActionBarView",
+        "title": "Quick actions",
+        "entity": "Lab",
+        "summaryFields": [
+          "name",
+          "site",
+          "biosafetyLevel",
+          "manager"
+        ]
+      },
+      {
+        "id": "lab-lims-operations--enterprise--airecord-summary",
+        "type": "AIRecordSummaryView",
+        "title": "AI record summary",
+        "entity": "Lab",
+        "summaryFields": [
+          "name",
+          "site",
+          "biosafetyLevel",
+          "manager"
+        ]
+      },
+      {
+        "id": "lab-lims-operations--enterprise--approval-panel",
+        "type": "ApprovalPanelView",
+        "title": "Approval panel",
+        "entity": "Lab",
+        "summaryFields": [
+          "name",
+          "site",
+          "biosafetyLevel",
+          "manager"
+        ]
+      },
+      {
+        "id": "lab-lims-operations--enterprise--bulk-edit",
+        "type": "BulkEditView",
+        "title": "Bulk edit",
+        "entity": "Lab",
+        "summaryFields": [
+          "name",
+          "site",
+          "biosafetyLevel",
+          "manager"
+        ]
+      },
+      {
+        "id": "lab-lims-operations--enterprise--import-wizard",
+        "type": "ImportWizardView",
+        "title": "Import wizard",
+        "entity": "Lab",
+        "summaryFields": [
+          "name",
+          "site",
+          "biosafetyLevel",
+          "manager"
+        ]
+      },
+      {
+        "id": "lab-lims-operations--enterprise--process-timeline",
+        "type": "ProcessTimelineView",
+        "title": "Process timeline",
+        "entity": "Lab",
+        "summaryFields": [
+          "name",
+          "site",
+          "biosafetyLevel",
+          "manager"
+        ]
+      },
+      {
+        "id": "lab-lims-operations--enterprise--data-quality",
+        "type": "DataQualityView",
+        "title": "Data quality",
+        "entity": "Lab",
+        "summaryFields": [
+          "name",
+          "site",
+          "biosafetyLevel",
+          "manager"
+        ]
+      },
+      {
+        "id": "lab-lims-operations--enterprise--quick-actions",
+        "type": "QuickActionsView",
+        "title": "Quick actions",
+        "entity": "Lab",
+        "summaryFields": [
+          "name",
+          "site",
+          "biosafetyLevel",
+          "manager"
+        ]
+      },
+      {
+        "id": "lab-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "实验室管理",
+        "entity": "Lab",
+        "columns": [
+          "name",
+          "site",
+          "biosafetyLevel",
+          "manager",
+          "tenant"
+        ],
+        "search": [
+          "name",
+          "site",
+          "tenant"
+        ],
+        "filters": [
+          "biosafetyLevel"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "research-project-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "研究项目管理",
+        "entity": "ResearchProject",
+        "columns": [
+          "title",
+          "principalInvestigator",
+          "lab",
+          "status",
+          "startDate",
+          "tenant"
+        ],
+        "search": [
+          "title",
+          "tenant"
+        ],
+        "filters": [
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "instrument-booking-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "仪器预约管理",
+        "entity": "InstrumentBooking",
+        "columns": [
+          "bookingNo",
+          "instrument",
+          "project",
+          "requester",
+          "startDate",
+          "timeWindow"
+        ],
+        "search": [
+          "timeWindow",
+          "purpose",
+          "tenant"
+        ],
+        "filters": [
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "test-sample-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "检测样本管理",
+        "entity": "TestSample",
+        "columns": [
+          "sampleNo",
+          "batch",
+          "sampleType",
+          "storageLocation",
+          "resultValue",
+          "resultUnit"
+        ],
+        "search": [
+          "sampleNo",
+          "storageLocation",
+          "resultUnit"
+        ],
+        "filters": [
+          "sampleType",
+          "flag"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "qcresult-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "质控结果管理",
+        "entity": "QCResult",
+        "columns": [
+          "runNo",
+          "batch",
+          "instrument",
+          "controlValue",
+          "passRate",
+          "status"
+        ],
+        "search": [
+          "runNo",
+          "tenant"
+        ],
+        "filters": [
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "instrument-maintenance-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "仪器维护管理",
+        "entity": "InstrumentMaintenance",
+        "columns": [
+          "ticketNo",
+          "instrument",
+          "maintenanceType",
+          "dueDate",
+          "status",
+          "owner"
+        ],
+        "search": [
+          "tenant"
+        ],
+        "filters": [
+          "maintenanceType",
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "实验室运营中心",
+        "view": "lims-command-center",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "科研项目与仪器服务工作台",
+        "view": "lims-research-workspace",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "仪器预约日历",
+        "view": "instrument-scheduler",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "样本接收向导",
+        "view": "sample-intake-workbench",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "质控复核看板",
+        "view": "qc-review-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "试剂库存",
+        "view": "reagent-inventory",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "仪器维护看板",
+        "view": "maintenance-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "实验室分析",
+        "view": "lims-analytics",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      }
+    ]
+  }
+}

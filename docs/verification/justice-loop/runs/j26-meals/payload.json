@@ -1,0 +1,435 @@
+{
+  "name": "오늘 뭐 먹었지",
+  "subtitle": "추천과 즐겨찾기에서 한 번에 기록하고, 달력에서 한 달을 돌아보는 식사 기록",
+  "audience": "tob",
+  "locale": "ko-KR",
+  "currency": "KRW",
+  "entities": [
+    {
+      "name": "Restaurant",
+      "label": "식당",
+      "requestTerm": [
+        "餐厅",
+        "推荐结果",
+        "收藏夹"
+      ],
+      "primaryField": "name",
+      "fields": [
+        {
+          "name": "name",
+          "label": "식당 이름",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "photo",
+          "label": "대표 사진",
+          "type": "image"
+        },
+        {
+          "name": "category",
+          "label": "분류",
+          "type": "text",
+          "required": true,
+          "options": [
+            "한식",
+            "중식",
+            "일식",
+            "양식",
+            "분식",
+            "카페"
+          ]
+        },
+        {
+          "name": "menu",
+          "label": "대표 메뉴",
+          "type": "text"
+        },
+        {
+          "name": "address",
+          "label": "주소",
+          "type": "text"
+        },
+        {
+          "name": "recommended",
+          "label": "추천 결과",
+          "type": "boolean"
+        },
+        {
+          "name": "favorite",
+          "label": "즐겨찾기",
+          "type": "boolean"
+        },
+        {
+          "name": "note",
+          "label": "메모",
+          "type": "longText"
+        },
+        {
+          "name": "visits",
+          "label": "먹은 횟수",
+          "type": "number",
+          "derived": true,
+          "rollup": {
+            "entity": "MealRecord",
+            "via": "restaurant",
+            "aggregate": "count"
+          }
+        }
+      ]
+    },
+    {
+      "name": "MealRecord",
+      "label": "식사 기록",
+      "requestTerm": [
+        "餐食记录",
+        "MealRecord",
+        "记录"
+      ],
+      "primaryField": "restaurantName",
+      "fields": [
+        {
+          "name": "restaurantName",
+          "label": "식당 이름",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "restaurant",
+          "label": "식당",
+          "type": "relation",
+          "relationEntity": "Restaurant"
+        },
+        {
+          "name": "category",
+          "label": "분류",
+          "type": "text",
+          "required": true,
+          "options": [
+            "한식",
+            "중식",
+            "일식",
+            "양식",
+            "분식",
+            "카페"
+          ]
+        },
+        {
+          "name": "photo",
+          "label": "사진",
+          "type": "image"
+        },
+        {
+          "name": "eatenAt",
+          "label": "먹은 날짜",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "mealTime",
+          "label": "끼니",
+          "type": "text",
+          "options": [
+            "아침",
+            "점심",
+            "저녁",
+            "간식"
+          ]
+        },
+        {
+          "name": "memo",
+          "label": "메모",
+          "type": "longText"
+        }
+      ]
+    }
+  ],
+  "roles": {
+    "defaultRole": "user",
+    "roles": {
+      "user": {
+        "label": "사용자",
+        "entities": {
+          "Restaurant": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "delete": true,
+            "transitions": true,
+            "actions": true
+          },
+          "MealRecord": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "delete": true,
+            "transitions": true,
+            "actions": true
+          }
+        }
+      }
+    }
+  },
+  "views": [
+    {
+      "id": "dashboard",
+      "route": "/dashboard",
+      "title": "오늘의 기록",
+      "type": "Dashboard",
+      "entities": [
+        "MealRecord",
+        "Restaurant"
+      ],
+      "metrics": [
+        {
+          "id": "meals",
+          "label": "이번 달 식사 기록",
+          "entity": "MealRecord",
+          "aggregate": "count"
+        },
+        {
+          "id": "favorites",
+          "label": "즐겨찾기 식당",
+          "entity": "Restaurant",
+          "aggregate": "count"
+        }
+      ],
+      "charts": [
+        {
+          "id": "month-by-category",
+          "title": "이달 분류별 식사 횟수",
+          "entity": "MealRecord",
+          "xField": "category",
+          "chartType": "donut",
+          "aggregate": "count"
+        }
+      ]
+    },
+    {
+      "id": "recommendations",
+      "title": "추천 결과",
+      "type": "EntityList",
+      "entity": "Restaurant",
+      "query": "recommended",
+      "actions": [
+        "create",
+        "update"
+      ],
+      "columns": [
+        "name",
+        "category",
+        "menu",
+        "address",
+        "visits"
+      ],
+      "filterFields": [
+        "category"
+      ]
+    },
+    {
+      "id": "favorites",
+      "title": "즐겨찾기",
+      "type": "EntityList",
+      "entity": "Restaurant",
+      "query": "favorites",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "name",
+        "category",
+        "menu",
+        "visits"
+      ],
+      "filterFields": [
+        "category"
+      ]
+    },
+    {
+      "id": "records",
+      "route": "/records",
+      "title": "기록",
+      "type": "CalendarView",
+      "entity": "MealRecord",
+      "schedule": {
+        "dateField": "eatenAt",
+        "categoryField": "category",
+        "maxItemsPerDay": 3
+      },
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ]
+    },
+    {
+      "id": "meals",
+      "title": "식사 기록 목록",
+      "type": "EntityList",
+      "entity": "MealRecord",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "restaurantName",
+        "category",
+        "eatenAt",
+        "mealTime",
+        "memo"
+      ],
+      "filterFields": [
+        "category",
+        "mealTime",
+        "eatenAt"
+      ]
+    },
+    {
+      "id": "stats",
+      "title": "이달의 통계",
+      "type": "Chart",
+      "entity": "MealRecord",
+      "charts": [
+        {
+          "id": "by-category",
+          "title": "분류별 식사 횟수",
+          "entity": "MealRecord",
+          "xField": "category",
+          "chartType": "donut",
+          "aggregate": "count"
+        },
+        {
+          "id": "by-mealtime",
+          "title": "끼니별 횟수",
+          "entity": "MealRecord",
+          "xField": "mealTime",
+          "chartType": "bar",
+          "aggregate": "count"
+        },
+        {
+          "id": "by-day",
+          "title": "날짜별 기록",
+          "entity": "MealRecord",
+          "xField": "eatenAt",
+          "chartType": "line",
+          "aggregate": "count"
+        }
+      ]
+    }
+  ],
+  "queries": [
+    {
+      "id": "recommended",
+      "label": "추천 결과",
+      "source": "Restaurant",
+      "where": "record.recommended == true"
+    },
+    {
+      "id": "favorites",
+      "label": "즐겨찾기",
+      "source": "Restaurant",
+      "where": "record.favorite == true"
+    }
+  ],
+  "navigation": [
+    {
+      "label": "오늘",
+      "view": "dashboard"
+    },
+    {
+      "label": "추천",
+      "view": "recommendations"
+    },
+    {
+      "label": "즐겨찾기",
+      "view": "favorites"
+    },
+    {
+      "label": "기록",
+      "view": "records"
+    },
+    {
+      "label": "목록",
+      "view": "meals"
+    },
+    {
+      "label": "통계",
+      "view": "stats"
+    }
+  ],
+  "layout": {
+    "type": "bottom-tabs",
+    "views": [
+      "dashboard",
+      "recommendations",
+      "favorites",
+      "records",
+      "stats"
+    ]
+  },
+  "roleLandingViews": {
+    "user": "dashboard"
+  },
+  "actions": [
+    {
+      "id": "ate-this",
+      "label": "이거 먹었어요",
+      "entity": "Restaurant",
+      "type": "run_workflow",
+      "workflowId": "ate-this"
+    }
+  ],
+  "workflows": [
+    {
+      "id": "ate-this",
+      "label": "이거 먹었어요 — 식사 기록 남기기",
+      "enabled": true,
+      "trigger": {
+        "type": "record_command",
+        "entity": "Restaurant",
+        "actionId": "ate-this",
+        "label": "이거 먹었어요"
+      },
+      "steps": [
+        {
+          "id": "record-meal",
+          "type": "create_record",
+          "entity": "MealRecord",
+          "values": {
+            "restaurantName": "$record.name",
+            "restaurant": "$record.id",
+            "category": "$record.category",
+            "photo": "$record.photo",
+            "eatenAt": "{{ $now }}",
+            "memo": "추천/즐겨찾기에서 「이거 먹었어요」로 기록"
+          }
+        }
+      ]
+    }
+  ],
+  "entityPresentation": [
+    {
+      "entityName": "Restaurant",
+      "preferredPattern": "Photo card grid with category chip and one-tap record action",
+      "rationale": "A diner scans restaurants by picture and taps once to record a meal"
+    },
+    {
+      "entityName": "MealRecord",
+      "preferredPattern": "Calendar-first log with photo thumbnails and monthly category tally",
+      "rationale": "The history page is a month grid; a day opens its meal cards"
+    }
+  ],
+  "evalAccess": {
+    "passcode": "EvalOnly!2026",
+    "loginPath": "/login",
+    "accounts": [
+      {
+        "identifier": "eval.role1@example.test",
+        "role": "user"
+      }
+    ]
+  }
+}

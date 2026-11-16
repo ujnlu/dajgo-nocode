@@ -1,0 +1,2445 @@
+{
+  "name": "粮库仓储质检",
+  "description": "面向粮库、粮食收储企业和质检团队的库区、筒仓、供应批次、地磅单、扦样质检、库存批次、熏蒸任务、温度读数和出库发运工作台",
+  "category": "custom",
+  "archetype": "tob-workspace",
+  "requiredKeywords": [
+    "粮库",
+    "粮食仓储",
+    "筒仓",
+    "入库扦样",
+    "水分检测",
+    "grain warehouse",
+    "grain storage"
+  ],
+  "keywords": [
+    "地磅",
+    "容重",
+    "杂质",
+    "熏蒸",
+    "粮温",
+    "出库",
+    "稻谷",
+    "小麦",
+    "玉米",
+    "silo",
+    "weighbridge",
+    "quality sample",
+    "fumigation",
+    "outbound dispatch"
+  ],
+  "prioritySignals": [
+    "粮库",
+    "粮食仓储",
+    "入库扦样",
+    "grain warehouse",
+    "grain quality"
+  ],
+  "negativeKeywords": [
+    "仓储 WMS",
+    "冷链园区",
+    "盐场",
+    "农业巡检",
+    "社区食堂",
+    "食品留样"
+  ],
+  "primaryGoals": [
+    "manage grain depots, silo bins, supplier lots, weighbridge tickets, quality samples, inventory lots, fumigation tasks, temperature readings, outbound dispatches, and audit logs",
+    "make grain receiving, quality acceptance, safe storage, and outbound dispatch traceable"
+  ],
+  "conversionActions": [
+    "record weighbridge ticket",
+    "review quality sample",
+    "schedule fumigation"
+  ],
+  "modulePacks": [
+    "proof",
+    "booking"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "grain-warehouse-quality-operations",
+  "audience": "tob",
+  "app": {
+    "id": "grain_warehouse_quality_operations",
+    "name": "粮库仓储质检",
+    "layout": "sidebar-left",
+    "theme": "minimal",
+    "primaryColor": "#d97706",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "GrainDepot",
+        "label": "粮库库区",
+        "fields": [
+          {
+            "name": "depotName",
+            "label": "库区名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "region",
+            "label": "区域",
+            "type": "text"
+          },
+          {
+            "name": "manager",
+            "label": "库区负责人",
+            "type": "user"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "depotName"
+      },
+      {
+        "name": "SiloBin",
+        "label": "筒仓仓房",
+        "fields": [
+          {
+            "name": "binNo",
+            "label": "仓号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "depot",
+            "label": "粮库库区",
+            "type": "relation",
+            "relationEntity": "GrainDepot"
+          },
+          {
+            "name": "capacityTons",
+            "label": "容量吨",
+            "type": "number"
+          },
+          {
+            "name": "grainType",
+            "label": "粮食品种",
+            "type": "select",
+            "options": [
+              "Wheat",
+              "Rice",
+              "Corn",
+              "Soybean"
+            ]
+          },
+          {
+            "name": "storageStatus",
+            "label": "仓房状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Empty",
+                "label": "Empty",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Receiving",
+                "label": "Receiving",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Stored",
+                "label": "Stored",
+                "color": "green",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Fumigating",
+                "label": "Fumigating",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 68
+              },
+              {
+                "value": "Outbound",
+                "label": "Outbound",
+                "color": "gray",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Empty",
+                "to": "Receiving",
+                "label": "开始入库"
+              },
+              {
+                "from": "Receiving",
+                "to": "Stored",
+                "label": "入仓完成"
+              },
+              {
+                "from": "Stored",
+                "to": "Fumigating",
+                "label": "启动熏蒸"
+              },
+              {
+                "from": "Stored",
+                "to": "Outbound",
+                "label": "安排出库",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Fumigating",
+                "to": "Outbound",
+                "label": "安排出库",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Outbound",
+                "to": "Empty",
+                "label": "清仓完成"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "binNo",
+        "stateField": "storageStatus"
+      },
+      {
+        "name": "SupplierLot",
+        "label": "供应批次",
+        "fields": [
+          {
+            "name": "lotNo",
+            "label": "供应批号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "supplier",
+            "label": "供应方",
+            "type": "text"
+          },
+          {
+            "name": "grainType",
+            "label": "粮食品种",
+            "type": "select",
+            "options": [
+              "Wheat",
+              "Rice",
+              "Corn",
+              "Soybean"
+            ]
+          },
+          {
+            "name": "origin",
+            "label": "产地",
+            "type": "text"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "lotNo"
+      },
+      {
+        "name": "WeighbridgeTicket",
+        "label": "地磅入库",
+        "fields": [
+          {
+            "name": "ticketNo",
+            "label": "地磅单号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "supplierLot",
+            "label": "供应批次",
+            "type": "relation",
+            "relationEntity": "SupplierLot"
+          },
+          {
+            "name": "grossWeight",
+            "label": "毛重",
+            "type": "number"
+          },
+          {
+            "name": "tareWeight",
+            "label": "皮重",
+            "type": "number"
+          },
+          {
+            "name": "weighDate",
+            "label": "过磅日期",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Arrived",
+                "label": "Arrived",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Weighed in",
+                "label": "Weighed in",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Sampled",
+                "label": "Sampled",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Accepted",
+                "label": "Accepted",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Rejected",
+                "label": "Rejected",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Arrived",
+                "to": "Weighed in",
+                "label": "入库过磅"
+              },
+              {
+                "from": "Weighed in",
+                "to": "Sampled",
+                "label": "扦样质检"
+              },
+              {
+                "from": "Sampled",
+                "to": "Accepted",
+                "label": "入库接收",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Weighed in",
+                "to": "Rejected",
+                "label": "退货拒收",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Sampled",
+                "to": "Rejected",
+                "label": "退货拒收",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Arrived",
+                "to": "Rejected",
+                "label": "拒绝",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "ticketNo",
+        "stateField": "status"
+      },
+      {
+        "name": "QualitySample",
+        "label": "质量样本",
+        "fields": [
+          {
+            "name": "sampleNo",
+            "label": "样本编号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "ticket",
+            "label": "地磅单",
+            "type": "relation",
+            "relationEntity": "WeighbridgeTicket"
+          },
+          {
+            "name": "moisture",
+            "label": "水分",
+            "type": "number"
+          },
+          {
+            "name": "testWeight",
+            "label": "容重",
+            "type": "number"
+          },
+          {
+            "name": "impurity",
+            "label": "杂质",
+            "type": "number"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Collected",
+                "label": "Collected",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Testing",
+                "label": "Testing",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Passed",
+                "label": "Passed",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Failed",
+                "label": "Failed",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Collected",
+                "to": "Testing",
+                "label": "开始检测"
+              },
+              {
+                "from": "Testing",
+                "to": "Passed",
+                "label": "检测合格",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Testing",
+                "to": "Failed",
+                "label": "检测不合格",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Collected",
+                "to": "Failed",
+                "label": "标记失败",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "sampleNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_QualitySample_approval_policy",
+            "label": "质量样本审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_QualitySample_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "InventoryLot",
+        "label": "库存批次",
+        "fields": [
+          {
+            "name": "inventoryNo",
+            "label": "库存批号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "bin",
+            "label": "筒仓仓房",
+            "type": "relation",
+            "relationEntity": "SiloBin"
+          },
+          {
+            "name": "supplierLot",
+            "label": "供应批次",
+            "type": "relation",
+            "relationEntity": "SupplierLot"
+          },
+          {
+            "name": "quantityTons",
+            "label": "库存吨数",
+            "type": "number"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Receiving",
+                "label": "Receiving",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Stored",
+                "label": "Stored",
+                "color": "green",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Under treatment",
+                "label": "Under treatment",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Ready outbound",
+                "label": "Ready outbound",
+                "color": "gray",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Hold",
+                "label": "Hold",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Receiving",
+                "to": "Stored",
+                "label": "入仓完成"
+              },
+              {
+                "from": "Stored",
+                "to": "Under treatment",
+                "label": "保管处置"
+              },
+              {
+                "from": "Stored",
+                "to": "Ready outbound",
+                "label": "可出库",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Under treatment",
+                "to": "Ready outbound",
+                "label": "可出库",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Receiving",
+                "to": "Hold",
+                "label": "库存冻结",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Stored",
+                "to": "Hold",
+                "label": "库存冻结",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Under treatment",
+                "to": "Hold",
+                "label": "库存冻结",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "inventoryNo",
+        "stateField": "status"
+      },
+      {
+        "name": "FumigationTask",
+        "label": "熏蒸任务",
+        "fields": [
+          {
+            "name": "taskNo",
+            "label": "任务号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "bin",
+            "label": "筒仓仓房",
+            "type": "relation",
+            "relationEntity": "SiloBin"
+          },
+          {
+            "name": "chemical",
+            "label": "药剂",
+            "type": "select",
+            "options": [
+              "Phosphine",
+              "CO2",
+              "Controlled atmosphere"
+            ]
+          },
+          {
+            "name": "plannedDate",
+            "label": "计划日期",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Planned",
+                "label": "Planned",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Sealed",
+                "label": "Sealed",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Ventilating",
+                "label": "Ventilating",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Released",
+                "label": "Released",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Aborted",
+                "label": "Aborted",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Planned",
+                "to": "Sealed",
+                "label": "封仓投药"
+              },
+              {
+                "from": "Sealed",
+                "to": "Ventilating",
+                "label": "通风散气"
+              },
+              {
+                "from": "Ventilating",
+                "to": "Released",
+                "label": "释放仓房",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Planned",
+                "to": "Aborted",
+                "label": "终止熏蒸",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Sealed",
+                "to": "Aborted",
+                "label": "终止熏蒸",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Ventilating",
+                "to": "Aborted",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "taskNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_FumigationTask_approval_policy",
+            "label": "熏蒸任务审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_FumigationTask_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "TemperatureReading",
+        "label": "粮温读数",
+        "fields": [
+          {
+            "name": "readingNo",
+            "label": "读数编号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "bin",
+            "label": "筒仓仓房",
+            "type": "relation",
+            "relationEntity": "SiloBin"
+          },
+          {
+            "name": "readingDate",
+            "label": "读数日期",
+            "type": "date"
+          },
+          {
+            "name": "topTemp",
+            "label": "上层温度",
+            "type": "number"
+          },
+          {
+            "name": "coreTemp",
+            "label": "中心温度",
+            "type": "number"
+          },
+          {
+            "name": "riskFlag",
+            "label": "风险标记",
+            "type": "status",
+            "options": [
+              "Normal",
+              "Rising",
+              "Hotspot",
+              "Critical"
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "readingNo"
+      },
+      {
+        "name": "OutboundDispatch",
+        "label": "出库发运",
+        "fields": [
+          {
+            "name": "dispatchNo",
+            "label": "发运单号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "inventoryLot",
+            "label": "库存批次",
+            "type": "relation",
+            "relationEntity": "InventoryLot"
+          },
+          {
+            "name": "buyer",
+            "label": "收货方",
+            "type": "text"
+          },
+          {
+            "name": "plannedDate",
+            "label": "计划出库",
+            "type": "date"
+          },
+          {
+            "name": "quantityTons",
+            "label": "出库吨数",
+            "type": "number"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Planned",
+                "label": "Planned",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Loading",
+                "label": "Loading",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Weighed out",
+                "label": "Weighed out",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Shipped",
+                "label": "Shipped",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Blocked",
+                "label": "Blocked",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Planned",
+                "to": "Loading",
+                "label": "装车"
+              },
+              {
+                "from": "Loading",
+                "to": "Weighed out",
+                "label": "出库过磅"
+              },
+              {
+                "from": "Weighed out",
+                "to": "Shipped",
+                "label": "发运完成",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Planned",
+                "to": "Blocked",
+                "label": "暂停发运",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Loading",
+                "to": "Blocked",
+                "label": "暂停发运",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Weighed out",
+                "to": "Blocked",
+                "label": "搁置",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "dispatchNo",
+        "stateField": "status"
+      },
+      {
+        "name": "AuditLog",
+        "label": "审计日志",
+        "fields": [
+          {
+            "name": "message",
+            "label": "事件",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "level",
+            "label": "级别",
+            "type": "status",
+            "options": [
+              "info",
+              "warn",
+              "error"
+            ]
+          },
+          {
+            "name": "actor",
+            "label": "操作者",
+            "type": "user"
+          },
+          {
+            "name": "source",
+            "label": "来源",
+            "type": "select",
+            "options": [
+              "inbound",
+              "quality",
+              "inventory",
+              "fumigation",
+              "temperature",
+              "outbound"
+            ]
+          },
+          {
+            "name": "detail",
+            "label": "详情",
+            "type": "richText"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "createdAt",
+            "label": "发生时间",
+            "type": "createdTime"
+          }
+        ],
+        "primaryField": "message",
+        "stateField": "level"
+      }
+    ],
+    "relationships": [
+      {
+        "sourceEntity": "SiloBin",
+        "sourceField": "depot",
+        "targetEntity": "GrainDepot",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "WeighbridgeTicket",
+        "sourceField": "supplierLot",
+        "targetEntity": "SupplierLot",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "QualitySample",
+        "sourceField": "ticket",
+        "targetEntity": "WeighbridgeTicket",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "InventoryLot",
+        "sourceField": "bin",
+        "targetEntity": "SiloBin",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "InventoryLot",
+        "sourceField": "supplierLot",
+        "targetEntity": "SupplierLot",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "FumigationTask",
+        "sourceField": "bin",
+        "targetEntity": "SiloBin",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "TemperatureReading",
+        "sourceField": "bin",
+        "targetEntity": "SiloBin",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "OutboundDispatch",
+        "sourceField": "inventoryLot",
+        "targetEntity": "InventoryLot",
+        "type": "relation"
+      }
+    ],
+    "actions": [
+      {
+        "entity": "QualitySample",
+        "id": "submit_QualitySample_approval_policy",
+        "label": "质量样本审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_QualitySample_approval_policy"
+      },
+      {
+        "entity": "FumigationTask",
+        "id": "submit_FumigationTask_approval_policy",
+        "label": "熏蒸任务审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_FumigationTask_approval_policy"
+      }
+    ],
+    "queries": [],
+    "roles": {
+      "defaultRole": "operator",
+      "roles": {
+        "admin": {
+          "label": "管理员",
+          "access": "*"
+        },
+        "manager": {
+          "label": "经理",
+          "entities": {
+            "GrainDepot": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "SiloBin": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "SupplierLot": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "WeighbridgeTicket": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "QualitySample": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "InventoryLot": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "FumigationTask": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "TemperatureReading": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "OutboundDispatch": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "operator": {
+          "label": "业务人员",
+          "entities": {
+            "GrainDepot": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "SiloBin": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "SupplierLot": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "WeighbridgeTicket": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "QualitySample": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "InventoryLot": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "FumigationTask": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "TemperatureReading": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "OutboundDispatch": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "AuditLog": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            }
+          }
+        },
+        "auditor": {
+          "label": "审计员",
+          "entities": {
+            "GrainDepot": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "SiloBin": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "SupplierLot": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "WeighbridgeTicket": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "QualitySample": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "InventoryLot": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "FumigationTask": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "TemperatureReading": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "OutboundDispatch": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "tenant_admin": {
+          "label": "租户管理员",
+          "entities": {
+            "GrainDepot": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "SiloBin": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "SupplierLot": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "WeighbridgeTicket": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "QualitySample": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "InventoryLot": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "FumigationTask": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "TemperatureReading": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "OutboundDispatch": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "super_admin": {
+          "label": "超级管理员",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "GrainDepot_tenant_scope": {
+          "type": "sharing",
+          "entity": "GrainDepot",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "SiloBin_tenant_scope": {
+          "type": "sharing",
+          "entity": "SiloBin",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "SupplierLot_tenant_scope": {
+          "type": "sharing",
+          "entity": "SupplierLot",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "WeighbridgeTicket_tenant_scope": {
+          "type": "sharing",
+          "entity": "WeighbridgeTicket",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "QualitySample_tenant_scope": {
+          "type": "sharing",
+          "entity": "QualitySample",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "InventoryLot_tenant_scope": {
+          "type": "sharing",
+          "entity": "InventoryLot",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "FumigationTask_tenant_scope": {
+          "type": "sharing",
+          "entity": "FumigationTask",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "TemperatureReading_tenant_scope": {
+          "type": "sharing",
+          "entity": "TemperatureReading",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "OutboundDispatch_tenant_scope": {
+          "type": "sharing",
+          "entity": "OutboundDispatch",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "AuditLog_tenant_scope": {
+          "type": "sharing",
+          "entity": "AuditLog",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        }
+      },
+      "assignment": {
+        "GrainDepot_assign_current_user": {
+          "type": "assignment",
+          "label": "粮库库区 owner assignment",
+          "entity": "GrainDepot",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "manager": "$user.id"
+            }
+          }
+        },
+        "AuditLog_assign_current_user": {
+          "type": "assignment",
+          "label": "审计日志 owner assignment",
+          "entity": "AuditLog",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "actor": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {
+        "grain-audit-log_admin_visibility": {
+          "type": "visibility",
+          "label": "审计日志 visibility",
+          "roles": [
+            "admin"
+          ],
+          "condition": "user.role == \"admin\"",
+          "effect": {
+            "view": "grain-audit-log",
+            "visible": true
+          }
+        }
+      },
+      "approval": {
+        "QualitySample_approval_policy": {
+          "type": "approval",
+          "label": "质量样本审批规则",
+          "entity": "QualitySample",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "approvedState": "Passed"
+          }
+        },
+        "FumigationTask_approval_policy": {
+          "type": "approval",
+          "label": "熏蒸任务审批规则",
+          "entity": "FumigationTask",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status"
+          }
+        }
+      },
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_GrainDepot_assign_current_user",
+        "label": "粮库库区 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "GrainDepot",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "manager": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_AuditLog_assign_current_user",
+        "label": "审计日志 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "AuditLog",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "actor": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_QualitySample_approval_policy",
+        "label": "质量样本 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "QualitySample",
+          "actionId": "submit_QualitySample_approval_policy",
+          "label": "质量样本 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_QualitySample_approval_policy",
+            "policyId": "policy_QualitySample_approval_policy",
+            "requiredApprovals": 1
+          },
+          {
+            "id": "mark_approved",
+            "type": "set_state",
+            "field": "status",
+            "to": "Passed"
+          }
+        ]
+      },
+      {
+        "id": "rule_FumigationTask_approval_policy",
+        "label": "熏蒸任务 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "FumigationTask",
+          "actionId": "submit_FumigationTask_approval_policy",
+          "label": "熏蒸任务 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_FumigationTask_approval_policy",
+            "policyId": "policy_FumigationTask_approval_policy",
+            "requiredApprovals": 1
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "grain-command-center",
+        "type": "CompositeView",
+        "title": "粮库仓储质检中心",
+        "children": [
+          {
+            "inline": {
+              "id": "grain-kpi",
+              "type": "StatsGridView",
+              "title": "粮库指标",
+              "entity": "InventoryLot",
+              "columns": 3,
+              "stats": [
+                {
+                  "label": "库存批次",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "warehouse"
+                },
+                {
+                  "label": "库存吨数",
+                  "aggregation": "sum",
+                  "field": "quantityTons",
+                  "format": "number",
+                  "icon": "wheat"
+                },
+                {
+                  "label": "质检样本",
+                  "entity": "QualitySample",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "flask-conical"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "grain-risk-radar",
+              "type": "RiskRadarView",
+              "title": "仓温风险雷达",
+              "entity": "TemperatureReading",
+              "summaryFields": [
+                "topTemp",
+                "tenant"
+              ],
+              "dateField": "readingDate",
+              "priorityField": "riskFlag",
+              "metricField": "coreTemp",
+              "categoryField": "bin",
+              "subjectField": "readingNo",
+              "statusField": "riskFlag"
+            }
+          },
+          {
+            "inline": {
+              "id": "grain-resource-utilization",
+              "type": "ResourceUtilizationView",
+              "title": "仓容利用率",
+              "entity": "SiloBin",
+              "summaryFields": [
+                "depot",
+                "tenant"
+              ],
+              "groupField": "depot",
+              "metricField": "capacityTons",
+              "categoryField": "grainType",
+              "subjectField": "binNo",
+              "statusField": "storageStatus"
+            }
+          },
+          {
+            "inline": {
+              "id": "grain-sla-monitor",
+              "type": "SLAMonitorView",
+              "title": "出库调度 SLA",
+              "entity": "OutboundDispatch",
+              "summaryFields": [
+                "buyer",
+                "tenant"
+              ],
+              "dueField": "plannedDate",
+              "valueField": "quantityTons",
+              "sourceField": "inventoryLot",
+              "subjectField": "dispatchNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "grain-tabs",
+              "type": "TabContainerView",
+              "title": "粮库对象",
+              "tabs": [
+                {
+                  "label": "入库",
+                  "icon": "scale",
+                  "inline": {
+                    "id": "weighbridge-list",
+                    "type": "EntityList",
+                    "title": "地磅入库",
+                    "entity": "WeighbridgeTicket",
+                    "columns": [
+                      "ticketNo",
+                      "supplierLot",
+                      "grossWeight",
+                      "tareWeight",
+                      "weighDate",
+                      "status"
+                    ],
+                    "filters": [
+                      "weighDate",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "质检",
+                  "icon": "flask-conical",
+                  "inline": {
+                    "id": "quality-sample-list",
+                    "type": "EntityList",
+                    "title": "质量样本",
+                    "entity": "QualitySample",
+                    "columns": [
+                      "sampleNo",
+                      "ticket",
+                      "moisture",
+                      "testWeight",
+                      "impurity",
+                      "status"
+                    ],
+                    "filters": [
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "review"
+                    ]
+                  }
+                },
+                {
+                  "label": "库存",
+                  "icon": "warehouse",
+                  "inline": {
+                    "id": "grain-inventory-list-inline",
+                    "type": "EntityList",
+                    "title": "库存批次",
+                    "entity": "InventoryLot",
+                    "columns": [
+                      "inventoryNo",
+                      "bin",
+                      "supplierLot",
+                      "quantityTons",
+                      "status"
+                    ],
+                    "filters": [
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "export"
+                    ]
+                  }
+                },
+                {
+                  "label": "熏蒸",
+                  "icon": "shield-alert",
+                  "inline": {
+                    "id": "fumigation-list",
+                    "type": "EntityList",
+                    "title": "熏蒸任务",
+                    "entity": "FumigationTask",
+                    "columns": [
+                      "taskNo",
+                      "bin",
+                      "chemical",
+                      "plannedDate",
+                      "status"
+                    ],
+                    "filters": [
+                      "chemical",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "出库",
+                  "icon": "truck",
+                  "inline": {
+                    "id": "outbound-dispatch-list",
+                    "type": "EntityList",
+                    "title": "出库发运",
+                    "entity": "OutboundDispatch",
+                    "columns": [
+                      "dispatchNo",
+                      "inventoryLot",
+                      "buyer",
+                      "plannedDate",
+                      "quantityTons",
+                      "status"
+                    ],
+                    "filters": [
+                      "plannedDate",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "export"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "grain-supplier-workspace",
+        "type": "CompositeView",
+        "title": "粮源供应商与出库经营工作台",
+        "children": [
+          {
+            "inline": {
+              "id": "grain-customer-360",
+              "type": "Customer360View",
+              "title": "粮源供应商 360",
+              "entity": "SupplierLot",
+              "summaryFields": [
+                "tenant"
+              ],
+              "groupField": "origin",
+              "categoryField": "grainType",
+              "sourceField": "lotNo",
+              "subjectField": "supplier"
+            }
+          },
+          {
+            "inline": {
+              "id": "grain-account-plan",
+              "type": "AccountPlanView",
+              "title": "粮源合作计划",
+              "entity": "SupplierLot",
+              "summaryFields": [
+                "tenant"
+              ],
+              "groupField": "origin",
+              "categoryField": "grainType",
+              "sourceField": "lotNo",
+              "subjectField": "supplier"
+            }
+          },
+          {
+            "inline": {
+              "id": "grain-partner-pipeline",
+              "type": "PartnerPipelineView",
+              "title": "供应商入库管道",
+              "entity": "WeighbridgeTicket",
+              "summaryFields": [
+                "tenant"
+              ],
+              "dateField": "weighDate",
+              "metricField": "tareWeight",
+              "stageField": "status",
+              "valueField": "grossWeight",
+              "sourceField": "supplierLot",
+              "subjectField": "ticketNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "grain-customer-success",
+              "type": "CustomerSuccessView",
+              "title": "粮源质量健康度",
+              "entity": "QualitySample",
+              "summaryFields": [
+                "tenant"
+              ],
+              "scoreField": "moisture",
+              "metricField": "impurity",
+              "valueField": "testWeight",
+              "sourceField": "ticket",
+              "subjectField": "sampleNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "grain-forecast-commit",
+              "type": "ForecastCommitView",
+              "title": "粮食出库预测",
+              "entity": "OutboundDispatch",
+              "summaryFields": [
+                "tenant"
+              ],
+              "dateField": "plannedDate",
+              "targetField": "inventoryLot",
+              "valueField": "quantityTons",
+              "sourceField": "buyer",
+              "subjectField": "dispatchNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "grain-sales-cadence",
+              "type": "SalesCadenceView",
+              "title": "买方出库交付节奏",
+              "entity": "OutboundDispatch",
+              "summaryFields": [
+                "tenant"
+              ],
+              "dateField": "plannedDate",
+              "targetField": "inventoryLot",
+              "valueField": "quantityTons",
+              "sourceField": "buyer",
+              "subjectField": "dispatchNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "grain-territory-board",
+              "type": "TerritoryBoardView",
+              "title": "粮库区域版图",
+              "entity": "GrainDepot",
+              "summaryFields": [
+                "tenant"
+              ],
+              "groupField": "region",
+              "categoryField": "region",
+              "subjectField": "depotName",
+              "ownerField": "manager"
+            }
+          },
+          {
+            "inline": {
+              "id": "grain-activity-timeline",
+              "type": "ActivityTimelineView",
+              "title": "粮库业务审计时间线",
+              "entity": "AuditLog",
+              "summaryFields": [
+                "tenant"
+              ],
+              "descriptionField": "detail",
+              "dateField": "createdAt",
+              "categoryField": "source",
+              "subjectField": "message",
+              "statusField": "level",
+              "ownerField": "actor"
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "silo-bin-list",
+        "type": "EntityList",
+        "title": "筒仓仓房",
+        "entity": "SiloBin",
+        "columns": [
+          "binNo",
+          "depot",
+          "capacityTons",
+          "grainType",
+          "storageStatus"
+        ],
+        "filters": [
+          "grainType",
+          "storageStatus"
+        ],
+        "actions": [
+          "export",
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "weighbridge-board",
+        "type": "KanbanBoard",
+        "title": "地磅入库看板",
+        "entity": "WeighbridgeTicket",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "supplierLot",
+          "grossWeight",
+          "tareWeight",
+          "weighDate"
+        ]
+      },
+      {
+        "id": "quality-sample-board",
+        "type": "KanbanBoard",
+        "title": "质量样本看板",
+        "entity": "QualitySample",
+        "actions": [
+          "create",
+          "update",
+          "review"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "ticket",
+          "moisture",
+          "testWeight",
+          "impurity"
+        ]
+      },
+      {
+        "id": "grain-inventory-list",
+        "type": "EntityList",
+        "title": "粮食库存批次",
+        "entity": "InventoryLot",
+        "columns": [
+          "inventoryNo",
+          "bin",
+          "supplierLot",
+          "quantityTons",
+          "status"
+        ],
+        "filters": [
+          "status"
+        ],
+        "actions": [
+          "export",
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "fumigation-task-board",
+        "type": "KanbanBoard",
+        "title": "熏蒸任务看板",
+        "entity": "FumigationTask",
+        "actions": [
+          "create",
+          "update",
+          "review"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "bin",
+          "chemical",
+          "plannedDate"
+        ]
+      },
+      {
+        "id": "temperature-reading-list",
+        "type": "EntityList",
+        "title": "粮温读数",
+        "entity": "TemperatureReading",
+        "columns": [
+          "readingNo",
+          "bin",
+          "readingDate",
+          "topTemp",
+          "coreTemp",
+          "riskFlag"
+        ],
+        "filters": [
+          "riskFlag",
+          "readingDate"
+        ],
+        "actions": [
+          "export",
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "outbound-dispatch-board",
+        "type": "KanbanBoard",
+        "title": "出库发运看板",
+        "entity": "OutboundDispatch",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "inventoryLot",
+          "buyer",
+          "plannedDate",
+          "quantityTons"
+        ]
+      },
+      {
+        "id": "grain-audit-log",
+        "type": "LogView",
+        "title": "审计日志",
+        "entity": "AuditLog",
+        "timestampField": "createdAt",
+        "messageField": "message",
+        "levelField": "level",
+        "sourceField": "source",
+        "userField": "actor",
+        "detailField": "detail"
+      },
+      {
+        "id": "grain-agent",
+        "type": "AgentPanel",
+        "title": "粮库质检助手",
+        "suggestions": [
+          {
+            "id": "quality-risk",
+            "title": "识别入库质检风险",
+            "description": "检查水分、容重、杂质和拒收风险",
+            "actionLabel": "查看质检"
+          },
+          {
+            "id": "storage-hotspot",
+            "title": "发现粮温热点",
+            "description": "关联仓房库存、温度读数和熏蒸任务",
+            "actionLabel": "查看粮温"
+          },
+          {
+            "id": "outbound-ready",
+            "title": "评估出库就绪",
+            "description": "汇总可出库批次、冻结库存和发运计划",
+            "actionLabel": "查看出库"
+          }
+        ]
+      },
+      {
+        "id": "grain-warehouse-quality-operations--enterprise--record-highlights",
+        "type": "RecordHighlightsView",
+        "title": "Record highlights",
+        "entity": "GrainDepot",
+        "summaryFields": [
+          "depotName",
+          "region",
+          "manager",
+          "tenant"
+        ]
+      },
+      {
+        "id": "grain-warehouse-quality-operations--enterprise--global-search",
+        "type": "GlobalSearchView",
+        "title": "Global search",
+        "entity": "GrainDepot",
+        "summaryFields": [
+          "depotName",
+          "region",
+          "manager",
+          "tenant"
+        ]
+      },
+      {
+        "id": "grain-warehouse-quality-operations--enterprise--quick-action-bar",
+        "type": "QuickActionBarView",
+        "title": "Quick actions",
+        "entity": "GrainDepot",
+        "summaryFields": [
+          "depotName",
+          "region",
+          "manager",
+          "tenant"
+        ]
+      },
+      {
+        "id": "grain-warehouse-quality-operations--enterprise--airecord-summary",
+        "type": "AIRecordSummaryView",
+        "title": "AI record summary",
+        "entity": "GrainDepot",
+        "summaryFields": [
+          "depotName",
+          "region",
+          "manager",
+          "tenant"
+        ]
+      },
+      {
+        "id": "grain-warehouse-quality-operations--enterprise--approval-panel",
+        "type": "ApprovalPanelView",
+        "title": "Approval panel",
+        "entity": "GrainDepot",
+        "summaryFields": [
+          "depotName",
+          "region",
+          "manager",
+          "tenant"
+        ]
+      },
+      {
+        "id": "grain-warehouse-quality-operations--enterprise--bulk-edit",
+        "type": "BulkEditView",
+        "title": "Bulk edit",
+        "entity": "GrainDepot",
+        "summaryFields": [
+          "depotName",
+          "region",
+          "manager",
+          "tenant"
+        ]
+      },
+      {
+        "id": "grain-warehouse-quality-operations--enterprise--import-wizard",
+        "type": "ImportWizardView",
+        "title": "Import wizard",
+        "entity": "GrainDepot",
+        "summaryFields": [
+          "depotName",
+          "region",
+          "manager",
+          "tenant"
+        ]
+      },
+      {
+        "id": "grain-warehouse-quality-operations--enterprise--process-timeline",
+        "type": "ProcessTimelineView",
+        "title": "Process timeline",
+        "entity": "GrainDepot",
+        "summaryFields": [
+          "depotName",
+          "region",
+          "manager",
+          "tenant"
+        ]
+      },
+      {
+        "id": "grain-warehouse-quality-operations--enterprise--data-quality",
+        "type": "DataQualityView",
+        "title": "Data quality",
+        "entity": "GrainDepot",
+        "summaryFields": [
+          "depotName",
+          "region",
+          "manager",
+          "tenant"
+        ]
+      },
+      {
+        "id": "grain-warehouse-quality-operations--enterprise--quick-actions",
+        "type": "QuickActionsView",
+        "title": "Quick actions",
+        "entity": "GrainDepot",
+        "summaryFields": [
+          "depotName",
+          "region",
+          "manager",
+          "tenant"
+        ]
+      },
+      {
+        "id": "grain-depot-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "粮库库区管理",
+        "entity": "GrainDepot",
+        "columns": [
+          "depotName",
+          "region",
+          "manager",
+          "tenant"
+        ],
+        "search": [
+          "depotName",
+          "region",
+          "tenant"
+        ],
+        "filters": [],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "supplier-lot-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "供应批次管理",
+        "entity": "SupplierLot",
+        "columns": [
+          "lotNo",
+          "supplier",
+          "grainType",
+          "origin",
+          "tenant"
+        ],
+        "search": [
+          "lotNo",
+          "supplier",
+          "origin",
+          "tenant"
+        ],
+        "filters": [
+          "grainType"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "粮库仓储质检中心",
+        "view": "grain-command-center",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "粮源供应商与出库经营工作台",
+        "view": "grain-supplier-workspace",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "筒仓仓房",
+        "view": "silo-bin-list",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "地磅入库看板",
+        "view": "weighbridge-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "质量样本看板",
+        "view": "quality-sample-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "粮食库存批次",
+        "view": "grain-inventory-list",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "熏蒸任务看板",
+        "view": "fumigation-task-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "粮温读数",
+        "view": "temperature-reading-list",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      }
+    ]
+  }
+}

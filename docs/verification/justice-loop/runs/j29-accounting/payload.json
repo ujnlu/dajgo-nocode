@@ -1,0 +1,568 @@
+{
+  "name": "企业内部会计管理系统",
+  "subtitle": "科目表、日记账分录审批与试算平衡表，一处记账、一处对账",
+  "audience": "tob",
+  "locale": "zh-CN",
+  "currency": "CNY",
+  "entities": [
+    {
+      "name": "Account",
+      "label": "科目",
+      "requestTerm": [
+        "科目表",
+        "科目",
+        "账户"
+      ],
+      "primaryField": "name",
+      "fields": [
+        {
+          "name": "code",
+          "label": "科目编码",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "name",
+          "label": "科目名称",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "type",
+          "label": "科目类型",
+          "type": "text",
+          "required": true,
+          "options": [
+            "资产",
+            "负债",
+            "所有者权益",
+            "收入",
+            "费用"
+          ]
+        },
+        {
+          "name": "debit",
+          "label": "借方累计",
+          "type": "currency"
+        },
+        {
+          "name": "credit",
+          "label": "贷方累计",
+          "type": "currency"
+        },
+        {
+          "name": "debitBalance",
+          "label": "借方余额",
+          "type": "currency"
+        },
+        {
+          "name": "creditBalance",
+          "label": "贷方余额",
+          "type": "currency"
+        },
+        {
+          "name": "note",
+          "label": "备注",
+          "type": "longText"
+        }
+      ]
+    },
+    {
+      "name": "JournalEntry",
+      "label": "日记账分录",
+      "requestTerm": [
+        "日记账分录",
+        "分录"
+      ],
+      "primaryField": "number",
+      "fields": [
+        {
+          "name": "number",
+          "label": "凭证号",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "date",
+          "label": "记账日期",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "description",
+          "label": "摘要",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "approvalStatus",
+          "label": "审批状态",
+          "type": "status",
+          "required": true,
+          "options": [
+            {
+              "value": "Draft",
+              "label": "草稿",
+              "category": "info"
+            },
+            {
+              "value": "Submitted",
+              "label": "待审批",
+              "category": "pending"
+            },
+            {
+              "value": "Approved",
+              "label": "已批准",
+              "category": "positive"
+            },
+            {
+              "value": "Rejected",
+              "label": "已驳回",
+              "category": "negative"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "Draft",
+              "to": "Submitted",
+              "label": "提交审批"
+            },
+            {
+              "from": "Submitted",
+              "to": "Approved",
+              "label": "批准",
+              "allowedRoles": [
+                "approver"
+              ],
+              "sideEffects": {
+                "approvedAt": "{{ $now }}"
+              }
+            },
+            {
+              "from": "Submitted",
+              "to": "Rejected",
+              "label": "驳回",
+              "allowedRoles": [
+                "approver"
+              ],
+              "requireFields": [
+                "rejectReason"
+              ]
+            },
+            {
+              "from": "Rejected",
+              "to": "Draft",
+              "label": "退回修改"
+            }
+          ]
+        },
+        {
+          "name": "approvedAt",
+          "label": "批准时间",
+          "type": "datetime"
+        },
+        {
+          "name": "rejectReason",
+          "label": "驳回原因",
+          "type": "longText"
+        },
+        {
+          "name": "debitTotal",
+          "label": "借方合计",
+          "type": "currency",
+          "derived": true,
+          "rollup": {
+            "entity": "JournalLine",
+            "via": "entry",
+            "aggregate": "sum",
+            "field": "debit"
+          }
+        },
+        {
+          "name": "creditTotal",
+          "label": "贷方合计",
+          "type": "currency",
+          "derived": true,
+          "rollup": {
+            "entity": "JournalLine",
+            "via": "entry",
+            "aggregate": "sum",
+            "field": "credit"
+          }
+        },
+        {
+          "name": "note",
+          "label": "备注",
+          "type": "longText"
+        }
+      ]
+    },
+    {
+      "name": "JournalLine",
+      "label": "分录行",
+      "requestTerm": [
+        "分录行"
+      ],
+      "primaryField": "summary",
+      "fields": [
+        {
+          "name": "summary",
+          "label": "行摘要",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "entry",
+          "label": "日记账分录",
+          "type": "relation",
+          "relationEntity": "JournalEntry",
+          "required": true
+        },
+        {
+          "name": "account",
+          "label": "科目",
+          "type": "relation",
+          "relationEntity": "Account",
+          "required": true
+        },
+        {
+          "name": "debit",
+          "label": "借方金额",
+          "type": "currency",
+          "required": true,
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "credit",
+          "label": "贷方金额",
+          "type": "currency",
+          "required": true,
+          "validation": {
+            "min": 0
+          }
+        }
+      ]
+    }
+  ],
+  "roles": {
+    "defaultRole": "accountant",
+    "roles": {
+      "accountant": {
+        "label": "会计",
+        "entities": {
+          "Account": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "delete": true,
+            "transitions": true,
+            "actions": true
+          },
+          "JournalEntry": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "delete": true,
+            "transitions": true,
+            "actions": true
+          },
+          "JournalLine": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "delete": true,
+            "transitions": true,
+            "actions": true
+          }
+        }
+      },
+      "approver": {
+        "label": "审批人",
+        "entities": {
+          "Account": {
+            "read": true
+          },
+          "JournalEntry": {
+            "read": true,
+            "update": true,
+            "transitions": true,
+            "actions": true
+          },
+          "JournalLine": {
+            "read": true
+          }
+        }
+      }
+    }
+  },
+  "rules": {
+    "approval": {
+      "entry-approval": {
+        "type": "approval",
+        "entity": "JournalEntry",
+        "effect": {
+          "approverRoles": [
+            "approver"
+          ],
+          "requiredApprovals": 1,
+          "stateField": "approvalStatus",
+          "approvedState": "Approved",
+          "allowSelfApproval": false
+        }
+      }
+    }
+  },
+  "views": [
+    {
+      "id": "dashboard",
+      "route": "/dashboard",
+      "title": "会计工作台",
+      "type": "Dashboard",
+      "entities": [
+        "JournalEntry",
+        "Account",
+        "JournalLine"
+      ],
+      "metrics": [
+        {
+          "id": "pending",
+          "label": "分录总数",
+          "entity": "JournalEntry",
+          "aggregate": "count"
+        },
+        {
+          "id": "debit-balance",
+          "label": "借方余额合计",
+          "entity": "Account",
+          "field": "debitBalance",
+          "aggregate": "sum"
+        },
+        {
+          "id": "credit-balance",
+          "label": "贷方余额合计",
+          "entity": "Account",
+          "field": "creditBalance",
+          "aggregate": "sum"
+        },
+        {
+          "id": "accounts",
+          "label": "科目数",
+          "entity": "Account",
+          "aggregate": "count"
+        }
+      ]
+    },
+    {
+      "id": "chart-of-account",
+      "route": "/chart-of-account",
+      "title": "科目表",
+      "type": "EntityList",
+      "entity": "Account",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "code",
+        "name",
+        "type",
+        "debit",
+        "credit"
+      ],
+      "filterFields": [
+        "type"
+      ]
+    },
+    {
+      "id": "journal-entries",
+      "route": "/journal-entries",
+      "title": "日记账分录",
+      "type": "EntityList",
+      "entity": "JournalEntry",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "number",
+        "date",
+        "description",
+        "debitTotal",
+        "creditTotal",
+        "approvalStatus"
+      ],
+      "colorField": "approvalStatus",
+      "filterFields": [
+        "approvalStatus",
+        "date"
+      ]
+    },
+    {
+      "id": "journal-lines",
+      "route": "/journal-lines",
+      "title": "分录行",
+      "type": "EntityList",
+      "entity": "JournalLine",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "entry",
+        "account",
+        "summary",
+        "debit",
+        "credit"
+      ],
+      "filterFields": [
+        "entry",
+        "account"
+      ]
+    },
+    {
+      "id": "trial-balance-report",
+      "route": "/trial-balance-report",
+      "title": "试算平衡表",
+      "type": "EntityList",
+      "entity": "Account",
+      "readOnly": true,
+      "columns": [
+        "code",
+        "name",
+        "type",
+        "debitBalance",
+        "creditBalance"
+      ],
+      "filterFields": [
+        "type"
+      ]
+    },
+    {
+      "id": "balance-chart",
+      "route": "/balance-chart",
+      "title": "科目类型余额图",
+      "type": "Chart",
+      "entity": "Account",
+      "charts": [
+        {
+          "id": "by-type-debit",
+          "title": "各科目类型借方余额",
+          "entity": "Account",
+          "xField": "type",
+          "yField": "debitBalance",
+          "chartType": "bar",
+          "aggregate": "sum"
+        },
+        {
+          "id": "by-type-credit",
+          "title": "各科目类型贷方余额",
+          "entity": "Account",
+          "xField": "type",
+          "yField": "creditBalance",
+          "chartType": "bar",
+          "aggregate": "sum"
+        }
+      ]
+    }
+  ],
+  "navigation": [
+    {
+      "label": "工作台",
+      "view": "dashboard"
+    },
+    {
+      "label": "科目表",
+      "view": "chart-of-account",
+      "group": "账簿"
+    },
+    {
+      "label": "日记账分录",
+      "view": "journal-entries",
+      "group": "账簿"
+    },
+    {
+      "label": "分录行",
+      "view": "journal-lines",
+      "group": "账簿"
+    },
+    {
+      "label": "试算平衡表",
+      "view": "trial-balance-report",
+      "group": "报表"
+    },
+    {
+      "label": "余额图表",
+      "view": "balance-chart",
+      "group": "报表"
+    }
+  ],
+  "roleLandingViews": {
+    "accountant": "dashboard",
+    "approver": "dashboard"
+  },
+  "integrations": [
+    {
+      "id": "inbox",
+      "kind": "mock",
+      "label": "站内通知"
+    }
+  ],
+  "workflows": [
+    {
+      "id": "notify-approver",
+      "label": "提交后通知审批人",
+      "enabled": true,
+      "trigger": {
+        "type": "record_transitioned",
+        "entity": "JournalEntry",
+        "field": "approvalStatus",
+        "to": "Submitted"
+      },
+      "steps": [
+        {
+          "id": "notify",
+          "type": "notify",
+          "integration": "inbox",
+          "title": "待审批：{{number}}",
+          "body": "{{description}}，请审批人处理"
+        }
+      ]
+    }
+  ],
+  "entityPresentation": [
+    {
+      "entityName": "Account",
+      "preferredPattern": "Ledger table with code, type and running debit/credit totals",
+      "rationale": "A chart of accounts is read as a coded ledger"
+    },
+    {
+      "entityName": "JournalEntry",
+      "preferredPattern": "Voucher list with approval badge; detail lists its lines with debit/credit totals",
+      "rationale": "An entry is a voucher with lines"
+    },
+    {
+      "entityName": "JournalLine",
+      "preferredPattern": "Two-column money lines under their voucher",
+      "rationale": "Lines are read as debit against credit"
+    }
+  ],
+  "evalAccess": {
+    "passcode": "EvalOnly!2026",
+    "loginPath": "/login",
+    "accounts": [
+      {
+        "identifier": "eval.role1@example.test",
+        "role": "accountant"
+      },
+      {
+        "identifier": "approver@example.test",
+        "role": "approver"
+      }
+    ]
+  }
+}

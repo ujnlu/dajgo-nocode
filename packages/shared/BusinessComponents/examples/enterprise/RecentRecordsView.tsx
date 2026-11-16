@@ -1,0 +1,1 @@
+export { RecentRecordsViewExample } from "./analyticsScenarios";

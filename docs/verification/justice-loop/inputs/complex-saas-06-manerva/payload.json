@@ -1,0 +1,2629 @@
+{
+  "name": "MANERVA",
+  "subtitle": "Construction projects end to end: project → BOQ → quotation approval → change orders → procurement → deliveries → invoices → payments → sprint progress, with multi-role collaboration and a supplier marketplace",
+  "audience": "tob",
+  "locale": "en-US",
+  "currency": "SAR",
+  "visualSystem": {
+    "colorTokens": [
+      {
+        "token": "canvas",
+        "value": "#f5f6f4"
+      },
+      {
+        "token": "surface",
+        "value": "#ffffff"
+      },
+      {
+        "token": "text",
+        "value": "#1b2430"
+      },
+      {
+        "token": "accent",
+        "value": "#b45309"
+      },
+      {
+        "token": "border",
+        "value": "#dcdfd8"
+      }
+    ],
+    "typography": [
+      {
+        "role": "display",
+        "family": "\"Manrope\", \"Noto Sans SC\", ui-sans-serif, system-ui, sans-serif"
+      },
+      {
+        "role": "body",
+        "family": "\"Inter\", \"Noto Sans SC\", ui-sans-serif, system-ui, sans-serif"
+      },
+      {
+        "role": "utility",
+        "family": "ui-monospace, SFMono-Regular, Menlo, monospace"
+      }
+    ],
+    "density": "compact",
+    "radius": "small"
+  },
+  "entities": [
+    {
+      "name": "Organization",
+      "label": "Organization",
+      "primaryField": "name",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Organization name",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "code",
+          "label": "Organization code",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "modules",
+          "label": "Enabled modules",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "plan",
+          "label": "Plan",
+          "type": "text",
+          "required": true,
+          "options": [
+            {
+              "value": "Free",
+              "category": "neutral"
+            },
+            {
+              "value": "Professional",
+              "category": "positive"
+            },
+            {
+              "value": "Enterprise",
+              "category": "positive"
+            }
+          ]
+        },
+        {
+          "name": "status",
+          "label": "Status",
+          "type": "status",
+          "options": [
+            {
+              "value": "Active",
+              "category": "positive"
+            },
+            {
+              "value": "Suspended",
+              "category": "negative"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "Active",
+              "to": "Suspended",
+              "label": "Suspended",
+              "allowedRoles": [
+                "admin"
+              ]
+            },
+            {
+              "from": "Suspended",
+              "to": "Active",
+              "label": "Active",
+              "allowedRoles": [
+                "admin"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "createdOn",
+          "label": "Created on",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "projectCount",
+          "label": "Projects",
+          "type": "number",
+          "derived": true,
+          "rollup": {
+            "entity": "Project",
+            "via": "organization",
+            "aggregate": "count"
+          }
+        }
+      ],
+      "requestTerm": "组织"
+    },
+    {
+      "name": "Project",
+      "label": "Project",
+      "primaryField": "code",
+      "fields": [
+        {
+          "name": "code",
+          "label": "Project code",
+          "type": "text",
+          "required": true,
+          "sourceType": "autonumber",
+          "autonumberFormat": {
+            "prefix": "P-",
+            "padding": 4
+          }
+        },
+        {
+          "name": "name",
+          "label": "Project name",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "organization",
+          "label": "Organization",
+          "type": "relation",
+          "relationEntity": "Organization",
+          "required": true
+        },
+        {
+          "name": "client",
+          "label": "Client",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "site",
+          "label": "Site address",
+          "type": "text"
+        },
+        {
+          "name": "budget",
+          "label": "Budget",
+          "type": "currency",
+          "required": true,
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "startDate",
+          "label": "Start date",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "endDate",
+          "label": "Planned completion",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "status",
+          "label": "Status",
+          "type": "status",
+          "options": [
+            {
+              "value": "Planning",
+              "category": "pending"
+            },
+            {
+              "value": "In progress",
+              "category": "positive"
+            },
+            {
+              "value": "On hold",
+              "category": "neutral"
+            },
+            {
+              "value": "Completed",
+              "category": "positive"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "Planning",
+              "to": "In progress",
+              "label": "Start work",
+              "allowedRoles": [
+                "pm",
+                "contractor",
+                "admin"
+              ]
+            },
+            {
+              "from": "In progress",
+              "to": "On hold",
+              "label": "Put on hold",
+              "allowedRoles": [
+                "pm",
+                "admin"
+              ]
+            },
+            {
+              "from": "On hold",
+              "to": "In progress",
+              "label": "Resume",
+              "allowedRoles": [
+                "pm",
+                "admin"
+              ]
+            },
+            {
+              "from": "In progress",
+              "to": "Completed",
+              "label": "Confirm completion",
+              "allowedRoles": [
+                "pm",
+                "admin"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "boqCost",
+          "label": "BOQ cost total",
+          "type": "currency",
+          "derived": true,
+          "rollup": {
+            "entity": "BoqItem",
+            "via": "project",
+            "aggregate": "sum",
+            "field": "totalCost"
+          }
+        },
+        {
+          "name": "boqPrice",
+          "label": "BOQ price total",
+          "type": "currency",
+          "derived": true,
+          "rollup": {
+            "entity": "BoqItem",
+            "via": "project",
+            "aggregate": "sum",
+            "field": "totalPrice"
+          }
+        },
+        {
+          "name": "invoicedTotal",
+          "label": "Invoiced",
+          "type": "currency",
+          "derived": true,
+          "rollup": {
+            "entity": "Invoice",
+            "via": "project",
+            "aggregate": "sum",
+            "field": "amount"
+          }
+        },
+        {
+          "name": "paidTotal",
+          "label": "Paid",
+          "type": "currency",
+          "derived": true,
+          "rollup": {
+            "entity": "Payment",
+            "via": "project",
+            "aggregate": "sum",
+            "field": "amount"
+          }
+        },
+        {
+          "name": "progress",
+          "label": "Progress %",
+          "type": "percent",
+          "derived": true,
+          "rollup": {
+            "entity": "Sprint",
+            "via": "project",
+            "aggregate": "average",
+            "field": "percentComplete"
+          }
+        },
+        {
+          "name": "budgetUsed",
+          "label": "Budget used %",
+          "type": "percent",
+          "derived": true,
+          "formula": "if(budget > 0, round(boqCost / budget * 1000) / 10, 0)"
+        }
+      ],
+      "requestTerm": "项目"
+    },
+    {
+      "name": "BoqItem",
+      "label": "BOQ item",
+      "primaryField": "code",
+      "fields": [
+        {
+          "name": "code",
+          "label": "Item code",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "project",
+          "label": "Project",
+          "type": "relation",
+          "relationEntity": "Project",
+          "required": true
+        },
+        {
+          "name": "scope",
+          "label": "Scope",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "description",
+          "label": "Material / work description",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "unit",
+          "label": "Unit",
+          "type": "text",
+          "required": true,
+          "options": [
+            {
+              "value": "m²",
+              "category": "neutral"
+            },
+            {
+              "value": "m³",
+              "category": "neutral"
+            },
+            {
+              "value": "m",
+              "category": "neutral"
+            },
+            {
+              "value": "pcs",
+              "category": "neutral"
+            },
+            {
+              "value": "ton",
+              "category": "neutral"
+            },
+            {
+              "value": "lot",
+              "category": "neutral"
+            }
+          ]
+        },
+        {
+          "name": "source",
+          "label": "Source",
+          "type": "text",
+          "required": true,
+          "options": [
+            {
+              "value": "Organization library (OL)",
+              "category": "neutral"
+            },
+            {
+              "value": "System library (SL)",
+              "category": "neutral"
+            },
+            {
+              "value": "Manual",
+              "category": "neutral"
+            }
+          ]
+        },
+        {
+          "name": "quantityQuoted",
+          "label": "Quoted quantity",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "quantityActual",
+          "label": "Actual quantity",
+          "type": "number",
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "unitCost",
+          "label": "Unit cost",
+          "type": "currency",
+          "required": true,
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "markup",
+          "label": "Markup %",
+          "type": "percent",
+          "required": true,
+          "validation": {
+            "min": 0,
+            "max": 200
+          }
+        },
+        {
+          "name": "unitPrice",
+          "label": "Unit price",
+          "type": "currency",
+          "derived": true,
+          "formula": "round(unitCost * (100 + markup)) / 100"
+        },
+        {
+          "name": "totalCost",
+          "label": "Total cost",
+          "type": "currency",
+          "derived": true,
+          "formula": "round(quantityQuoted * unitCost * 100) / 100"
+        },
+        {
+          "name": "totalPrice",
+          "label": "Total price",
+          "type": "currency",
+          "derived": true,
+          "formula": "round(quantityQuoted * unitCost * (100 + markup)) / 100"
+        },
+        {
+          "name": "locked",
+          "label": "Locked (after quotation approval)",
+          "type": "boolean"
+        },
+        {
+          "name": "notes",
+          "label": "Notes",
+          "type": "longText"
+        }
+      ],
+      "requestTerm": "BOQ"
+    },
+    {
+      "name": "Quotation",
+      "label": "Quotation",
+      "primaryField": "number",
+      "fields": [
+        {
+          "name": "number",
+          "label": "Quotation number",
+          "type": "text",
+          "required": true,
+          "sourceType": "autonumber",
+          "autonumberFormat": {
+            "prefix": "QT-",
+            "padding": 4
+          }
+        },
+        {
+          "name": "project",
+          "label": "Project",
+          "type": "relation",
+          "relationEntity": "Project",
+          "required": true
+        },
+        {
+          "name": "revision",
+          "label": "Revision",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": 1,
+            "max": 99
+          }
+        },
+        {
+          "name": "amount",
+          "label": "Quotation amount",
+          "type": "currency",
+          "required": true,
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "validUntil",
+          "label": "Valid until",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "status",
+          "label": "Status",
+          "type": "status",
+          "options": [
+            {
+              "value": "Draft",
+              "category": "neutral"
+            },
+            {
+              "value": "Pending approval",
+              "category": "pending"
+            },
+            {
+              "value": "Approved",
+              "category": "positive"
+            },
+            {
+              "value": "Rejected",
+              "category": "negative"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "Draft",
+              "to": "Pending approval",
+              "label": "Submit for approval",
+              "allowedRoles": [
+                "contractor",
+                "admin"
+              ]
+            },
+            {
+              "from": "Pending approval",
+              "to": "Approved",
+              "label": "Approve (locks BOQ)",
+              "allowedRoles": [
+                "pm",
+                "admin"
+              ],
+              "requireFields": [
+                "approvalNote"
+              ]
+            },
+            {
+              "from": "Pending approval",
+              "to": "Rejected",
+              "label": "Reject",
+              "allowedRoles": [
+                "pm",
+                "admin"
+              ],
+              "requireFields": [
+                "approvalNote"
+              ]
+            },
+            {
+              "from": "Rejected",
+              "to": "Draft",
+              "label": "Reopen as draft",
+              "allowedRoles": [
+                "contractor",
+                "admin"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "approvalNote",
+          "label": "Approval note",
+          "type": "longText"
+        },
+        {
+          "name": "approvedOn",
+          "label": "Approved on",
+          "type": "date",
+          "derived": true
+        },
+        {
+          "name": "issuedOn",
+          "label": "Issued on",
+          "type": "date",
+          "required": true
+        }
+      ],
+      "requestTerm": "报价"
+    },
+    {
+      "name": "ChangeOrder",
+      "label": "Change order (VO)",
+      "primaryField": "number",
+      "fields": [
+        {
+          "name": "number",
+          "label": "VO number",
+          "type": "text",
+          "required": true,
+          "sourceType": "autonumber",
+          "autonumberFormat": {
+            "prefix": "VO-",
+            "padding": 4
+          }
+        },
+        {
+          "name": "project",
+          "label": "Project",
+          "type": "relation",
+          "relationEntity": "Project",
+          "required": true
+        },
+        {
+          "name": "boqItem",
+          "label": "BOQ item",
+          "type": "relation",
+          "relationEntity": "BoqItem",
+          "required": true
+        },
+        {
+          "name": "changedField",
+          "label": "Changed field",
+          "type": "text",
+          "required": true,
+          "options": [
+            {
+              "value": "Quoted quantity",
+              "category": "neutral"
+            },
+            {
+              "value": "Unit cost",
+              "category": "neutral"
+            }
+          ]
+        },
+        {
+          "name": "oldValue",
+          "label": "Old value",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "newValue",
+          "label": "New value",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "difference",
+          "label": "Difference",
+          "type": "number",
+          "derived": true,
+          "formula": "newValue - oldValue"
+        },
+        {
+          "name": "reason",
+          "label": "Reason",
+          "type": "longText",
+          "required": true
+        },
+        {
+          "name": "status",
+          "label": "Status",
+          "type": "status",
+          "options": [
+            {
+              "value": "Pending approval",
+              "category": "pending"
+            },
+            {
+              "value": "Approved",
+              "category": "positive"
+            },
+            {
+              "value": "Rejected",
+              "category": "negative"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "Pending approval",
+              "to": "Approved",
+              "label": "Approve (writes back to BOQ)",
+              "allowedRoles": [
+                "pm",
+                "admin"
+              ]
+            },
+            {
+              "from": "Pending approval",
+              "to": "Rejected",
+              "label": "Reject",
+              "allowedRoles": [
+                "pm",
+                "admin"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "raisedOn",
+          "label": "Raised on",
+          "type": "date",
+          "required": true
+        }
+      ],
+      "requestTerm": "变更单"
+    },
+    {
+      "name": "Supplier",
+      "label": "Supplier",
+      "primaryField": "name",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Supplier name",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "category",
+          "label": "Category",
+          "type": "text",
+          "required": true,
+          "options": [
+            {
+              "value": "Steel",
+              "category": "neutral"
+            },
+            {
+              "value": "Concrete",
+              "category": "neutral"
+            },
+            {
+              "value": "Electrical",
+              "category": "neutral"
+            },
+            {
+              "value": "Plumbing",
+              "category": "neutral"
+            },
+            {
+              "value": "Finishes",
+              "category": "neutral"
+            },
+            {
+              "value": "Equipment rental",
+              "category": "neutral"
+            }
+          ]
+        },
+        {
+          "name": "contactName",
+          "label": "Contact person",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "phone",
+          "label": "Phone (WhatsApp)",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "email",
+          "label": "Login email",
+          "type": "email",
+          "required": true
+        },
+        {
+          "name": "password",
+          "label": "Password",
+          "type": "text"
+        },
+        {
+          "name": "role",
+          "label": "Role",
+          "type": "text",
+          "required": true,
+          "options": [
+            {
+              "value": "supplier",
+              "label": "Supplier",
+              "category": "neutral"
+            }
+          ]
+        },
+        {
+          "name": "city",
+          "label": "City",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "status",
+          "label": "Status",
+          "type": "status",
+          "options": [
+            {
+              "value": "Active",
+              "category": "positive"
+            },
+            {
+              "value": "Deactivated",
+              "category": "negative"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "Active",
+              "to": "Deactivated",
+              "label": "Suspended",
+              "allowedRoles": [
+                "admin",
+                "contractor"
+              ]
+            },
+            {
+              "from": "Deactivated",
+              "to": "Active",
+              "label": "Resume",
+              "allowedRoles": [
+                "admin",
+                "contractor"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "joinedOn",
+          "label": "Joined on",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "listingCount",
+          "label": "Marketplace listings",
+          "type": "number",
+          "derived": true,
+          "rollup": {
+            "entity": "MarketItem",
+            "via": "supplier",
+            "aggregate": "count"
+          }
+        },
+        {
+          "name": "openOrders",
+          "label": "Open purchase orders",
+          "type": "number",
+          "derived": true,
+          "rollup": {
+            "entity": "PurchaseOrder",
+            "via": "supplier",
+            "aggregate": "count",
+            "where": {
+              "field": "status",
+              "equals": "Confirmed"
+            }
+          }
+        }
+      ],
+      "requestTerm": "供应商"
+    },
+    {
+      "name": "MarketItem",
+      "label": "Marketplace item",
+      "primaryField": "name",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Item name",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "supplier",
+          "label": "Supplier",
+          "type": "relation",
+          "relationEntity": "Supplier",
+          "required": true
+        },
+        {
+          "name": "category",
+          "label": "Category",
+          "type": "text",
+          "required": true,
+          "options": [
+            {
+              "value": "Steel",
+              "category": "neutral"
+            },
+            {
+              "value": "Concrete",
+              "category": "neutral"
+            },
+            {
+              "value": "Electrical",
+              "category": "neutral"
+            },
+            {
+              "value": "Plumbing",
+              "category": "neutral"
+            },
+            {
+              "value": "Finishes",
+              "category": "neutral"
+            },
+            {
+              "value": "Equipment rental",
+              "category": "neutral"
+            }
+          ]
+        },
+        {
+          "name": "unit",
+          "label": "Unit",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "unitPrice",
+          "label": "Reference unit price",
+          "type": "currency",
+          "required": true,
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "photo",
+          "label": "Photo",
+          "type": "image"
+        },
+        {
+          "name": "description",
+          "label": "Description",
+          "type": "longText"
+        },
+        {
+          "name": "available",
+          "label": "In stock",
+          "type": "boolean"
+        },
+        {
+          "name": "listedOn",
+          "label": "Listed on",
+          "type": "date",
+          "required": true
+        }
+      ],
+      "requestTerm": "市场"
+    },
+    {
+      "name": "PurchaseOrder",
+      "label": "Purchase order (PO)",
+      "primaryField": "number",
+      "fields": [
+        {
+          "name": "number",
+          "label": "PO number",
+          "type": "text",
+          "required": true,
+          "sourceType": "autonumber",
+          "autonumberFormat": {
+            "prefix": "PO-",
+            "padding": 4
+          }
+        },
+        {
+          "name": "project",
+          "label": "Project",
+          "type": "relation",
+          "relationEntity": "Project",
+          "required": true
+        },
+        {
+          "name": "supplier",
+          "label": "Supplier",
+          "type": "relation",
+          "relationEntity": "Supplier",
+          "required": true
+        },
+        {
+          "name": "boqItem",
+          "label": "Parent material (BOQ item)",
+          "type": "relation",
+          "relationEntity": "BoqItem"
+        },
+        {
+          "name": "item",
+          "label": "Item",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "quantity",
+          "label": "Quantity",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": 1
+          }
+        },
+        {
+          "name": "unitPrice",
+          "label": "Unit price",
+          "type": "currency",
+          "required": true,
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "total",
+          "label": "Amount",
+          "type": "currency",
+          "derived": true,
+          "formula": "round(quantity * unitPrice * 100) / 100"
+        },
+        {
+          "name": "deliveredQty",
+          "label": "Delivered quantity",
+          "type": "number",
+          "derived": true,
+          "rollup": {
+            "entity": "Delivery",
+            "via": "purchaseOrder",
+            "aggregate": "sum",
+            "field": "quantity"
+          }
+        },
+        {
+          "name": "remainingQty",
+          "label": "Remaining quantity",
+          "type": "number",
+          "derived": true,
+          "formula": "max(quantity - deliveredQty, 0)"
+        },
+        {
+          "name": "status",
+          "label": "Status",
+          "type": "status",
+          "options": [
+            {
+              "value": "Sent",
+              "category": "pending"
+            },
+            {
+              "value": "Confirmed",
+              "category": "positive"
+            },
+            {
+              "value": "Partially delivered",
+              "category": "pending"
+            },
+            {
+              "value": "Closed",
+              "category": "positive"
+            },
+            {
+              "value": "Cancelled",
+              "category": "negative"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "Sent",
+              "to": "Confirmed",
+              "label": "Supplier confirms",
+              "allowedRoles": [
+                "supplier",
+                "contractor",
+                "admin"
+              ]
+            },
+            {
+              "from": "Sent",
+              "to": "Cancelled",
+              "label": "Cancel",
+              "allowedRoles": [
+                "contractor",
+                "admin"
+              ]
+            },
+            {
+              "from": "Confirmed",
+              "to": "Partially delivered",
+              "label": "Record partial delivery",
+              "allowedRoles": [
+                "foreman",
+                "contractor",
+                "admin"
+              ]
+            },
+            {
+              "from": "Partially delivered",
+              "to": "Closed",
+              "label": "Close (fully delivered)",
+              "allowedRoles": [
+                "foreman",
+                "contractor",
+                "admin"
+              ]
+            },
+            {
+              "from": "Confirmed",
+              "to": "Closed",
+              "label": "Close (fully delivered)",
+              "allowedRoles": [
+                "foreman",
+                "contractor",
+                "admin"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "orderedOn",
+          "label": "Ordered on",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "expectedOn",
+          "label": "Expected on",
+          "type": "date",
+          "required": true
+        }
+      ],
+      "requestTerm": "采购订单"
+    },
+    {
+      "name": "Delivery",
+      "label": "Delivery",
+      "primaryField": "number",
+      "fields": [
+        {
+          "name": "number",
+          "label": "Delivery note number",
+          "type": "text",
+          "required": true,
+          "sourceType": "autonumber",
+          "autonumberFormat": {
+            "prefix": "DN-",
+            "padding": 4
+          }
+        },
+        {
+          "name": "purchaseOrder",
+          "label": "Purchase order",
+          "type": "relation",
+          "relationEntity": "PurchaseOrder",
+          "required": true
+        },
+        {
+          "name": "project",
+          "label": "Project",
+          "type": "relation",
+          "relationEntity": "Project",
+          "derived": true
+        },
+        {
+          "name": "quantity",
+          "label": "Delivered quantity",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": 0.01
+          }
+        },
+        {
+          "name": "deliveredOn",
+          "label": "Delivered on",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "photo",
+          "label": "Site photo (evidence)",
+          "type": "image"
+        },
+        {
+          "name": "receivedBy",
+          "label": "Received by",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "notes",
+          "label": "Notes",
+          "type": "longText"
+        }
+      ],
+      "requestTerm": "交货"
+    },
+    {
+      "name": "Invoice",
+      "label": "Invoice",
+      "primaryField": "number",
+      "fields": [
+        {
+          "name": "number",
+          "label": "Invoice number",
+          "type": "text",
+          "required": true,
+          "sourceType": "autonumber",
+          "autonumberFormat": {
+            "prefix": "INV-",
+            "padding": 4
+          }
+        },
+        {
+          "name": "project",
+          "label": "Project",
+          "type": "relation",
+          "relationEntity": "Project",
+          "required": true
+        },
+        {
+          "name": "kind",
+          "label": "Invoice type",
+          "type": "text",
+          "required": true,
+          "options": [
+            {
+              "value": "Supplier → Contractor",
+              "category": "neutral"
+            },
+            {
+              "value": "Contractor → Client",
+              "category": "positive"
+            },
+            {
+              "value": "Subcontractor → Contractor",
+              "category": "neutral"
+            }
+          ]
+        },
+        {
+          "name": "counterparty",
+          "label": "Counterparty",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "amount",
+          "label": "Amount",
+          "type": "currency",
+          "required": true,
+          "validation": {
+            "min": 0.01
+          }
+        },
+        {
+          "name": "issuedOn",
+          "label": "Issued on",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "dueDate",
+          "label": "Due date",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "paidAmount",
+          "label": "Paid amount",
+          "type": "currency",
+          "derived": true,
+          "rollup": {
+            "entity": "Payment",
+            "via": "invoice",
+            "aggregate": "sum",
+            "field": "amount"
+          }
+        },
+        {
+          "name": "balance",
+          "label": "Outstanding balance",
+          "type": "currency",
+          "derived": true,
+          "formula": "round((amount - paidAmount) * 100) / 100"
+        },
+        {
+          "name": "status",
+          "label": "Status",
+          "type": "status",
+          "options": [
+            {
+              "value": "Unpaid",
+              "category": "pending"
+            },
+            {
+              "value": "Partially paid",
+              "category": "pending"
+            },
+            {
+              "value": "Paid in full",
+              "category": "positive"
+            },
+            {
+              "value": "Void",
+              "category": "negative"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "Unpaid",
+              "to": "Void",
+              "label": "Void",
+              "allowedRoles": [
+                "accountant",
+                "admin"
+              ]
+            },
+            {
+              "from": "Unpaid",
+              "to": "Partially paid",
+              "label": "Record partial payment",
+              "allowedRoles": [
+                "accountant",
+                "admin"
+              ]
+            },
+            {
+              "from": "Partially paid",
+              "to": "Paid in full",
+              "label": "Record full payment",
+              "allowedRoles": [
+                "accountant",
+                "admin"
+              ]
+            },
+            {
+              "from": "Unpaid",
+              "to": "Paid in full",
+              "label": "Record full payment",
+              "allowedRoles": [
+                "accountant",
+                "admin"
+              ]
+            }
+          ]
+        }
+      ],
+      "requestTerm": "发票"
+    },
+    {
+      "name": "Payment",
+      "label": "Payment / receipt",
+      "primaryField": "receipt",
+      "fields": [
+        {
+          "name": "receipt",
+          "label": "Receipt number",
+          "type": "text",
+          "required": true,
+          "sourceType": "autonumber",
+          "autonumberFormat": {
+            "prefix": "RC-",
+            "padding": 4
+          }
+        },
+        {
+          "name": "invoice",
+          "label": "Invoice",
+          "type": "relation",
+          "relationEntity": "Invoice",
+          "required": true
+        },
+        {
+          "name": "project",
+          "label": "Project",
+          "type": "relation",
+          "relationEntity": "Project",
+          "derived": true
+        },
+        {
+          "name": "amount",
+          "label": "Payment amount",
+          "type": "currency",
+          "required": true,
+          "validation": {
+            "min": 0.01
+          }
+        },
+        {
+          "name": "paidOn",
+          "label": "Paid on",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "method",
+          "label": "Method",
+          "type": "text",
+          "required": true,
+          "options": [
+            {
+              "value": "Bank transfer",
+              "category": "neutral"
+            },
+            {
+              "value": "Cheque",
+              "category": "neutral"
+            },
+            {
+              "value": "Cash",
+              "category": "neutral"
+            }
+          ]
+        },
+        {
+          "name": "reference",
+          "label": "Bank reference",
+          "type": "text"
+        },
+        {
+          "name": "evidence",
+          "label": "Evidence reference",
+          "type": "text"
+        }
+      ],
+      "requestTerm": "付款"
+    },
+    {
+      "name": "Sprint",
+      "label": "Sprint / milestone",
+      "primaryField": "name",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Sprint name",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "project",
+          "label": "Project",
+          "type": "relation",
+          "relationEntity": "Project",
+          "required": true
+        },
+        {
+          "name": "startDate",
+          "label": "Start",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "endDate",
+          "label": "End",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "plannedQty",
+          "label": "Planned quantity (BOQ estimate)",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": 1
+          }
+        },
+        {
+          "name": "actualQty",
+          "label": "Actual quantity",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "percentComplete",
+          "label": "Complete %",
+          "type": "percent",
+          "derived": true,
+          "formula": "if(plannedQty > 0, min(round(actualQty / plannedQty * 100), 100), 0)"
+        },
+        {
+          "name": "milestone",
+          "label": "Milestone",
+          "type": "boolean"
+        },
+        {
+          "name": "status",
+          "label": "Status",
+          "type": "status",
+          "options": [
+            {
+              "value": "Planned",
+              "category": "neutral"
+            },
+            {
+              "value": "In progress",
+              "category": "pending"
+            },
+            {
+              "value": "Completed",
+              "category": "positive"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "Planned",
+              "to": "In progress",
+              "label": "Start",
+              "allowedRoles": [
+                "pm",
+                "foreman",
+                "admin"
+              ]
+            },
+            {
+              "from": "In progress",
+              "to": "Completed",
+              "label": "Confirm milestone",
+              "allowedRoles": [
+                "pm",
+                "admin"
+              ]
+            }
+          ]
+        }
+      ],
+      "requestTerm": "Sprint"
+    },
+    {
+      "name": "FeedCard",
+      "label": "Feed card",
+      "primaryField": "title",
+      "fields": [
+        {
+          "name": "title",
+          "label": "Title",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "project",
+          "label": "Project",
+          "type": "relation",
+          "relationEntity": "Project"
+        },
+        {
+          "name": "audience",
+          "label": "Audience",
+          "type": "text",
+          "required": true,
+          "options": [
+            {
+              "value": "Contractor",
+              "category": "neutral"
+            },
+            {
+              "value": "Foreman",
+              "category": "neutral"
+            },
+            {
+              "value": "Accountant",
+              "category": "neutral"
+            },
+            {
+              "value": "Project manager",
+              "category": "neutral"
+            },
+            {
+              "value": "Administrator",
+              "category": "neutral"
+            },
+            {
+              "value": "Supplier",
+              "category": "neutral"
+            }
+          ]
+        },
+        {
+          "name": "body",
+          "label": "Body",
+          "type": "longText"
+        },
+        {
+          "name": "postedAt",
+          "label": "Posted at",
+          "type": "datetime",
+          "required": true
+        },
+        {
+          "name": "status",
+          "label": "Status",
+          "type": "status",
+          "options": [
+            {
+              "value": "Unread",
+              "category": "pending"
+            },
+            {
+              "value": "Handled",
+              "category": "positive"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "Unread",
+              "to": "Handled",
+              "label": "Mark handled",
+              "allowedRoles": [
+                "contractor",
+                "foreman",
+                "accountant",
+                "pm",
+                "admin",
+                "supplier"
+              ]
+            }
+          ]
+        }
+      ],
+      "requestTerm": "通知卡片"
+    }
+  ],
+  "queries": [
+    {
+      "id": "active-projects",
+      "label": "Projects in progress",
+      "source": "Project",
+      "where": "record.status == \"In progress\""
+    },
+    {
+      "id": "pending-quotes",
+      "label": "Quotations pending approval",
+      "source": "Quotation",
+      "where": "record.status == \"Pending approval\""
+    },
+    {
+      "id": "open-pos",
+      "label": "Open purchase orders",
+      "source": "PurchaseOrder",
+      "where": "record.status == \"Sent\" || record.status == \"Confirmed\" || record.status == \"Partially delivered\""
+    },
+    {
+      "id": "unpaid-invoices",
+      "label": "Invoices not paid in full",
+      "source": "Invoice",
+      "where": "record.status == \"Unpaid\" || record.status == \"Partially paid\""
+    },
+    {
+      "id": "unread-cards",
+      "label": "Unread cards",
+      "source": "FeedCard",
+      "where": "record.status == \"Unread\""
+    }
+  ],
+  "roles": {
+    "defaultRole": "visitor",
+    "roles": {
+      "admin": {
+        "label": "Organization admin / owner",
+        "access": "*"
+      },
+      "contractor": {
+        "label": "Contractor / subcontractor",
+        "entities": {
+          "Organization": {
+            "read": true
+          },
+          "Project": {
+            "read": true,
+            "create": true,
+            "update": true
+          },
+          "BoqItem": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "delete": true
+          },
+          "Quotation": {
+            "read": true,
+            "create": true,
+            "update": true
+          },
+          "ChangeOrder": {
+            "read": true,
+            "create": true
+          },
+          "Supplier": {
+            "read": true,
+            "create": true,
+            "update": true
+          },
+          "MarketItem": {
+            "read": true
+          },
+          "PurchaseOrder": {
+            "read": true,
+            "create": true,
+            "update": true
+          },
+          "Delivery": {
+            "read": true,
+            "create": true
+          },
+          "Invoice": {
+            "read": true,
+            "create": true
+          },
+          "Payment": {
+            "read": true
+          },
+          "Sprint": {
+            "read": true
+          },
+          "FeedCard": {
+            "read": "record.audience == \"Contractor\"",
+            "update": "record.audience == \"Contractor\""
+          }
+        }
+      },
+      "foreman": {
+        "label": "Site engineer / foreman",
+        "entities": {
+          "Project": {
+            "read": true
+          },
+          "BoqItem": {
+            "read": true,
+            "update": true,
+            "updateFields": [
+              "quantityActual"
+            ]
+          },
+          "PurchaseOrder": {
+            "read": true
+          },
+          "Delivery": {
+            "read": true,
+            "create": true,
+            "update": true
+          },
+          "Sprint": {
+            "read": true,
+            "update": true,
+            "updateFields": [
+              "actualQty"
+            ]
+          },
+          "Supplier": {
+            "read": true
+          },
+          "FeedCard": {
+            "read": "record.audience == \"Foreman\"",
+            "update": "record.audience == \"Foreman\""
+          }
+        }
+      },
+      "accountant": {
+        "label": "Accountant",
+        "entities": {
+          "Project": {
+            "read": true
+          },
+          "PurchaseOrder": {
+            "read": true
+          },
+          "Delivery": {
+            "read": true
+          },
+          "Invoice": {
+            "read": true,
+            "create": true,
+            "update": true
+          },
+          "Payment": {
+            "read": true,
+            "create": true
+          },
+          "Supplier": {
+            "read": true
+          },
+          "FeedCard": {
+            "read": "record.audience == \"Accountant\"",
+            "update": "record.audience == \"Accountant\""
+          }
+        }
+      },
+      "pm": {
+        "label": "Project manager",
+        "entities": {
+          "Organization": {
+            "read": true
+          },
+          "Project": {
+            "read": true,
+            "update": true
+          },
+          "BoqItem": {
+            "read": true
+          },
+          "Quotation": {
+            "read": true,
+            "update": true
+          },
+          "ChangeOrder": {
+            "read": true,
+            "update": true
+          },
+          "PurchaseOrder": {
+            "read": true
+          },
+          "Delivery": {
+            "read": true
+          },
+          "Invoice": {
+            "read": true
+          },
+          "Payment": {
+            "read": true
+          },
+          "Sprint": {
+            "read": true,
+            "create": true,
+            "update": true
+          },
+          "Supplier": {
+            "read": true
+          },
+          "FeedCard": {
+            "read": "record.audience == \"Project manager\"",
+            "update": "record.audience == \"Project manager\""
+          }
+        }
+      },
+      "supplier": {
+        "label": "Supplier",
+        "subject": {
+          "entity": "Supplier",
+          "roleField": "role",
+          "activeWhen": {
+            "field": "status",
+            "values": [
+              "Active"
+            ]
+          }
+        },
+        "entities": {
+          "Supplier": {
+            "read": "record.name == user.subjectId",
+            "update": "record.name == user.subjectId",
+            "updateFields": [
+              "contactName",
+              "phone",
+              "city",
+              "password"
+            ]
+          },
+          "MarketItem": {
+            "read": true,
+            "create": true,
+            "update": "record.supplier == user.subjectId",
+            "delete": "record.supplier == user.subjectId"
+          },
+          "PurchaseOrder": {
+            "read": "record.supplier == user.subjectId",
+            "update": "record.supplier == user.subjectId"
+          },
+          "Project": {
+            "read": true,
+            "readFields": [
+              "code",
+              "name",
+              "client",
+              "status"
+            ]
+          }
+        }
+      },
+      "visitor": {
+        "label": "Visitor",
+        "entities": {
+          "MarketItem": {
+            "read": true
+          },
+          "Supplier": {
+            "read": true,
+            "readFields": [
+              "name",
+              "category",
+              "city",
+              "phone",
+              "status"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "views": [
+    {
+      "id": "dashboard",
+      "title": "Dashboard",
+      "type": "Dashboard",
+      "route": "/dashboard",
+      "entities": [
+        "Project",
+        "PurchaseOrder",
+        "Invoice",
+        "Quotation"
+      ],
+      "metrics": [
+        {
+          "id": "active",
+          "label": "Projects in progress",
+          "entity": "Project",
+          "aggregate": "count",
+          "query": "active-projects"
+        },
+        {
+          "id": "budget",
+          "label": "Total project budget",
+          "entity": "Project",
+          "field": "budget",
+          "aggregate": "sum"
+        },
+        {
+          "id": "pending-quotes",
+          "label": "Quotations pending approval",
+          "entity": "Quotation",
+          "aggregate": "count",
+          "query": "pending-quotes"
+        },
+        {
+          "id": "open-pos",
+          "label": "Open purchase orders",
+          "entity": "PurchaseOrder",
+          "aggregate": "count",
+          "query": "open-pos"
+        },
+        {
+          "id": "unpaid",
+          "label": "Outstanding invoice balance",
+          "entity": "Invoice",
+          "field": "balance",
+          "aggregate": "sum",
+          "query": "unpaid-invoices"
+        }
+      ]
+    },
+    {
+      "id": "market",
+      "title": "Supplier marketplace",
+      "type": "EntityList",
+      "entity": "MarketItem",
+      "route": "/market",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "photo",
+        "name",
+        "supplier",
+        "category",
+        "unit",
+        "unitPrice",
+        "available",
+        "listedOn"
+      ],
+      "filterFields": [
+        "category",
+        "supplier",
+        "available"
+      ],
+      "pageSize": 24
+    },
+    {
+      "id": "projects",
+      "title": "Project",
+      "type": "EntityList",
+      "entity": "Project",
+      "actions": [
+        "create",
+        "update"
+      ],
+      "columns": [
+        "code",
+        "name",
+        "organization",
+        "client",
+        "budget",
+        "boqCost",
+        "boqPrice",
+        "budgetUsed",
+        "invoicedTotal",
+        "paidTotal",
+        "progress",
+        "status",
+        "startDate",
+        "endDate"
+      ],
+      "filterFields": [
+        "status",
+        "organization"
+      ],
+      "colorField": "status"
+    },
+    {
+      "id": "boq",
+      "title": "BOQ",
+      "type": "EntityList",
+      "entity": "BoqItem",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "code",
+        "project",
+        "scope",
+        "description",
+        "unit",
+        "source",
+        "quantityQuoted",
+        "quantityActual",
+        "unitCost",
+        "markup",
+        "unitPrice",
+        "totalCost",
+        "totalPrice",
+        "locked"
+      ],
+      "filterFields": [
+        "project",
+        "scope",
+        "source",
+        "locked"
+      ],
+      "pageSize": 25
+    },
+    {
+      "id": "quotations",
+      "title": "Quotation",
+      "type": "EntityList",
+      "entity": "Quotation",
+      "actions": [
+        "create",
+        "update"
+      ],
+      "columns": [
+        "number",
+        "project",
+        "revision",
+        "amount",
+        "issuedOn",
+        "validUntil",
+        "status",
+        "approvedOn"
+      ],
+      "filterFields": [
+        "status",
+        "project"
+      ],
+      "colorField": "status"
+    },
+    {
+      "id": "change-orders",
+      "title": "Change order (VO)",
+      "type": "EntityList",
+      "entity": "ChangeOrder",
+      "actions": [
+        "create"
+      ],
+      "columns": [
+        "number",
+        "project",
+        "boqItem",
+        "changedField",
+        "oldValue",
+        "newValue",
+        "difference",
+        "reason",
+        "status",
+        "raisedOn"
+      ],
+      "filterFields": [
+        "status",
+        "project"
+      ],
+      "colorField": "status"
+    },
+    {
+      "id": "purchase-orders",
+      "title": "Purchase order",
+      "type": "EntityList",
+      "entity": "PurchaseOrder",
+      "actions": [
+        "create",
+        "update"
+      ],
+      "columns": [
+        "number",
+        "project",
+        "supplier",
+        "item",
+        "quantity",
+        "unitPrice",
+        "total",
+        "deliveredQty",
+        "remainingQty",
+        "status",
+        "orderedOn",
+        "expectedOn"
+      ],
+      "filterFields": [
+        "status",
+        "project",
+        "supplier"
+      ],
+      "colorField": "status"
+    },
+    {
+      "id": "deliveries",
+      "title": "Delivery",
+      "type": "EntityList",
+      "entity": "Delivery",
+      "actions": [
+        "create",
+        "update"
+      ],
+      "columns": [
+        "number",
+        "purchaseOrder",
+        "project",
+        "quantity",
+        "deliveredOn",
+        "receivedBy",
+        "photo"
+      ],
+      "filterFields": [
+        "project",
+        "deliveredOn"
+      ]
+    },
+    {
+      "id": "invoices",
+      "title": "Invoice",
+      "type": "EntityList",
+      "entity": "Invoice",
+      "actions": [
+        "create",
+        "update"
+      ],
+      "columns": [
+        "number",
+        "project",
+        "kind",
+        "counterparty",
+        "amount",
+        "paidAmount",
+        "balance",
+        "issuedOn",
+        "dueDate",
+        "status"
+      ],
+      "filterFields": [
+        "status",
+        "kind",
+        "project"
+      ],
+      "colorField": "status"
+    },
+    {
+      "id": "payments",
+      "title": "Payment / receipt",
+      "type": "EntityList",
+      "entity": "Payment",
+      "actions": [
+        "create"
+      ],
+      "columns": [
+        "receipt",
+        "invoice",
+        "project",
+        "amount",
+        "paidOn",
+        "method",
+        "reference"
+      ],
+      "filterFields": [
+        "project",
+        "method",
+        "paidOn"
+      ]
+    },
+    {
+      "id": "suppliers",
+      "title": "Supplier",
+      "type": "EntityList",
+      "entity": "Supplier",
+      "actions": [
+        "create",
+        "update"
+      ],
+      "columns": [
+        "name",
+        "category",
+        "contactName",
+        "phone",
+        "city",
+        "status",
+        "listingCount",
+        "openOrders",
+        "joinedOn"
+      ],
+      "filterFields": [
+        "category",
+        "status"
+      ],
+      "colorField": "status"
+    },
+    {
+      "id": "sprints",
+      "title": "Progress / sprints",
+      "type": "EntityList",
+      "entity": "Sprint",
+      "actions": [
+        "create",
+        "update"
+      ],
+      "columns": [
+        "name",
+        "project",
+        "startDate",
+        "endDate",
+        "plannedQty",
+        "actualQty",
+        "percentComplete",
+        "milestone",
+        "status"
+      ],
+      "filterFields": [
+        "project",
+        "status"
+      ],
+      "colorField": "status"
+    },
+    {
+      "id": "timeline",
+      "title": "Progress timeline",
+      "type": "Timeline",
+      "entity": "Sprint",
+      "route": "/timeline"
+    },
+    {
+      "id": "feed",
+      "title": "Feed card",
+      "type": "EntityList",
+      "entity": "FeedCard",
+      "columns": [
+        "title",
+        "project",
+        "audience",
+        "body",
+        "postedAt",
+        "status"
+      ],
+      "filterFields": [
+        "status",
+        "project"
+      ],
+      "colorField": "status"
+    },
+    {
+      "id": "organizations",
+      "title": "Organization",
+      "type": "EntityList",
+      "entity": "Organization",
+      "actions": [
+        "create",
+        "update"
+      ],
+      "columns": [
+        "name",
+        "code",
+        "plan",
+        "modules",
+        "status",
+        "projectCount",
+        "createdOn"
+      ]
+    }
+  ],
+  "navigation": [
+    {
+      "label": "Dashboard",
+      "view": "dashboard",
+      "group": "Overview",
+      "roles": [
+        "admin",
+        "contractor",
+        "foreman",
+        "accountant",
+        "pm",
+        "supplier"
+      ]
+    },
+    {
+      "label": "Supplier marketplace",
+      "view": "market",
+      "group": "Marketplace"
+    },
+    {
+      "label": "Project",
+      "view": "projects",
+      "group": "Project",
+      "roles": [
+        "admin",
+        "contractor",
+        "foreman",
+        "accountant",
+        "pm",
+        "supplier"
+      ]
+    },
+    {
+      "label": "BOQ",
+      "view": "boq",
+      "group": "Project",
+      "roles": [
+        "admin",
+        "contractor",
+        "foreman",
+        "pm"
+      ]
+    },
+    {
+      "label": "Quotation",
+      "view": "quotations",
+      "group": "Project",
+      "roles": [
+        "admin",
+        "contractor",
+        "pm"
+      ]
+    },
+    {
+      "label": "Change order (VO)",
+      "view": "change-orders",
+      "group": "Project",
+      "roles": [
+        "admin",
+        "contractor",
+        "pm"
+      ]
+    },
+    {
+      "label": "Progress / sprints",
+      "view": "sprints",
+      "group": "Project",
+      "roles": [
+        "admin",
+        "contractor",
+        "foreman",
+        "pm"
+      ]
+    },
+    {
+      "label": "Progress timeline",
+      "view": "timeline",
+      "group": "Project",
+      "roles": [
+        "admin",
+        "contractor",
+        "foreman",
+        "pm"
+      ]
+    },
+    {
+      "label": "Purchase order",
+      "view": "purchase-orders",
+      "group": "Procurement & deliveries",
+      "roles": [
+        "admin",
+        "contractor",
+        "foreman",
+        "accountant",
+        "pm",
+        "supplier"
+      ]
+    },
+    {
+      "label": "Delivery",
+      "view": "deliveries",
+      "group": "Procurement & deliveries",
+      "roles": [
+        "admin",
+        "contractor",
+        "foreman",
+        "accountant",
+        "pm"
+      ]
+    },
+    {
+      "label": "Supplier",
+      "view": "suppliers",
+      "group": "Procurement & deliveries",
+      "roles": [
+        "admin",
+        "contractor",
+        "foreman",
+        "accountant",
+        "pm",
+        "supplier"
+      ]
+    },
+    {
+      "label": "Invoice",
+      "view": "invoices",
+      "group": "Finance",
+      "roles": [
+        "admin",
+        "contractor",
+        "accountant",
+        "pm"
+      ]
+    },
+    {
+      "label": "Payment / receipt",
+      "view": "payments",
+      "group": "Finance",
+      "roles": [
+        "admin",
+        "contractor",
+        "accountant",
+        "pm"
+      ]
+    },
+    {
+      "label": "Feed card",
+      "view": "feed",
+      "group": "Overview",
+      "roles": [
+        "admin",
+        "contractor",
+        "foreman",
+        "accountant",
+        "pm"
+      ]
+    },
+    {
+      "label": "Organization",
+      "view": "organizations",
+      "group": "Administration",
+      "roles": [
+        "admin",
+        "contractor",
+        "pm"
+      ]
+    }
+  ],
+  "roleLandingViews": {
+    "admin": "dashboard",
+    "contractor": "dashboard",
+    "foreman": "dashboard",
+    "accountant": "dashboard",
+    "pm": "dashboard",
+    "supplier": "dashboard",
+    "visitor": "market"
+  },
+  "workflows": [
+    {
+      "id": "po-created-card",
+      "label": "PO created → supplier feed card",
+      "enabled": true,
+      "trigger": {
+        "type": "record_created",
+        "entity": "PurchaseOrder",
+        "phase": "after_save"
+      },
+      "steps": [
+        {
+          "id": "card",
+          "type": "create_record",
+          "entity": "FeedCard",
+          "values": {
+            "title": "New purchase order {{ $record.number }}: {{ $record.item }} × {{ $record.quantity }}",
+            "project": "{{ $record.project }}",
+            "audience": "Supplier",
+            "body": "Please confirm the purchase order in the system; expected delivery {{ $record.expectedOn }}.",
+            "status": "Unread",
+            "postedAt": "{{ $now }}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "delivery-created-card",
+      "label": "Delivery recorded → accountant feed card",
+      "enabled": true,
+      "trigger": {
+        "type": "record_created",
+        "entity": "Delivery",
+        "phase": "after_save"
+      },
+      "steps": [
+        {
+          "id": "card",
+          "type": "create_record",
+          "entity": "FeedCard",
+          "values": {
+            "title": "Delivery {{ $record.number }} recorded: {{ $record.quantity }} ({{ $record.purchaseOrder }})",
+            "project": "{{ $record.project }}",
+            "audience": "Accountant",
+            "body": "Received by {{ $record.receivedBy }}; use it to reconcile the supplier invoice.",
+            "status": "Unread",
+            "postedAt": "{{ $now }}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "quote-submitted-card",
+      "label": "Quotation submitted → PM feed card",
+      "enabled": true,
+      "trigger": {
+        "type": "record_transitioned",
+        "entity": "Quotation",
+        "field": "status",
+        "to": "Pending approval"
+      },
+      "steps": [
+        {
+          "id": "card",
+          "type": "create_record",
+          "entity": "FeedCard",
+          "values": {
+            "title": "Quotation {{ $record.number }} rev {{ $record.revision }} pending approval: {{ $record.amount }}",
+            "project": "{{ $record.project }}",
+            "audience": "Project manager",
+            "body": "Approving locks the project BOQ.",
+            "status": "Unread",
+            "postedAt": "{{ $now }}"
+          }
+        }
+      ]
+    }
+  ],
+  "support": {
+    "notice": "Approvals are recorded, not executed: approving a quotation locks the BOQ, approving a change order writes the new value back to the BOQ item; delivery photos and payment evidence are tamper-proof records."
+  },
+  "evalAccess": {
+    "passcode": "EvalOnly!2026",
+    "loginPath": "/login",
+    "scope": "elevated",
+    "accounts": [
+      {
+        "identifier": "eval.role1@example.test",
+        "role": "contractor"
+      },
+      {
+        "identifier": "eval.role2@example.test",
+        "role": "foreman"
+      },
+      {
+        "identifier": "eval.role3@example.test",
+        "role": "accountant"
+      },
+      {
+        "identifier": "eval.role4@example.test",
+        "role": "pm"
+      },
+      {
+        "identifier": "eval.role5@example.test",
+        "role": "admin"
+      },
+      {
+        "identifier": "eval.role6@example.test",
+        "role": "supplier",
+        "subject": {
+          "entity": "Supplier",
+          "id": "initial-supplier-1"
+        }
+      }
+    ]
+  },
+  "languages": [
+    "en",
+    "fr",
+    "ar"
+  ]
+}

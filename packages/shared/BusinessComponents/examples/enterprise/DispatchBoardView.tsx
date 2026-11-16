@@ -1,0 +1,1 @@
+export { DispatchBoardViewExample } from "./serviceScenarios";

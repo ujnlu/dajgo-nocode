@@ -1,0 +1,2630 @@
+{
+  "name": "药房处方调剂",
+  "description": "面向连锁药房、院边药房和互联网药房的处方接收、药师复核、调剂发药、药品库存、医保结算、冷链核查和审计日志工作台",
+  "category": "custom",
+  "archetype": "tob-scheduler",
+  "requiredKeywords": [
+    "药房",
+    "处方",
+    "调剂",
+    "药师",
+    "发药",
+    "pharmacy",
+    "prescription",
+    "dispensing"
+  ],
+  "keywords": [
+    "医保",
+    "处方审核",
+    "库存批号",
+    "冷链药品",
+    "用药交代",
+    "药品追溯",
+    "pharmacist review",
+    "drug inventory",
+    "insurance claim",
+    "cold chain"
+  ],
+  "prioritySignals": [
+    "药房处方",
+    "处方调剂",
+    "药师复核",
+    "pharmacy fulfillment",
+    "prescription dispensing"
+  ],
+  "negativeKeywords": [
+    "医疗诊所",
+    "宠物医院",
+    "药品 GMP",
+    "临床试验",
+    "LIMS",
+    "社区食堂"
+  ],
+  "primaryGoals": [
+    "manage pharmacy branches, prescribers, patients, prescription orders, pharmacist reviews, dispense tasks, drug inventory, insurance claims, cold-chain checks, and audit logs",
+    "keep prescription fulfillment safe, traceable, and inventory-aware from intake to pickup"
+  ],
+  "conversionActions": [
+    "review prescription",
+    "dispense medicine",
+    "reconcile insurance claim"
+  ],
+  "modulePacks": [
+    "proof",
+    "booking"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "pharmacy-prescription-fulfillment",
+  "audience": "tob",
+  "app": {
+    "id": "pharmacy_prescription_fulfillment",
+    "name": "药房处方调剂",
+    "layout": "sidebar-left",
+    "theme": "minimal",
+    "primaryColor": "#0f766e",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "PharmacyBranch",
+        "label": "药房门店",
+        "fields": [
+          {
+            "name": "branchName",
+            "label": "门店名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "licenseNo",
+            "label": "药品经营许可证",
+            "type": "text"
+          },
+          {
+            "name": "manager",
+            "label": "店长",
+            "type": "user"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "branchName"
+      },
+      {
+        "name": "Prescriber",
+        "label": "开方医生",
+        "fields": [
+          {
+            "name": "doctorName",
+            "label": "医生姓名",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "hospital",
+            "label": "医疗机构",
+            "type": "text"
+          },
+          {
+            "name": "licenseNo",
+            "label": "执业证号",
+            "type": "text"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "doctorName"
+      },
+      {
+        "name": "PatientProfile",
+        "label": "患者档案",
+        "fields": [
+          {
+            "name": "patientName",
+            "label": "患者姓名",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "memberNo",
+            "label": "会员号",
+            "type": "text"
+          },
+          {
+            "name": "allergyNote",
+            "label": "过敏史",
+            "type": "richText"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "patientName"
+      },
+      {
+        "name": "PrescriptionOrder",
+        "label": "处方订单",
+        "fields": [
+          {
+            "name": "rxNo",
+            "label": "处方号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "branch",
+            "label": "药房门店",
+            "type": "relation",
+            "relationEntity": "PharmacyBranch"
+          },
+          {
+            "name": "patient",
+            "label": "患者",
+            "type": "relation",
+            "relationEntity": "PatientProfile"
+          },
+          {
+            "name": "prescriber",
+            "label": "开方医生",
+            "type": "relation",
+            "relationEntity": "Prescriber"
+          },
+          {
+            "name": "receivedAt",
+            "label": "接收时间",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Received",
+                "label": "已接收",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Reviewing",
+                "label": "审核中",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Ready dispense",
+                "label": "待调剂",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Completed",
+                "label": "已完成",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Rejected",
+                "label": "已退回",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Received",
+                "to": "Reviewing",
+                "label": "进入审核"
+              },
+              {
+                "from": "Reviewing",
+                "to": "Ready dispense",
+                "label": "审核通过"
+              },
+              {
+                "from": "Ready dispense",
+                "to": "Completed",
+                "label": "完成发药",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Received",
+                "to": "Rejected",
+                "label": "退回处方",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Reviewing",
+                "to": "Rejected",
+                "label": "退回处方",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "rxNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_PrescriptionOrder_approval_policy",
+            "label": "处方订单审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_PrescriptionOrder_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "PharmacistReview",
+        "label": "药师复核",
+        "fields": [
+          {
+            "name": "reviewNo",
+            "label": "复核单号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "prescription",
+            "label": "处方订单",
+            "type": "relation",
+            "relationEntity": "PrescriptionOrder"
+          },
+          {
+            "name": "pharmacist",
+            "label": "药师",
+            "type": "user"
+          },
+          {
+            "name": "riskFlag",
+            "label": "风险标记",
+            "type": "select",
+            "options": [
+              {
+                "value": "None",
+                "label": "无"
+              },
+              {
+                "value": "Interaction",
+                "label": "药物相互作用"
+              },
+              {
+                "value": "Duplicate therapy",
+                "label": "重复用药"
+              },
+              {
+                "value": "Dose alert",
+                "label": "剂量警示"
+              },
+              {
+                "value": "Allergy",
+                "label": "过敏风险"
+              }
+            ]
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Queued",
+                "label": "待复核",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Checking",
+                "label": "复核中",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Clarifying",
+                "label": "待澄清",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Approved",
+                "label": "已通过",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Blocked",
+                "label": "已阻断",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Queued",
+                "to": "Checking",
+                "label": "开始复核"
+              },
+              {
+                "from": "Checking",
+                "to": "Clarifying",
+                "label": "联系医生"
+              },
+              {
+                "from": "Checking",
+                "to": "Approved",
+                "label": "复核通过",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Clarifying",
+                "to": "Approved",
+                "label": "复核通过",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Checking",
+                "to": "Blocked",
+                "label": "阻断发药",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Clarifying",
+                "to": "Blocked",
+                "label": "阻断发药",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Queued",
+                "to": "Blocked",
+                "label": "搁置",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "reviewNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_PharmacistReview_approval_policy",
+            "label": "药师复核审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_PharmacistReview_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "DispenseTask",
+        "label": "调剂发药",
+        "fields": [
+          {
+            "name": "taskNo",
+            "label": "任务号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "prescription",
+            "label": "处方订单",
+            "type": "relation",
+            "relationEntity": "PrescriptionOrder"
+          },
+          {
+            "name": "picker",
+            "label": "调剂员",
+            "type": "user"
+          },
+          {
+            "name": "pickupCode",
+            "label": "取药码",
+            "type": "text"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Waiting pick",
+                "label": "待拣药",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Picking",
+                "label": "拣药中",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Packed",
+                "label": "已包装",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Handed over",
+                "label": "已交付",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Cancelled",
+                "label": "已取消",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Waiting pick",
+                "to": "Picking",
+                "label": "开始配药"
+              },
+              {
+                "from": "Picking",
+                "to": "Packed",
+                "label": "包装完成"
+              },
+              {
+                "from": "Packed",
+                "to": "Handed over",
+                "label": "交付患者",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Waiting pick",
+                "to": "Cancelled",
+                "label": "取消调剂",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Picking",
+                "to": "Cancelled",
+                "label": "取消调剂",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Packed",
+                "to": "Cancelled",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "taskNo",
+        "stateField": "status"
+      },
+      {
+        "name": "DrugInventory",
+        "label": "药品库存",
+        "fields": [
+          {
+            "name": "skuName",
+            "label": "药品名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "branch",
+            "label": "药房门店",
+            "type": "relation",
+            "relationEntity": "PharmacyBranch"
+          },
+          {
+            "name": "batchNo",
+            "label": "批号",
+            "type": "text"
+          },
+          {
+            "name": "quantity",
+            "label": "库存数量",
+            "type": "number"
+          },
+          {
+            "name": "expiryDate",
+            "label": "有效期",
+            "type": "date"
+          },
+          {
+            "name": "stockStatus",
+            "label": "库存状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Available",
+                "label": "可用",
+                "color": "green",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Reserved",
+                "label": "已锁定",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Low stock",
+                "label": "库存不足",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 60
+              },
+              {
+                "value": "Quarantined",
+                "label": "隔离中",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Available",
+                "to": "Reserved",
+                "label": "锁定库存"
+              },
+              {
+                "from": "Reserved",
+                "to": "Available",
+                "label": "释放库存"
+              },
+              {
+                "from": "Available",
+                "to": "Low stock",
+                "label": "库存预警"
+              },
+              {
+                "from": "Available",
+                "to": "Quarantined",
+                "label": "隔离药品",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Reserved",
+                "to": "Quarantined",
+                "label": "隔离药品",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Low stock",
+                "to": "Quarantined",
+                "label": "隔离药品",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Reserved",
+                "to": "Low stock",
+                "label": "开始处理"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "skuName",
+        "stateField": "stockStatus"
+      },
+      {
+        "name": "InsuranceClaim",
+        "label": "医保结算",
+        "fields": [
+          {
+            "name": "claimNo",
+            "label": "结算单号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "prescription",
+            "label": "处方订单",
+            "type": "relation",
+            "relationEntity": "PrescriptionOrder"
+          },
+          {
+            "name": "payer",
+            "label": "医保类型",
+            "type": "select",
+            "options": [
+              {
+                "value": "Urban employee",
+                "label": "城镇职工医保"
+              },
+              {
+                "value": "Urban resident",
+                "label": "城乡居民医保"
+              },
+              {
+                "value": "Commercial",
+                "label": "商业保险"
+              },
+              {
+                "value": "Self pay",
+                "label": "自费"
+              }
+            ]
+          },
+          {
+            "name": "amount",
+            "label": "金额",
+            "type": "currency"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Draft",
+                "label": "草稿",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Submitted",
+                "label": "已提交",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Reconciled",
+                "label": "已对账",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Denied",
+                "label": "已拒付",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Draft",
+                "to": "Submitted",
+                "label": "提交医保"
+              },
+              {
+                "from": "Submitted",
+                "to": "Reconciled",
+                "label": "对账通过",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Submitted",
+                "to": "Denied",
+                "label": "拒付退回",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Draft",
+                "to": "Denied",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "claimNo",
+        "stateField": "status"
+      },
+      {
+        "name": "ColdChainCheck",
+        "label": "冷链核查",
+        "fields": [
+          {
+            "name": "checkNo",
+            "label": "核查单号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "inventory",
+            "label": "药品库存",
+            "type": "relation",
+            "relationEntity": "DrugInventory"
+          },
+          {
+            "name": "temperature",
+            "label": "温度",
+            "type": "number"
+          },
+          {
+            "name": "checkedAt",
+            "label": "核查时间",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Scheduled",
+                "label": "待核查",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Checked",
+                "label": "已核查",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Released",
+                "label": "已放行",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Excursion",
+                "label": "温度偏差",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Scheduled",
+                "to": "Checked",
+                "label": "完成测温"
+              },
+              {
+                "from": "Checked",
+                "to": "Released",
+                "label": "放行冷链",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Scheduled",
+                "to": "Excursion",
+                "label": "温控异常",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Checked",
+                "to": "Excursion",
+                "label": "温控异常",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "checkNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_ColdChainCheck_approval_policy",
+            "label": "冷链核查审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_ColdChainCheck_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "AuditLog",
+        "label": "审计日志",
+        "fields": [
+          {
+            "name": "message",
+            "label": "事件",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "level",
+            "label": "级别",
+            "type": "status",
+            "options": [
+              {
+                "value": "info",
+                "label": "信息"
+              },
+              {
+                "value": "warn",
+                "label": "警告"
+              },
+              {
+                "value": "error",
+                "label": "错误"
+              }
+            ]
+          },
+          {
+            "name": "actor",
+            "label": "操作者",
+            "type": "user"
+          },
+          {
+            "name": "source",
+            "label": "来源",
+            "type": "select",
+            "options": [
+              {
+                "value": "prescription",
+                "label": "处方订单"
+              },
+              {
+                "value": "review",
+                "label": "药师复核"
+              },
+              {
+                "value": "dispense",
+                "label": "调剂发药"
+              },
+              {
+                "value": "inventory",
+                "label": "药品库存"
+              },
+              {
+                "value": "insurance",
+                "label": "医保结算"
+              },
+              {
+                "value": "cold-chain",
+                "label": "冷链核查"
+              }
+            ]
+          },
+          {
+            "name": "detail",
+            "label": "详情",
+            "type": "richText"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "createdAt",
+            "label": "发生时间",
+            "type": "createdTime"
+          }
+        ],
+        "primaryField": "message",
+        "stateField": "level",
+        "actions": [
+          {
+            "id": "submit_AuditLog_approval_policy",
+            "label": "审计日志审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_AuditLog_approval_policy"
+          }
+        ]
+      }
+    ],
+    "relationships": [
+      {
+        "sourceEntity": "PrescriptionOrder",
+        "sourceField": "branch",
+        "targetEntity": "PharmacyBranch",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "PrescriptionOrder",
+        "sourceField": "patient",
+        "targetEntity": "PatientProfile",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "PrescriptionOrder",
+        "sourceField": "prescriber",
+        "targetEntity": "Prescriber",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "PharmacistReview",
+        "sourceField": "prescription",
+        "targetEntity": "PrescriptionOrder",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "DispenseTask",
+        "sourceField": "prescription",
+        "targetEntity": "PrescriptionOrder",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "DrugInventory",
+        "sourceField": "branch",
+        "targetEntity": "PharmacyBranch",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "InsuranceClaim",
+        "sourceField": "prescription",
+        "targetEntity": "PrescriptionOrder",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "ColdChainCheck",
+        "sourceField": "inventory",
+        "targetEntity": "DrugInventory",
+        "type": "relation"
+      }
+    ],
+    "actions": [
+      {
+        "entity": "PrescriptionOrder",
+        "id": "submit_PrescriptionOrder_approval_policy",
+        "label": "处方订单审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_PrescriptionOrder_approval_policy"
+      },
+      {
+        "entity": "PharmacistReview",
+        "id": "submit_PharmacistReview_approval_policy",
+        "label": "药师复核审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_PharmacistReview_approval_policy"
+      },
+      {
+        "entity": "ColdChainCheck",
+        "id": "submit_ColdChainCheck_approval_policy",
+        "label": "冷链核查审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_ColdChainCheck_approval_policy"
+      },
+      {
+        "entity": "AuditLog",
+        "id": "submit_AuditLog_approval_policy",
+        "label": "审计日志审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_AuditLog_approval_policy"
+      }
+    ],
+    "queries": [],
+    "roles": {
+      "defaultRole": "operator",
+      "roles": {
+        "admin": {
+          "label": "管理员",
+          "access": "*"
+        },
+        "manager": {
+          "label": "经理",
+          "entities": {
+            "PharmacyBranch": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "Prescriber": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "PatientProfile": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "PrescriptionOrder": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "PharmacistReview": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "DispenseTask": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "DrugInventory": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "InsuranceClaim": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ColdChainCheck": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "operator": {
+          "label": "业务人员",
+          "entities": {
+            "PharmacyBranch": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "Prescriber": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "PatientProfile": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "PrescriptionOrder": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "PharmacistReview": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "DispenseTask": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "DrugInventory": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "InsuranceClaim": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "ColdChainCheck": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "AuditLog": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            }
+          }
+        },
+        "auditor": {
+          "label": "审计员",
+          "entities": {
+            "PharmacyBranch": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "Prescriber": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "PatientProfile": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "PrescriptionOrder": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "PharmacistReview": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "DispenseTask": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "DrugInventory": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "InsuranceClaim": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "ColdChainCheck": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "tenant_admin": {
+          "label": "租户管理员",
+          "entities": {
+            "PharmacyBranch": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "Prescriber": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "PatientProfile": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "PrescriptionOrder": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "PharmacistReview": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "DispenseTask": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "DrugInventory": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "InsuranceClaim": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ColdChainCheck": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "super_admin": {
+          "label": "超级管理员",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "PharmacyBranch_tenant_scope": {
+          "type": "sharing",
+          "entity": "PharmacyBranch",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "Prescriber_tenant_scope": {
+          "type": "sharing",
+          "entity": "Prescriber",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "PatientProfile_tenant_scope": {
+          "type": "sharing",
+          "entity": "PatientProfile",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "PrescriptionOrder_tenant_scope": {
+          "type": "sharing",
+          "entity": "PrescriptionOrder",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "PharmacistReview_tenant_scope": {
+          "type": "sharing",
+          "entity": "PharmacistReview",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "DispenseTask_tenant_scope": {
+          "type": "sharing",
+          "entity": "DispenseTask",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "DrugInventory_tenant_scope": {
+          "type": "sharing",
+          "entity": "DrugInventory",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "InsuranceClaim_tenant_scope": {
+          "type": "sharing",
+          "entity": "InsuranceClaim",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "ColdChainCheck_tenant_scope": {
+          "type": "sharing",
+          "entity": "ColdChainCheck",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "AuditLog_tenant_scope": {
+          "type": "sharing",
+          "entity": "AuditLog",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        }
+      },
+      "assignment": {
+        "PharmacyBranch_assign_current_user": {
+          "type": "assignment",
+          "label": "药房门店 owner assignment",
+          "entity": "PharmacyBranch",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "manager": "$user.id"
+            }
+          }
+        },
+        "PharmacistReview_assign_current_user": {
+          "type": "assignment",
+          "label": "药师复核 owner assignment",
+          "entity": "PharmacistReview",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "pharmacist": "$user.id"
+            }
+          }
+        },
+        "DispenseTask_assign_current_user": {
+          "type": "assignment",
+          "label": "调剂发药 owner assignment",
+          "entity": "DispenseTask",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "picker": "$user.id"
+            }
+          }
+        },
+        "AuditLog_assign_current_user": {
+          "type": "assignment",
+          "label": "审计日志 owner assignment",
+          "entity": "AuditLog",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "actor": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {
+        "pharmacy-audit-log_admin_visibility": {
+          "type": "visibility",
+          "label": "审计日志 visibility",
+          "roles": [
+            "admin"
+          ],
+          "condition": "user.role == \"admin\"",
+          "effect": {
+            "view": "pharmacy-audit-log",
+            "visible": true
+          }
+        }
+      },
+      "approval": {
+        "PrescriptionOrder_approval_policy": {
+          "type": "approval",
+          "label": "处方订单审批规则",
+          "entity": "PrescriptionOrder",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "triggerStates": [
+              "Reviewing"
+            ],
+            "approvedState": "Completed"
+          }
+        },
+        "PharmacistReview_approval_policy": {
+          "type": "approval",
+          "label": "药师复核审批规则",
+          "entity": "PharmacistReview",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "approvedState": "Approved"
+          }
+        },
+        "ColdChainCheck_approval_policy": {
+          "type": "approval",
+          "label": "冷链核查审批规则",
+          "entity": "ColdChainCheck",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status"
+          }
+        },
+        "AuditLog_approval_policy": {
+          "type": "approval",
+          "label": "审计日志审批规则",
+          "entity": "AuditLog",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "level"
+          }
+        }
+      },
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_PharmacyBranch_assign_current_user",
+        "label": "药房门店 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "PharmacyBranch",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "manager": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_PharmacistReview_assign_current_user",
+        "label": "药师复核 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "PharmacistReview",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "pharmacist": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_DispenseTask_assign_current_user",
+        "label": "调剂发药 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "DispenseTask",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "picker": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_AuditLog_assign_current_user",
+        "label": "审计日志 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "AuditLog",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "actor": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_PrescriptionOrder_approval_policy",
+        "label": "处方订单 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "PrescriptionOrder",
+          "actionId": "submit_PrescriptionOrder_approval_policy",
+          "label": "处方订单 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_PrescriptionOrder_approval_policy",
+            "policyId": "policy_PrescriptionOrder_approval_policy",
+            "requiredApprovals": 1
+          },
+          {
+            "id": "mark_approved",
+            "type": "set_state",
+            "field": "status",
+            "to": "Completed"
+          }
+        ]
+      },
+      {
+        "id": "rule_PharmacistReview_approval_policy",
+        "label": "药师复核 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "PharmacistReview",
+          "actionId": "submit_PharmacistReview_approval_policy",
+          "label": "药师复核 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_PharmacistReview_approval_policy",
+            "policyId": "policy_PharmacistReview_approval_policy",
+            "requiredApprovals": 1
+          },
+          {
+            "id": "mark_approved",
+            "type": "set_state",
+            "field": "status",
+            "to": "Approved"
+          }
+        ]
+      },
+      {
+        "id": "rule_ColdChainCheck_approval_policy",
+        "label": "冷链核查 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "ColdChainCheck",
+          "actionId": "submit_ColdChainCheck_approval_policy",
+          "label": "冷链核查 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_ColdChainCheck_approval_policy",
+            "policyId": "policy_ColdChainCheck_approval_policy",
+            "requiredApprovals": 1
+          }
+        ]
+      },
+      {
+        "id": "rule_AuditLog_approval_policy",
+        "label": "审计日志 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "AuditLog",
+          "actionId": "submit_AuditLog_approval_policy",
+          "label": "审计日志 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_AuditLog_approval_policy",
+            "policyId": "policy_AuditLog_approval_policy",
+            "requiredApprovals": 1
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "pharmacy-command-center",
+        "type": "CompositeView",
+        "title": "药房运营中心",
+        "children": [
+          {
+            "inline": {
+              "id": "pharmacy-kpi",
+              "type": "StatsGridView",
+              "title": "处方指标",
+              "entity": "PrescriptionOrder",
+              "columns": 3,
+              "stats": [
+                {
+                  "label": "处方",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "clipboard-check"
+                },
+                {
+                  "label": "待复核",
+                  "entity": "PharmacistReview",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "shield-check"
+                },
+                {
+                  "label": "库存批次",
+                  "entity": "DrugInventory",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "package-check"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "pharmacy-approval-center",
+              "type": "ApprovalCenterView",
+              "title": "药师审核中心",
+              "entity": "PharmacistReview",
+              "summaryFields": [
+                "prescription",
+                "tenant"
+              ],
+              "priorityField": "riskFlag",
+              "categoryField": "riskFlag",
+              "sourceField": "prescription",
+              "subjectField": "reviewNo",
+              "statusField": "status",
+              "ownerField": "pharmacist"
+            }
+          },
+          {
+            "inline": {
+              "id": "pharmacy-sla-monitor",
+              "type": "SLAMonitorView",
+              "title": "处方调剂 SLA",
+              "entity": "PrescriptionOrder",
+              "summaryFields": [
+                "prescriber",
+                "tenant"
+              ],
+              "dateField": "receivedAt",
+              "groupField": "branch",
+              "sourceField": "patient",
+              "subjectField": "rxNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "pharmacy-anomaly-detection",
+              "type": "AnomalyDetectionView",
+              "title": "冷链温度异常",
+              "entity": "ColdChainCheck",
+              "summaryFields": [
+                "inventory",
+                "tenant"
+              ],
+              "dateField": "checkedAt",
+              "metricField": "temperature",
+              "sourceField": "inventory",
+              "subjectField": "checkNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "pharmacy-tabs",
+              "type": "TabContainerView",
+              "title": "处方调剂对象",
+              "tabs": [
+                {
+                  "label": "处方",
+                  "icon": "clipboard-list",
+                  "inline": {
+                    "id": "prescription-list",
+                    "type": "EntityList",
+                    "title": "处方订单",
+                    "entity": "PrescriptionOrder",
+                    "columns": [
+                      "rxNo",
+                      "branch",
+                      "patient",
+                      "receivedAt",
+                      "status"
+                    ],
+                    "filters": [
+                      "branch",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "review"
+                    ]
+                  }
+                },
+                {
+                  "label": "复核",
+                  "icon": "shield-check",
+                  "inline": {
+                    "id": "pharmacist-review-list",
+                    "type": "EntityList",
+                    "title": "药师复核",
+                    "entity": "PharmacistReview",
+                    "columns": [
+                      "reviewNo",
+                      "prescription",
+                      "pharmacist",
+                      "riskFlag",
+                      "status"
+                    ],
+                    "filters": [
+                      "riskFlag",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "review"
+                    ]
+                  }
+                },
+                {
+                  "label": "发药",
+                  "icon": "package-check",
+                  "inline": {
+                    "id": "dispense-task-list",
+                    "type": "EntityList",
+                    "title": "调剂发药",
+                    "entity": "DispenseTask",
+                    "columns": [
+                      "taskNo",
+                      "prescription",
+                      "picker",
+                      "pickupCode",
+                      "status"
+                    ],
+                    "filters": [
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "库存",
+                  "icon": "boxes",
+                  "inline": {
+                    "id": "inventory-inline-list",
+                    "type": "EntityList",
+                    "title": "药品库存",
+                    "entity": "DrugInventory",
+                    "columns": [
+                      "skuName",
+                      "branch",
+                      "batchNo",
+                      "quantity",
+                      "stockStatus"
+                    ],
+                    "filters": [
+                      "branch",
+                      "stockStatus"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "export"
+                    ]
+                  }
+                },
+                {
+                  "label": "医保",
+                  "icon": "credit-card",
+                  "inline": {
+                    "id": "insurance-inline-list",
+                    "type": "EntityList",
+                    "title": "医保结算",
+                    "entity": "InsuranceClaim",
+                    "columns": [
+                      "claimNo",
+                      "prescription",
+                      "payer",
+                      "amount",
+                      "status"
+                    ],
+                    "filters": [
+                      "payer",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "冷链",
+                  "icon": "thermometer-snowflake",
+                  "inline": {
+                    "id": "cold-chain-inline-list",
+                    "type": "EntityList",
+                    "title": "冷链核查",
+                    "entity": "ColdChainCheck",
+                    "columns": [
+                      "checkNo",
+                      "inventory",
+                      "temperature",
+                      "checkedAt",
+                      "status"
+                    ],
+                    "filters": [
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "pharmacy-patient-workspace",
+        "type": "CompositeView",
+        "title": "患者关系与处方服务工作台",
+        "children": [
+          {
+            "inline": {
+              "id": "pharmacy-customer-360",
+              "type": "Customer360View",
+              "title": "患者 360",
+              "entity": "PatientProfile",
+              "summaryFields": [
+                "allergyNote",
+                "tenant"
+              ],
+              "sourceField": "memberNo",
+              "subjectField": "patientName"
+            }
+          },
+          {
+            "inline": {
+              "id": "pharmacy-account-plan",
+              "type": "AccountPlanView",
+              "title": "患者用药服务计划",
+              "entity": "PatientProfile",
+              "summaryFields": [
+                "allergyNote",
+                "tenant"
+              ],
+              "sourceField": "memberNo",
+              "subjectField": "patientName"
+            }
+          },
+          {
+            "inline": {
+              "id": "pharmacy-service-console",
+              "type": "ServiceConsoleView",
+              "title": "处方调剂服务台",
+              "entity": "PrescriptionOrder",
+              "summaryFields": [
+                "tenant"
+              ],
+              "dateField": "receivedAt",
+              "targetField": "prescriber",
+              "categoryField": "branch",
+              "sourceField": "patient",
+              "subjectField": "rxNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "pharmacy-activity-timeline",
+              "type": "ActivityTimelineView",
+              "title": "药房调剂审计时间线",
+              "entity": "AuditLog",
+              "summaryFields": [
+                "tenant"
+              ],
+              "descriptionField": "detail",
+              "dateField": "createdAt",
+              "categoryField": "source",
+              "subjectField": "message",
+              "statusField": "level",
+              "ownerField": "actor"
+            }
+          },
+          {
+            "inline": {
+              "id": "pharmacy-contact-relationship",
+              "type": "ContactRelationshipView",
+              "title": "患者与处方医生关系",
+              "entity": "PrescriptionOrder",
+              "summaryFields": [
+                "branch",
+                "tenant"
+              ],
+              "dateField": "receivedAt",
+              "targetField": "prescriber",
+              "sourceField": "patient",
+              "subjectField": "rxNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "pharmacy-customer-success",
+              "type": "CustomerSuccessView",
+              "title": "处方审核健康度",
+              "entity": "PharmacistReview",
+              "summaryFields": [
+                "tenant"
+              ],
+              "categoryField": "riskFlag",
+              "sourceField": "prescription",
+              "subjectField": "reviewNo",
+              "statusField": "status",
+              "ownerField": "pharmacist"
+            }
+          },
+          {
+            "inline": {
+              "id": "pharmacy-contract-renewal",
+              "type": "ContractRenewalView",
+              "title": "药品批次到期管理",
+              "entity": "DrugInventory",
+              "summaryFields": [
+                "tenant"
+              ],
+              "dateField": "expiryDate",
+              "categoryField": "batchNo",
+              "valueField": "quantity",
+              "sourceField": "branch",
+              "subjectField": "skuName",
+              "statusField": "stockStatus"
+            }
+          },
+          {
+            "inline": {
+              "id": "pharmacy-partner-pipeline",
+              "type": "PartnerPipelineView",
+              "title": "医保理赔管道",
+              "entity": "InsuranceClaim",
+              "summaryFields": [
+                "tenant"
+              ],
+              "targetField": "payer",
+              "categoryField": "payer",
+              "stageField": "status",
+              "valueField": "amount",
+              "sourceField": "prescription",
+              "subjectField": "claimNo",
+              "statusField": "status"
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "prescription-board",
+        "type": "KanbanBoard",
+        "title": "处方订单看板",
+        "entity": "PrescriptionOrder",
+        "actions": [
+          "create",
+          "update",
+          "review"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "branch",
+          "patient",
+          "prescriber",
+          "receivedAt"
+        ]
+      },
+      {
+        "id": "pharmacist-review-board",
+        "type": "KanbanBoard",
+        "title": "药师复核看板",
+        "entity": "PharmacistReview",
+        "actions": [
+          "create",
+          "update",
+          "review"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "prescription",
+          "pharmacist",
+          "riskFlag"
+        ]
+      },
+      {
+        "id": "dispense-task-board",
+        "type": "KanbanBoard",
+        "title": "调剂发药看板",
+        "entity": "DispenseTask",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "prescription",
+          "picker",
+          "pickupCode"
+        ]
+      },
+      {
+        "id": "inventory-list",
+        "type": "EntityList",
+        "title": "药品库存台账",
+        "entity": "DrugInventory",
+        "columns": [
+          "skuName",
+          "branch",
+          "batchNo",
+          "quantity",
+          "expiryDate",
+          "stockStatus"
+        ],
+        "filters": [
+          "branch",
+          "stockStatus",
+          "expiryDate"
+        ],
+        "actions": [
+          "export",
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "insurance-claim-board",
+        "type": "KanbanBoard",
+        "title": "医保结算看板",
+        "entity": "InsuranceClaim",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "prescription",
+          "payer",
+          "amount"
+        ]
+      },
+      {
+        "id": "cold-chain-check-board",
+        "type": "KanbanBoard",
+        "title": "冷链核查看板",
+        "entity": "ColdChainCheck",
+        "actions": [
+          "create",
+          "update",
+          "review"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "inventory",
+          "temperature",
+          "checkedAt"
+        ]
+      },
+      {
+        "id": "pharmacy-audit-log",
+        "type": "LogView",
+        "title": "审计日志",
+        "entity": "AuditLog",
+        "timestampField": "createdAt",
+        "messageField": "message",
+        "levelField": "level",
+        "sourceField": "source",
+        "userField": "actor",
+        "detailField": "detail"
+      },
+      {
+        "id": "pharmacy-agent",
+        "type": "AgentPanel",
+        "title": "药房助手",
+        "suggestions": [
+          {
+            "id": "review-risk",
+            "title": "识别高风险处方",
+            "description": "按相互作用、重复用药和剂量风险排序复核队列",
+            "actionLabel": "查看复核"
+          },
+          {
+            "id": "stock-alert",
+            "title": "检查库存预警",
+            "description": "汇总即将过期、低库存和隔离药品批次",
+            "actionLabel": "查看库存"
+          }
+        ]
+      },
+      {
+        "id": "pharmacy-prescription-fulfillment--enterprise--record-highlights",
+        "type": "RecordHighlightsView",
+        "title": "Record highlights",
+        "entity": "PharmacyBranch",
+        "summaryFields": [
+          "branchName",
+          "licenseNo",
+          "manager",
+          "tenant"
+        ]
+      },
+      {
+        "id": "pharmacy-prescription-fulfillment--enterprise--global-search",
+        "type": "GlobalSearchView",
+        "title": "Global search",
+        "entity": "PharmacyBranch",
+        "summaryFields": [
+          "branchName",
+          "licenseNo",
+          "manager",
+          "tenant"
+        ]
+      },
+      {
+        "id": "pharmacy-prescription-fulfillment--enterprise--quick-action-bar",
+        "type": "QuickActionBarView",
+        "title": "Quick actions",
+        "entity": "PharmacyBranch",
+        "summaryFields": [
+          "branchName",
+          "licenseNo",
+          "manager",
+          "tenant"
+        ]
+      },
+      {
+        "id": "pharmacy-prescription-fulfillment--enterprise--airecord-summary",
+        "type": "AIRecordSummaryView",
+        "title": "AI record summary",
+        "entity": "PharmacyBranch",
+        "summaryFields": [
+          "branchName",
+          "licenseNo",
+          "manager",
+          "tenant"
+        ]
+      },
+      {
+        "id": "pharmacy-prescription-fulfillment--enterprise--approval-panel",
+        "type": "ApprovalPanelView",
+        "title": "Approval panel",
+        "entity": "PharmacyBranch",
+        "summaryFields": [
+          "branchName",
+          "licenseNo",
+          "manager",
+          "tenant"
+        ]
+      },
+      {
+        "id": "pharmacy-prescription-fulfillment--enterprise--bulk-edit",
+        "type": "BulkEditView",
+        "title": "Bulk edit",
+        "entity": "PharmacyBranch",
+        "summaryFields": [
+          "branchName",
+          "licenseNo",
+          "manager",
+          "tenant"
+        ]
+      },
+      {
+        "id": "pharmacy-prescription-fulfillment--enterprise--import-wizard",
+        "type": "ImportWizardView",
+        "title": "Import wizard",
+        "entity": "PharmacyBranch",
+        "summaryFields": [
+          "branchName",
+          "licenseNo",
+          "manager",
+          "tenant"
+        ]
+      },
+      {
+        "id": "pharmacy-prescription-fulfillment--enterprise--process-timeline",
+        "type": "ProcessTimelineView",
+        "title": "Process timeline",
+        "entity": "PharmacyBranch",
+        "summaryFields": [
+          "branchName",
+          "licenseNo",
+          "manager",
+          "tenant"
+        ]
+      },
+      {
+        "id": "pharmacy-prescription-fulfillment--enterprise--data-quality",
+        "type": "DataQualityView",
+        "title": "Data quality",
+        "entity": "PharmacyBranch",
+        "summaryFields": [
+          "branchName",
+          "licenseNo",
+          "manager",
+          "tenant"
+        ]
+      },
+      {
+        "id": "pharmacy-prescription-fulfillment--enterprise--quick-actions",
+        "type": "QuickActionsView",
+        "title": "Quick actions",
+        "entity": "PharmacyBranch",
+        "summaryFields": [
+          "branchName",
+          "licenseNo",
+          "manager",
+          "tenant"
+        ]
+      },
+      {
+        "id": "pharmacy-branch-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "药房门店管理",
+        "entity": "PharmacyBranch",
+        "columns": [
+          "branchName",
+          "licenseNo",
+          "manager",
+          "tenant"
+        ],
+        "search": [
+          "branchName",
+          "licenseNo",
+          "tenant"
+        ],
+        "filters": [],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "prescriber-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "开方医生管理",
+        "entity": "Prescriber",
+        "columns": [
+          "doctorName",
+          "hospital",
+          "licenseNo",
+          "tenant"
+        ],
+        "search": [
+          "doctorName",
+          "hospital",
+          "licenseNo",
+          "tenant"
+        ],
+        "filters": [],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "patient-profile-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "患者档案管理",
+        "entity": "PatientProfile",
+        "columns": [
+          "patientName",
+          "memberNo",
+          "allergyNote",
+          "tenant"
+        ],
+        "search": [
+          "patientName",
+          "memberNo",
+          "tenant"
+        ],
+        "filters": [],
+        "actions": [
+          "create",
+          "update"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "药房运营中心",
+        "view": "pharmacy-command-center",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "患者关系与处方服务工作台",
+        "view": "pharmacy-patient-workspace",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "处方订单看板",
+        "view": "prescription-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "药师复核看板",
+        "view": "pharmacist-review-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "调剂发药看板",
+        "view": "dispense-task-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "药品库存台账",
+        "view": "inventory-list",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "医保结算看板",
+        "view": "insurance-claim-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "冷链核查看板",
+        "view": "cold-chain-check-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      }
+    ]
+  }
+}

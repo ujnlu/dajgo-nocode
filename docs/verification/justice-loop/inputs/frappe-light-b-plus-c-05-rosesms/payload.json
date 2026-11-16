@@ -1,0 +1,640 @@
+{
+  "name": "RoseSMS V2",
+  "subtitle": "短信发送面板：编写、计费预估、发送确认与短信报告，管理员管理用户与信用额度",
+  "audience": "tob",
+  "locale": "zh-CN",
+  "visualSystem": {
+    "colorTokens": [
+      {
+        "token": "canvas",
+        "value": "#fbf5f7"
+      },
+      {
+        "token": "surface",
+        "value": "#ffffff"
+      },
+      {
+        "token": "text",
+        "value": "#2b1a22"
+      },
+      {
+        "token": "accent",
+        "value": "#c2185b"
+      },
+      {
+        "token": "border",
+        "value": "#ead7df"
+      }
+    ],
+    "typography": [
+      {
+        "role": "display",
+        "family": "\"Manrope\", \"Noto Sans SC\", ui-sans-serif, system-ui, sans-serif"
+      },
+      {
+        "role": "body",
+        "family": "\"Inter\", \"Noto Sans SC\", ui-sans-serif, system-ui, sans-serif"
+      },
+      {
+        "role": "utility",
+        "family": "ui-monospace, SFMono-Regular, Menlo, monospace"
+      }
+    ],
+    "density": "compact",
+    "radius": "medium"
+  },
+  "entities": [
+    {
+      "name": "Account",
+      "label": "用户账户",
+      "primaryField": "username",
+      "fields": [
+        {
+          "name": "username",
+          "label": "用户名",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "email",
+          "label": "登录邮箱",
+          "type": "email",
+          "required": true
+        },
+        {
+          "name": "password",
+          "label": "登录密码",
+          "type": "text"
+        },
+        {
+          "name": "role",
+          "label": "角色",
+          "type": "text",
+          "required": true,
+          "options": [
+            {
+              "value": "user",
+              "label": "普通用户",
+              "category": "neutral"
+            }
+          ]
+        },
+        {
+          "name": "company",
+          "label": "所属单位",
+          "type": "text"
+        },
+        {
+          "name": "creditLimit",
+          "label": "信用额度（管理员分配）",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "creditBalance",
+          "label": "当前信用余额",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "status",
+          "label": "账户状态",
+          "type": "status",
+          "options": [
+            {
+              "value": "启用",
+              "category": "positive"
+            },
+            {
+              "value": "停用",
+              "category": "negative"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "启用",
+              "to": "停用",
+              "label": "停用",
+              "allowedRoles": [
+                "admin"
+              ]
+            },
+            {
+              "from": "停用",
+              "to": "启用",
+              "label": "激活",
+              "allowedRoles": [
+                "admin"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "createdOn",
+          "label": "创建日期",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "smsSent",
+          "label": "已发送短信",
+          "type": "number",
+          "derived": true,
+          "rollup": {
+            "entity": "SmsMessage",
+            "via": "sender",
+            "aggregate": "count",
+            "where": {
+              "field": "status",
+              "equals": "已发送"
+            }
+          }
+        },
+        {
+          "name": "creditsUsed",
+          "label": "已消耗信用",
+          "type": "number",
+          "derived": true,
+          "rollup": {
+            "entity": "SmsMessage",
+            "via": "sender",
+            "aggregate": "sum",
+            "field": "creditCost",
+            "where": {
+              "field": "status",
+              "equals": "已发送"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "SmsMessage",
+      "label": "短信",
+      "primaryField": "recipient",
+      "fields": [
+        {
+          "name": "sender",
+          "label": "发送账户",
+          "type": "relation",
+          "relationEntity": "Account",
+          "required": true
+        },
+        {
+          "name": "recipient",
+          "label": "收件人手机号",
+          "type": "text",
+          "required": true,
+          "validation": {
+            "pattern": "^\\+?\\d{10,15}$"
+          }
+        },
+        {
+          "name": "body",
+          "label": "短信内容",
+          "type": "longText",
+          "required": true
+        },
+        {
+          "name": "charCount",
+          "label": "字符数",
+          "type": "number",
+          "derived": true,
+          "formula": "len(body)"
+        },
+        {
+          "name": "segments",
+          "label": "分段数",
+          "type": "number",
+          "derived": true,
+          "formula": "if(len(body) <= 70, 1, ceil(len(body) / 67))"
+        },
+        {
+          "name": "creditCost",
+          "label": "预计扣除信用",
+          "type": "number",
+          "derived": true,
+          "formula": "if(len(body) <= 70, 1, ceil(len(body) / 67))"
+        },
+        {
+          "name": "confirmDeduction",
+          "label": "我已确认：本条短信将扣除 2 个或以上信用（超过 70 个字符即分 2 段以上）",
+          "type": "boolean",
+          "requiredWhen": "len(body) > 70"
+        },
+        {
+          "name": "status",
+          "label": "发送状态",
+          "type": "status",
+          "options": [
+            {
+              "value": "排队中",
+              "category": "pending"
+            },
+            {
+              "value": "已发送",
+              "category": "positive"
+            },
+            {
+              "value": "发送失败",
+              "category": "negative"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "排队中",
+              "to": "已发送",
+              "label": "标记已发送",
+              "allowedRoles": [
+                "admin"
+              ],
+              "sideEffects": {
+                "sentAt": "{{ $now }}"
+              }
+            },
+            {
+              "from": "排队中",
+              "to": "发送失败",
+              "label": "标记失败",
+              "allowedRoles": [
+                "admin"
+              ],
+              "requireFields": [
+                "failureReason"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "sentAt",
+          "label": "发送时间",
+          "type": "datetime"
+        },
+        {
+          "name": "providerMessageId",
+          "label": "提供商消息 ID",
+          "type": "text",
+          "derived": true
+        },
+        {
+          "name": "failureReason",
+          "label": "失败原因",
+          "type": "text"
+        }
+      ],
+      "primaryFieldRepeats": true
+    },
+    {
+      "name": "SmsProvider",
+      "label": "HTTP SMS API 提供商",
+      "primaryField": "name",
+      "fields": [
+        {
+          "name": "name",
+          "label": "提供商名称",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "apiUrl",
+          "label": "API URL",
+          "type": "url",
+          "required": true
+        },
+        {
+          "name": "apiKeyEnv",
+          "label": "API Key 环境变量名",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "secretKeyEnv",
+          "label": "Secret Key 环境变量名",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "format",
+          "label": "报文格式",
+          "type": "text",
+          "required": true,
+          "options": [
+            {
+              "value": "JSON",
+              "category": "neutral"
+            }
+          ]
+        },
+        {
+          "name": "supportsBalanceQuery",
+          "label": "支持余额查询",
+          "type": "boolean"
+        },
+        {
+          "name": "active",
+          "label": "当前使用",
+          "type": "boolean"
+        },
+        {
+          "name": "addedOn",
+          "label": "接入日期",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "notes",
+          "label": "备注",
+          "type": "longText"
+        }
+      ]
+    }
+  ],
+  "queries": [
+    {
+      "id": "sent-messages",
+      "label": "已发送的短信",
+      "source": "SmsMessage",
+      "where": "record.status == \"已发送\"",
+      "sort": [
+        {
+          "field": "sentAt",
+          "dir": "desc"
+        }
+      ]
+    },
+    {
+      "id": "failed-messages",
+      "label": "发送失败的短信",
+      "source": "SmsMessage",
+      "where": "record.status == \"发送失败\""
+    }
+  ],
+  "roles": {
+    "defaultRole": "user",
+    "roles": {
+      "admin": {
+        "label": "管理员",
+        "access": "*"
+      },
+      "user": {
+        "label": "普通用户",
+        "subject": {
+          "entity": "Account",
+          "roleField": "role",
+          "activeWhen": {
+            "field": "status",
+            "values": [
+              "启用"
+            ]
+          }
+        },
+        "entities": {
+          "Account": {
+            "read": "record.username == user.subjectId"
+          },
+          "SmsMessage": {
+            "read": true,
+            "create": true
+          }
+        }
+      }
+    }
+  },
+  "views": [
+    {
+      "id": "dashboard",
+      "title": "仪表盘",
+      "type": "Dashboard",
+      "route": "/dashboard",
+      "entities": [
+        "Account",
+        "SmsMessage"
+      ],
+      "metrics": [
+        {
+          "id": "balance",
+          "label": "信用余额",
+          "entity": "Account",
+          "field": "creditBalance",
+          "aggregate": "sum"
+        },
+        {
+          "id": "limit",
+          "label": "信用额度",
+          "entity": "Account",
+          "field": "creditLimit",
+          "aggregate": "sum"
+        },
+        {
+          "id": "sent",
+          "label": "已发送短信",
+          "entity": "SmsMessage",
+          "aggregate": "count",
+          "query": "sent-messages"
+        },
+        {
+          "id": "credits-used",
+          "label": "已消耗信用",
+          "entity": "SmsMessage",
+          "field": "creditCost",
+          "aggregate": "sum",
+          "query": "sent-messages"
+        },
+        {
+          "id": "failed",
+          "label": "发送失败",
+          "entity": "SmsMessage",
+          "aggregate": "count",
+          "query": "failed-messages"
+        }
+      ]
+    },
+    {
+      "id": "panel",
+      "title": "用户面板",
+      "type": "EntityDetail",
+      "entity": "Account",
+      "route": "/panel"
+    },
+    {
+      "id": "compose",
+      "title": "发送短信",
+      "type": "EntityForm",
+      "entity": "SmsMessage",
+      "route": "/compose"
+    },
+    {
+      "id": "messages",
+      "title": "短信报告",
+      "type": "EntityList",
+      "entity": "SmsMessage",
+      "columns": [
+        "sender",
+        "recipient",
+        "charCount",
+        "segments",
+        "creditCost",
+        "status",
+        "sentAt"
+      ],
+      "filterFields": [
+        "sender",
+        "status",
+        "sentAt",
+        "recipient"
+      ],
+      "colorField": "status",
+      "pageSize": 20
+    },
+    {
+      "id": "accounts",
+      "title": "用户操作",
+      "type": "EntityList",
+      "entity": "Account",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "username",
+        "email",
+        "company",
+        "creditLimit",
+        "creditBalance",
+        "status",
+        "smsSent",
+        "creditsUsed",
+        "createdOn"
+      ],
+      "filterFields": [
+        "username",
+        "status"
+      ],
+      "colorField": "status"
+    },
+    {
+      "id": "providers",
+      "title": "API 提供商",
+      "type": "EntityList",
+      "entity": "SmsProvider",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "name",
+        "apiUrl",
+        "apiKeyEnv",
+        "secretKeyEnv",
+        "format",
+        "supportsBalanceQuery",
+        "active",
+        "addedOn"
+      ]
+    }
+  ],
+  "navigation": [
+    {
+      "label": "仪表盘",
+      "view": "dashboard",
+      "group": "面板"
+    },
+    {
+      "label": "用户面板",
+      "view": "panel",
+      "group": "面板"
+    },
+    {
+      "label": "发送短信",
+      "view": "compose",
+      "group": "短信"
+    },
+    {
+      "label": "短信报告",
+      "view": "messages",
+      "group": "短信"
+    },
+    {
+      "label": "用户操作",
+      "view": "accounts",
+      "group": "管理",
+      "roles": [
+        "admin"
+      ]
+    },
+    {
+      "label": "API 提供商",
+      "view": "providers",
+      "group": "管理",
+      "roles": [
+        "admin"
+      ]
+    }
+  ],
+  "roleLandingViews": {
+    "admin": "dashboard",
+    "user": "dashboard"
+  },
+  "workflows": [
+    {
+      "id": "dispatch-sms",
+      "label": "投递到 HTTP SMS API",
+      "enabled": true,
+      "trigger": {
+        "type": "record_created",
+        "entity": "SmsMessage",
+        "phase": "after_save"
+      },
+      "steps": [
+        {
+          "id": "post",
+          "type": "notify",
+          "integration": "sms-api",
+          "title": "{{recipient}}",
+          "body": "{{body}}"
+        }
+      ]
+    }
+  ],
+  "integrations": [
+    {
+      "id": "sms-api",
+      "kind": "webhook",
+      "label": "HTTP SMS API（JSON）",
+      "config": {
+        "url": "SMS_API_URL",
+        "apiKey": "SMS_API_KEY",
+        "secretKey": "SMS_API_SECRET"
+      }
+    }
+  ],
+  "support": {
+    "notice": "每条短信按 Unicode 计费：70 个字符以内 1 段扣 1 信用，超过后每 67 个字符 1 段；单条扣除 2 个及以上信用时需先勾选确认。"
+  },
+  "evalAccess": {
+    "passcode": "EvalOnly!2026",
+    "loginPath": "/login",
+    "accounts": [
+      {
+        "identifier": "eval.role1@example.test",
+        "role": "admin"
+      },
+      {
+        "identifier": "eval.user@example.test",
+        "role": "user",
+        "subject": {
+          "entity": "Account",
+          "id": "initial-account-1"
+        }
+      }
+    ]
+  }
+}

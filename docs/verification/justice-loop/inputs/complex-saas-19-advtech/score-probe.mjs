@@ -1,0 +1,44 @@
+import { chromium } from '/home/ubuntu/lhs/dajago/dajgo-app-template/assets/manus-web-dev/node_modules/playwright-core/index.mjs';
+import fs from 'node:fs';
+const url = process.argv[2]; const shots = '/tmp/jt-fable-advtech/shots'; const out = {};
+const browser = await chromium.launch();
+const session = async (id, viewport = { width: 1440, height: 900 }) => { const ctx = await browser.newContext({ viewport }); const page = await ctx.newPage(); const errors = []; page.on('pageerror', e => errors.push(String(e).slice(0, 120))); page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text().slice(0, 120)); }); await page.goto(url + '/login', { waitUntil: 'networkidle' }); await page.fill('#eval-identifier', id); await page.fill('#eval-passcode', 'EvalOnly!2026'); await page.click('button[type=submit]'); await page.waitForTimeout(1500); return { page, errors, landed: page.url() }; };
+const text = async page => (await page.evaluate(() => (document.querySelector('main') || document.body).innerText.replace(/\s+/g, ' ')));
+const nav = async page => page.evaluate(() => [...document.querySelectorAll('nav a, aside a')].map(a => a.innerText.trim()).filter(Boolean));
+const visit = async (page, path, name, n = 420) => { await page.goto(url + path, { waitUntil: 'networkidle' }); await page.waitForTimeout(1100); await page.screenshot({ path: `${shots}/${name}.png` }); return (await text(page)).slice(0, n); };
+const anon = await browser.newContext(); const ap = await anon.newPage(); await ap.goto(url + '/tickets', { waitUntil: 'networkidle' }); out.anonymous = ap.url();
+const admin = await session('eval.role1@example.test'); out.adminLanded = admin.landed; out.adminNav = await nav(admin.page);
+out.dashboard = await visit(admin.page, '/dashboard', 'dashboard', 600);
+out.accounts = await visit(admin.page, '/accounts', 'accounts');
+const createBtn = admin.page.locator('main button', { hasText: /Nov[oa]|Criar|Adicionar/ }).first(); if (await createBtn.count()) { await createBtn.click(); await admin.page.waitForTimeout(800); await admin.page.screenshot({ path: `${shots}/account-form.png` }); out.accountForm = await admin.page.evaluate(() => [...document.querySelectorAll('[role=dialog] label, form label')].map(l => l.innerText.trim()).filter(Boolean).slice(0, 20)); await admin.page.keyboard.press('Escape'); }
+out.members = await visit(admin.page, '/members', 'members');
+out.tickets = await visit(admin.page, '/tickets', 'tickets', 500);
+out.ticketButtons = await admin.page.evaluate(() => [...new Set([...document.querySelectorAll('main button')].map(b => b.innerText.trim()).filter(t => t && t.length < 28))].slice(0, 30));
+out.board = await visit(admin.page, '/ticket-board', 'ticket-board', 300);
+out.boardColumns = await admin.page.evaluate(() => [...document.querySelectorAll('[data-kanban-column],[data-board-column]')].map(c => c.getAttribute('data-kanban-column') || c.getAttribute('data-board-column')));
+out.messages = await visit(admin.page, '/messages', 'messages', 500);
+out.leads = await visit(admin.page, '/leads', 'leads', 400);
+out.leadColumns = await admin.page.evaluate(() => [...document.querySelectorAll('[data-kanban-column],[data-board-column]')].map(c => c.getAttribute('data-kanban-column') || c.getAttribute('data-board-column')));
+out.leadButtons = await admin.page.evaluate(() => [...new Set([...document.querySelectorAll('main button')].map(b => b.innerText.trim()).filter(t => t && t.length < 32))].slice(0, 30));
+out.prompts = await visit(admin.page, '/call-prompts', 'call-prompts', 300);
+out.calls = await visit(admin.page, '/calls', 'calls', 400);
+out.plans = await visit(admin.page, '/plans', 'plans', 400);
+out.subscriptions = await visit(admin.page, '/subscriptions', 'subscriptions', 300);
+out.payments = await visit(admin.page, '/payments', 'payments', 300);
+out.paymentButtons = await admin.page.evaluate(() => [...new Set([...document.querySelectorAll('main button')].map(b => b.innerText.trim()).filter(t => t && t.length < 40))].slice(0, 30));
+out.monitoring = await visit(admin.page, '/monitoring', 'monitoring', 400);
+out.academy = await visit(admin.page, '/academy', 'academy', 300);
+out.report = await visit(admin.page, '/monthly-report', 'monthly-report', 400);
+out.adminErrors = admin.errors.slice(0, 6);
+const cli = await session('eval.role2@example.test'); out.clienteLanded = cli.landed; out.clienteNav = await nav(cli.page);
+out.clienteTickets = await visit(cli.page, '/tickets', 'cliente-tickets', 400);
+out.clienteTicketRows = await cli.page.locator('main tbody tr').count();
+out.clienteButtons = await cli.page.evaluate(() => [...new Set([...document.querySelectorAll('main button')].map(b => b.innerText.trim()).filter(t => t && t.length < 28))].slice(0, 20));
+const cb = cli.page.locator('main button', { hasText: /Nov[oa]|Criar|Adicionar/ }).first(); if (await cb.count()) { await cb.click(); await cli.page.waitForTimeout(800); await cli.page.screenshot({ path: `${shots}/cliente-ticket-form.png` }); out.clienteForm = await cli.page.evaluate(() => [...document.querySelectorAll('[role=dialog] label, form label')].map(l => l.innerText.trim()).filter(Boolean).slice(0, 20)); await cli.page.keyboard.press('Escape'); }
+out.clientePlans = await visit(cli.page, '/plans', 'cliente-plans', 200);
+out.clienteAccounts = (await visit(cli.page, '/accounts', 'cliente-accounts', 160));
+const ges = await session('eval.role3@example.test'); out.gestorLanded = ges.landed; out.gestorNav = await nav(ges.page);
+out.gestorTemplates = (await visit(ges.page, '/email-templates', 'gestor-templates', 120));
+const mob = await session('eval.role1@example.test', { width: 390, height: 844 }); for (const [p, n] of [['/dashboard', 'm-dashboard'], ['/tickets', 'm-tickets'], ['/leads', 'm-leads'], ['/plans', 'm-plans']]) { await mob.page.goto(url + p, { waitUntil: 'networkidle' }); await mob.page.waitForTimeout(900); await mob.page.screenshot({ path: `${shots}/${n}.png` }); }
+out.mobileOverflow = await mob.page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+await browser.close(); fs.writeFileSync('/tmp/jt-fable-advtech/score-probe.json', JSON.stringify(out, null, 1)); console.log(JSON.stringify(out, null, 1).slice(0, 9000));

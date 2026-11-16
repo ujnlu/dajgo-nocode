@@ -1,0 +1,228 @@
+{
+  "name": "Settori 管理后台",
+  "subtitle": "行业/领域（Sector）目录维护：查看、新建、改名、软删除",
+  "audience": "tob",
+  "locale": "zh-CN",
+  "entities": [
+    {
+      "name": "Sector",
+      "label": "Sector（行业/领域）",
+      "requestTerm": "sector",
+      "primaryField": "name",
+      "fields": [
+        {
+          "name": "name",
+          "label": "名称",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "code",
+          "label": "编号",
+          "type": "text",
+          "sourceType": "autonumber",
+          "autonumberFormat": {
+            "prefix": "SEC",
+            "padding": 3,
+            "separator": "-"
+          }
+        },
+        {
+          "name": "category",
+          "label": "所属大类",
+          "type": "select",
+          "options": [
+            "制造",
+            "服务",
+            "科技",
+            "金融",
+            "公共事业",
+            "农业",
+            "零售"
+          ]
+        },
+        {
+          "name": "description",
+          "label": "说明",
+          "type": "longText"
+        },
+        {
+          "name": "sortOrder",
+          "label": "排序",
+          "type": "number",
+          "validation": {
+            "min": 0,
+            "max": 999
+          }
+        },
+        {
+          "name": "active",
+          "label": "是否激活（active）",
+          "type": "boolean",
+          "filledBy": "server"
+        },
+        {
+          "name": "deactivatedAt",
+          "label": "软删除时间",
+          "type": "datetime",
+          "filledBy": "server"
+        },
+        {
+          "name": "renamedFrom",
+          "label": "改名前的名称（oldName）",
+          "type": "text",
+          "filledBy": "server"
+        }
+      ]
+    }
+  ],
+  "roles": {
+    "defaultRole": "operator",
+    "roles": {
+      "admin": {
+        "label": "管理员",
+        "access": "*"
+      },
+      "operator": {
+        "label": "操作人员",
+        "entities": {
+          "Sector": {
+            "read": "record.active == true",
+            "create": true,
+            "update": true,
+            "actions": [
+              "soft-delete"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "views": [
+    {
+      "id": "dashboard",
+      "type": "Dashboard",
+      "title": "总览",
+      "entity": "Sector"
+    },
+    {
+      "id": "sectors",
+      "type": "EntityList",
+      "title": "Sectors 列表",
+      "entity": "Sector",
+      "columns": [
+        "name",
+        "code",
+        "category",
+        "description",
+        "sortOrder",
+        "active"
+      ]
+    },
+    {
+      "id": "new-sector",
+      "type": "EntityForm",
+      "title": "添加 Sector",
+      "entity": "Sector",
+      "route": "/sectors/new"
+    },
+    {
+      "id": "sector-stats",
+      "type": "ChartView",
+      "title": "Sector 统计",
+      "entity": "Sector",
+      "charts": [
+        {
+          "id": "by-category",
+          "type": "bar",
+          "title": "各大类下的 sector 数",
+          "groupBy": "category",
+          "aggregate": "count"
+        },
+        {
+          "id": "by-active",
+          "type": "bar",
+          "title": "激活 / 已软删除",
+          "groupBy": "active",
+          "aggregate": "count"
+        }
+      ]
+    }
+  ],
+  "navigation": [
+    {
+      "view": "dashboard",
+      "label": "总览"
+    },
+    {
+      "view": "sectors",
+      "label": "Sectors 列表",
+      "group": "Sector"
+    },
+    {
+      "view": "new-sector",
+      "label": "添加 Sector",
+      "group": "Sector"
+    },
+    {
+      "view": "sector-stats",
+      "label": "Sector 统计",
+      "group": "Sector",
+      "roles": [
+        "admin"
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "id": "soft-delete",
+      "label": "删除（软删除，active=false）",
+      "entity": "Sector",
+      "type": "run_workflow",
+      "workflow": "soft-delete-sector",
+      "roles": [
+        "admin",
+        "operator"
+      ]
+    }
+  ],
+  "workflows": [
+    {
+      "id": "soft-delete-sector",
+      "label": "软删除 sector",
+      "enabled": true,
+      "trigger": {
+        "type": "record_command",
+        "entity": "Sector",
+        "actionId": "soft-delete",
+        "label": "删除（软删除，active=false）"
+      },
+      "steps": [
+        {
+          "id": "deactivate",
+          "type": "update_record",
+          "values": {
+            "active": false
+          }
+        }
+      ]
+    }
+  ],
+  "roleLandingViews": {
+    "admin": "dashboard",
+    "operator": "dashboard"
+  },
+  "evalAccess": {
+    "passcode": "EvalOnly!2026",
+    "accounts": [
+      {
+        "identifier": "eval.role1@example.test",
+        "role": "operator"
+      },
+      {
+        "identifier": "admin@example.test",
+        "role": "admin"
+      }
+    ]
+  }
+}

@@ -1,0 +1,1046 @@
+{
+  "name": "资产库存与预测",
+  "description": "资产领用、折旧、库存阈值和 AI 需求预测的一体化仪表盘",
+  "category": "it",
+  "archetype": "tob-dashboard",
+  "requiredKeywords": [
+    "assetwise",
+    "stackwise",
+    "资产管理",
+    "库存预测",
+    "company equipment",
+    "inventory forecasting"
+  ],
+  "keywords": [
+    "设备",
+    "领用",
+    "折旧",
+    "库存",
+    "采购",
+    "预测",
+    "阈值",
+    "AI insights"
+  ],
+  "prioritySignals": [
+    "assetwise",
+    "stackwise",
+    "inventory management with ai-powered demand forecasting"
+  ],
+  "negativeKeywords": [
+    "官网",
+    "网站",
+    "落地页",
+    "landing page",
+    "portfolio"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "lovable-asset-inventory-forecast",
+  "audience": "tob",
+  "app": {
+    "id": "lovable_asset_inventory_forecast",
+    "name": "资产库存与预测",
+    "subtitle": "资产领用、折旧、库存阈值和 AI 需求预测的一体化仪表盘",
+    "layout": "sidebar-left",
+    "theme": "minimal",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email",
+        "google"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "CompanyAsset",
+        "label": "公司资产",
+        "fields": [
+          {
+            "name": "assetName",
+            "label": "资产名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "owner",
+            "label": "负责人",
+            "type": "user"
+          },
+          {
+            "name": "priority",
+            "label": "优先级",
+            "type": "select",
+            "options": [
+              "高",
+              "中",
+              "低"
+            ]
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "待处理",
+                "label": "待处理",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "进行中",
+                "label": "进行中",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "待复核",
+                "label": "待复核",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 60
+              },
+              {
+                "value": "已完成",
+                "label": "已完成",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              }
+            ],
+            "transitions": [
+              {
+                "from": "待处理",
+                "to": "进行中",
+                "label": "开始处理"
+              },
+              {
+                "from": "进行中",
+                "to": "待复核",
+                "label": "提交复核"
+              },
+              {
+                "from": "待复核",
+                "to": "已完成",
+                "label": "确认完成",
+                "terminalType": "completed"
+              }
+            ]
+          },
+          {
+            "name": "dueDate",
+            "label": "截止日期",
+            "type": "date"
+          },
+          {
+            "name": "notes",
+            "label": "备注",
+            "type": "richText"
+          },
+          {
+            "name": "sku",
+            "label": "资产编号",
+            "type": "text"
+          },
+          {
+            "name": "category",
+            "label": "类别",
+            "type": "select",
+            "options": [
+              "电脑",
+              "手机",
+              "家具",
+              "设备",
+              "软件"
+            ]
+          },
+          {
+            "name": "quantity",
+            "label": "数量",
+            "type": "number"
+          },
+          {
+            "name": "location",
+            "label": "位置",
+            "type": "text"
+          },
+          {
+            "name": "purchaseValue",
+            "label": "采购价值",
+            "type": "currency",
+            "currencySymbol": "¥"
+          }
+        ],
+        "primaryField": "assetName",
+        "stateField": "status"
+      },
+      {
+        "name": "AssetAssignment",
+        "label": "资产领用",
+        "fields": [
+          {
+            "name": "assignmentNo",
+            "label": "领用单号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "owner",
+            "label": "负责人",
+            "type": "user"
+          },
+          {
+            "name": "priority",
+            "label": "优先级",
+            "type": "select",
+            "options": [
+              "高",
+              "中",
+              "低"
+            ]
+          },
+          {
+            "name": "status",
+            "label": "领用状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "草稿",
+                "label": "草稿",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "待审批",
+                "label": "待审批",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "已批准",
+                "label": "已批准",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "已拒绝",
+                "label": "已拒绝",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "草稿",
+                "to": "待审批",
+                "label": "提交领用"
+              },
+              {
+                "from": "待审批",
+                "to": "已批准",
+                "label": "批准领用",
+                "terminalType": "completed"
+              },
+              {
+                "from": "待审批",
+                "to": "已拒绝",
+                "label": "拒绝领用",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "已拒绝",
+                "to": "草稿",
+                "label": "重新打开到草稿"
+              }
+            ]
+          },
+          {
+            "name": "dueDate",
+            "label": "截止日期",
+            "type": "date"
+          },
+          {
+            "name": "notes",
+            "label": "备注",
+            "type": "richText"
+          },
+          {
+            "name": "asset",
+            "label": "资产",
+            "type": "relation",
+            "relationEntity": "CompanyAsset"
+          },
+          {
+            "name": "employee",
+            "label": "领用人",
+            "type": "text"
+          },
+          {
+            "name": "assignedAt",
+            "label": "领用日期",
+            "type": "date"
+          }
+        ],
+        "primaryField": "assignmentNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_AssetAssignment_approval_policy",
+            "label": "资产领用审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_AssetAssignment_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "ForecastAlert",
+        "label": "预测告警",
+        "fields": [
+          {
+            "name": "title",
+            "label": "告警标题",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "owner",
+            "label": "负责人",
+            "type": "user"
+          },
+          {
+            "name": "priority",
+            "label": "优先级",
+            "type": "select",
+            "options": [
+              "高",
+              "中",
+              "低"
+            ]
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "待处理",
+                "label": "待处理",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "进行中",
+                "label": "进行中",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "待复核",
+                "label": "待复核",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 60
+              },
+              {
+                "value": "已完成",
+                "label": "已完成",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              }
+            ],
+            "transitions": [
+              {
+                "from": "待处理",
+                "to": "进行中",
+                "label": "开始处理"
+              },
+              {
+                "from": "进行中",
+                "to": "待复核",
+                "label": "提交复核"
+              },
+              {
+                "from": "待复核",
+                "to": "已完成",
+                "label": "确认完成",
+                "terminalType": "completed"
+              }
+            ]
+          },
+          {
+            "name": "dueDate",
+            "label": "截止日期",
+            "type": "date"
+          },
+          {
+            "name": "notes",
+            "label": "备注",
+            "type": "richText"
+          },
+          {
+            "name": "asset",
+            "label": "相关资产",
+            "type": "relation",
+            "relationEntity": "CompanyAsset"
+          },
+          {
+            "name": "riskLevel",
+            "label": "风险等级",
+            "type": "select",
+            "options": [
+              "高",
+              "中",
+              "低"
+            ]
+          },
+          {
+            "name": "forecastDate",
+            "label": "预测日期",
+            "type": "date"
+          }
+        ],
+        "primaryField": "title",
+        "stateField": "status"
+      }
+    ],
+    "relationships": [
+      {
+        "sourceEntity": "AssetAssignment",
+        "sourceField": "asset",
+        "targetEntity": "CompanyAsset",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "ForecastAlert",
+        "sourceField": "asset",
+        "targetEntity": "CompanyAsset",
+        "type": "relation"
+      }
+    ],
+    "actions": [
+      {
+        "entity": "AssetAssignment",
+        "id": "submit_AssetAssignment_approval_policy",
+        "label": "资产领用审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_AssetAssignment_approval_policy"
+      }
+    ],
+    "queries": [],
+    "roles": {
+      "defaultRole": "operator",
+      "roles": {
+        "admin": {
+          "label": "管理员",
+          "access": "*"
+        },
+        "manager": {
+          "label": "经理",
+          "entities": {
+            "CompanyAsset": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AssetAssignment": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ForecastAlert": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "operator": {
+          "label": "业务人员",
+          "entities": {
+            "CompanyAsset": {
+              "read": "record.owner == user.id",
+              "create": true,
+              "update": "record.owner == user.id",
+              "delete": false
+            },
+            "AssetAssignment": {
+              "read": "record.owner == user.id",
+              "create": true,
+              "update": "record.owner == user.id",
+              "delete": false
+            },
+            "ForecastAlert": {
+              "read": "record.owner == user.id",
+              "create": true,
+              "update": "record.owner == user.id",
+              "delete": false
+            }
+          }
+        },
+        "auditor": {
+          "label": "审计员",
+          "entities": {
+            "CompanyAsset": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "AssetAssignment": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "ForecastAlert": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "super_admin": {
+          "label": "超级管理员",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "CompanyAsset_owner_scope": {
+          "type": "sharing",
+          "entity": "CompanyAsset",
+          "roles": [
+            "operator"
+          ],
+          "actions": [
+            "read",
+            "update"
+          ],
+          "condition": "record.owner == user.id"
+        },
+        "AssetAssignment_owner_scope": {
+          "type": "sharing",
+          "entity": "AssetAssignment",
+          "roles": [
+            "operator"
+          ],
+          "actions": [
+            "read",
+            "update"
+          ],
+          "condition": "record.owner == user.id"
+        },
+        "ForecastAlert_owner_scope": {
+          "type": "sharing",
+          "entity": "ForecastAlert",
+          "roles": [
+            "operator"
+          ],
+          "actions": [
+            "read",
+            "update"
+          ],
+          "condition": "record.owner == user.id"
+        }
+      },
+      "assignment": {
+        "CompanyAsset_assign_current_user": {
+          "type": "assignment",
+          "label": "公司资产 owner assignment",
+          "entity": "CompanyAsset",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "owner": "$user.id"
+            }
+          }
+        },
+        "AssetAssignment_assign_current_user": {
+          "type": "assignment",
+          "label": "资产领用 owner assignment",
+          "entity": "AssetAssignment",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "owner": "$user.id"
+            }
+          }
+        },
+        "ForecastAlert_assign_current_user": {
+          "type": "assignment",
+          "label": "预测告警 owner assignment",
+          "entity": "ForecastAlert",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "owner": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {},
+      "approval": {
+        "AssetAssignment_approval_policy": {
+          "type": "approval",
+          "label": "资产领用审批规则",
+          "entity": "AssetAssignment",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "triggerStates": [
+              "待审批"
+            ],
+            "approvedState": "已批准"
+          }
+        }
+      },
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_CompanyAsset_assign_current_user",
+        "label": "公司资产 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "CompanyAsset",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "owner": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_AssetAssignment_assign_current_user",
+        "label": "资产领用 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "AssetAssignment",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "owner": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_ForecastAlert_assign_current_user",
+        "label": "预测告警 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "ForecastAlert",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "owner": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_AssetAssignment_approval_policy",
+        "label": "资产领用 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "AssetAssignment",
+          "actionId": "submit_AssetAssignment_approval_policy",
+          "label": "资产领用 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_AssetAssignment_approval_policy",
+            "policyId": "policy_AssetAssignment_approval_policy",
+            "requiredApprovals": 1
+          },
+          {
+            "id": "mark_approved",
+            "type": "set_state",
+            "field": "status",
+            "to": "已批准"
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "asset-kpi",
+        "type": "Dashboard",
+        "title": "资产概览",
+        "metrics": [
+          {
+            "id": "assets",
+            "label": "资产数量",
+            "entity": "CompanyAsset",
+            "aggregate": "count"
+          },
+          {
+            "id": "value",
+            "label": "采购价值",
+            "entity": "CompanyAsset",
+            "field": "purchaseValue",
+            "aggregate": "sum"
+          },
+          {
+            "id": "alerts",
+            "label": "预测告警",
+            "entity": "ForecastAlert",
+            "aggregate": "count"
+          }
+        ]
+      },
+      {
+        "id": "asset-inventory",
+        "type": "InventoryView",
+        "title": "资产库存",
+        "entity": "CompanyAsset",
+        "categoryField": "category",
+        "nameField": "assetName",
+        "quantityField": "quantity",
+        "priceField": "purchaseValue",
+        "skuField": "sku",
+        "locationField": "location"
+      },
+      {
+        "id": "assignment-board",
+        "type": "KanbanBoard",
+        "title": "领用审批",
+        "entity": "AssetAssignment",
+        "actions": [
+          "create",
+          "update",
+          "approve"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "asset",
+          "employee",
+          "assignedAt"
+        ]
+      },
+      {
+        "id": "lovable-asset-inventory-forecast-agent",
+        "type": "AgentPanel",
+        "title": "AI 助手",
+        "suggestions": [
+          {
+            "id": "summarize",
+            "title": "总结当前工作区",
+            "description": "根据表格、看板和状态生成本周摘要。"
+          },
+          {
+            "id": "next-actions",
+            "title": "生成下一步动作",
+            "description": "识别阻塞项、负责人和优先级。"
+          },
+          {
+            "id": "draft-update",
+            "title": "生成对外更新",
+            "description": "把内部状态整理成客户、团队或管理层可读的说明。"
+          }
+        ]
+      },
+      {
+        "id": "lovable-asset-inventory-forecast--enterprise--record-highlights",
+        "type": "RecordHighlightsView",
+        "title": "Record highlights",
+        "entity": "CompanyAsset",
+        "summaryFields": [
+          "assetName",
+          "owner",
+          "priority",
+          "status"
+        ]
+      },
+      {
+        "id": "lovable-asset-inventory-forecast--enterprise--global-search",
+        "type": "GlobalSearchView",
+        "title": "Global search",
+        "entity": "CompanyAsset",
+        "summaryFields": [
+          "assetName",
+          "owner",
+          "priority",
+          "status"
+        ]
+      },
+      {
+        "id": "lovable-asset-inventory-forecast--enterprise--quick-action-bar",
+        "type": "QuickActionBarView",
+        "title": "Quick actions",
+        "entity": "CompanyAsset",
+        "summaryFields": [
+          "assetName",
+          "owner",
+          "priority",
+          "status"
+        ]
+      },
+      {
+        "id": "lovable-asset-inventory-forecast--enterprise--airecord-summary",
+        "type": "AIRecordSummaryView",
+        "title": "AI record summary",
+        "entity": "CompanyAsset",
+        "summaryFields": [
+          "assetName",
+          "owner",
+          "priority",
+          "status"
+        ]
+      },
+      {
+        "id": "lovable-asset-inventory-forecast--enterprise--approval-panel",
+        "type": "ApprovalPanelView",
+        "title": "Approval panel",
+        "entity": "CompanyAsset",
+        "summaryFields": [
+          "assetName",
+          "owner",
+          "priority",
+          "status"
+        ]
+      },
+      {
+        "id": "lovable-asset-inventory-forecast--enterprise--bulk-edit",
+        "type": "BulkEditView",
+        "title": "Bulk edit",
+        "entity": "CompanyAsset",
+        "summaryFields": [
+          "assetName",
+          "owner",
+          "priority",
+          "status"
+        ]
+      },
+      {
+        "id": "lovable-asset-inventory-forecast--enterprise--import-wizard",
+        "type": "ImportWizardView",
+        "title": "Import wizard",
+        "entity": "CompanyAsset",
+        "summaryFields": [
+          "assetName",
+          "owner",
+          "priority",
+          "status"
+        ]
+      },
+      {
+        "id": "lovable-asset-inventory-forecast--enterprise--service-console",
+        "type": "ServiceConsoleView",
+        "title": "Service console",
+        "entity": "CompanyAsset",
+        "summaryFields": [
+          "assetName",
+          "owner",
+          "priority",
+          "status"
+        ]
+      },
+      {
+        "id": "lovable-asset-inventory-forecast--enterprise--exception-center",
+        "type": "ExceptionCenterView",
+        "title": "Exception center",
+        "entity": "CompanyAsset",
+        "summaryFields": [
+          "assetName",
+          "owner",
+          "priority",
+          "status"
+        ]
+      },
+      {
+        "id": "lovable-asset-inventory-forecast--enterprise--retry-console",
+        "type": "RetryConsoleView",
+        "title": "Retry console",
+        "entity": "CompanyAsset",
+        "summaryFields": [
+          "assetName",
+          "owner",
+          "priority",
+          "status"
+        ]
+      },
+      {
+        "id": "company-asset-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "公司资产管理",
+        "entity": "CompanyAsset",
+        "columns": [
+          "assetName",
+          "owner",
+          "priority",
+          "status",
+          "dueDate",
+          "notes"
+        ],
+        "search": [
+          "assetName",
+          "sku",
+          "location"
+        ],
+        "filters": [
+          "priority",
+          "status",
+          "category"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "asset-assignment-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "资产领用管理",
+        "entity": "AssetAssignment",
+        "columns": [
+          "assignmentNo",
+          "owner",
+          "priority",
+          "status",
+          "dueDate",
+          "notes"
+        ],
+        "search": [
+          "assignmentNo",
+          "employee"
+        ],
+        "filters": [
+          "priority",
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "forecast-alert-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "预测告警管理",
+        "entity": "ForecastAlert",
+        "columns": [
+          "title",
+          "owner",
+          "priority",
+          "status",
+          "dueDate",
+          "notes"
+        ],
+        "search": [
+          "title"
+        ],
+        "filters": [
+          "priority",
+          "status",
+          "riskLevel"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "资产概览",
+        "view": "asset-kpi",
+        "roles": [
+          "admin",
+          "manager",
+          "operator"
+        ]
+      },
+      {
+        "label": "资产库存",
+        "view": "asset-inventory",
+        "roles": [
+          "admin",
+          "manager",
+          "operator"
+        ]
+      },
+      {
+        "label": "领用审批",
+        "view": "assignment-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator"
+        ]
+      },
+      {
+        "label": "AI 助手",
+        "view": "lovable-asset-inventory-forecast-agent",
+        "roles": [
+          "admin",
+          "manager",
+          "operator"
+        ]
+      }
+    ]
+  }
+}

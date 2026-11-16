@@ -1,0 +1,2216 @@
+{
+  "name": "建筑工地安全质量",
+  "description": "面向总包、监理和项目安全质量团队的工区、巡检、质量缺陷、作业许可、设备、分包班组和材料到场工作台",
+  "category": "custom",
+  "archetype": "tob-scheduler",
+  "requiredKeywords": [
+    "建筑工地",
+    "工地",
+    "施工现场",
+    "安全巡检",
+    "质量缺陷",
+    "作业许可",
+    "construction site",
+    "site safety",
+    "site inspection",
+    "quality issue"
+  ],
+  "keywords": [
+    "总包",
+    "监理",
+    "分包",
+    "塔吊",
+    "脚手架",
+    "动火",
+    "高处作业",
+    "材料到场",
+    "subcontractor",
+    "work permit",
+    "tower crane",
+    "scaffold",
+    "material delivery",
+    "楼层风险剖面把作业票、巡检、质量缺陷与设备隔离"
+  ],
+  "prioritySignals": [
+    "建筑工地",
+    "工地安全",
+    "质量缺陷",
+    "construction safety",
+    "site inspection"
+  ],
+  "negativeKeywords": [
+    "房产销售",
+    "物业报修",
+    "会展搭建",
+    "剧院装台",
+    "室内设计"
+  ],
+  "primaryGoals": [
+    "manage site zones, safety inspections, quality issues, work permits, equipment assets, subcontractor crews, and material deliveries",
+    "make construction safety and quality evidence traceable before acceptance"
+  ],
+  "conversionActions": [
+    "schedule inspection",
+    "open quality issue",
+    "approve work permit"
+  ],
+  "modulePacks": [
+    "proof",
+    "booking"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "construction-site-safety",
+  "audience": "tob",
+  "app": {
+    "id": "construction_site_safety",
+    "name": "建筑工地安全质量",
+    "layout": "sidebar-right",
+    "theme": "minimal",
+    "primaryColor": "#c2410c",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "ConstructionProject",
+        "label": "施工项目",
+        "fields": [
+          {
+            "name": "name",
+            "label": "项目名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "projectCode",
+            "label": "项目编码",
+            "type": "text"
+          },
+          {
+            "name": "generalContractor",
+            "label": "总包单位",
+            "type": "text"
+          },
+          {
+            "name": "siteManager",
+            "label": "项目经理",
+            "type": "user"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "name"
+      },
+      {
+        "name": "SiteZone",
+        "label": "工区",
+        "fields": [
+          {
+            "name": "zoneName",
+            "label": "工区名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "project",
+            "label": "施工项目",
+            "type": "relation",
+            "relationEntity": "ConstructionProject"
+          },
+          {
+            "name": "phase",
+            "label": "施工阶段",
+            "type": "select",
+            "options": [
+              "Foundation",
+              "Structure",
+              "MEP",
+              "Fit-out",
+              "Facade"
+            ]
+          },
+          {
+            "name": "riskLevel",
+            "label": "风险等级",
+            "type": "status",
+            "options": [
+              "Low",
+              "Medium",
+              "High",
+              "Critical"
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "zoneName"
+      },
+      {
+        "name": "SafetyInspection",
+        "label": "安全巡检",
+        "fields": [
+          {
+            "name": "inspectionNo",
+            "label": "巡检号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "zone",
+            "label": "工区",
+            "type": "relation",
+            "relationEntity": "SiteZone"
+          },
+          {
+            "name": "inspectionDate",
+            "label": "巡检日期",
+            "type": "date"
+          },
+          {
+            "name": "inspector",
+            "label": "巡检人",
+            "type": "user"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Scheduled",
+                "label": "Scheduled",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Checking",
+                "label": "Checking",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Finding issued",
+                "label": "Finding issued",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 60
+              },
+              {
+                "value": "Closed",
+                "label": "Closed",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Scheduled",
+                "to": "Checking",
+                "label": "开始巡检"
+              },
+              {
+                "from": "Checking",
+                "to": "Finding issued",
+                "label": "登记隐患"
+              },
+              {
+                "from": "Checking",
+                "to": "Closed",
+                "label": "巡检关闭",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Finding issued",
+                "to": "Closed",
+                "label": "巡检关闭",
+                "terminalType": "completed"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "inspectionNo",
+        "stateField": "status"
+      },
+      {
+        "name": "QualityIssue",
+        "label": "质量缺陷",
+        "fields": [
+          {
+            "name": "issueNo",
+            "label": "缺陷号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "zone",
+            "label": "工区",
+            "type": "relation",
+            "relationEntity": "SiteZone"
+          },
+          {
+            "name": "issueType",
+            "label": "类型",
+            "type": "select",
+            "options": [
+              "Concrete",
+              "Rebar",
+              "Waterproofing",
+              "MEP",
+              "Facade"
+            ]
+          },
+          {
+            "name": "severity",
+            "label": "严重度",
+            "type": "status",
+            "options": [
+              "Minor",
+              "Major",
+              "Critical"
+            ]
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Open",
+                "label": "Open",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Assigned",
+                "label": "Assigned",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Rework",
+                "label": "Rework",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Verified",
+                "label": "Verified",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Rejected",
+                "label": "Rejected",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Open",
+                "to": "Assigned",
+                "label": "派发整改"
+              },
+              {
+                "from": "Assigned",
+                "to": "Rework",
+                "label": "开始返工"
+              },
+              {
+                "from": "Rework",
+                "to": "Verified",
+                "label": "复核通过",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Rework",
+                "to": "Rejected",
+                "label": "复核不通过",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Open",
+                "to": "Rejected",
+                "label": "拒绝",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Assigned",
+                "to": "Rejected",
+                "label": "拒绝",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "issueNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_QualityIssue_approval_policy",
+            "label": "质量缺陷审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_QualityIssue_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "WorkPermit",
+        "label": "作业许可",
+        "fields": [
+          {
+            "name": "permitNo",
+            "label": "许可证号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "zone",
+            "label": "工区",
+            "type": "relation",
+            "relationEntity": "SiteZone"
+          },
+          {
+            "name": "permitType",
+            "label": "许可类型",
+            "type": "select",
+            "options": [
+              "Hot work",
+              "Work at height",
+              "Lifting",
+              "Excavation",
+              "Confined space"
+            ]
+          },
+          {
+            "name": "validDate",
+            "label": "有效日期",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Draft",
+                "label": "Draft",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Reviewing",
+                "label": "Reviewing",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Active",
+                "label": "Active",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Closed",
+                "label": "Closed",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Revoked",
+                "label": "Revoked",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Draft",
+                "to": "Reviewing",
+                "label": "提交审批"
+              },
+              {
+                "from": "Reviewing",
+                "to": "Active",
+                "label": "批准作业"
+              },
+              {
+                "from": "Active",
+                "to": "Closed",
+                "label": "关闭许可",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Reviewing",
+                "to": "Revoked",
+                "label": "撤销许可",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Active",
+                "to": "Revoked",
+                "label": "撤销许可",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Draft",
+                "to": "Revoked",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "permitNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_WorkPermit_approval_policy",
+            "label": "作业许可审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_WorkPermit_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "EquipmentAsset",
+        "label": "设备资产",
+        "fields": [
+          {
+            "name": "assetNo",
+            "label": "设备号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "zone",
+            "label": "工区",
+            "type": "relation",
+            "relationEntity": "SiteZone"
+          },
+          {
+            "name": "assetType",
+            "label": "设备类型",
+            "type": "select",
+            "options": [
+              "Tower crane",
+              "Hoist",
+              "Scaffold",
+              "Excavator",
+              "Generator"
+            ]
+          },
+          {
+            "name": "nextCheckDate",
+            "label": "下次检查",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              "Normal",
+              "Due",
+              "Defect",
+              "Out of service"
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "assetNo"
+      },
+      {
+        "name": "SubcontractorCrew",
+        "label": "分包班组",
+        "fields": [
+          {
+            "name": "crewName",
+            "label": "班组名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "company",
+            "label": "分包单位",
+            "type": "text"
+          },
+          {
+            "name": "trade",
+            "label": "工种",
+            "type": "select",
+            "options": [
+              "Structure",
+              "MEP",
+              "Facade",
+              "Waterproofing",
+              "Civil"
+            ]
+          },
+          {
+            "name": "crewLead",
+            "label": "负责人",
+            "type": "text"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "crewName"
+      },
+      {
+        "name": "MaterialDelivery",
+        "label": "材料到场",
+        "fields": [
+          {
+            "name": "deliveryNo",
+            "label": "到场单号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "zone",
+            "label": "工区",
+            "type": "relation",
+            "relationEntity": "SiteZone"
+          },
+          {
+            "name": "materialName",
+            "label": "材料",
+            "type": "text"
+          },
+          {
+            "name": "arrivalDate",
+            "label": "到场日期",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Expected",
+                "label": "Expected",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Arrived",
+                "label": "Arrived",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Accepted",
+                "label": "Accepted",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Rejected",
+                "label": "Rejected",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Expected",
+                "to": "Arrived",
+                "label": "到场登记"
+              },
+              {
+                "from": "Arrived",
+                "to": "Accepted",
+                "label": "验收通过",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Arrived",
+                "to": "Rejected",
+                "label": "验收拒收",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Expected",
+                "to": "Rejected",
+                "label": "拒绝",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "deliveryNo",
+        "stateField": "status"
+      },
+      {
+        "name": "AuditLog",
+        "label": "审计日志",
+        "fields": [
+          {
+            "name": "message",
+            "label": "事件",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "level",
+            "label": "级别",
+            "type": "status",
+            "options": [
+              "info",
+              "warn",
+              "error"
+            ]
+          },
+          {
+            "name": "actor",
+            "label": "操作者",
+            "type": "user"
+          },
+          {
+            "name": "source",
+            "label": "来源",
+            "type": "select",
+            "options": [
+              "safety",
+              "quality",
+              "permit",
+              "equipment",
+              "material"
+            ]
+          },
+          {
+            "name": "detail",
+            "label": "详情",
+            "type": "richText"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "createdAt",
+            "label": "发生时间",
+            "type": "createdTime"
+          }
+        ],
+        "primaryField": "message",
+        "stateField": "level"
+      }
+    ],
+    "relationships": [
+      {
+        "sourceEntity": "SiteZone",
+        "sourceField": "project",
+        "targetEntity": "ConstructionProject",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "SafetyInspection",
+        "sourceField": "zone",
+        "targetEntity": "SiteZone",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "QualityIssue",
+        "sourceField": "zone",
+        "targetEntity": "SiteZone",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "WorkPermit",
+        "sourceField": "zone",
+        "targetEntity": "SiteZone",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "EquipmentAsset",
+        "sourceField": "zone",
+        "targetEntity": "SiteZone",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "MaterialDelivery",
+        "sourceField": "zone",
+        "targetEntity": "SiteZone",
+        "type": "relation"
+      }
+    ],
+    "actions": [
+      {
+        "entity": "QualityIssue",
+        "id": "submit_QualityIssue_approval_policy",
+        "label": "质量缺陷审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_QualityIssue_approval_policy"
+      },
+      {
+        "entity": "WorkPermit",
+        "id": "submit_WorkPermit_approval_policy",
+        "label": "作业许可审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_WorkPermit_approval_policy"
+      }
+    ],
+    "queries": [],
+    "roles": {
+      "defaultRole": "operator",
+      "roles": {
+        "admin": {
+          "label": "管理员",
+          "access": "*"
+        },
+        "manager": {
+          "label": "经理",
+          "entities": {
+            "ConstructionProject": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "SiteZone": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "SafetyInspection": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "QualityIssue": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "WorkPermit": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "EquipmentAsset": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "SubcontractorCrew": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "MaterialDelivery": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "operator": {
+          "label": "业务人员",
+          "entities": {
+            "ConstructionProject": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "SiteZone": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "SafetyInspection": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "QualityIssue": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "WorkPermit": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "EquipmentAsset": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "SubcontractorCrew": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "MaterialDelivery": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "AuditLog": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            }
+          }
+        },
+        "auditor": {
+          "label": "审计员",
+          "entities": {
+            "ConstructionProject": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "SiteZone": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "SafetyInspection": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "QualityIssue": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "WorkPermit": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "EquipmentAsset": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "SubcontractorCrew": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "MaterialDelivery": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "tenant_admin": {
+          "label": "租户管理员",
+          "entities": {
+            "ConstructionProject": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "SiteZone": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "SafetyInspection": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "QualityIssue": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "WorkPermit": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "EquipmentAsset": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "SubcontractorCrew": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "MaterialDelivery": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "super_admin": {
+          "label": "超级管理员",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "ConstructionProject_tenant_scope": {
+          "type": "sharing",
+          "entity": "ConstructionProject",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "SiteZone_tenant_scope": {
+          "type": "sharing",
+          "entity": "SiteZone",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "SafetyInspection_tenant_scope": {
+          "type": "sharing",
+          "entity": "SafetyInspection",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "QualityIssue_tenant_scope": {
+          "type": "sharing",
+          "entity": "QualityIssue",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "WorkPermit_tenant_scope": {
+          "type": "sharing",
+          "entity": "WorkPermit",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "EquipmentAsset_tenant_scope": {
+          "type": "sharing",
+          "entity": "EquipmentAsset",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "SubcontractorCrew_tenant_scope": {
+          "type": "sharing",
+          "entity": "SubcontractorCrew",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "MaterialDelivery_tenant_scope": {
+          "type": "sharing",
+          "entity": "MaterialDelivery",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "AuditLog_tenant_scope": {
+          "type": "sharing",
+          "entity": "AuditLog",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        }
+      },
+      "assignment": {
+        "ConstructionProject_assign_current_user": {
+          "type": "assignment",
+          "label": "施工项目 owner assignment",
+          "entity": "ConstructionProject",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "siteManager": "$user.id"
+            }
+          }
+        },
+        "SafetyInspection_assign_current_user": {
+          "type": "assignment",
+          "label": "安全巡检 owner assignment",
+          "entity": "SafetyInspection",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "inspector": "$user.id"
+            }
+          }
+        },
+        "AuditLog_assign_current_user": {
+          "type": "assignment",
+          "label": "审计日志 owner assignment",
+          "entity": "AuditLog",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "actor": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {
+        "construction-command-center_admin_visibility": {
+          "type": "visibility",
+          "label": "工地安全质量中心 visibility",
+          "roles": [
+            "admin"
+          ],
+          "condition": "user.role == \"admin\"",
+          "effect": {
+            "view": "construction-command-center",
+            "visible": true
+          }
+        },
+        "safety-inspection-calendar_admin_visibility": {
+          "type": "visibility",
+          "label": "安全巡检日历 visibility",
+          "roles": [
+            "admin"
+          ],
+          "condition": "user.role == \"admin\"",
+          "effect": {
+            "view": "safety-inspection-calendar",
+            "visible": true
+          }
+        },
+        "safety-inspection-board_admin_visibility": {
+          "type": "visibility",
+          "label": "安全巡检看板 visibility",
+          "roles": [
+            "admin"
+          ],
+          "condition": "user.role == \"admin\"",
+          "effect": {
+            "view": "safety-inspection-board",
+            "visible": true
+          }
+        },
+        "construction-audit-log_admin_visibility": {
+          "type": "visibility",
+          "label": "审计日志 visibility",
+          "roles": [
+            "admin"
+          ],
+          "condition": "user.role == \"admin\"",
+          "effect": {
+            "view": "construction-audit-log",
+            "visible": true
+          }
+        },
+        "construction-agent_admin_visibility": {
+          "type": "visibility",
+          "label": "工地安全质量助手 visibility",
+          "roles": [
+            "admin"
+          ],
+          "condition": "user.role == \"admin\"",
+          "effect": {
+            "view": "construction-agent",
+            "visible": true
+          }
+        }
+      },
+      "approval": {
+        "QualityIssue_approval_policy": {
+          "type": "approval",
+          "label": "质量缺陷审批规则",
+          "entity": "QualityIssue",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status"
+          }
+        },
+        "WorkPermit_approval_policy": {
+          "type": "approval",
+          "label": "作业许可审批规则",
+          "entity": "WorkPermit",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "triggerStates": [
+              "Reviewing"
+            ],
+            "approvedState": "Closed"
+          }
+        }
+      },
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_ConstructionProject_assign_current_user",
+        "label": "施工项目 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "ConstructionProject",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "siteManager": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_SafetyInspection_assign_current_user",
+        "label": "安全巡检 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "SafetyInspection",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "inspector": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_AuditLog_assign_current_user",
+        "label": "审计日志 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "AuditLog",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "actor": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_QualityIssue_approval_policy",
+        "label": "质量缺陷 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "QualityIssue",
+          "actionId": "submit_QualityIssue_approval_policy",
+          "label": "质量缺陷 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_QualityIssue_approval_policy",
+            "policyId": "policy_QualityIssue_approval_policy",
+            "requiredApprovals": 1
+          }
+        ]
+      },
+      {
+        "id": "rule_WorkPermit_approval_policy",
+        "label": "作业许可 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "WorkPermit",
+          "actionId": "submit_WorkPermit_approval_policy",
+          "label": "作业许可 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_WorkPermit_approval_policy",
+            "policyId": "policy_WorkPermit_approval_policy",
+            "requiredApprovals": 1
+          },
+          {
+            "id": "mark_approved",
+            "type": "set_state",
+            "field": "status",
+            "to": "Closed"
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "construction-command-center",
+        "type": "CompositeView",
+        "title": "工地安全质量中心",
+        "children": [
+          {
+            "inline": {
+              "id": "construction-kpi",
+              "type": "StatsGridView",
+              "title": "现场指标",
+              "entity": "SafetyInspection",
+              "columns": 3,
+              "stats": [
+                {
+                  "label": "安全巡检",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "shield-check"
+                },
+                {
+                  "label": "质量缺陷",
+                  "entity": "QualityIssue",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "alert-triangle"
+                },
+                {
+                  "label": "作业许可",
+                  "entity": "WorkPermit",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "clipboard-check"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "construction-risk-radar",
+              "type": "RiskRadarView",
+              "title": "质量安全风险雷达",
+              "entity": "QualityIssue",
+              "summaryFields": [
+                "tenant"
+              ],
+              "titleField": "issueNo",
+              "priorityField": "severity",
+              "categoryField": "issueType",
+              "sourceField": "zone",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "construction-approval-center",
+              "type": "ApprovalCenterView",
+              "title": "作业许可审批",
+              "entity": "WorkPermit",
+              "summaryFields": [
+                "tenant"
+              ],
+              "titleField": "permitNo",
+              "dateField": "validDate",
+              "categoryField": "permitType",
+              "sourceField": "zone",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "construction-resource-utilization",
+              "type": "ResourceUtilizationView",
+              "title": "施工设备利用",
+              "entity": "EquipmentAsset",
+              "summaryFields": [
+                "tenant"
+              ],
+              "titleField": "assetNo",
+              "dateField": "nextCheckDate",
+              "categoryField": "assetType",
+              "sourceField": "zone",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "construction-tabs",
+              "type": "TabContainerView",
+              "title": "现场对象",
+              "tabs": [
+                {
+                  "label": "工区",
+                  "icon": "map",
+                  "inline": {
+                    "id": "zone-list",
+                    "type": "EntityList",
+                    "title": "工区",
+                    "entity": "SiteZone",
+                    "columns": [
+                      "zoneName",
+                      "project",
+                      "phase",
+                      "riskLevel"
+                    ],
+                    "filters": [
+                      "phase",
+                      "riskLevel"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "安全",
+                  "icon": "shield-check",
+                  "inline": {
+                    "id": "safety-inspection-list",
+                    "type": "EntityList",
+                    "title": "安全巡检",
+                    "entity": "SafetyInspection",
+                    "columns": [
+                      "inspectionNo",
+                      "zone",
+                      "inspectionDate",
+                      "inspector",
+                      "status"
+                    ],
+                    "filters": [
+                      "status",
+                      "inspector"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "质量",
+                  "icon": "alert-triangle",
+                  "inline": {
+                    "id": "quality-issue-list",
+                    "type": "EntityList",
+                    "title": "质量缺陷",
+                    "entity": "QualityIssue",
+                    "columns": [
+                      "issueNo",
+                      "zone",
+                      "issueType",
+                      "severity",
+                      "status"
+                    ],
+                    "filters": [
+                      "issueType",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "review"
+                    ]
+                  }
+                },
+                {
+                  "label": "许可",
+                  "icon": "clipboard-check",
+                  "inline": {
+                    "id": "work-permit-list",
+                    "type": "EntityList",
+                    "title": "作业许可",
+                    "entity": "WorkPermit",
+                    "columns": [
+                      "permitNo",
+                      "zone",
+                      "permitType",
+                      "validDate",
+                      "status"
+                    ],
+                    "filters": [
+                      "permitType",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "review"
+                    ]
+                  }
+                },
+                {
+                  "label": "设备",
+                  "icon": "tower-control",
+                  "inline": {
+                    "id": "equipment-list",
+                    "type": "EntityList",
+                    "title": "设备资产",
+                    "entity": "EquipmentAsset",
+                    "columns": [
+                      "assetNo",
+                      "zone",
+                      "assetType",
+                      "nextCheckDate",
+                      "status"
+                    ],
+                    "filters": [
+                      "assetType",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "construction-project-workspace",
+        "type": "CompositeView",
+        "title": "项目客户与分包协同工作台",
+        "children": [
+          {
+            "inline": {
+              "id": "construction-customer-360",
+              "type": "Customer360View",
+              "title": "建设项目 360",
+              "entity": "ConstructionProject",
+              "summaryFields": [
+                "projectCode",
+                "tenant"
+              ],
+              "sourceField": "generalContractor",
+              "subjectField": "name",
+              "ownerField": "siteManager"
+            }
+          },
+          {
+            "inline": {
+              "id": "construction-account-plan",
+              "type": "AccountPlanView",
+              "title": "项目履约计划",
+              "entity": "ConstructionProject",
+              "summaryFields": [
+                "projectCode",
+                "tenant"
+              ],
+              "sourceField": "generalContractor",
+              "subjectField": "name",
+              "ownerField": "siteManager"
+            }
+          },
+          {
+            "inline": {
+              "id": "construction-partner-pipeline",
+              "type": "PartnerPipelineView",
+              "title": "分包班组伙伴管道",
+              "entity": "SubcontractorCrew",
+              "summaryFields": [
+                "tenant"
+              ],
+              "targetField": "crewLead",
+              "categoryField": "trade",
+              "sourceField": "company",
+              "subjectField": "crewName"
+            }
+          },
+          {
+            "inline": {
+              "id": "construction-sales-cadence",
+              "type": "SalesCadenceView",
+              "title": "安全巡检节奏",
+              "entity": "SafetyInspection",
+              "summaryFields": [
+                "tenant"
+              ],
+              "dateField": "inspectionDate",
+              "sourceField": "zone",
+              "subjectField": "inspectionNo",
+              "statusField": "status",
+              "ownerField": "inspector"
+            }
+          },
+          {
+            "inline": {
+              "id": "construction-service-console",
+              "type": "ServiceConsoleView",
+              "title": "质量问题服务台",
+              "entity": "QualityIssue",
+              "summaryFields": [
+                "tenant"
+              ],
+              "priorityField": "severity",
+              "categoryField": "issueType",
+              "sourceField": "zone",
+              "subjectField": "issueNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "construction-customer-success",
+              "type": "CustomerSuccessView",
+              "title": "设备安检健康度",
+              "entity": "EquipmentAsset",
+              "summaryFields": [
+                "tenant"
+              ],
+              "dateField": "nextCheckDate",
+              "categoryField": "assetType",
+              "sourceField": "zone",
+              "subjectField": "assetNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "construction-territory-board",
+              "type": "TerritoryBoardView",
+              "title": "施工区域风险版图",
+              "entity": "SiteZone",
+              "summaryFields": [
+                "tenant"
+              ],
+              "categoryField": "phase",
+              "sourceField": "project",
+              "subjectField": "zoneName",
+              "statusField": "riskLevel"
+            }
+          },
+          {
+            "inline": {
+              "id": "construction-activity-timeline",
+              "type": "ActivityTimelineView",
+              "title": "工地安全审计时间线",
+              "entity": "AuditLog",
+              "summaryFields": [
+                "tenant"
+              ],
+              "descriptionField": "detail",
+              "dateField": "createdAt",
+              "categoryField": "source",
+              "subjectField": "message",
+              "statusField": "level",
+              "ownerField": "actor"
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "safety-inspection-calendar",
+        "type": "CalendarView",
+        "title": "安全巡检日历",
+        "entity": "SafetyInspection",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "titleField": "inspectionNo",
+        "dateField": "inspectionDate",
+        "colorField": "status"
+      },
+      {
+        "id": "safety-inspection-board",
+        "type": "KanbanBoard",
+        "title": "安全巡检看板",
+        "entity": "SafetyInspection",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "zone",
+          "inspector",
+          "inspectionDate"
+        ]
+      },
+      {
+        "id": "quality-issue-board",
+        "type": "KanbanBoard",
+        "title": "质量缺陷看板",
+        "entity": "QualityIssue",
+        "actions": [
+          "create",
+          "update",
+          "review"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "zone",
+          "issueType",
+          "severity"
+        ]
+      },
+      {
+        "id": "work-permit-board",
+        "type": "KanbanBoard",
+        "title": "作业许可看板",
+        "entity": "WorkPermit",
+        "actions": [
+          "create",
+          "update",
+          "review"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "zone",
+          "permitType",
+          "validDate"
+        ]
+      },
+      {
+        "id": "equipment-inventory",
+        "type": "InventoryView",
+        "title": "设备资产",
+        "entity": "EquipmentAsset",
+        "categoryField": "assetType",
+        "nameField": "assetNo",
+        "quantityField": "status",
+        "skuField": "assetNo",
+        "locationField": "zone"
+      },
+      {
+        "id": "material-delivery-list",
+        "type": "EntityList",
+        "title": "材料到场",
+        "entity": "MaterialDelivery",
+        "columns": [
+          "deliveryNo",
+          "zone",
+          "materialName",
+          "arrivalDate",
+          "status"
+        ],
+        "filters": [
+          "status",
+          "arrivalDate"
+        ],
+        "actions": [
+          "export",
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "construction-audit-log",
+        "type": "LogView",
+        "title": "审计日志",
+        "entity": "AuditLog",
+        "timestampField": "createdAt",
+        "messageField": "message",
+        "levelField": "level",
+        "sourceField": "source",
+        "userField": "actor",
+        "detailField": "detail"
+      },
+      {
+        "id": "construction-agent",
+        "type": "AgentPanel",
+        "title": "工地安全质量助手",
+        "suggestions": [
+          {
+            "id": "safety-risk",
+            "title": "识别高风险工区",
+            "description": "汇总安全巡检、作业许可和设备到期检查",
+            "actionLabel": "查看安全"
+          },
+          {
+            "id": "quality-blocker",
+            "title": "跟进质量整改",
+            "description": "按严重度、工区和返工状态排序质量缺陷",
+            "actionLabel": "查看质量"
+          },
+          {
+            "id": "permit-gap",
+            "title": "补齐作业许可",
+            "description": "检查动火、高处和吊装作业的审批缺口",
+            "actionLabel": "查看许可"
+          }
+        ]
+      },
+      {
+        "id": "construction-site-safety--enterprise--record-highlights",
+        "type": "RecordHighlightsView",
+        "title": "Record highlights",
+        "entity": "ConstructionProject",
+        "summaryFields": [
+          "name",
+          "projectCode",
+          "generalContractor",
+          "siteManager"
+        ]
+      },
+      {
+        "id": "construction-site-safety--enterprise--global-search",
+        "type": "GlobalSearchView",
+        "title": "Global search",
+        "entity": "ConstructionProject",
+        "summaryFields": [
+          "name",
+          "projectCode",
+          "generalContractor",
+          "siteManager"
+        ]
+      },
+      {
+        "id": "construction-site-safety--enterprise--quick-action-bar",
+        "type": "QuickActionBarView",
+        "title": "Quick actions",
+        "entity": "ConstructionProject",
+        "summaryFields": [
+          "name",
+          "projectCode",
+          "generalContractor",
+          "siteManager"
+        ]
+      },
+      {
+        "id": "construction-site-safety--enterprise--airecord-summary",
+        "type": "AIRecordSummaryView",
+        "title": "AI record summary",
+        "entity": "ConstructionProject",
+        "summaryFields": [
+          "name",
+          "projectCode",
+          "generalContractor",
+          "siteManager"
+        ]
+      },
+      {
+        "id": "construction-site-safety--enterprise--approval-panel",
+        "type": "ApprovalPanelView",
+        "title": "Approval panel",
+        "entity": "ConstructionProject",
+        "summaryFields": [
+          "name",
+          "projectCode",
+          "generalContractor",
+          "siteManager"
+        ]
+      },
+      {
+        "id": "construction-site-safety--enterprise--bulk-edit",
+        "type": "BulkEditView",
+        "title": "Bulk edit",
+        "entity": "ConstructionProject",
+        "summaryFields": [
+          "name",
+          "projectCode",
+          "generalContractor",
+          "siteManager"
+        ]
+      },
+      {
+        "id": "construction-site-safety--enterprise--import-wizard",
+        "type": "ImportWizardView",
+        "title": "Import wizard",
+        "entity": "ConstructionProject",
+        "summaryFields": [
+          "name",
+          "projectCode",
+          "generalContractor",
+          "siteManager"
+        ]
+      },
+      {
+        "id": "construction-site-safety--enterprise--process-timeline",
+        "type": "ProcessTimelineView",
+        "title": "Process timeline",
+        "entity": "ConstructionProject",
+        "summaryFields": [
+          "name",
+          "projectCode",
+          "generalContractor",
+          "siteManager"
+        ]
+      },
+      {
+        "id": "construction-site-safety--enterprise--data-quality",
+        "type": "DataQualityView",
+        "title": "Data quality",
+        "entity": "ConstructionProject",
+        "summaryFields": [
+          "name",
+          "projectCode",
+          "generalContractor",
+          "siteManager"
+        ]
+      },
+      {
+        "id": "construction-site-safety--enterprise--quick-actions",
+        "type": "QuickActionsView",
+        "title": "Quick actions",
+        "entity": "ConstructionProject",
+        "summaryFields": [
+          "name",
+          "projectCode",
+          "generalContractor",
+          "siteManager"
+        ]
+      },
+      {
+        "id": "construction-project-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "施工项目管理",
+        "entity": "ConstructionProject",
+        "columns": [
+          "name",
+          "projectCode",
+          "generalContractor",
+          "siteManager",
+          "tenant"
+        ],
+        "search": [
+          "name",
+          "projectCode",
+          "generalContractor",
+          "tenant"
+        ],
+        "filters": [],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "subcontractor-crew-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "分包班组管理",
+        "entity": "SubcontractorCrew",
+        "columns": [
+          "crewName",
+          "company",
+          "trade",
+          "crewLead",
+          "tenant"
+        ],
+        "search": [
+          "crewName",
+          "company",
+          "crewLead",
+          "tenant"
+        ],
+        "filters": [
+          "trade"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "工地安全质量中心",
+        "view": "construction-command-center",
+        "roles": [
+          "admin",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "项目客户与分包协同工作台",
+        "view": "construction-project-workspace",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "安全巡检日历",
+        "view": "safety-inspection-calendar",
+        "roles": [
+          "admin",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "安全巡检看板",
+        "view": "safety-inspection-board",
+        "roles": [
+          "admin",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "质量缺陷看板",
+        "view": "quality-issue-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "作业许可看板",
+        "view": "work-permit-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "设备资产",
+        "view": "equipment-inventory",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "材料到场",
+        "view": "material-delivery-list",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      }
+    ]
+  }
+}

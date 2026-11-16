@@ -1,0 +1,2262 @@
+{
+  "name": "气象站设备质控",
+  "description": "面向气象站、观测站和科研台站的设备标校、雷达扫描、探空任务、观测数据质控、维护工单和审计工作台",
+  "category": "custom",
+  "archetype": "tob-dashboard",
+  "requiredKeywords": [
+    "气象站",
+    "观测站",
+    "设备标校",
+    "标校",
+    "雷达",
+    "探空",
+    "数据质控",
+    "meteorological",
+    "weather station",
+    "radar",
+    "sounding",
+    "calibration"
+  ],
+  "keywords": [
+    "雨量计",
+    "风速仪",
+    "能见度",
+    "观测数据",
+    "质控",
+    "台站",
+    "设备维护",
+    "instrument",
+    "observation",
+    "quality control",
+    "dataset",
+    "maintenance"
+  ],
+  "prioritySignals": [
+    "气象站设备",
+    "设备标校",
+    "数据质控",
+    "雷达探空",
+    "meteorological qc",
+    "weather station calibration"
+  ],
+  "negativeKeywords": [
+    "实验室 LIMS",
+    "水族馆",
+    "港口",
+    "农业巡检",
+    "社区食堂"
+  ],
+  "primaryGoals": [
+    "manage stations, instruments, calibration tasks, radar scans, and sounding launches",
+    "review observation datasets, QC findings, maintenance tickets, and audit logs"
+  ],
+  "conversionActions": [
+    "schedule calibration",
+    "review QC issue",
+    "launch sounding"
+  ],
+  "modulePacks": [
+    "proof"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "meteorological-station-qc",
+  "audience": "tob",
+  "app": {
+    "id": "meteorological_station_qc",
+    "name": "气象站设备质控",
+    "layout": "sidebar-left",
+    "theme": "minimal",
+    "primaryColor": "#2563eb",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "Station",
+        "label": "台站",
+        "fields": [
+          {
+            "name": "name",
+            "label": "台站名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "stationCode",
+            "label": "台站编码",
+            "type": "text"
+          },
+          {
+            "name": "stationType",
+            "label": "类型",
+            "type": "select",
+            "options": [
+              "地面站",
+              "天气雷达站",
+              "高空站",
+              "农业气象站",
+              "海洋气象站"
+            ]
+          },
+          {
+            "name": "latitude",
+            "label": "纬度",
+            "type": "number"
+          },
+          {
+            "name": "longitude",
+            "label": "经度",
+            "type": "number"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              "在线",
+              "能力下降",
+              "离线",
+              "维护中"
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "机构",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "name",
+        "stateField": "status"
+      },
+      {
+        "name": "Instrument",
+        "label": "设备",
+        "fields": [
+          {
+            "name": "assetNo",
+            "label": "资产号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "station",
+            "label": "台站",
+            "type": "relation",
+            "relationEntity": "Station"
+          },
+          {
+            "name": "instrumentType",
+            "label": "设备类型",
+            "type": "select",
+            "options": [
+              "天气雷达",
+              "风速仪",
+              "雨量计",
+              "能见度仪",
+              "探空系统"
+            ]
+          },
+          {
+            "name": "serialNo",
+            "label": "序列号",
+            "type": "text"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              "正常",
+              "待标校",
+              "故障",
+              "退役"
+            ]
+          },
+          {
+            "name": "lastCalibratedAt",
+            "label": "上次标校",
+            "type": "date"
+          },
+          {
+            "name": "tenant",
+            "label": "机构",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "assetNo",
+        "stateField": "status"
+      },
+      {
+        "name": "CalibrationTask",
+        "label": "标校任务",
+        "fields": [
+          {
+            "name": "taskNo",
+            "label": "任务号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "instrument",
+            "label": "设备",
+            "type": "relation",
+            "required": true,
+            "relationEntity": "Instrument"
+          },
+          {
+            "name": "calibrationType",
+            "label": "标校类型",
+            "type": "select",
+            "options": [
+              "常规标校",
+              "维修后标校",
+              "年度标校",
+              "交叉比对"
+            ]
+          },
+          {
+            "name": "dueDate",
+            "label": "截止日期",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Queued",
+                "label": "Queued",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Assigned",
+                "label": "Assigned",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "In calibration",
+                "label": "In calibration",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Passed",
+                "label": "Passed",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Failed",
+                "label": "Failed",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Queued",
+                "to": "Assigned",
+                "label": "分配标校"
+              },
+              {
+                "from": "Assigned",
+                "to": "In calibration",
+                "label": "开始标校"
+              },
+              {
+                "from": "In calibration",
+                "to": "Passed",
+                "label": "标校通过",
+                "terminalType": "completed"
+              },
+              {
+                "from": "In calibration",
+                "to": "Failed",
+                "label": "标校失败",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Queued",
+                "to": "Failed",
+                "label": "标记失败",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Assigned",
+                "to": "Failed",
+                "label": "标记失败",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "owner",
+            "label": "负责人",
+            "type": "user"
+          },
+          {
+            "name": "tenant",
+            "label": "机构",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "taskNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_CalibrationTask_approval_policy",
+            "label": "标校任务审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_CalibrationTask_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "ObservationDataset",
+        "label": "观测数据",
+        "fields": [
+          {
+            "name": "datasetNo",
+            "label": "数据集号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "station",
+            "label": "台站",
+            "type": "relation",
+            "relationEntity": "Station"
+          },
+          {
+            "name": "datasetType",
+            "label": "数据类型",
+            "type": "select",
+            "options": [
+              "地面逐小时",
+              "雷达体扫",
+              "探空",
+              "降水",
+              "能见度"
+            ]
+          },
+          {
+            "name": "observationDate",
+            "label": "观测日期",
+            "type": "date"
+          },
+          {
+            "name": "completeness",
+            "label": "完整率",
+            "type": "number"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              "已接收",
+              "质控中",
+              "已标记",
+              "已发布"
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "机构",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "datasetNo",
+        "stateField": "status"
+      },
+      {
+        "name": "QCReview",
+        "label": "质控复核",
+        "fields": [
+          {
+            "name": "reviewNo",
+            "label": "复核号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "dataset",
+            "label": "观测数据",
+            "type": "relation",
+            "relationEntity": "ObservationDataset"
+          },
+          {
+            "name": "issueType",
+            "label": "问题类型",
+            "type": "select",
+            "options": [
+              "数据缺测",
+              "异常值",
+              "传感器漂移",
+              "时序缺口",
+              "人工复核"
+            ]
+          },
+          {
+            "name": "severity",
+            "label": "严重度",
+            "type": "status",
+            "options": [
+              "低",
+              "中",
+              "高",
+              "严重"
+            ]
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Open",
+                "label": "Open",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Investigating",
+                "label": "Investigating",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Corrected",
+                "label": "Corrected",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Rejected",
+                "label": "Rejected",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Open",
+                "to": "Investigating",
+                "label": "开始复核"
+              },
+              {
+                "from": "Investigating",
+                "to": "Corrected",
+                "label": "修正放行",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Open",
+                "to": "Rejected",
+                "label": "拒绝数据",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Investigating",
+                "to": "Rejected",
+                "label": "拒绝数据",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "owner",
+            "label": "负责人",
+            "type": "user"
+          },
+          {
+            "name": "tenant",
+            "label": "机构",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "reviewNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_QCReview_approval_policy",
+            "label": "质控复核审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_QCReview_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "RadarScan",
+        "label": "雷达扫描",
+        "fields": [
+          {
+            "name": "scanNo",
+            "label": "扫描号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "station",
+            "label": "台站",
+            "type": "relation",
+            "relationEntity": "Station"
+          },
+          {
+            "name": "scanTime",
+            "label": "扫描时间",
+            "type": "date"
+          },
+          {
+            "name": "image",
+            "label": "雷达图",
+            "type": "image"
+          },
+          {
+            "name": "coveragePct",
+            "label": "覆盖率",
+            "type": "number"
+          },
+          {
+            "name": "qualityFlag",
+            "label": "质量标记",
+            "type": "select",
+            "options": [
+              "良好",
+              "杂波",
+              "覆盖不全",
+              "缺测"
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "机构",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "scanNo"
+      },
+      {
+        "name": "SoundingLaunch",
+        "label": "探空任务",
+        "fields": [
+          {
+            "name": "launchNo",
+            "label": "任务号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "station",
+            "label": "台站",
+            "type": "relation",
+            "relationEntity": "Station"
+          },
+          {
+            "name": "launchDate",
+            "label": "放球日期",
+            "type": "date"
+          },
+          {
+            "name": "balloonType",
+            "label": "气球类型",
+            "type": "select",
+            "options": [
+              "标准探空气球",
+              "高空气球",
+              "训练气球"
+            ]
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              "已排期",
+              "已准备",
+              "已放球",
+              "失败"
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "机构",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "launchNo",
+        "stateField": "status"
+      },
+      {
+        "name": "MaintenanceTicket",
+        "label": "维护工单",
+        "fields": [
+          {
+            "name": "ticketNo",
+            "label": "工单号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "instrument",
+            "label": "设备",
+            "type": "relation",
+            "relationEntity": "Instrument"
+          },
+          {
+            "name": "issue",
+            "label": "问题",
+            "type": "text"
+          },
+          {
+            "name": "dueDate",
+            "label": "截止日期",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "待处理",
+                "label": "待处理",
+                "color": "#94a3b8",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "已分派",
+                "label": "已分派"
+              },
+              {
+                "value": "已解决",
+                "label": "已解决",
+                "color": "#10b981",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "已延期",
+                "label": "已延期"
+              }
+            ],
+            "transitions": [
+              {
+                "from": "待处理",
+                "to": "已分派",
+                "label": "流转到已分派"
+              },
+              {
+                "from": "已分派",
+                "to": "已解决",
+                "label": "确认完成",
+                "terminalType": "completed"
+              },
+              {
+                "from": "已解决",
+                "to": "已延期",
+                "label": "流转到已延期"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "机构",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "ticketNo",
+        "stateField": "status"
+      },
+      {
+        "name": "AuditLog",
+        "label": "审计日志",
+        "fields": [
+          {
+            "name": "message",
+            "label": "事件",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "level",
+            "label": "级别",
+            "type": "status",
+            "options": [
+              "info",
+              "warn",
+              "error"
+            ]
+          },
+          {
+            "name": "actor",
+            "label": "操作者",
+            "type": "user"
+          },
+          {
+            "name": "source",
+            "label": "来源",
+            "type": "select",
+            "options": [
+              "station",
+              "instrument",
+              "calibration",
+              "dataset",
+              "qc"
+            ]
+          },
+          {
+            "name": "detail",
+            "label": "详情",
+            "type": "richText"
+          },
+          {
+            "name": "tenant",
+            "label": "机构",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "createdAt",
+            "label": "发生时间",
+            "type": "createdTime"
+          }
+        ],
+        "primaryField": "message",
+        "stateField": "level"
+      }
+    ],
+    "relationships": [
+      {
+        "sourceEntity": "Instrument",
+        "sourceField": "station",
+        "targetEntity": "Station",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "CalibrationTask",
+        "sourceField": "instrument",
+        "targetEntity": "Instrument",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "ObservationDataset",
+        "sourceField": "station",
+        "targetEntity": "Station",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "QCReview",
+        "sourceField": "dataset",
+        "targetEntity": "ObservationDataset",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "RadarScan",
+        "sourceField": "station",
+        "targetEntity": "Station",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "SoundingLaunch",
+        "sourceField": "station",
+        "targetEntity": "Station",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "MaintenanceTicket",
+        "sourceField": "instrument",
+        "targetEntity": "Instrument",
+        "type": "relation"
+      }
+    ],
+    "actions": [
+      {
+        "entity": "CalibrationTask",
+        "id": "submit_CalibrationTask_approval_policy",
+        "label": "标校任务审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_CalibrationTask_approval_policy"
+      },
+      {
+        "entity": "QCReview",
+        "id": "submit_QCReview_approval_policy",
+        "label": "质控复核审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_QCReview_approval_policy"
+      }
+    ],
+    "queries": [],
+    "roles": {
+      "defaultRole": "operator",
+      "roles": {
+        "admin": {
+          "label": "管理员",
+          "access": "*"
+        },
+        "manager": {
+          "label": "经理",
+          "entities": {
+            "Station": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "Instrument": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "CalibrationTask": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ObservationDataset": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "QCReview": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "RadarScan": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "SoundingLaunch": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "MaintenanceTicket": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "operator": {
+          "label": "业务人员",
+          "entities": {
+            "Station": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "Instrument": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "CalibrationTask": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "ObservationDataset": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "QCReview": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "RadarScan": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "SoundingLaunch": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "MaintenanceTicket": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "AuditLog": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            }
+          }
+        },
+        "auditor": {
+          "label": "审计员",
+          "entities": {
+            "Station": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "Instrument": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "CalibrationTask": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "ObservationDataset": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "QCReview": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "RadarScan": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "SoundingLaunch": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "MaintenanceTicket": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "tenant_admin": {
+          "label": "租户管理员",
+          "entities": {
+            "Station": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "Instrument": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "CalibrationTask": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ObservationDataset": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "QCReview": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "RadarScan": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "SoundingLaunch": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "MaintenanceTicket": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "super_admin": {
+          "label": "超级管理员",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "Station_tenant_scope": {
+          "type": "sharing",
+          "entity": "Station",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "Instrument_tenant_scope": {
+          "type": "sharing",
+          "entity": "Instrument",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "CalibrationTask_tenant_scope": {
+          "type": "sharing",
+          "entity": "CalibrationTask",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "ObservationDataset_tenant_scope": {
+          "type": "sharing",
+          "entity": "ObservationDataset",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "QCReview_tenant_scope": {
+          "type": "sharing",
+          "entity": "QCReview",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "RadarScan_tenant_scope": {
+          "type": "sharing",
+          "entity": "RadarScan",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "SoundingLaunch_tenant_scope": {
+          "type": "sharing",
+          "entity": "SoundingLaunch",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "MaintenanceTicket_tenant_scope": {
+          "type": "sharing",
+          "entity": "MaintenanceTicket",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "AuditLog_tenant_scope": {
+          "type": "sharing",
+          "entity": "AuditLog",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        }
+      },
+      "assignment": {
+        "CalibrationTask_assign_current_user": {
+          "type": "assignment",
+          "label": "标校任务 owner assignment",
+          "entity": "CalibrationTask",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "owner": "$user.id"
+            }
+          }
+        },
+        "QCReview_assign_current_user": {
+          "type": "assignment",
+          "label": "质控复核 owner assignment",
+          "entity": "QCReview",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "owner": "$user.id"
+            }
+          }
+        },
+        "AuditLog_assign_current_user": {
+          "type": "assignment",
+          "label": "审计日志 owner assignment",
+          "entity": "AuditLog",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "actor": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {
+        "met-audit-log_admin_visibility": {
+          "type": "visibility",
+          "label": "审计日志 visibility",
+          "roles": [
+            "admin"
+          ],
+          "condition": "user.role == \"admin\"",
+          "effect": {
+            "view": "met-audit-log",
+            "visible": true
+          }
+        }
+      },
+      "approval": {
+        "CalibrationTask_approval_policy": {
+          "type": "approval",
+          "label": "标校任务审批规则",
+          "entity": "CalibrationTask",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "approvedState": "Passed"
+          }
+        },
+        "QCReview_approval_policy": {
+          "type": "approval",
+          "label": "质控复核审批规则",
+          "entity": "QCReview",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status"
+          }
+        }
+      },
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_CalibrationTask_assign_current_user",
+        "label": "标校任务 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "CalibrationTask",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "owner": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_QCReview_assign_current_user",
+        "label": "质控复核 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "QCReview",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "owner": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_AuditLog_assign_current_user",
+        "label": "审计日志 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "AuditLog",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "actor": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_CalibrationTask_approval_policy",
+        "label": "标校任务 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "CalibrationTask",
+          "actionId": "submit_CalibrationTask_approval_policy",
+          "label": "标校任务 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_CalibrationTask_approval_policy",
+            "policyId": "policy_CalibrationTask_approval_policy",
+            "requiredApprovals": 1
+          },
+          {
+            "id": "mark_approved",
+            "type": "set_state",
+            "field": "status",
+            "to": "Passed"
+          }
+        ]
+      },
+      {
+        "id": "rule_QCReview_approval_policy",
+        "label": "质控复核 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "QCReview",
+          "actionId": "submit_QCReview_approval_policy",
+          "label": "质控复核 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_QCReview_approval_policy",
+            "policyId": "policy_QCReview_approval_policy",
+            "requiredApprovals": 1
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "met-command-center",
+        "type": "CompositeView",
+        "title": "气象质控中心",
+        "children": [
+          {
+            "viewId": "radar-scan-gallery"
+          },
+          {
+            "viewId": "station-map"
+          },
+          {
+            "inline": {
+              "id": "met-kpi",
+              "type": "StatsGridView",
+              "title": "台站指标",
+              "entity": "Instrument",
+              "columns": 3,
+              "stats": [
+                {
+                  "label": "设备数量",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "📡"
+                },
+                {
+                  "label": "质控问题",
+                  "entity": "QCReview",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "✅"
+                },
+                {
+                  "label": "数据完整率",
+                  "entity": "ObservationDataset",
+                  "field": "completeness",
+                  "aggregation": "average",
+                  "format": "percent",
+                  "icon": "📈"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "met-sla-monitor",
+              "type": "SLAMonitorView",
+              "title": "仪器校准 SLA",
+              "entity": "CalibrationTask",
+              "summaryFields": [
+                "instrument",
+                "tenant"
+              ],
+              "dueField": "dueDate",
+              "categoryField": "calibrationType",
+              "sourceField": "instrument",
+              "subjectField": "taskNo",
+              "statusField": "status",
+              "ownerField": "owner"
+            }
+          },
+          {
+            "inline": {
+              "id": "met-anomaly-detection",
+              "type": "AnomalyDetectionView",
+              "title": "观测质控异常",
+              "entity": "QCReview",
+              "summaryFields": [
+                "dataset",
+                "tenant"
+              ],
+              "priorityField": "severity",
+              "categoryField": "issueType",
+              "sourceField": "dataset",
+              "subjectField": "reviewNo",
+              "statusField": "status",
+              "ownerField": "owner"
+            }
+          },
+          {
+            "inline": {
+              "id": "met-resource-utilization",
+              "type": "ResourceUtilizationView",
+              "title": "站点仪器状态",
+              "entity": "Instrument",
+              "summaryFields": [
+                "serialNo",
+                "tenant"
+              ],
+              "dateField": "lastCalibratedAt",
+              "categoryField": "instrumentType",
+              "sourceField": "station",
+              "subjectField": "assetNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "met-tabs",
+              "type": "TabContainerView",
+              "title": "观测对象",
+              "tabs": [
+                {
+                  "label": "设备",
+                  "icon": "radio",
+                  "inline": {
+                    "id": "instrument-list",
+                    "type": "EntityList",
+                    "title": "设备台账",
+                    "entity": "Instrument",
+                    "columns": [
+                      "assetNo",
+                      "station",
+                      "instrumentType",
+                      "serialNo",
+                      "status",
+                      "lastCalibratedAt"
+                    ],
+                    "filters": [
+                      "status",
+                      "instrumentType"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "export"
+                    ]
+                  }
+                },
+                {
+                  "label": "标校",
+                  "icon": "settings",
+                  "inline": {
+                    "id": "calibration-list",
+                    "type": "EntityList",
+                    "title": "标校任务",
+                    "entity": "CalibrationTask",
+                    "columns": [
+                      "taskNo",
+                      "instrument",
+                      "calibrationType",
+                      "dueDate",
+                      "status",
+                      "owner"
+                    ],
+                    "filters": [
+                      "status",
+                      "calibrationType"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "数据",
+                  "icon": "database",
+                  "inline": {
+                    "id": "dataset-list",
+                    "type": "EntityList",
+                    "title": "观测数据",
+                    "entity": "ObservationDataset",
+                    "columns": [
+                      "datasetNo",
+                      "station",
+                      "datasetType",
+                      "observationDate",
+                      "completeness",
+                      "status"
+                    ],
+                    "filters": [
+                      "status",
+                      "datasetType"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "export"
+                    ]
+                  }
+                },
+                {
+                  "label": "质控",
+                  "icon": "check-circle",
+                  "inline": {
+                    "id": "qc-list",
+                    "type": "EntityList",
+                    "title": "质控复核",
+                    "entity": "QCReview",
+                    "columns": [
+                      "reviewNo",
+                      "dataset",
+                      "issueType",
+                      "severity",
+                      "status",
+                      "owner"
+                    ],
+                    "filters": [
+                      "status",
+                      "severity"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "review"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "met-station-service-workspace",
+        "type": "CompositeView",
+        "title": "气象台站与设备服务工作台",
+        "children": [
+          {
+            "inline": {
+              "id": "met-customer-360",
+              "type": "Customer360View",
+              "title": "气象台站 360",
+              "entity": "Station",
+              "summaryFields": [
+                "latitude",
+                "longitude",
+                "tenant"
+              ],
+              "groupField": "stationCode",
+              "categoryField": "stationType",
+              "subjectField": "name",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "met-account-plan",
+              "type": "AccountPlanView",
+              "title": "台站设备运营计划",
+              "entity": "Station",
+              "summaryFields": [
+                "latitude",
+                "longitude",
+                "tenant"
+              ],
+              "groupField": "stationCode",
+              "categoryField": "stationType",
+              "subjectField": "name",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "met-customer-success",
+              "type": "CustomerSuccessView",
+              "title": "观测设备健康度",
+              "entity": "Instrument",
+              "summaryFields": [
+                "serialNo",
+                "tenant"
+              ],
+              "dateField": "lastCalibratedAt",
+              "categoryField": "instrumentType",
+              "sourceField": "station",
+              "subjectField": "assetNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "met-contract-renewal",
+              "type": "ContractRenewalView",
+              "title": "设备标校到期管理",
+              "entity": "CalibrationTask",
+              "summaryFields": [
+                "tenant"
+              ],
+              "dueField": "dueDate",
+              "categoryField": "calibrationType",
+              "sourceField": "instrument",
+              "subjectField": "taskNo",
+              "statusField": "status",
+              "ownerField": "owner"
+            }
+          },
+          {
+            "inline": {
+              "id": "met-service-console",
+              "type": "ServiceConsoleView",
+              "title": "气象设备维修台",
+              "entity": "MaintenanceTicket",
+              "summaryFields": [
+                "tenant"
+              ],
+              "descriptionField": "issue",
+              "dueField": "dueDate",
+              "sourceField": "instrument",
+              "subjectField": "ticketNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "met-sales-cadence",
+              "type": "SalesCadenceView",
+              "title": "设备标校节奏",
+              "entity": "CalibrationTask",
+              "summaryFields": [
+                "tenant"
+              ],
+              "dueField": "dueDate",
+              "categoryField": "calibrationType",
+              "sourceField": "instrument",
+              "subjectField": "taskNo",
+              "statusField": "status",
+              "ownerField": "owner"
+            }
+          },
+          {
+            "inline": {
+              "id": "met-territory-board",
+              "type": "TerritoryBoardView",
+              "title": "气象台站版图",
+              "entity": "Station",
+              "summaryFields": [
+                "latitude",
+                "longitude",
+                "tenant"
+              ],
+              "groupField": "stationCode",
+              "categoryField": "stationType",
+              "subjectField": "name",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "met-activity-timeline",
+              "type": "ActivityTimelineView",
+              "title": "气象质控审计时间线",
+              "entity": "AuditLog",
+              "summaryFields": [
+                "tenant"
+              ],
+              "descriptionField": "detail",
+              "dateField": "createdAt",
+              "categoryField": "source",
+              "subjectField": "message",
+              "statusField": "level",
+              "ownerField": "actor"
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "station-map",
+        "type": "MapView",
+        "title": "台站分布",
+        "entity": "Station",
+        "titleField": "name",
+        "descriptionField": "stationCode",
+        "latField": "latitude",
+        "lngField": "longitude"
+      },
+      {
+        "id": "instrument-inventory",
+        "type": "InventoryView",
+        "title": "设备资产状态",
+        "entity": "Instrument",
+        "categoryField": "instrumentType",
+        "nameField": "assetNo",
+        "quantityField": "status",
+        "skuField": "serialNo",
+        "locationField": "station"
+      },
+      {
+        "id": "calibration-board",
+        "type": "KanbanBoard",
+        "title": "设备标校看板",
+        "entity": "CalibrationTask",
+        "actions": [
+          "create",
+          "update",
+          "review"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "instrument",
+          "calibrationType",
+          "dueDate",
+          "owner"
+        ]
+      },
+      {
+        "id": "data-qc-board",
+        "type": "KanbanBoard",
+        "title": "数据质控看板",
+        "entity": "QCReview",
+        "actions": [
+          "create",
+          "update",
+          "review"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "dataset",
+          "issueType",
+          "severity",
+          "owner"
+        ]
+      },
+      {
+        "id": "radar-scan-gallery",
+        "type": "GalleryView",
+        "title": "雷达扫描图",
+        "entity": "RadarScan",
+        "columns": 3,
+        "badgeField": "qualityFlag",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "titleField": "scanNo",
+        "coverField": "image",
+        "subtitleField": "scanTime",
+        "visibleFields": [
+          "station",
+          "coveragePct"
+        ]
+      },
+      {
+        "id": "sounding-calendar",
+        "type": "CalendarView",
+        "title": "探空任务日历",
+        "entity": "SoundingLaunch",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "titleField": "launchNo",
+        "dateField": "launchDate",
+        "colorField": "status"
+      },
+      {
+        "id": "maintenance-board",
+        "type": "KanbanBoard",
+        "title": "维护工单",
+        "entity": "MaintenanceTicket",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "instrument",
+          "issue",
+          "dueDate"
+        ]
+      },
+      {
+        "id": "met-analytics",
+        "type": "ChartView",
+        "title": "观测质量分析",
+        "charts": [
+          {
+            "id": "dataset-status",
+            "chartType": "funnel",
+            "title": "数据状态",
+            "entity": "ObservationDataset",
+            "xField": "status",
+            "aggregate": "count"
+          },
+          {
+            "id": "qc-severity",
+            "chartType": "donut",
+            "title": "质控严重度",
+            "entity": "QCReview",
+            "xField": "severity",
+            "aggregate": "count"
+          },
+          {
+            "id": "instrument-type",
+            "chartType": "bar",
+            "title": "设备类型",
+            "entity": "Instrument",
+            "xField": "instrumentType",
+            "aggregate": "count"
+          }
+        ]
+      },
+      {
+        "id": "met-audit-log",
+        "type": "LogView",
+        "title": "审计日志",
+        "entity": "AuditLog",
+        "timestampField": "createdAt",
+        "messageField": "message",
+        "levelField": "level",
+        "sourceField": "source",
+        "userField": "actor",
+        "detailField": "detail"
+      },
+      {
+        "id": "met-agent",
+        "type": "AgentPanel",
+        "title": "气象质控助手",
+        "suggestions": [
+          {
+            "id": "calibration-due",
+            "title": "整理待标校设备",
+            "description": "按设备状态和到期日期生成标校优先级",
+            "actionLabel": "查看标校"
+          },
+          {
+            "id": "qc-hotspots",
+            "title": "定位质控热点",
+            "description": "按数据集、严重度和台站汇总异常问题",
+            "actionLabel": "查看质控"
+          },
+          {
+            "id": "radar-sounding",
+            "title": "核对雷达探空任务",
+            "description": "对比雷达覆盖、探空排期和数据完整率",
+            "actionLabel": "查看任务"
+          }
+        ]
+      },
+      {
+        "id": "meteorological-station-qc--enterprise--record-highlights",
+        "type": "RecordHighlightsView",
+        "title": "Record highlights",
+        "entity": "Station",
+        "summaryFields": [
+          "name",
+          "stationCode",
+          "stationType",
+          "latitude"
+        ]
+      },
+      {
+        "id": "meteorological-station-qc--enterprise--global-search",
+        "type": "GlobalSearchView",
+        "title": "Global search",
+        "entity": "Station",
+        "summaryFields": [
+          "name",
+          "stationCode",
+          "stationType",
+          "latitude"
+        ]
+      },
+      {
+        "id": "meteorological-station-qc--enterprise--quick-action-bar",
+        "type": "QuickActionBarView",
+        "title": "Quick actions",
+        "entity": "Station",
+        "summaryFields": [
+          "name",
+          "stationCode",
+          "stationType",
+          "latitude"
+        ]
+      },
+      {
+        "id": "meteorological-station-qc--enterprise--airecord-summary",
+        "type": "AIRecordSummaryView",
+        "title": "AI record summary",
+        "entity": "Station",
+        "summaryFields": [
+          "name",
+          "stationCode",
+          "stationType",
+          "latitude"
+        ]
+      },
+      {
+        "id": "meteorological-station-qc--enterprise--approval-panel",
+        "type": "ApprovalPanelView",
+        "title": "Approval panel",
+        "entity": "Station",
+        "summaryFields": [
+          "name",
+          "stationCode",
+          "stationType",
+          "latitude"
+        ]
+      },
+      {
+        "id": "meteorological-station-qc--enterprise--bulk-edit",
+        "type": "BulkEditView",
+        "title": "Bulk edit",
+        "entity": "Station",
+        "summaryFields": [
+          "name",
+          "stationCode",
+          "stationType",
+          "latitude"
+        ]
+      },
+      {
+        "id": "meteorological-station-qc--enterprise--import-wizard",
+        "type": "ImportWizardView",
+        "title": "Import wizard",
+        "entity": "Station",
+        "summaryFields": [
+          "name",
+          "stationCode",
+          "stationType",
+          "latitude"
+        ]
+      },
+      {
+        "id": "meteorological-station-qc--enterprise--process-timeline",
+        "type": "ProcessTimelineView",
+        "title": "Process timeline",
+        "entity": "Station",
+        "summaryFields": [
+          "name",
+          "stationCode",
+          "stationType",
+          "latitude"
+        ]
+      },
+      {
+        "id": "meteorological-station-qc--enterprise--data-quality",
+        "type": "DataQualityView",
+        "title": "Data quality",
+        "entity": "Station",
+        "summaryFields": [
+          "name",
+          "stationCode",
+          "stationType",
+          "latitude"
+        ]
+      },
+      {
+        "id": "meteorological-station-qc--enterprise--quick-actions",
+        "type": "QuickActionsView",
+        "title": "Quick actions",
+        "entity": "Station",
+        "summaryFields": [
+          "name",
+          "stationCode",
+          "stationType",
+          "latitude"
+        ]
+      },
+      {
+        "id": "station-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "台站管理",
+        "entity": "Station",
+        "columns": [
+          "name",
+          "stationCode",
+          "stationType",
+          "latitude",
+          "longitude",
+          "status"
+        ],
+        "search": [
+          "name",
+          "stationCode",
+          "tenant"
+        ],
+        "filters": [
+          "stationType",
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "radar-scan-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "雷达扫描管理",
+        "entity": "RadarScan",
+        "columns": [
+          "scanNo",
+          "station",
+          "scanTime",
+          "image",
+          "coveragePct",
+          "qualityFlag"
+        ],
+        "search": [
+          "scanNo",
+          "tenant"
+        ],
+        "filters": [
+          "qualityFlag"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "sounding-launch-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "探空任务管理",
+        "entity": "SoundingLaunch",
+        "columns": [
+          "launchNo",
+          "station",
+          "launchDate",
+          "balloonType",
+          "status",
+          "tenant"
+        ],
+        "search": [
+          "launchNo",
+          "tenant"
+        ],
+        "filters": [
+          "balloonType",
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "maintenance-ticket-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "维护工单管理",
+        "entity": "MaintenanceTicket",
+        "columns": [
+          "ticketNo",
+          "instrument",
+          "issue",
+          "dueDate",
+          "status",
+          "tenant"
+        ],
+        "search": [
+          "ticketNo",
+          "issue",
+          "tenant"
+        ],
+        "filters": [
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "气象质控中心",
+        "view": "met-command-center",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "气象台站与设备服务工作台",
+        "view": "met-station-service-workspace",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "台站分布",
+        "view": "station-map",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "设备资产状态",
+        "view": "instrument-inventory",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "设备标校看板",
+        "view": "calibration-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "数据质控看板",
+        "view": "data-qc-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "雷达扫描图",
+        "view": "radar-scan-gallery",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "探空任务日历",
+        "view": "sounding-calendar",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      }
+    ]
+  }
+}

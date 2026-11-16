@@ -1,0 +1,1820 @@
+{
+  "name": "渔港拍卖结算",
+  "description": "面向渔港交易中心、海产品批发市场和冷链运营团队的渔船入港、渔获批次、分级称重、拍卖竞价、买家结算和冷链发运工作台",
+  "category": "custom",
+  "archetype": "tob-workspace",
+  "requiredKeywords": [
+    "渔港",
+    "拍卖",
+    "冰鲜",
+    "入港",
+    "渔获",
+    "结算",
+    "fish port",
+    "seafood auction",
+    "catch settlement"
+  ],
+  "keywords": [
+    "渔船",
+    "卸货",
+    "分级",
+    "称重",
+    "批次",
+    "买家",
+    "冷链",
+    "溯源",
+    "landing",
+    "grading",
+    "weighing",
+    "buyer"
+  ],
+  "prioritySignals": [
+    "渔港拍卖",
+    "冰鲜入港",
+    "渔获结算",
+    "fish port auction",
+    "seafood auction"
+  ],
+  "negativeKeywords": [
+    "港口泊位",
+    "海关查验",
+    "餐厅",
+    "水族馆",
+    "物流运输"
+  ],
+  "primaryGoals": [
+    "manage vessels, landing batches, quality grades, auction lots, buyers, settlements, and cold-chain dispatches",
+    "make seafood auction intake, grading, sale, and settlement traceable"
+  ],
+  "conversionActions": [
+    "register landing batch",
+    "open auction lot",
+    "settle buyer ledger"
+  ],
+  "modulePacks": [
+    "community",
+    "proof"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "fishing-port-auction",
+  "audience": "tob",
+  "app": {
+    "id": "fishing_port_auction",
+    "name": "渔港拍卖结算",
+    "layout": "sidebar-left",
+    "theme": "minimal",
+    "primaryColor": "#0284c7",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "FishingVessel",
+        "label": "渔船",
+        "fields": [
+          {
+            "name": "vesselNo",
+            "label": "船号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "name",
+            "label": "船名",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "captain",
+            "label": "船长",
+            "type": "text"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              "出海作业",
+              "已靠港",
+              "卸货中",
+              "已离港",
+              "已阻塞"
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "交易中心",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "vesselNo",
+        "stateField": "status"
+      },
+      {
+        "name": "LandingBatch",
+        "label": "入港批次",
+        "fields": [
+          {
+            "name": "batchNo",
+            "label": "批次号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "vessel",
+            "label": "渔船",
+            "type": "relation",
+            "relationEntity": "FishingVessel"
+          },
+          {
+            "name": "landingDate",
+            "label": "入港日期",
+            "type": "date"
+          },
+          {
+            "name": "catchPhoto",
+            "label": "渔获图片",
+            "type": "image"
+          },
+          {
+            "name": "species",
+            "label": "品种",
+            "type": "select",
+            "options": [
+              "大黄鱼",
+              "带鱼",
+              "对虾",
+              "鱿鱼",
+              "混合渔获"
+            ]
+          },
+          {
+            "name": "weightKg",
+            "label": "重量 kg",
+            "type": "number"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "已入港",
+                "label": "已入港",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "称重中",
+                "label": "称重中",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "分级中",
+                "label": "分级中",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 36
+              },
+              {
+                "value": "拍卖中",
+                "label": "拍卖中",
+                "color": "purple",
+                "category": "active",
+                "doneRatio": 54
+              },
+              {
+                "value": "已结算",
+                "label": "已结算",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "已拒收",
+                "label": "已拒收",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "已入港",
+                "to": "称重中",
+                "label": "开始称重"
+              },
+              {
+                "from": "称重中",
+                "to": "分级中",
+                "label": "进入分级"
+              },
+              {
+                "from": "分级中",
+                "to": "拍卖中",
+                "label": "上拍卖台"
+              },
+              {
+                "from": "拍卖中",
+                "to": "已结算",
+                "label": "完成结算",
+                "terminalType": "completed"
+              },
+              {
+                "from": "已入港",
+                "to": "已拒收",
+                "label": "拒收入库",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "称重中",
+                "to": "已拒收",
+                "label": "拒收入库",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "分级中",
+                "to": "已拒收",
+                "label": "拒收入库",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "拍卖中",
+                "to": "已拒收",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "交易中心",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "batchNo",
+        "stateField": "status"
+      },
+      {
+        "name": "QualityGrade",
+        "label": "质量分级",
+        "fields": [
+          {
+            "name": "gradeNo",
+            "label": "分级号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "batch",
+            "label": "入港批次",
+            "type": "relation",
+            "relationEntity": "LandingBatch"
+          },
+          {
+            "name": "grade",
+            "label": "等级",
+            "type": "select",
+            "options": [
+              "A",
+              "B",
+              "C",
+              "Hold"
+            ]
+          },
+          {
+            "name": "temperatureC",
+            "label": "冰鲜温度",
+            "type": "number"
+          },
+          {
+            "name": "freshnessScore",
+            "label": "鲜度评分",
+            "type": "number"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              "待分级",
+              "通过",
+              "暂缓",
+              "不合格"
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "交易中心",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "gradeNo",
+        "stateField": "status"
+      },
+      {
+        "name": "AuctionLot",
+        "label": "拍卖批号",
+        "fields": [
+          {
+            "name": "lotNo",
+            "label": "拍卖号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "batch",
+            "label": "入港批次",
+            "type": "relation",
+            "relationEntity": "LandingBatch"
+          },
+          {
+            "name": "startPrice",
+            "label": "起拍价（元/kg）",
+            "type": "number"
+          },
+          {
+            "name": "winningPrice",
+            "label": "成交价（元/kg）",
+            "type": "number"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "待开拍",
+                "label": "待开拍",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "竞拍中",
+                "label": "竞拍中",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "已成交",
+                "label": "已成交",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "流拍",
+                "label": "流拍",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "待开拍",
+                "to": "竞拍中",
+                "label": "开始拍卖"
+              },
+              {
+                "from": "竞拍中",
+                "to": "已成交",
+                "label": "确认成交",
+                "terminalType": "completed"
+              },
+              {
+                "from": "竞拍中",
+                "to": "流拍",
+                "label": "流拍",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "待开拍",
+                "to": "流拍",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "交易中心",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "lotNo",
+        "stateField": "status"
+      },
+      {
+        "name": "Buyer",
+        "label": "买家",
+        "fields": [
+          {
+            "name": "name",
+            "label": "买家名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "buyerNo",
+            "label": "买家编号",
+            "type": "text"
+          },
+          {
+            "name": "phone",
+            "label": "电话",
+            "type": "text"
+          },
+          {
+            "name": "creditStatus",
+            "label": "信用状态",
+            "type": "status",
+            "options": [
+              "良好",
+              "关注",
+              "冻结"
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "交易中心",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "name",
+        "stateField": "creditStatus"
+      },
+      {
+        "name": "Settlement",
+        "label": "结算单",
+        "fields": [
+          {
+            "name": "settlementNo",
+            "label": "结算号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "lot",
+            "label": "拍卖批号",
+            "type": "relation",
+            "relationEntity": "AuctionLot"
+          },
+          {
+            "name": "buyer",
+            "label": "买家",
+            "type": "relation",
+            "relationEntity": "Buyer"
+          },
+          {
+            "name": "amount",
+            "label": "金额",
+            "type": "number"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "待结算",
+                "label": "待结算",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "已出账单",
+                "label": "已出账单",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "已收款",
+                "label": "已收款",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "有争议",
+                "label": "有争议",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "待结算",
+                "to": "已出账单",
+                "label": "生成账单"
+              },
+              {
+                "from": "已出账单",
+                "to": "已收款",
+                "label": "确认收款",
+                "terminalType": "completed"
+              },
+              {
+                "from": "已出账单",
+                "to": "有争议",
+                "label": "标记争议",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "有争议",
+                "to": "已收款",
+                "label": "争议结清",
+                "terminalType": "completed"
+              },
+              {
+                "from": "待结算",
+                "to": "有争议",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "交易中心",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "settlementNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_Settlement_approval_policy",
+            "label": "结算单审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_Settlement_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "ColdChainDispatch",
+        "label": "冷链发运",
+        "fields": [
+          {
+            "name": "dispatchNo",
+            "label": "发运号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "batch",
+            "label": "入港批次",
+            "type": "relation",
+            "relationEntity": "LandingBatch"
+          },
+          {
+            "name": "vehicleNo",
+            "label": "冷链车牌",
+            "type": "text"
+          },
+          {
+            "name": "destination",
+            "label": "目的地",
+            "type": "text"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              "待发运",
+              "装车中",
+              "运输中",
+              "已送达",
+              "异常"
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "交易中心",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "dispatchNo",
+        "stateField": "status"
+      },
+      {
+        "name": "AuditLog",
+        "label": "审计日志",
+        "fields": [
+          {
+            "name": "message",
+            "label": "事件",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "level",
+            "label": "级别",
+            "type": "status",
+            "options": [
+              "info",
+              "warn",
+              "error"
+            ]
+          },
+          {
+            "name": "actor",
+            "label": "操作者",
+            "type": "user"
+          },
+          {
+            "name": "source",
+            "label": "来源",
+            "type": "select",
+            "options": [
+              "landing",
+              "grading",
+              "auction",
+              "settlement",
+              "dispatch"
+            ]
+          },
+          {
+            "name": "detail",
+            "label": "详情",
+            "type": "richText"
+          },
+          {
+            "name": "tenant",
+            "label": "交易中心",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "createdAt",
+            "label": "发生时间",
+            "type": "createdTime"
+          }
+        ],
+        "primaryField": "message",
+        "stateField": "level"
+      }
+    ],
+    "relationships": [
+      {
+        "sourceEntity": "LandingBatch",
+        "sourceField": "vessel",
+        "targetEntity": "FishingVessel",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "QualityGrade",
+        "sourceField": "batch",
+        "targetEntity": "LandingBatch",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "AuctionLot",
+        "sourceField": "batch",
+        "targetEntity": "LandingBatch",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "Settlement",
+        "sourceField": "lot",
+        "targetEntity": "AuctionLot",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "Settlement",
+        "sourceField": "buyer",
+        "targetEntity": "Buyer",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "ColdChainDispatch",
+        "sourceField": "batch",
+        "targetEntity": "LandingBatch",
+        "type": "relation"
+      }
+    ],
+    "actions": [
+      {
+        "entity": "Settlement",
+        "id": "submit_Settlement_approval_policy",
+        "label": "结算单审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_Settlement_approval_policy"
+      }
+    ],
+    "queries": [],
+    "roles": {
+      "defaultRole": "operator",
+      "roles": {
+        "admin": {
+          "label": "管理员",
+          "access": "*"
+        },
+        "manager": {
+          "label": "经理",
+          "entities": {
+            "FishingVessel": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "LandingBatch": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "QualityGrade": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuctionLot": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "Buyer": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "Settlement": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ColdChainDispatch": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "operator": {
+          "label": "业务人员",
+          "entities": {
+            "FishingVessel": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "LandingBatch": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "QualityGrade": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "AuctionLot": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "Buyer": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "Settlement": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "ColdChainDispatch": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "AuditLog": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            }
+          }
+        },
+        "auditor": {
+          "label": "审计员",
+          "entities": {
+            "FishingVessel": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "LandingBatch": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "QualityGrade": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "AuctionLot": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "Buyer": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "Settlement": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "ColdChainDispatch": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "tenant_admin": {
+          "label": "租户管理员",
+          "entities": {
+            "FishingVessel": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "LandingBatch": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "QualityGrade": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuctionLot": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "Buyer": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "Settlement": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ColdChainDispatch": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "super_admin": {
+          "label": "超级管理员",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "FishingVessel_tenant_scope": {
+          "type": "sharing",
+          "entity": "FishingVessel",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "LandingBatch_tenant_scope": {
+          "type": "sharing",
+          "entity": "LandingBatch",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "QualityGrade_tenant_scope": {
+          "type": "sharing",
+          "entity": "QualityGrade",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "AuctionLot_tenant_scope": {
+          "type": "sharing",
+          "entity": "AuctionLot",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "Buyer_tenant_scope": {
+          "type": "sharing",
+          "entity": "Buyer",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "Settlement_tenant_scope": {
+          "type": "sharing",
+          "entity": "Settlement",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "ColdChainDispatch_tenant_scope": {
+          "type": "sharing",
+          "entity": "ColdChainDispatch",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "AuditLog_tenant_scope": {
+          "type": "sharing",
+          "entity": "AuditLog",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        }
+      },
+      "assignment": {
+        "AuditLog_assign_current_user": {
+          "type": "assignment",
+          "label": "审计日志 owner assignment",
+          "entity": "AuditLog",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "actor": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {
+        "fishport-audit-log_admin_visibility": {
+          "type": "visibility",
+          "label": "审计日志 visibility",
+          "roles": [
+            "admin"
+          ],
+          "condition": "user.role == \"admin\"",
+          "effect": {
+            "view": "fishport-audit-log",
+            "visible": true
+          }
+        }
+      },
+      "approval": {
+        "Settlement_approval_policy": {
+          "type": "approval",
+          "label": "结算单审批规则",
+          "entity": "Settlement",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "triggerStates": [
+              "待结算"
+            ]
+          }
+        }
+      },
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_AuditLog_assign_current_user",
+        "label": "审计日志 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "AuditLog",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "actor": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_Settlement_approval_policy",
+        "label": "结算单 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "Settlement",
+          "actionId": "submit_Settlement_approval_policy",
+          "label": "结算单 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_Settlement_approval_policy",
+            "policyId": "policy_Settlement_approval_policy",
+            "requiredApprovals": 1
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "fishport-command-center",
+        "type": "CompositeView",
+        "title": "渔港交易中心",
+        "children": [
+          {
+            "inline": {
+              "id": "catch-landing-gallery",
+              "type": "GalleryView",
+              "title": "渔获图片与入港批次",
+              "entity": "LandingBatch",
+              "columns": 2,
+              "badgeField": "status",
+              "titleField": "batchNo",
+              "coverField": "catchPhoto",
+              "subtitleField": "species",
+              "visibleFields": [
+                "vessel",
+                "landingDate",
+                "weightKg"
+              ]
+            }
+          },
+          {
+            "viewId": "auction-board"
+          },
+          {
+            "inline": {
+              "id": "fishport-release-tracker",
+              "type": "ReleaseTrackerView",
+              "title": "拍卖批次成交追踪",
+              "entity": "AuctionLot",
+              "summaryFields": [
+                "batch",
+                "tenant"
+              ],
+              "valueField": "winningPrice",
+              "sourceField": "batch",
+              "subjectField": "lotNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "fishport-kpi",
+              "type": "StatsGridView",
+              "title": "拍卖与结算指标",
+              "entity": "LandingBatch",
+              "columns": 3,
+              "stats": [
+                {
+                  "label": "入港批次",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "ship"
+                },
+                {
+                  "label": "拍卖批号",
+                  "entity": "AuctionLot",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "gavel"
+                },
+                {
+                  "label": "结算金额",
+                  "entity": "Settlement",
+                  "field": "amount",
+                  "aggregation": "sum",
+                  "format": "currency",
+                  "icon": "receipt"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "fishport-approval-center",
+              "type": "ApprovalCenterView",
+              "title": "结算审批中心",
+              "entity": "Settlement",
+              "summaryFields": [
+                "lot",
+                "tenant"
+              ],
+              "groupField": "lot",
+              "valueField": "amount",
+              "sourceField": "buyer",
+              "subjectField": "settlementNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "fishport-risk-radar",
+              "type": "RiskRadarView",
+              "title": "水产品质风险",
+              "entity": "QualityGrade",
+              "summaryFields": [
+                "temperatureC",
+                "tenant"
+              ],
+              "priorityField": "grade",
+              "metricField": "freshnessScore",
+              "categoryField": "grade",
+              "sourceField": "batch",
+              "subjectField": "gradeNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "fishport-tabs",
+              "type": "TabContainerView",
+              "title": "交易对象",
+              "tabs": [
+                {
+                  "label": "渔船",
+                  "icon": "ship",
+                  "inline": {
+                    "id": "vessel-list",
+                    "type": "EntityList",
+                    "title": "渔船台账",
+                    "entity": "FishingVessel",
+                    "columns": [
+                      "vesselNo",
+                      "name",
+                      "captain",
+                      "status"
+                    ],
+                    "filters": [
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "入港",
+                  "icon": "anchor",
+                  "inline": {
+                    "id": "landing-batch-list",
+                    "type": "EntityList",
+                    "title": "入港批次",
+                    "entity": "LandingBatch",
+                    "columns": [
+                      "batchNo",
+                      "vessel",
+                      "landingDate",
+                      "species",
+                      "weightKg",
+                      "status"
+                    ],
+                    "filters": [
+                      "species",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "export"
+                    ]
+                  }
+                },
+                {
+                  "label": "拍卖",
+                  "icon": "gavel",
+                  "inline": {
+                    "id": "auction-lot-list",
+                    "type": "EntityList",
+                    "title": "拍卖批号",
+                    "entity": "AuctionLot",
+                    "columns": [
+                      "lotNo",
+                      "batch",
+                      "startPrice",
+                      "winningPrice",
+                      "status"
+                    ],
+                    "filters": [
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "结算",
+                  "icon": "receipt",
+                  "inline": {
+                    "id": "settlement-list",
+                    "type": "EntityList",
+                    "title": "结算单",
+                    "entity": "Settlement",
+                    "columns": [
+                      "settlementNo",
+                      "lot",
+                      "buyer",
+                      "amount",
+                      "status"
+                    ],
+                    "filters": [
+                      "status",
+                      "buyer"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "export"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "landing-calendar",
+        "type": "CalendarView",
+        "title": "入港卸货日历",
+        "entity": "LandingBatch",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "titleField": "batchNo",
+        "dateField": "landingDate",
+        "colorField": "status"
+      },
+      {
+        "id": "grading-board",
+        "type": "KanbanBoard",
+        "title": "分级称重看板",
+        "entity": "LandingBatch",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "vessel",
+          "species",
+          "weightKg"
+        ]
+      },
+      {
+        "id": "auction-board",
+        "type": "KanbanBoard",
+        "title": "拍卖竞价看板",
+        "entity": "AuctionLot",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "batch",
+          "startPrice",
+          "winningPrice"
+        ]
+      },
+      {
+        "id": "buyer-directory",
+        "type": "EntityList",
+        "title": "买家名录",
+        "entity": "Buyer",
+        "columns": [
+          "name",
+          "buyerNo",
+          "phone",
+          "creditStatus"
+        ],
+        "filters": [
+          "creditStatus"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "settlement-ledger",
+        "type": "KanbanBoard",
+        "title": "买家结算台账",
+        "entity": "Settlement",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "lot",
+          "buyer",
+          "amount"
+        ]
+      },
+      {
+        "id": "cold-chain-board",
+        "type": "KanbanBoard",
+        "title": "冷链发运看板",
+        "entity": "ColdChainDispatch",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "batch",
+          "vehicleNo",
+          "destination"
+        ]
+      },
+      {
+        "id": "fishport-analytics",
+        "type": "ChartView",
+        "title": "交易分析",
+        "charts": [
+          {
+            "id": "species-weight",
+            "chartType": "bar",
+            "title": "品种重量",
+            "entity": "LandingBatch",
+            "xField": "species",
+            "yField": "weightKg",
+            "aggregate": "sum"
+          },
+          {
+            "id": "settlement-status",
+            "chartType": "bar",
+            "title": "结算状态",
+            "entity": "Settlement",
+            "xField": "status",
+            "yField": "settlementNo",
+            "aggregate": "count"
+          }
+        ]
+      },
+      {
+        "id": "fishport-audit-log",
+        "type": "LogView",
+        "title": "审计日志",
+        "entity": "AuditLog",
+        "timestampField": "createdAt",
+        "messageField": "message",
+        "levelField": "level",
+        "sourceField": "source",
+        "userField": "actor",
+        "detailField": "detail"
+      },
+      {
+        "id": "fishport-agent",
+        "type": "AgentPanel",
+        "title": "渔港交易助手",
+        "suggestions": [
+          {
+            "id": "landing-queue",
+            "title": "整理入港队列",
+            "description": "按渔船、品种和称重状态生成卸货顺序",
+            "actionLabel": "查看入港"
+          },
+          {
+            "id": "auction-lots",
+            "title": "准备拍卖批号",
+            "description": "把已分级批次转成拍卖批号并检查起拍价",
+            "actionLabel": "查看拍卖"
+          },
+          {
+            "id": "settlement-risk",
+            "title": "检查结算风险",
+            "description": "找出未付款、争议结算和信用冻结买家",
+            "actionLabel": "查看结算"
+          }
+        ]
+      },
+      {
+        "id": "fishing-port-auction--enterprise--record-highlights",
+        "type": "RecordHighlightsView",
+        "title": "Record highlights",
+        "entity": "FishingVessel",
+        "summaryFields": [
+          "vesselNo",
+          "name",
+          "captain",
+          "status"
+        ]
+      },
+      {
+        "id": "fishing-port-auction--enterprise--global-search",
+        "type": "GlobalSearchView",
+        "title": "Global search",
+        "entity": "FishingVessel",
+        "summaryFields": [
+          "vesselNo",
+          "name",
+          "captain",
+          "status"
+        ]
+      },
+      {
+        "id": "fishing-port-auction--enterprise--quick-action-bar",
+        "type": "QuickActionBarView",
+        "title": "Quick actions",
+        "entity": "FishingVessel",
+        "summaryFields": [
+          "vesselNo",
+          "name",
+          "captain",
+          "status"
+        ]
+      },
+      {
+        "id": "fishing-port-auction--enterprise--airecord-summary",
+        "type": "AIRecordSummaryView",
+        "title": "AI record summary",
+        "entity": "FishingVessel",
+        "summaryFields": [
+          "vesselNo",
+          "name",
+          "captain",
+          "status"
+        ]
+      },
+      {
+        "id": "fishing-port-auction--enterprise--approval-panel",
+        "type": "ApprovalPanelView",
+        "title": "Approval panel",
+        "entity": "FishingVessel",
+        "summaryFields": [
+          "vesselNo",
+          "name",
+          "captain",
+          "status"
+        ]
+      },
+      {
+        "id": "fishing-port-auction--enterprise--bulk-edit",
+        "type": "BulkEditView",
+        "title": "Bulk edit",
+        "entity": "FishingVessel",
+        "summaryFields": [
+          "vesselNo",
+          "name",
+          "captain",
+          "status"
+        ]
+      },
+      {
+        "id": "fishing-port-auction--enterprise--import-wizard",
+        "type": "ImportWizardView",
+        "title": "Import wizard",
+        "entity": "FishingVessel",
+        "summaryFields": [
+          "vesselNo",
+          "name",
+          "captain",
+          "status"
+        ]
+      },
+      {
+        "id": "fishing-port-auction--enterprise--process-timeline",
+        "type": "ProcessTimelineView",
+        "title": "Process timeline",
+        "entity": "FishingVessel",
+        "summaryFields": [
+          "vesselNo",
+          "name",
+          "captain",
+          "status"
+        ]
+      },
+      {
+        "id": "fishing-port-auction--enterprise--data-quality",
+        "type": "DataQualityView",
+        "title": "Data quality",
+        "entity": "FishingVessel",
+        "summaryFields": [
+          "vesselNo",
+          "name",
+          "captain",
+          "status"
+        ]
+      },
+      {
+        "id": "fishing-port-auction--enterprise--quick-actions",
+        "type": "QuickActionsView",
+        "title": "Quick actions",
+        "entity": "FishingVessel",
+        "summaryFields": [
+          "vesselNo",
+          "name",
+          "captain",
+          "status"
+        ]
+      },
+      {
+        "id": "quality-grade-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "质量分级管理",
+        "entity": "QualityGrade",
+        "columns": [
+          "gradeNo",
+          "batch",
+          "grade",
+          "temperatureC",
+          "freshnessScore",
+          "status"
+        ],
+        "search": [
+          "gradeNo",
+          "tenant"
+        ],
+        "filters": [
+          "grade",
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "cold-chain-dispatch-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "冷链发运管理",
+        "entity": "ColdChainDispatch",
+        "columns": [
+          "dispatchNo",
+          "batch",
+          "vehicleNo",
+          "destination",
+          "status",
+          "tenant"
+        ],
+        "search": [
+          "dispatchNo",
+          "vehicleNo",
+          "destination",
+          "tenant"
+        ],
+        "filters": [
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "渔港交易中心",
+        "view": "fishport-command-center",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "入港卸货日历",
+        "view": "landing-calendar",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "分级称重看板",
+        "view": "grading-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "拍卖竞价看板",
+        "view": "auction-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "买家名录",
+        "view": "buyer-directory",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "买家结算台账",
+        "view": "settlement-ledger",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "冷链发运看板",
+        "view": "cold-chain-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "交易分析",
+        "view": "fishport-analytics",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      }
+    ]
+  }
+}

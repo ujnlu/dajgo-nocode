@@ -1,0 +1,1978 @@
+{
+  "name": "机场地服保障",
+  "description": "面向机场地服公司、航司站坪保障和行李装卸团队的航班过站、机位、保障任务、行李、加油和延误复盘工作台",
+  "category": "custom",
+  "archetype": "tob-scheduler",
+  "requiredKeywords": [
+    "机场",
+    "地服",
+    "航班保障",
+    "过站",
+    "机位",
+    "行李",
+    "加油",
+    "airport ground",
+    "ground handling",
+    "turnaround",
+    "baggage"
+  ],
+  "keywords": [
+    "站坪",
+    "廊桥",
+    "登机口",
+    "清洁",
+    "配餐",
+    "拖车",
+    "延误代码",
+    "放行",
+    "gate stand",
+    "ramp",
+    "fuel order",
+    "delay code",
+    "service task",
+    "航班保障分钟刻度环联动机位、行李、加油与放行"
+  ],
+  "prioritySignals": [
+    "机场地服",
+    "航班保障",
+    "航班过站",
+    "ground handling",
+    "turnaround"
+  ],
+  "negativeKeywords": [
+    "港口泊位",
+    "铁路车辆段",
+    "旅游预订",
+    "物流运输",
+    "酒店民宿"
+  ],
+  "primaryGoals": [
+    "coordinate flight turnaround plans, gate stands, ground crews, service tasks, baggage batches, fuel orders, and delay codes",
+    "keep airport ground handling milestones and delay evidence visible before aircraft departure"
+  ],
+  "conversionActions": [
+    "dispatch service task",
+    "clear baggage batch",
+    "close delay review"
+  ],
+  "modulePacks": [
+    "booking",
+    "proof"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "airport-ground-handling",
+  "audience": "tob",
+  "app": {
+    "id": "airport_ground_handling",
+    "name": "机场地服保障",
+    "layout": "mixed",
+    "theme": "dark",
+    "primaryColor": "#0284c7",
+    "locale": "zh-CN",
+    "currency": "CNY",
+    "timezone": "Asia/Shanghai",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "GateStand",
+        "label": "机位",
+        "fields": [
+          {
+            "name": "standNo",
+            "label": "机位号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "terminal",
+            "label": "航站楼",
+            "type": "select",
+            "options": [
+              "T1",
+              "T2",
+              "Satellite"
+            ]
+          },
+          {
+            "name": "standType",
+            "label": "机位类型",
+            "type": "select",
+            "options": [
+              "Bridge",
+              "Remote",
+              "Cargo"
+            ]
+          },
+          {
+            "name": "latitude",
+            "label": "纬度",
+            "type": "number"
+          },
+          {
+            "name": "longitude",
+            "label": "经度",
+            "type": "number"
+          },
+          {
+            "name": "tenant",
+            "label": "地服公司",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "standNo"
+      },
+      {
+        "name": "FlightTurnaround",
+        "label": "航班过站",
+        "fields": [
+          {
+            "name": "flightNo",
+            "label": "航班号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "stand",
+            "label": "机位",
+            "type": "relation",
+            "relationEntity": "GateStand"
+          },
+          {
+            "name": "arrivalTime",
+            "label": "到港时间",
+            "type": "date"
+          },
+          {
+            "name": "departureTime",
+            "label": "离港时间",
+            "type": "date"
+          },
+          {
+            "name": "aircraftType",
+            "label": "机型",
+            "type": "text"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Scheduled",
+                "label": "Scheduled",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "On block",
+                "label": "On block",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Servicing",
+                "label": "Servicing",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Ready",
+                "label": "Ready",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Delayed",
+                "label": "Delayed",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Scheduled",
+                "to": "On block",
+                "label": "飞机到位"
+              },
+              {
+                "from": "On block",
+                "to": "Servicing",
+                "label": "开始保障"
+              },
+              {
+                "from": "Servicing",
+                "to": "Ready",
+                "label": "保障完成",
+                "terminalType": "completed"
+              },
+              {
+                "from": "On block",
+                "to": "Delayed",
+                "label": "登记延误",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Servicing",
+                "to": "Delayed",
+                "label": "登记延误",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Scheduled",
+                "to": "Delayed",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "地服公司",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "flightNo",
+        "stateField": "status"
+      },
+      {
+        "name": "GroundCrew",
+        "label": "保障班组",
+        "fields": [
+          {
+            "name": "name",
+            "label": "班组名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "crewLead",
+            "label": "班组长",
+            "type": "text"
+          },
+          {
+            "name": "specialty",
+            "label": "专业",
+            "type": "select",
+            "options": [
+              "Ramp",
+              "Baggage",
+              "Cabin cleaning",
+              "Catering",
+              "Fuel"
+            ]
+          },
+          {
+            "name": "shift",
+            "label": "班次",
+            "type": "select",
+            "options": [
+              "Day",
+              "Evening",
+              "Night"
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "地服公司",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "name"
+      },
+      {
+        "name": "ServiceTask",
+        "label": "保障任务",
+        "fields": [
+          {
+            "name": "taskNo",
+            "label": "任务号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "turnaround",
+            "label": "航班过站",
+            "type": "relation",
+            "relationEntity": "FlightTurnaround"
+          },
+          {
+            "name": "crew",
+            "label": "保障班组",
+            "type": "relation",
+            "relationEntity": "GroundCrew"
+          },
+          {
+            "name": "taskType",
+            "label": "任务类型",
+            "type": "select",
+            "options": [
+              "Chocks",
+              "Cleaning",
+              "Catering",
+              "GPU",
+              "Pushback",
+              "Water service"
+            ]
+          },
+          {
+            "name": "plannedTime",
+            "label": "计划时间",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Queued",
+                "label": "Queued",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Dispatched",
+                "label": "Dispatched",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Working",
+                "label": "Working",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Done",
+                "label": "Done",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Missed",
+                "label": "Missed",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Queued",
+                "to": "Dispatched",
+                "label": "派发任务"
+              },
+              {
+                "from": "Dispatched",
+                "to": "Working",
+                "label": "到位作业"
+              },
+              {
+                "from": "Working",
+                "to": "Done",
+                "label": "完成保障",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Queued",
+                "to": "Missed",
+                "label": "任务超时",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Dispatched",
+                "to": "Missed",
+                "label": "任务超时",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Working",
+                "to": "Missed",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "地服公司",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "taskNo",
+        "stateField": "status"
+      },
+      {
+        "name": "BaggageBatch",
+        "label": "行李批次",
+        "fields": [
+          {
+            "name": "batchNo",
+            "label": "批次号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "turnaround",
+            "label": "航班过站",
+            "type": "relation",
+            "relationEntity": "FlightTurnaround"
+          },
+          {
+            "name": "pieces",
+            "label": "件数",
+            "type": "number"
+          },
+          {
+            "name": "belt",
+            "label": "行李转盘",
+            "type": "text"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Expected",
+                "label": "Expected",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Unloading",
+                "label": "Unloading",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Loaded",
+                "label": "Loaded",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Short shipped",
+                "label": "Short shipped",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Expected",
+                "to": "Unloading",
+                "label": "开始装卸"
+              },
+              {
+                "from": "Unloading",
+                "to": "Loaded",
+                "label": "装卸完成",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Unloading",
+                "to": "Short shipped",
+                "label": "登记少装",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Expected",
+                "to": "Short shipped",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "地服公司",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "batchNo",
+        "stateField": "status"
+      },
+      {
+        "name": "FuelOrder",
+        "label": "加油单",
+        "fields": [
+          {
+            "name": "orderNo",
+            "label": "加油单号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "turnaround",
+            "label": "航班过站",
+            "type": "relation",
+            "relationEntity": "FlightTurnaround"
+          },
+          {
+            "name": "volumeLiter",
+            "label": "加油量 L",
+            "type": "number"
+          },
+          {
+            "name": "truckNo",
+            "label": "油车号",
+            "type": "text"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Requested",
+                "label": "Requested",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Truck assigned",
+                "label": "Truck assigned",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Fueling",
+                "label": "Fueling",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 60
+              },
+              {
+                "value": "Confirmed",
+                "label": "Confirmed",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Requested",
+                "to": "Truck assigned",
+                "label": "分配油车"
+              },
+              {
+                "from": "Truck assigned",
+                "to": "Fueling",
+                "label": "开始加油"
+              },
+              {
+                "from": "Fueling",
+                "to": "Confirmed",
+                "label": "确认加油",
+                "terminalType": "completed"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "地服公司",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "orderNo",
+        "stateField": "status"
+      },
+      {
+        "name": "DelayCode",
+        "label": "延误代码",
+        "fields": [
+          {
+            "name": "code",
+            "label": "代码",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "turnaround",
+            "label": "航班过站",
+            "type": "relation",
+            "relationEntity": "FlightTurnaround"
+          },
+          {
+            "name": "minutes",
+            "label": "延误分钟",
+            "type": "number"
+          },
+          {
+            "name": "category",
+            "label": "类别",
+            "type": "select",
+            "options": [
+              "Carrier",
+              "Ramp handling",
+              "Baggage",
+              "Fuel",
+              "Weather"
+            ]
+          },
+          {
+            "name": "note",
+            "label": "说明",
+            "type": "richText"
+          },
+          {
+            "name": "tenant",
+            "label": "地服公司",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "code"
+      },
+      {
+        "name": "AuditLog",
+        "label": "审计日志",
+        "fields": [
+          {
+            "name": "message",
+            "label": "事件",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "level",
+            "label": "级别",
+            "type": "status",
+            "options": [
+              "info",
+              "warn",
+              "error"
+            ]
+          },
+          {
+            "name": "actor",
+            "label": "操作者",
+            "type": "user"
+          },
+          {
+            "name": "source",
+            "label": "来源",
+            "type": "select",
+            "options": [
+              "turnaround",
+              "service",
+              "baggage",
+              "fuel",
+              "delay"
+            ]
+          },
+          {
+            "name": "detail",
+            "label": "详情",
+            "type": "richText"
+          },
+          {
+            "name": "tenant",
+            "label": "地服公司",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "createdAt",
+            "label": "发生时间",
+            "type": "createdTime"
+          }
+        ],
+        "primaryField": "message",
+        "stateField": "level"
+      }
+    ],
+    "relationships": [
+      {
+        "sourceEntity": "FlightTurnaround",
+        "sourceField": "stand",
+        "targetEntity": "GateStand",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "ServiceTask",
+        "sourceField": "turnaround",
+        "targetEntity": "FlightTurnaround",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "ServiceTask",
+        "sourceField": "crew",
+        "targetEntity": "GroundCrew",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "BaggageBatch",
+        "sourceField": "turnaround",
+        "targetEntity": "FlightTurnaround",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "FuelOrder",
+        "sourceField": "turnaround",
+        "targetEntity": "FlightTurnaround",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "DelayCode",
+        "sourceField": "turnaround",
+        "targetEntity": "FlightTurnaround",
+        "type": "relation"
+      }
+    ],
+    "actions": [],
+    "queries": [],
+    "roles": {
+      "defaultRole": "operator",
+      "roles": {
+        "admin": {
+          "label": "管理员",
+          "access": "*"
+        },
+        "manager": {
+          "label": "经理",
+          "entities": {
+            "GateStand": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "FlightTurnaround": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false,
+              "transitions": true
+            },
+            "GroundCrew": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ServiceTask": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false,
+              "transitions": true
+            },
+            "BaggageBatch": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false,
+              "transitions": true
+            },
+            "FuelOrder": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false,
+              "transitions": true
+            },
+            "DelayCode": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "operator": {
+          "label": "业务人员",
+          "entities": {
+            "GateStand": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "FlightTurnaround": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false,
+              "transitions": true
+            },
+            "GroundCrew": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "ServiceTask": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false,
+              "transitions": true
+            },
+            "BaggageBatch": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false,
+              "transitions": true
+            },
+            "FuelOrder": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false,
+              "transitions": true
+            },
+            "DelayCode": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "AuditLog": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            }
+          }
+        },
+        "auditor": {
+          "label": "审计员",
+          "entities": {
+            "GateStand": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "FlightTurnaround": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false,
+              "transitions": false
+            },
+            "GroundCrew": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "ServiceTask": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false,
+              "transitions": false
+            },
+            "BaggageBatch": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false,
+              "transitions": false
+            },
+            "FuelOrder": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false,
+              "transitions": false
+            },
+            "DelayCode": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "tenant_admin": {
+          "label": "租户管理员",
+          "entities": {
+            "GateStand": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "FlightTurnaround": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false,
+              "transitions": true
+            },
+            "GroundCrew": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ServiceTask": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false,
+              "transitions": true
+            },
+            "BaggageBatch": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false,
+              "transitions": true
+            },
+            "FuelOrder": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false,
+              "transitions": true
+            },
+            "DelayCode": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "super_admin": {
+          "label": "超级管理员",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "GateStand_tenant_scope": {
+          "type": "sharing",
+          "entity": "GateStand",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "FlightTurnaround_tenant_scope": {
+          "type": "sharing",
+          "entity": "FlightTurnaround",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "GroundCrew_tenant_scope": {
+          "type": "sharing",
+          "entity": "GroundCrew",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "ServiceTask_tenant_scope": {
+          "type": "sharing",
+          "entity": "ServiceTask",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "BaggageBatch_tenant_scope": {
+          "type": "sharing",
+          "entity": "BaggageBatch",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "FuelOrder_tenant_scope": {
+          "type": "sharing",
+          "entity": "FuelOrder",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "DelayCode_tenant_scope": {
+          "type": "sharing",
+          "entity": "DelayCode",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "AuditLog_tenant_scope": {
+          "type": "sharing",
+          "entity": "AuditLog",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        }
+      },
+      "assignment": {
+        "AuditLog_assign_current_user": {
+          "type": "assignment",
+          "label": "审计日志 owner assignment",
+          "entity": "AuditLog",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "actor": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {
+        "airport-audit-log_admin_visibility": {
+          "type": "visibility",
+          "label": "审计日志 visibility",
+          "roles": [
+            "admin"
+          ],
+          "condition": "user.role == \"admin\"",
+          "effect": {
+            "view": "airport-audit-log",
+            "visible": true
+          }
+        }
+      },
+      "approval": {},
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_AuditLog_assign_current_user",
+        "label": "审计日志 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "AuditLog",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "actor": "$user.id"
+            }
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "airport-command-center",
+        "type": "CompositeView",
+        "title": "地服保障中心",
+        "children": [
+          {
+            "inline": {
+              "id": "airport-kpi",
+              "type": "StatsGridView",
+              "title": "过站指标",
+              "entity": "FlightTurnaround",
+              "columns": 3,
+              "stats": [
+                {
+                  "label": "航班过站",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "plane"
+                },
+                {
+                  "label": "保障任务",
+                  "entity": "ServiceTask",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "clipboard-check"
+                },
+                {
+                  "label": "行李批次",
+                  "entity": "BaggageBatch",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "luggage"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "airport-sla-monitor",
+              "type": "SLAMonitorView",
+              "title": "离港保障 SLA",
+              "entity": "FlightTurnaround",
+              "summaryFields": [
+                "stand",
+                "aircraftType",
+                "tenant"
+              ],
+              "descriptionField": "aircraftType",
+              "dateField": "arrivalTime",
+              "dueField": "departureTime",
+              "categoryField": "stand",
+              "subjectField": "flightNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "airport-task-triage",
+              "type": "TaskTriageView",
+              "title": "保障任务分流",
+              "entity": "ServiceTask",
+              "summaryFields": [
+                "crew",
+                "turnaround",
+                "tenant"
+              ],
+              "descriptionField": "taskType",
+              "dueField": "plannedTime",
+              "groupField": "turnaround",
+              "categoryField": "taskType",
+              "subjectField": "taskNo",
+              "statusField": "status",
+              "ownerField": "crew"
+            }
+          },
+          {
+            "inline": {
+              "id": "airport-resource-utilization",
+              "type": "ResourceUtilizationView",
+              "title": "保障班组利用率",
+              "entity": "GroundCrew",
+              "summaryFields": [
+                "shift",
+                "tenant"
+              ],
+              "groupField": "shift",
+              "categoryField": "specialty",
+              "subjectField": "name",
+              "ownerField": "crewLead"
+            }
+          },
+          {
+            "inline": {
+              "id": "airport-tabs",
+              "type": "TabContainerView",
+              "title": "保障对象",
+              "tabs": [
+                {
+                  "label": "航班",
+                  "icon": "plane",
+                  "inline": {
+                    "id": "turnaround-list",
+                    "type": "EntityList",
+                    "title": "航班过站",
+                    "entity": "FlightTurnaround",
+                    "columns": [
+                      "flightNo",
+                      "stand",
+                      "arrivalTime",
+                      "departureTime",
+                      "status"
+                    ],
+                    "filters": [
+                      "status",
+                      "stand"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "任务",
+                  "icon": "clipboard-check",
+                  "inline": {
+                    "id": "service-task-list",
+                    "type": "EntityList",
+                    "title": "保障任务",
+                    "entity": "ServiceTask",
+                    "columns": [
+                      "taskNo",
+                      "turnaround",
+                      "crew",
+                      "taskType",
+                      "status"
+                    ],
+                    "filters": [
+                      "status",
+                      "taskType"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "行李",
+                  "icon": "luggage",
+                  "inline": {
+                    "id": "baggage-list",
+                    "type": "EntityList",
+                    "title": "行李批次",
+                    "entity": "BaggageBatch",
+                    "columns": [
+                      "batchNo",
+                      "turnaround",
+                      "pieces",
+                      "belt",
+                      "status"
+                    ],
+                    "filters": [
+                      "status",
+                      "belt"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "延误",
+                  "icon": "timer-reset",
+                  "inline": {
+                    "id": "delay-code-list",
+                    "type": "EntityList",
+                    "title": "延误代码",
+                    "entity": "DelayCode",
+                    "columns": [
+                      "code",
+                      "turnaround",
+                      "minutes",
+                      "category"
+                    ],
+                    "filters": [
+                      "category"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "export"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "airport-service-workspace",
+        "type": "CompositeView",
+        "title": "航班客户与地服保障工作台",
+        "children": [
+          {
+            "inline": {
+              "id": "airport-customer-360",
+              "type": "Customer360View",
+              "title": "航班过站 360",
+              "entity": "FlightTurnaround",
+              "summaryFields": [
+                "aircraftType",
+                "tenant"
+              ],
+              "dateField": "arrivalTime",
+              "dueField": "departureTime",
+              "sourceField": "stand",
+              "subjectField": "flightNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "airport-account-plan",
+              "type": "AccountPlanView",
+              "title": "航班保障计划",
+              "entity": "FlightTurnaround",
+              "summaryFields": [
+                "aircraftType",
+                "tenant"
+              ],
+              "dateField": "arrivalTime",
+              "dueField": "departureTime",
+              "sourceField": "stand",
+              "subjectField": "flightNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "airport-customer-success",
+              "type": "CustomerSuccessView",
+              "title": "地服任务健康度",
+              "entity": "ServiceTask",
+              "summaryFields": [
+                "tenant"
+              ],
+              "dateField": "plannedTime",
+              "categoryField": "taskType",
+              "sourceField": "turnaround",
+              "subjectField": "taskNo",
+              "statusField": "status",
+              "ownerField": "crew"
+            }
+          },
+          {
+            "inline": {
+              "id": "airport-sales-cadence",
+              "type": "SalesCadenceView",
+              "title": "航班保障节奏",
+              "entity": "ServiceTask",
+              "summaryFields": [
+                "tenant"
+              ],
+              "dateField": "plannedTime",
+              "categoryField": "taskType",
+              "sourceField": "turnaround",
+              "subjectField": "taskNo",
+              "statusField": "status",
+              "ownerField": "crew"
+            }
+          },
+          {
+            "inline": {
+              "id": "airport-service-console",
+              "type": "ServiceConsoleView",
+              "title": "航油保障服务台",
+              "entity": "FuelOrder",
+              "summaryFields": [
+                "tenant"
+              ],
+              "targetField": "truckNo",
+              "valueField": "volumeLiter",
+              "sourceField": "turnaround",
+              "subjectField": "orderNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "airport-contact-relationship",
+              "type": "ContactRelationshipView",
+              "title": "地服班组关系",
+              "entity": "GroundCrew",
+              "summaryFields": [
+                "tenant"
+              ],
+              "targetField": "crewLead",
+              "groupField": "shift",
+              "categoryField": "specialty",
+              "sourceField": "crewLead",
+              "subjectField": "name"
+            }
+          },
+          {
+            "inline": {
+              "id": "airport-territory-board",
+              "type": "TerritoryBoardView",
+              "title": "机场机位版图",
+              "entity": "GateStand",
+              "summaryFields": [
+                "latitude",
+                "longitude",
+                "tenant"
+              ],
+              "groupField": "standType",
+              "categoryField": "terminal",
+              "subjectField": "standNo"
+            }
+          },
+          {
+            "inline": {
+              "id": "airport-activity-timeline",
+              "type": "ActivityTimelineView",
+              "title": "机场地服审计时间线",
+              "entity": "AuditLog",
+              "summaryFields": [
+                "tenant"
+              ],
+              "descriptionField": "detail",
+              "dateField": "createdAt",
+              "categoryField": "source",
+              "subjectField": "message",
+              "statusField": "level",
+              "ownerField": "actor"
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "turnaround-calendar",
+        "type": "CalendarView",
+        "title": "航班过站日历",
+        "entity": "FlightTurnaround",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "titleField": "flightNo",
+        "dateField": "arrivalTime",
+        "endDateField": "departureTime",
+        "colorField": "status",
+        "defaultScale": "week"
+      },
+      {
+        "id": "turnaround-board",
+        "type": "KanbanBoard",
+        "title": "航班过站看板",
+        "entity": "FlightTurnaround",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "stand",
+          "aircraftType",
+          "departureTime"
+        ]
+      },
+      {
+        "id": "service-task-board",
+        "type": "KanbanBoard",
+        "title": "保障任务看板",
+        "entity": "ServiceTask",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "turnaround",
+          "crew",
+          "taskType"
+        ]
+      },
+      {
+        "id": "baggage-board",
+        "type": "KanbanBoard",
+        "title": "行李批次看板",
+        "entity": "BaggageBatch",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "turnaround",
+          "pieces",
+          "belt"
+        ]
+      },
+      {
+        "id": "gate-stand-map",
+        "type": "MapView",
+        "title": "机位地图",
+        "entity": "GateStand",
+        "titleField": "standNo",
+        "descriptionField": "terminal",
+        "categoryField": "standType",
+        "latField": "latitude",
+        "lngField": "longitude"
+      },
+      {
+        "id": "fuel-order-list",
+        "type": "EntityList",
+        "title": "加油单",
+        "entity": "FuelOrder",
+        "columns": [
+          "orderNo",
+          "turnaround",
+          "volumeLiter",
+          "truckNo",
+          "status"
+        ],
+        "filters": [
+          "status",
+          "truckNo"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "delay-dashboard",
+        "type": "ChartView",
+        "title": "延误复盘",
+        "charts": [
+          {
+            "id": "delay-category-chart",
+            "chartType": "bar",
+            "title": "延误类别",
+            "entity": "DelayCode",
+            "xField": "category",
+            "aggregate": "count"
+          },
+          {
+            "id": "delay-minute-chart",
+            "chartType": "ranking",
+            "title": "延误分钟",
+            "entity": "DelayCode",
+            "xField": "code",
+            "yField": "minutes",
+            "aggregate": "sum"
+          }
+        ]
+      },
+      {
+        "id": "airport-audit-log",
+        "type": "LogView",
+        "title": "审计日志",
+        "entity": "AuditLog",
+        "timestampField": "createdAt",
+        "messageField": "message",
+        "levelField": "level",
+        "sourceField": "source",
+        "userField": "actor",
+        "detailField": "detail"
+      },
+      {
+        "id": "airport-agent",
+        "type": "AgentPanel",
+        "title": "地服保障助手",
+        "suggestions": [
+          {
+            "id": "turnaround-risk",
+            "title": "识别过站风险",
+            "description": "检查临近离港航班、未完成任务和延误代码",
+            "actionLabel": "查看航班"
+          },
+          {
+            "id": "baggage-gap",
+            "title": "排查行李差异",
+            "description": "汇总短装、未装载和行李批次件数异常",
+            "actionLabel": "查看行李"
+          },
+          {
+            "id": "fuel-blocker",
+            "title": "追踪加油阻塞",
+            "description": "按油车、航班和离港时间排序加油单",
+            "actionLabel": "查看加油"
+          }
+        ]
+      },
+      {
+        "id": "airport-ground-handling--enterprise--record-highlights",
+        "type": "RecordHighlightsView",
+        "title": "Record highlights",
+        "entity": "GateStand",
+        "summaryFields": [
+          "standNo",
+          "terminal",
+          "standType",
+          "latitude"
+        ]
+      },
+      {
+        "id": "airport-ground-handling--enterprise--global-search",
+        "type": "GlobalSearchView",
+        "title": "Global search",
+        "entity": "GateStand",
+        "summaryFields": [
+          "standNo",
+          "terminal",
+          "standType",
+          "latitude"
+        ]
+      },
+      {
+        "id": "airport-ground-handling--enterprise--quick-action-bar",
+        "type": "QuickActionBarView",
+        "title": "Quick actions",
+        "entity": "GateStand",
+        "summaryFields": [
+          "standNo",
+          "terminal",
+          "standType",
+          "latitude"
+        ]
+      },
+      {
+        "id": "airport-ground-handling--enterprise--airecord-summary",
+        "type": "AIRecordSummaryView",
+        "title": "AI record summary",
+        "entity": "GateStand",
+        "summaryFields": [
+          "standNo",
+          "terminal",
+          "standType",
+          "latitude"
+        ]
+      },
+      {
+        "id": "airport-ground-handling--enterprise--approval-panel",
+        "type": "ApprovalPanelView",
+        "title": "Approval panel",
+        "entity": "GateStand",
+        "summaryFields": [
+          "standNo",
+          "terminal",
+          "standType",
+          "latitude"
+        ]
+      },
+      {
+        "id": "airport-ground-handling--enterprise--bulk-edit",
+        "type": "BulkEditView",
+        "title": "Bulk edit",
+        "entity": "GateStand",
+        "summaryFields": [
+          "standNo",
+          "terminal",
+          "standType",
+          "latitude"
+        ]
+      },
+      {
+        "id": "airport-ground-handling--enterprise--import-wizard",
+        "type": "ImportWizardView",
+        "title": "Import wizard",
+        "entity": "GateStand",
+        "summaryFields": [
+          "standNo",
+          "terminal",
+          "standType",
+          "latitude"
+        ]
+      },
+      {
+        "id": "airport-ground-handling--enterprise--process-timeline",
+        "type": "ProcessTimelineView",
+        "title": "Process timeline",
+        "entity": "GateStand",
+        "summaryFields": [
+          "standNo",
+          "terminal",
+          "standType",
+          "latitude"
+        ]
+      },
+      {
+        "id": "airport-ground-handling--enterprise--data-quality",
+        "type": "DataQualityView",
+        "title": "Data quality",
+        "entity": "GateStand",
+        "summaryFields": [
+          "standNo",
+          "terminal",
+          "standType",
+          "latitude"
+        ]
+      },
+      {
+        "id": "airport-ground-handling--enterprise--quick-actions",
+        "type": "QuickActionsView",
+        "title": "Quick actions",
+        "entity": "GateStand",
+        "summaryFields": [
+          "standNo",
+          "terminal",
+          "standType",
+          "latitude"
+        ]
+      },
+      {
+        "id": "gate-stand-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "机位管理",
+        "entity": "GateStand",
+        "columns": [
+          "standNo",
+          "terminal",
+          "standType",
+          "latitude",
+          "longitude",
+          "tenant"
+        ],
+        "search": [
+          "standNo",
+          "tenant"
+        ],
+        "filters": [
+          "terminal",
+          "standType"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "ground-crew-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "保障班组管理",
+        "entity": "GroundCrew",
+        "columns": [
+          "name",
+          "crewLead",
+          "specialty",
+          "shift",
+          "tenant"
+        ],
+        "search": [
+          "name",
+          "crewLead",
+          "tenant"
+        ],
+        "filters": [
+          "specialty",
+          "shift"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "地服保障中心",
+        "view": "airport-command-center",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "auditor",
+          "tenant_admin",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "航班客户与地服保障工作台",
+        "view": "airport-service-workspace",
+        "roles": [
+          "admin",
+          "manager",
+          "tenant_admin",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "航班过站日历",
+        "view": "turnaround-calendar",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "航班过站看板",
+        "view": "turnaround-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "保障任务看板",
+        "view": "service-task-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "行李批次看板",
+        "view": "baggage-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "auditor",
+          "tenant_admin",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "机位地图",
+        "view": "gate-stand-map",
+        "roles": [
+          "admin",
+          "auditor",
+          "tenant_admin",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "加油单",
+        "view": "fuel-order-list",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "auditor",
+          "tenant_admin",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "保障审计",
+        "view": "airport-audit-log",
+        "roles": [
+          "admin",
+          "auditor",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "机位管理",
+        "view": "gate-stand-management",
+        "roles": [
+          "admin",
+          "manager",
+          "tenant_admin",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "保障班组管理",
+        "view": "ground-crew-management",
+        "roles": [
+          "admin",
+          "manager",
+          "tenant_admin",
+          "super_admin"
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,783 @@
+{
+  "name": "设备租赁运营台",
+  "description": "浏览设备库存，提交租赁申请并跟踪交付和归还。",
+  "category": "custom",
+  "archetype": "tob-dashboard",
+  "requiredKeywords": [
+    "租赁与设备服务",
+    "rental-leasing-services",
+    "设备租赁",
+    "资产预订",
+    "设备归还",
+    "工程机械",
+    "高空设备",
+    "检测设备"
+  ],
+  "keywords": [
+    "租赁与设备服务",
+    "rental-leasing-services",
+    "设备租赁",
+    "资产预订",
+    "设备归还",
+    "工程机械",
+    "高空设备",
+    "检测设备",
+    "运营后台",
+    "业务受理",
+    "状态机",
+    "operations",
+    "库存信用交付归还矩阵"
+  ],
+  "prioritySignals": [
+    "租赁与设备服务",
+    "rental-leasing-services",
+    "设备租赁",
+    "资产预订",
+    "设备归还"
+  ],
+  "negativeKeywords": [
+    "通用空白模板",
+    "个人作品集"
+  ],
+  "primaryGoals": [
+    "运营可租设备",
+    "受理并推进设备租赁单",
+    "监控状态和业务量"
+  ],
+  "conversionActions": [
+    "新建可租设备",
+    "推进设备租赁单",
+    "查看运营分析"
+  ],
+  "modulePacks": [
+    "proof"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "equipment-rental-operations",
+  "audience": "tob",
+  "app": {
+    "id": "equipment_rental_operations",
+    "name": "设备租赁运营台",
+    "subtitle": "浏览设备库存，提交租赁申请并跟踪交付和归还。",
+    "locale": "zh-CN",
+    "layout": "mixed",
+    "theme": "minimal",
+    "primaryColor": "#0891b2",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "EquipmentRentalOffering",
+        "label": "可租设备",
+        "fields": [
+          {
+            "name": "name",
+            "label": "可租设备名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "serviceType",
+            "label": "服务类型",
+            "type": "select",
+            "required": true,
+            "options": [
+              "工程机械",
+              "高空设备",
+              "检测设备"
+            ]
+          },
+          {
+            "name": "description",
+            "label": "服务说明",
+            "type": "richText"
+          },
+          {
+            "name": "image",
+            "label": "展示图片",
+            "type": "image"
+          },
+          {
+            "name": "feeFrom",
+            "label": "参考起价",
+            "type": "currency",
+            "currencySymbol": "¥"
+          },
+          {
+            "name": "leadTimeDays",
+            "label": "预计周期（天）",
+            "type": "number",
+            "min": 0
+          }
+        ],
+        "primaryField": "name",
+        "ui": {
+          "compactFields": [
+            "name",
+            "serviceType",
+            "feeFrom"
+          ],
+          "searchFields": [
+            "name",
+            "description"
+          ]
+        }
+      },
+      {
+        "name": "EquipmentRentalRequest",
+        "label": "设备租赁单",
+        "fields": [
+          {
+            "name": "requestNo",
+            "label": "业务编号",
+            "type": "text",
+            "required": true,
+            "unique": true,
+            "minLength": 6,
+            "maxLength": 40,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{5,39}$"
+          },
+          {
+            "name": "ownerId",
+            "label": "归属用户 ID",
+            "type": "text",
+            "required": true,
+            "readOnly": true
+          },
+          {
+            "name": "customerName",
+            "label": "申请人 / 客户",
+            "type": "text",
+            "required": true,
+            "dataClassification": "pii",
+            "minLength": 2,
+            "maxLength": 80,
+            "pattern": "^(?![0-9]+$).{2,80}$"
+          },
+          {
+            "name": "email",
+            "label": "联系邮箱",
+            "type": "email",
+            "required": true,
+            "dataClassification": "pii",
+            "maxLength": 254,
+            "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"
+          },
+          {
+            "name": "phone",
+            "label": "联系电话",
+            "type": "phone",
+            "dataClassification": "pii",
+            "minLength": 7,
+            "maxLength": 20,
+            "pattern": "^\\+?[0-9][0-9 ()-]{6,19}$"
+          },
+          {
+            "name": "offering",
+            "label": "可租设备",
+            "type": "relation",
+            "required": true,
+            "relationEntity": "EquipmentRentalOffering"
+          },
+          {
+            "name": "requestedDate",
+            "label": "期望日期",
+            "type": "date",
+            "required": true
+          },
+          {
+            "name": "priority",
+            "label": "优先级",
+            "type": "select",
+            "required": true,
+            "options": [
+              "常规",
+              "优先",
+              "紧急"
+            ]
+          },
+          {
+            "name": "requirement",
+            "label": "具体需求",
+            "type": "richText",
+            "required": true
+          },
+          {
+            "name": "status",
+            "label": "处理状态",
+            "type": "status",
+            "required": true,
+            "options": [
+              {
+                "value": "submitted",
+                "label": "已预订",
+                "color": "#64748b",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "review",
+                "label": "信用确认",
+                "color": "#f59e0b",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "in_progress",
+                "label": "租赁中",
+                "color": "#0891b2",
+                "category": "active",
+                "doneRatio": 60
+              },
+              {
+                "value": "completed",
+                "label": "已归还",
+                "color": "#16a34a",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              }
+            ],
+            "transitions": [
+              {
+                "from": "submitted",
+                "to": "review",
+                "label": "推进至信用确认",
+                "action": "advance_review"
+              },
+              {
+                "from": "review",
+                "to": "in_progress",
+                "label": "推进至租赁中",
+                "action": "advance_in_progress"
+              },
+              {
+                "from": "in_progress",
+                "to": "completed",
+                "label": "推进至已归还",
+                "action": "advance_completed",
+                "terminalType": "completed"
+              }
+            ]
+          },
+          {
+            "name": "submittedAt",
+            "label": "提交时间",
+            "type": "createdTime",
+            "readOnly": true
+          }
+        ],
+        "primaryField": "requestNo",
+        "stateField": "status",
+        "ui": {
+          "compactFields": [
+            "requestNo",
+            "customerName",
+            "offering",
+            "status"
+          ],
+          "searchFields": [
+            "requestNo",
+            "customerName",
+            "email",
+            "phone"
+          ]
+        },
+        "actions": [
+          {
+            "id": "submit_EquipmentRentalRequest_approval_policy",
+            "label": "设备租赁单审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_EquipmentRentalRequest_approval_policy"
+          }
+        ]
+      }
+    ],
+    "relationships": [
+      {
+        "sourceEntity": "EquipmentRentalRequest",
+        "sourceField": "offering",
+        "targetEntity": "EquipmentRentalOffering",
+        "type": "relation"
+      }
+    ],
+    "actions": [
+      {
+        "entity": "EquipmentRentalRequest",
+        "id": "submit_EquipmentRentalRequest_approval_policy",
+        "label": "设备租赁单审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_EquipmentRentalRequest_approval_policy"
+      }
+    ],
+    "queries": [],
+    "roles": {
+      "defaultRole": "operator",
+      "roles": {
+        "admin": {
+          "label": "管理员",
+          "access": "*"
+        },
+        "manager": {
+          "label": "经理",
+          "entities": {
+            "EquipmentRentalOffering": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "EquipmentRentalRequest": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "operator": {
+          "label": "业务人员",
+          "entities": {
+            "EquipmentRentalOffering": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "EquipmentRentalRequest": {
+              "read": "record.ownerId == user.id",
+              "create": true,
+              "update": "record.ownerId == user.id",
+              "delete": false
+            }
+          }
+        },
+        "auditor": {
+          "label": "审计员",
+          "entities": {
+            "EquipmentRentalOffering": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "EquipmentRentalRequest": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "super_admin": {
+          "label": "超级管理员",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "EquipmentRentalRequest_owner_scope": {
+          "type": "sharing",
+          "entity": "EquipmentRentalRequest",
+          "roles": [
+            "operator"
+          ],
+          "actions": [
+            "read",
+            "update"
+          ],
+          "condition": "record.ownerId == user.id"
+        }
+      },
+      "assignment": {
+        "EquipmentRentalRequest_assign_current_user": {
+          "type": "assignment",
+          "label": "设备租赁单 owner assignment",
+          "entity": "EquipmentRentalRequest",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "ownerId": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {},
+      "approval": {
+        "EquipmentRentalRequest_approval_policy": {
+          "type": "approval",
+          "label": "设备租赁单审批规则",
+          "entity": "EquipmentRentalRequest",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "triggerStates": [
+              "submitted"
+            ],
+            "approvedState": "completed"
+          }
+        }
+      },
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_EquipmentRentalRequest_assign_current_user",
+        "label": "设备租赁单 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "EquipmentRentalRequest",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "ownerId": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_EquipmentRentalRequest_approval_policy",
+        "label": "设备租赁单审批规则",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "EquipmentRentalRequest",
+          "actionId": "submit_EquipmentRentalRequest_approval_policy",
+          "label": "设备租赁单审批规则"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_EquipmentRentalRequest_approval_policy",
+            "policyId": "policy_EquipmentRentalRequest_approval_policy",
+            "requiredApprovals": 1
+          },
+          {
+            "id": "mark_approved",
+            "type": "set_state",
+            "field": "status",
+            "to": "completed"
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "equipment-rental-operations-catalog",
+        "type": "EntityList",
+        "variant": "cards",
+        "title": "可租设备管理",
+        "entity": "EquipmentRentalOffering",
+        "columns": [
+          "name",
+          "serviceType",
+          "feeFrom"
+        ],
+        "search": [
+          "name",
+          "description"
+        ],
+        "filters": [
+          "serviceType"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "equipment-rental-operations-workflow",
+        "type": "KanbanBoard",
+        "title": "设备租赁单工作台",
+        "entity": "EquipmentRentalRequest",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "states": [
+          "submitted",
+          "review",
+          "in_progress",
+          "completed"
+        ],
+        "cardFields": [
+          "requestNo",
+          "customerName",
+          "offering",
+          "submittedAt"
+        ]
+      },
+      {
+        "id": "equipment-rental-operations-submissions",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "设备租赁单",
+        "entity": "EquipmentRentalRequest",
+        "columns": [
+          "requestNo",
+          "customerName",
+          "offering",
+          "status",
+          "submittedAt"
+        ],
+        "search": [
+          "requestNo",
+          "customerName",
+          "email",
+          "phone"
+        ],
+        "filters": [
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "equipment-rental-operations-dashboard",
+        "type": "Dashboard",
+        "title": "租赁与设备服务运营总览",
+        "entity": "EquipmentRentalRequest",
+        "metrics": [
+          {
+            "id": "equipment-rental-operations-requests",
+            "label": "设备租赁单",
+            "entity": "EquipmentRentalRequest",
+            "aggregate": "count",
+            "trend": "+12.8%"
+          },
+          {
+            "id": "equipment-rental-operations-offerings",
+            "label": "可租设备",
+            "entity": "EquipmentRentalOffering",
+            "aggregate": "count",
+            "trend": "+4.2%"
+          }
+        ],
+        "charts": [
+          {
+            "id": "equipment-rental-operations-status-chart",
+            "chartType": "donut",
+            "title": "状态分布",
+            "entity": "EquipmentRentalRequest",
+            "xField": "status",
+            "aggregate": "count"
+          }
+        ]
+      },
+      {
+        "id": "equipment-rental-operations-detail",
+        "type": "EntityDetail",
+        "title": "设备租赁单详情",
+        "entity": "EquipmentRentalRequest",
+        "actions": [
+          "update"
+        ],
+        "fields": [
+          "requestNo",
+          "customerName",
+          "email",
+          "phone",
+          "offering",
+          "requestedDate",
+          "priority",
+          "requirement",
+          "status",
+          "submittedAt"
+        ]
+      },
+      {
+        "id": "equipment-rental-operations--enterprise--record-highlights",
+        "type": "RecordHighlightsView",
+        "title": "记录摘要",
+        "entity": "EquipmentRentalOffering",
+        "summaryFields": [
+          "name",
+          "serviceType",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "equipment-rental-operations--enterprise--global-search",
+        "type": "GlobalSearchView",
+        "title": "全局搜索",
+        "entity": "EquipmentRentalOffering",
+        "summaryFields": [
+          "name",
+          "serviceType",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "equipment-rental-operations--enterprise--quick-action-bar",
+        "type": "QuickActionBarView",
+        "title": "快捷操作",
+        "entity": "EquipmentRentalOffering",
+        "summaryFields": [
+          "name",
+          "serviceType",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "equipment-rental-operations--enterprise--airecord-summary",
+        "type": "AIRecordSummaryView",
+        "title": "智能记录摘要",
+        "entity": "EquipmentRentalOffering",
+        "summaryFields": [
+          "name",
+          "serviceType",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "equipment-rental-operations--enterprise--approval-panel",
+        "type": "ApprovalPanelView",
+        "title": "审批面板",
+        "entity": "EquipmentRentalOffering",
+        "summaryFields": [
+          "name",
+          "serviceType",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "equipment-rental-operations--enterprise--bulk-edit",
+        "type": "BulkEditView",
+        "title": "批量编辑",
+        "entity": "EquipmentRentalOffering",
+        "summaryFields": [
+          "name",
+          "serviceType",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "equipment-rental-operations--enterprise--import-wizard",
+        "type": "ImportWizardView",
+        "title": "导入向导",
+        "entity": "EquipmentRentalOffering",
+        "summaryFields": [
+          "name",
+          "serviceType",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "equipment-rental-operations--enterprise--process-timeline",
+        "type": "ProcessTimelineView",
+        "title": "流程时间线",
+        "entity": "EquipmentRentalOffering",
+        "summaryFields": [
+          "name",
+          "serviceType",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "equipment-rental-operations--enterprise--data-quality",
+        "type": "DataQualityView",
+        "title": "数据质量",
+        "entity": "EquipmentRentalOffering",
+        "summaryFields": [
+          "name",
+          "serviceType",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "equipment-rental-operations--enterprise--quick-actions",
+        "type": "QuickActionsView",
+        "title": "快捷操作",
+        "entity": "EquipmentRentalOffering",
+        "summaryFields": [
+          "name",
+          "serviceType",
+          "description",
+          "image"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "可租设备",
+        "viewId": "equipment-rental-operations-catalog",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "业务工作台",
+        "viewId": "equipment-rental-operations-workflow",
+        "roles": [
+          "manager",
+          "operator",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "设备租赁单",
+        "viewId": "equipment-rental-operations-submissions",
+        "roles": [
+          "admin",
+          "operator",
+          "auditor",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "运营总览",
+        "viewId": "equipment-rental-operations-dashboard",
+        "roles": [
+          "admin",
+          "manager",
+          "auditor",
+          "super_admin"
+        ]
+      }
+    ]
+  }
+}

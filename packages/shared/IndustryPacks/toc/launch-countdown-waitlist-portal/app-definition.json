@@ -1,0 +1,473 @@
+{
+  "name": "Release-window waitlist",
+  "description": "US English launch-window page with private waitlist tracking and truthful release boundaries",
+  "category": "toc-consumer",
+  "archetype": "toc-brand",
+  "requiredKeywords": [
+    "launch countdown",
+    "waitlist",
+    "early access",
+    "release window"
+  ],
+  "keywords": [
+    "product launch",
+    "private beta",
+    "release notes",
+    "invite request"
+  ],
+  "prioritySignals": [
+    "launch page",
+    "waitlist landing",
+    "early access"
+  ],
+  "negativeKeywords": [
+    "admin dashboard",
+    "inventory",
+    "course booking"
+  ],
+  "primaryGoals": [
+    "Truthful launch orientation",
+    "Waitlist request",
+    "Private request tracking"
+  ],
+  "conversionActions": [
+    "Join the release list",
+    "View my request"
+  ],
+  "modulePacks": [
+    "launch",
+    "service"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "launch-countdown-waitlist-portal",
+  "audience": "toc",
+  "app": {
+    "id": "launch_countdown_waitlist_portal",
+    "name": "CUTOVER",
+    "subtitle": "New York release window",
+    "locale": "en-US",
+    "currency": "USD",
+    "timeZone": "America/New_York",
+    "layout": "top-nav",
+    "theme": "default",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": false
+    },
+    "entities": [
+      {
+        "name": "LaunchWaitlist",
+        "label": "Release-list request",
+        "primaryField": "email",
+        "stateField": "status",
+        "fields": [
+          {
+            "name": "email",
+            "label": "Email address",
+            "type": "email",
+            "required": true
+          },
+          {
+            "name": "name",
+            "label": "Adult contact name",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "interest",
+            "label": "Release interest",
+            "type": "select",
+            "required": true,
+            "options": [
+              "Product notes",
+              "Private preview",
+              "Availability notice",
+              "Accessibility update"
+            ]
+          },
+          {
+            "name": "context",
+            "label": "What would help you evaluate the release?",
+            "type": "richText"
+          },
+          {
+            "name": "ownerId",
+            "label": "Owner",
+            "type": "user",
+            "readOnly": true
+          },
+          {
+            "name": "status",
+            "label": "Request status",
+            "type": "status",
+            "options": [
+              {
+                "value": "Received",
+                "label": "Received",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Window prepared",
+                "label": "Window prepared",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 55
+              },
+              {
+                "value": "Notice recorded",
+                "label": "Notice recorded",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Withdrawn",
+                "label": "Withdrawn",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Received",
+                "to": "Window prepared",
+                "label": "Prepare window"
+              },
+              {
+                "from": "Window prepared",
+                "to": "Notice recorded",
+                "label": "Record notice",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Received",
+                "to": "Withdrawn",
+                "label": "Withdraw request",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Window prepared",
+                "to": "Withdrawn",
+                "label": "Withdraw request",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "submittedAt",
+            "label": "Submitted",
+            "type": "createdTime"
+          }
+        ]
+      }
+    ],
+    "relationships": [],
+    "actions": [],
+    "queries": [],
+    "roles": {
+      "defaultRole": "visitor",
+      "roles": {
+        "visitor": {
+          "label": "Visitor",
+          "entities": {
+            "LaunchWaitlist": {
+              "read": false,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "member": {
+          "label": "Release member",
+          "entities": {
+            "LaunchWaitlist": {
+              "read": "record.ownerId == user.id",
+              "create": true,
+              "update": "record.ownerId == user.id",
+              "delete": false,
+              "transitions": [
+                "Withdraw request"
+              ],
+              "fields": {
+                "ownerId": "readonly",
+                "status": "readonly",
+                "submittedAt": "readonly"
+              },
+              "scope": "own",
+              "ownerField": "ownerId"
+            }
+          }
+        },
+        "content_manager": {
+          "label": "Release desk",
+          "entities": {
+            "LaunchWaitlist": {
+              "read": true,
+              "create": false,
+              "update": true,
+              "delete": false,
+              "transitions": [
+                "Prepare window",
+                "Record notice",
+                "Withdraw request"
+              ]
+            }
+          }
+        },
+        "admin": {
+          "label": "Administrator",
+          "entities": {
+            "LaunchWaitlist": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false,
+              "transitions": [
+                "Prepare window",
+                "Record notice",
+                "Withdraw request"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "LaunchWaitlist_member_submission": {
+          "type": "sharing",
+          "entity": "LaunchWaitlist",
+          "roles": [
+            "member"
+          ],
+          "actions": [
+            "create"
+          ],
+          "condition": "true"
+        },
+        "LaunchWaitlist_member_owner_scope": {
+          "type": "sharing",
+          "entity": "LaunchWaitlist",
+          "roles": [
+            "member"
+          ],
+          "actions": [
+            "read",
+            "update"
+          ],
+          "condition": "record.ownerId == user.id"
+        }
+      },
+      "assignment": {
+        "LaunchWaitlist_assign_current_user": {
+          "type": "assignment",
+          "label": "Assign request owner",
+          "entity": "LaunchWaitlist",
+          "roles": [
+            "member"
+          ],
+          "effect": {
+            "set": {
+              "ownerId": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {},
+      "approval": {},
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_LaunchWaitlist_assign_current_user",
+        "label": "Assign request owner",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "LaunchWaitlist",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "ownerId": "$user.id"
+            }
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "release-window",
+        "type": "PageSection",
+        "title": "Release window",
+        "sections": [
+          {
+            "type": "hero",
+            "badge": "NEW YORK / WINDOW NOT ANNOUNCED",
+            "title": "A release is a sequence, not a timer.",
+            "subtitle": "CUTOVER is fictional. No product, preview date, feature, availability, price, subscriber count, invite, delivery, support level, review, purchase, or payment is verified.",
+            "actions": [
+              {
+                "label": "Open private release request",
+                "targetView": "release-list-request"
+              }
+            ],
+            "style": "light"
+          },
+          {
+            "type": "features",
+            "title": "Three gates before a release notice",
+            "columns": 3,
+            "items": [
+              {
+                "title": "Evidence",
+                "description": "Name what can be verified without turning a concept into a claim."
+              },
+              {
+                "title": "Access",
+                "description": "Describe who may receive an invitation without promising a place or date."
+              },
+              {
+                "title": "Notice",
+                "description": "Record the requested update without inventing availability or urgency."
+              }
+            ]
+          },
+          {
+            "type": "steps",
+            "title": "The window is deliberately unannounced",
+            "items": [
+              {
+                "title": "Now",
+                "description": "Collect an adult's evaluation need."
+              },
+              {
+                "title": "Invite",
+                "description": "Prepare a window only when release facts exist."
+              },
+              {
+                "title": "Release",
+                "description": "Record a notice; sales and fulfillment remain separate."
+              }
+            ]
+          },
+          {
+            "type": "cta",
+            "title": "What release fact do you need?",
+            "subtitle": "Sign in to create an owner-scoped request. This does not reserve access, create an order, or promise a notice date.",
+            "actions": [
+              {
+                "label": "Join the release list",
+                "targetView": "release-list-request"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "release-list-request",
+        "type": "EntityForm",
+        "title": "Open private release request",
+        "description": "Store one adult contact, one release interest, and evaluation context.",
+        "entity": "LaunchWaitlist",
+        "mode": "create",
+        "fields": [
+          "email",
+          "name",
+          "interest",
+          "context"
+        ],
+        "actions": [
+          "create"
+        ],
+        "roles": [
+          "member"
+        ]
+      },
+      {
+        "id": "my-release-requests",
+        "type": "EntityList",
+        "variant": "cards",
+        "title": "My release requests",
+        "authRequired": true,
+        "entity": "LaunchWaitlist",
+        "columns": [
+          "name",
+          "interest",
+          "status",
+          "submittedAt"
+        ],
+        "where": "record.ownerId == user.id",
+        "actions": []
+      },
+      {
+        "id": "release-desk",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "Release desk",
+        "authRequired": true,
+        "entity": "LaunchWaitlist",
+        "columns": [
+          "email",
+          "name",
+          "interest",
+          "status",
+          "submittedAt"
+        ],
+        "actions": []
+      }
+    ],
+    "navigation": [
+      {
+        "label": "Release window",
+        "view": "release-window",
+        "roles": [
+          "visitor",
+          "member",
+          "content_manager",
+          "admin"
+        ]
+      },
+      {
+        "label": "New request",
+        "view": "release-list-request",
+        "roles": [
+          "member",
+          "content_manager",
+          "admin"
+        ]
+      },
+      {
+        "label": "My requests",
+        "view": "my-release-requests",
+        "roles": [
+          "member"
+        ]
+      },
+      {
+        "label": "Release desk",
+        "view": "release-desk",
+        "roles": [
+          "content_manager",
+          "admin"
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,2302 @@
+{
+  "name": "公交线路调度",
+  "description": "面向公交公司、场站和运营调度中心的场站、线路、车辆、驾驶员、司机班次、行车计划、发车间隔控制、车辆故障和乘客投诉工作台",
+  "category": "custom",
+  "archetype": "tob-scheduler",
+  "requiredKeywords": [
+    "公交",
+    "公交调度",
+    "线路排班",
+    "车辆班次",
+    "司机班次",
+    "bus dispatch",
+    "transit operations"
+  ],
+  "keywords": [
+    "公交场站",
+    "早晚高峰",
+    "发车间隔",
+    "脱班",
+    "驾驶员",
+    "车辆故障",
+    "乘客投诉",
+    "depot",
+    "bus route",
+    "driver shift",
+    "headway",
+    "trip block",
+    "passenger complaint"
+  ],
+  "prioritySignals": [
+    "公交调度",
+    "公交线路",
+    "线路排班",
+    "bus dispatch",
+    "transit operations"
+  ],
+  "negativeKeywords": [
+    "物流运输",
+    "轨道交通",
+    "机场地服",
+    "旅游预订",
+    "出租车",
+    "网约车"
+  ],
+  "primaryGoals": [
+    "manage depots, bus routes, vehicles, drivers, driver shifts, trip blocks, headway control, vehicle faults, passenger complaints, and audit logs",
+    "keep transit dispatch, peak-hour service, and fleet disruptions visible to operations teams"
+  ],
+  "conversionActions": [
+    "publish driver shift",
+    "dispatch trip block",
+    "resolve vehicle fault"
+  ],
+  "modulePacks": [
+    "proof",
+    "booking"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "bus-transit-dispatch-operations",
+  "audience": "tob",
+  "app": {
+    "id": "bus_transit_dispatch_operations",
+    "name": "公交线路调度",
+    "locale": "zh-CN",
+    "currency": "CNY",
+    "timezone": "Asia/Shanghai",
+    "layout": "sidebar-left",
+    "theme": "minimal",
+    "primaryColor": "#0369a1",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "Depot",
+        "label": "公交场站",
+        "fields": [
+          {
+            "name": "depotName",
+            "label": "场站名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "district",
+            "label": "片区",
+            "type": "text"
+          },
+          {
+            "name": "dispatcher",
+            "label": "调度长",
+            "type": "user"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "depotName"
+      },
+      {
+        "name": "BusRoute",
+        "label": "公交线路",
+        "fields": [
+          {
+            "name": "routeNo",
+            "label": "线路号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "depot",
+            "label": "所属场站",
+            "type": "relation",
+            "relationEntity": "Depot"
+          },
+          {
+            "name": "routeName",
+            "label": "线路名称",
+            "type": "text"
+          },
+          {
+            "name": "peakHeadwayMinutes",
+            "label": "高峰间隔",
+            "type": "number"
+          },
+          {
+            "name": "routeStatus",
+            "label": "线路状态",
+            "type": "status",
+            "options": [
+              "Normal",
+              "Peak",
+              "Detour",
+              "Suspended"
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "routeNo"
+      },
+      {
+        "name": "Vehicle",
+        "label": "运营车辆",
+        "fields": [
+          {
+            "name": "plateNo",
+            "label": "车牌号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "depot",
+            "label": "所属场站",
+            "type": "relation",
+            "relationEntity": "Depot"
+          },
+          {
+            "name": "vehicleType",
+            "label": "车型",
+            "type": "select",
+            "options": [
+              "Battery electric",
+              "Hybrid",
+              "Diesel",
+              "Articulated"
+            ]
+          },
+          {
+            "name": "status",
+            "label": "车辆状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Ready",
+                "label": "Ready",
+                "color": "green",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "In service",
+                "label": "In service",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Charging",
+                "label": "Charging",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Maintenance",
+                "label": "Maintenance",
+                "color": "gray",
+                "category": "active",
+                "doneRatio": 68
+              },
+              {
+                "value": "Fault",
+                "label": "Fault",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Ready",
+                "to": "In service",
+                "label": "上线运营"
+              },
+              {
+                "from": "In service",
+                "to": "Charging",
+                "label": "回场充电"
+              },
+              {
+                "from": "Charging",
+                "to": "Ready",
+                "label": "恢复可用"
+              },
+              {
+                "from": "Maintenance",
+                "to": "Ready",
+                "label": "恢复可用"
+              },
+              {
+                "from": "Ready",
+                "to": "Maintenance",
+                "label": "安排保养"
+              },
+              {
+                "from": "In service",
+                "to": "Maintenance",
+                "label": "安排保养"
+              },
+              {
+                "from": "Charging",
+                "to": "Maintenance",
+                "label": "安排保养"
+              },
+              {
+                "from": "Ready",
+                "to": "Fault",
+                "label": "故障停运",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "In service",
+                "to": "Fault",
+                "label": "故障停运",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Charging",
+                "to": "Fault",
+                "label": "故障停运",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Maintenance",
+                "to": "Fault",
+                "label": "故障停运",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "plateNo",
+        "stateField": "status"
+      },
+      {
+        "name": "Driver",
+        "label": "驾驶员",
+        "fields": [
+          {
+            "name": "driverName",
+            "label": "驾驶员",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "employeeNo",
+            "label": "工号",
+            "type": "text"
+          },
+          {
+            "name": "licenseClass",
+            "label": "准驾",
+            "type": "select",
+            "options": [
+              "A1",
+              "A3",
+              "B1"
+            ]
+          },
+          {
+            "name": "phone",
+            "label": "电话",
+            "type": "text"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "driverName"
+      },
+      {
+        "name": "DriverShift",
+        "label": "司机班次",
+        "fields": [
+          {
+            "name": "shiftNo",
+            "label": "班次号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "route",
+            "label": "公交线路",
+            "type": "relation",
+            "relationEntity": "BusRoute"
+          },
+          {
+            "name": "driver",
+            "label": "驾驶员",
+            "type": "relation",
+            "relationEntity": "Driver"
+          },
+          {
+            "name": "shiftDate",
+            "label": "班次日期",
+            "type": "date"
+          },
+          {
+            "name": "shiftType",
+            "label": "班型",
+            "type": "select",
+            "options": [
+              "Morning peak",
+              "Midday",
+              "Evening peak",
+              "Night"
+            ]
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Draft",
+                "label": "Draft",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Published",
+                "label": "Published",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Checked in",
+                "label": "Checked in",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Completed",
+                "label": "Completed",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "No show",
+                "label": "No show",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Draft",
+                "to": "Published",
+                "label": "发布班次"
+              },
+              {
+                "from": "Published",
+                "to": "Checked in",
+                "label": "司机签到"
+              },
+              {
+                "from": "Checked in",
+                "to": "Completed",
+                "label": "班次完成",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Published",
+                "to": "No show",
+                "label": "司机未到",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Draft",
+                "to": "No show",
+                "label": "取消",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Checked in",
+                "to": "No show",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "shiftNo",
+        "stateField": "status"
+      },
+      {
+        "name": "TripBlock",
+        "label": "行车计划",
+        "fields": [
+          {
+            "name": "blockNo",
+            "label": "计划号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "route",
+            "label": "公交线路",
+            "type": "relation",
+            "relationEntity": "BusRoute"
+          },
+          {
+            "name": "vehicle",
+            "label": "运营车辆",
+            "type": "relation",
+            "relationEntity": "Vehicle"
+          },
+          {
+            "name": "driverShift",
+            "label": "司机班次",
+            "type": "relation",
+            "relationEntity": "DriverShift"
+          },
+          {
+            "name": "firstDeparture",
+            "label": "首班时间",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Planned",
+                "label": "Planned",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Dispatched",
+                "label": "Dispatched",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "In service",
+                "label": "In service",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Finished",
+                "label": "Finished",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Dropped",
+                "label": "Dropped",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Planned",
+                "to": "Dispatched",
+                "label": "发车调度"
+              },
+              {
+                "from": "Dispatched",
+                "to": "In service",
+                "label": "运营中"
+              },
+              {
+                "from": "In service",
+                "to": "Finished",
+                "label": "计划完成",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Planned",
+                "to": "Dropped",
+                "label": "脱班取消",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Dispatched",
+                "to": "Dropped",
+                "label": "脱班取消",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "In service",
+                "to": "Dropped",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "blockNo",
+        "stateField": "status"
+      },
+      {
+        "name": "HeadwayControl",
+        "label": "间隔控制",
+        "fields": [
+          {
+            "name": "controlNo",
+            "label": "控制单号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "route",
+            "label": "公交线路",
+            "type": "relation",
+            "relationEntity": "BusRoute"
+          },
+          {
+            "name": "targetHeadway",
+            "label": "目标间隔",
+            "type": "number"
+          },
+          {
+            "name": "actualHeadway",
+            "label": "实际间隔",
+            "type": "number"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Normal",
+                "label": "Normal",
+                "color": "green",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Bunching",
+                "label": "Bunching",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Holding",
+                "label": "Holding",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Recovered",
+                "label": "Recovered",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Severe delay",
+                "label": "Severe delay",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Normal",
+                "to": "Bunching",
+                "label": "发现串车"
+              },
+              {
+                "from": "Bunching",
+                "to": "Holding",
+                "label": "执行压车"
+              },
+              {
+                "from": "Holding",
+                "to": "Recovered",
+                "label": "间隔恢复",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Bunching",
+                "to": "Severe delay",
+                "label": "严重晚点",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Holding",
+                "to": "Severe delay",
+                "label": "严重晚点",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Normal",
+                "to": "Severe delay",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "controlNo",
+        "stateField": "status"
+      },
+      {
+        "name": "VehicleFault",
+        "label": "车辆故障",
+        "fields": [
+          {
+            "name": "faultNo",
+            "label": "故障号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "vehicle",
+            "label": "运营车辆",
+            "type": "relation",
+            "relationEntity": "Vehicle"
+          },
+          {
+            "name": "faultType",
+            "label": "故障类型",
+            "type": "select",
+            "options": [
+              "Battery",
+              "Door",
+              "Brake",
+              "Air conditioning",
+              "Telematics"
+            ]
+          },
+          {
+            "name": "reportedAt",
+            "label": "上报时间",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Reported",
+                "label": "Reported",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Dispatching rescue",
+                "label": "Dispatching rescue",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Repairing",
+                "label": "Repairing",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Closed",
+                "label": "Closed",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Vehicle replaced",
+                "label": "Vehicle replaced",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Reported",
+                "to": "Dispatching rescue",
+                "label": "派出救援"
+              },
+              {
+                "from": "Dispatching rescue",
+                "to": "Repairing",
+                "label": "进场维修"
+              },
+              {
+                "from": "Repairing",
+                "to": "Closed",
+                "label": "故障关闭",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Reported",
+                "to": "Vehicle replaced",
+                "label": "更换车辆",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Dispatching rescue",
+                "to": "Vehicle replaced",
+                "label": "更换车辆",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Repairing",
+                "to": "Vehicle replaced",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "faultNo",
+        "stateField": "status"
+      },
+      {
+        "name": "PassengerComplaint",
+        "label": "乘客投诉",
+        "fields": [
+          {
+            "name": "caseNo",
+            "label": "投诉单号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "route",
+            "label": "公交线路",
+            "type": "relation",
+            "relationEntity": "BusRoute"
+          },
+          {
+            "name": "complaintType",
+            "label": "投诉类型",
+            "type": "select",
+            "options": [
+              "Long wait",
+              "Missed stop",
+              "Driver behavior",
+              "Vehicle condition",
+              "Crowding"
+            ]
+          },
+          {
+            "name": "owner",
+            "label": "负责人",
+            "type": "user"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "New",
+                "label": "New",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Investigating",
+                "label": "Investigating",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Responded",
+                "label": "Responded",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Closed",
+                "label": "Closed",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Escalated",
+                "label": "Escalated",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "New",
+                "to": "Investigating",
+                "label": "开始核查"
+              },
+              {
+                "from": "Investigating",
+                "to": "Responded",
+                "label": "回复乘客"
+              },
+              {
+                "from": "Responded",
+                "to": "Closed",
+                "label": "投诉关闭",
+                "terminalType": "completed"
+              },
+              {
+                "from": "New",
+                "to": "Escalated",
+                "label": "升级处理",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Investigating",
+                "to": "Escalated",
+                "label": "升级处理",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Responded",
+                "to": "Escalated",
+                "label": "升级处理",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "caseNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_PassengerComplaint_approval_policy",
+            "label": "乘客投诉审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_PassengerComplaint_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "AuditLog",
+        "label": "审计日志",
+        "fields": [
+          {
+            "name": "message",
+            "label": "事件",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "level",
+            "label": "级别",
+            "type": "status",
+            "options": [
+              "info",
+              "warn",
+              "error"
+            ]
+          },
+          {
+            "name": "actor",
+            "label": "操作者",
+            "type": "user"
+          },
+          {
+            "name": "source",
+            "label": "来源",
+            "type": "select",
+            "options": [
+              "route",
+              "shift",
+              "trip",
+              "headway",
+              "fault",
+              "complaint"
+            ]
+          },
+          {
+            "name": "detail",
+            "label": "详情",
+            "type": "richText"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "createdAt",
+            "label": "发生时间",
+            "type": "createdTime"
+          }
+        ],
+        "primaryField": "message",
+        "stateField": "level"
+      }
+    ],
+    "relationships": [
+      {
+        "sourceEntity": "BusRoute",
+        "sourceField": "depot",
+        "targetEntity": "Depot",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "Vehicle",
+        "sourceField": "depot",
+        "targetEntity": "Depot",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "DriverShift",
+        "sourceField": "route",
+        "targetEntity": "BusRoute",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "DriverShift",
+        "sourceField": "driver",
+        "targetEntity": "Driver",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "TripBlock",
+        "sourceField": "route",
+        "targetEntity": "BusRoute",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "TripBlock",
+        "sourceField": "vehicle",
+        "targetEntity": "Vehicle",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "TripBlock",
+        "sourceField": "driverShift",
+        "targetEntity": "DriverShift",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "HeadwayControl",
+        "sourceField": "route",
+        "targetEntity": "BusRoute",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "VehicleFault",
+        "sourceField": "vehicle",
+        "targetEntity": "Vehicle",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "PassengerComplaint",
+        "sourceField": "route",
+        "targetEntity": "BusRoute",
+        "type": "relation"
+      }
+    ],
+    "actions": [
+      {
+        "entity": "PassengerComplaint",
+        "id": "submit_PassengerComplaint_approval_policy",
+        "label": "乘客投诉审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_PassengerComplaint_approval_policy"
+      }
+    ],
+    "queries": [],
+    "roles": {
+      "defaultRole": "operator",
+      "roles": {
+        "admin": {
+          "label": "管理员",
+          "access": "*"
+        },
+        "manager": {
+          "label": "经理",
+          "entities": {
+            "Depot": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "BusRoute": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "Vehicle": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": true,
+              "delete": false
+            },
+            "Driver": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "DriverShift": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": true,
+              "delete": false
+            },
+            "TripBlock": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": true,
+              "delete": false
+            },
+            "HeadwayControl": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": true,
+              "delete": false
+            },
+            "VehicleFault": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": true,
+              "delete": false
+            },
+            "PassengerComplaint": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "operator": {
+          "label": "业务人员",
+          "entities": {
+            "Depot": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "BusRoute": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "Vehicle": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "transitions": true,
+              "delete": false
+            },
+            "Driver": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "DriverShift": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "transitions": true,
+              "delete": false
+            },
+            "TripBlock": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "transitions": true,
+              "delete": false
+            },
+            "HeadwayControl": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "transitions": true,
+              "delete": false
+            },
+            "VehicleFault": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "transitions": true,
+              "delete": false
+            },
+            "PassengerComplaint": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "transitions": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            }
+          }
+        },
+        "auditor": {
+          "label": "审计员",
+          "entities": {
+            "Depot": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "BusRoute": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "Vehicle": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "transitions": false,
+              "delete": false
+            },
+            "Driver": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "DriverShift": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "transitions": false,
+              "delete": false
+            },
+            "TripBlock": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "transitions": false,
+              "delete": false
+            },
+            "HeadwayControl": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "transitions": false,
+              "delete": false
+            },
+            "VehicleFault": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "transitions": false,
+              "delete": false
+            },
+            "PassengerComplaint": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "transitions": false,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "tenant_admin": {
+          "label": "租户管理员",
+          "entities": {
+            "Depot": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "BusRoute": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "Vehicle": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": true,
+              "delete": false
+            },
+            "Driver": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "DriverShift": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": true,
+              "delete": false
+            },
+            "TripBlock": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": true,
+              "delete": false
+            },
+            "HeadwayControl": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": true,
+              "delete": false
+            },
+            "VehicleFault": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": true,
+              "delete": false
+            },
+            "PassengerComplaint": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "super_admin": {
+          "label": "超级管理员",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "Depot_tenant_scope": {
+          "type": "sharing",
+          "entity": "Depot",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "BusRoute_tenant_scope": {
+          "type": "sharing",
+          "entity": "BusRoute",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "Vehicle_tenant_scope": {
+          "type": "sharing",
+          "entity": "Vehicle",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "Driver_tenant_scope": {
+          "type": "sharing",
+          "entity": "Driver",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "DriverShift_tenant_scope": {
+          "type": "sharing",
+          "entity": "DriverShift",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "TripBlock_tenant_scope": {
+          "type": "sharing",
+          "entity": "TripBlock",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "HeadwayControl_tenant_scope": {
+          "type": "sharing",
+          "entity": "HeadwayControl",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "VehicleFault_tenant_scope": {
+          "type": "sharing",
+          "entity": "VehicleFault",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "PassengerComplaint_tenant_scope": {
+          "type": "sharing",
+          "entity": "PassengerComplaint",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "AuditLog_tenant_scope": {
+          "type": "sharing",
+          "entity": "AuditLog",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        }
+      },
+      "assignment": {
+        "Depot_assign_current_user": {
+          "type": "assignment",
+          "label": "公交场站 owner assignment",
+          "entity": "Depot",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "dispatcher": "$user.id"
+            }
+          }
+        },
+        "PassengerComplaint_assign_current_user": {
+          "type": "assignment",
+          "label": "乘客投诉 owner assignment",
+          "entity": "PassengerComplaint",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "owner": "$user.id"
+            }
+          }
+        },
+        "AuditLog_assign_current_user": {
+          "type": "assignment",
+          "label": "审计日志 owner assignment",
+          "entity": "AuditLog",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "actor": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {
+        "bus-audit-log_admin_visibility": {
+          "type": "visibility",
+          "label": "审计日志 visibility",
+          "roles": [
+            "admin"
+          ],
+          "condition": "user.role == \"admin\"",
+          "effect": {
+            "view": "bus-audit-log",
+            "visible": true
+          }
+        }
+      },
+      "approval": {
+        "PassengerComplaint_approval_policy": {
+          "type": "approval",
+          "label": "乘客投诉审批规则",
+          "entity": "PassengerComplaint",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "approvedState": "Closed"
+          }
+        }
+      },
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_Depot_assign_current_user",
+        "label": "公交场站 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "Depot",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "dispatcher": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_PassengerComplaint_assign_current_user",
+        "label": "乘客投诉 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "PassengerComplaint",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "owner": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_AuditLog_assign_current_user",
+        "label": "审计日志 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "AuditLog",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "actor": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_PassengerComplaint_approval_policy",
+        "label": "乘客投诉 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "PassengerComplaint",
+          "actionId": "submit_PassengerComplaint_approval_policy",
+          "label": "乘客投诉 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_PassengerComplaint_approval_policy",
+            "policyId": "policy_PassengerComplaint_approval_policy",
+            "requiredApprovals": 1
+          },
+          {
+            "id": "mark_approved",
+            "type": "set_state",
+            "field": "status",
+            "to": "Closed"
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "bus-command-center",
+        "type": "CompositeView",
+        "title": "公交调度中心",
+        "children": [
+          {
+            "inline": {
+              "id": "bus-kpi",
+              "type": "StatsGridView",
+              "title": "运营指标",
+              "entity": "TripBlock",
+              "columns": 3,
+              "stats": [
+                {
+                  "label": "行车计划",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "bus"
+                },
+                {
+                  "label": "司机班次",
+                  "entity": "DriverShift",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "calendar-clock"
+                },
+                {
+                  "label": "车辆故障",
+                  "entity": "VehicleFault",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "wrench"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "bus-shift-scheduler",
+              "type": "ShiftSchedulerView",
+              "title": "司机班次调度",
+              "entity": "DriverShift",
+              "summaryFields": [
+                "route",
+                "driver",
+                "tenant"
+              ],
+              "dueField": "shiftDate",
+              "groupField": "route",
+              "categoryField": "shiftType",
+              "subjectField": "shiftNo",
+              "statusField": "status",
+              "ownerField": "driver"
+            }
+          },
+          {
+            "inline": {
+              "id": "bus-sla-monitor",
+              "type": "SLAMonitorView",
+              "title": "行车计划 SLA",
+              "entity": "TripBlock",
+              "summaryFields": [
+                "driverShift",
+                "tenant"
+              ],
+              "dateField": "firstDeparture",
+              "dueField": "firstDeparture",
+              "groupField": "vehicle",
+              "categoryField": "route",
+              "subjectField": "blockNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "bus-risk-radar",
+              "type": "RiskRadarView",
+              "title": "车辆故障风险",
+              "entity": "VehicleFault",
+              "summaryFields": [
+                "vehicle",
+                "tenant"
+              ],
+              "dateField": "reportedAt",
+              "priorityField": "faultType",
+              "groupField": "vehicle",
+              "categoryField": "faultType",
+              "subjectField": "faultNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "bus-tabs",
+              "type": "TabContainerView",
+              "title": "调度对象",
+              "tabs": [
+                {
+                  "label": "线路",
+                  "icon": "route",
+                  "inline": {
+                    "id": "route-list-inline",
+                    "type": "EntityList",
+                    "title": "公交线路",
+                    "entity": "BusRoute",
+                    "columns": [
+                      "routeNo",
+                      "depot",
+                      "routeName",
+                      "peakHeadwayMinutes",
+                      "routeStatus"
+                    ],
+                    "filters": [
+                      "depot",
+                      "routeStatus"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "班次",
+                  "icon": "calendar-clock",
+                  "inline": {
+                    "id": "driver-shift-list",
+                    "type": "EntityList",
+                    "title": "司机班次",
+                    "entity": "DriverShift",
+                    "columns": [
+                      "shiftNo",
+                      "route",
+                      "driver",
+                      "shiftDate",
+                      "shiftType",
+                      "status"
+                    ],
+                    "filters": [
+                      "shiftType",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "行车",
+                  "icon": "bus",
+                  "inline": {
+                    "id": "trip-block-list",
+                    "type": "EntityList",
+                    "title": "行车计划",
+                    "entity": "TripBlock",
+                    "columns": [
+                      "blockNo",
+                      "route",
+                      "vehicle",
+                      "driverShift",
+                      "firstDeparture",
+                      "status"
+                    ],
+                    "filters": [
+                      "route",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "间隔",
+                  "icon": "timer",
+                  "inline": {
+                    "id": "headway-list",
+                    "type": "EntityList",
+                    "title": "间隔控制",
+                    "entity": "HeadwayControl",
+                    "columns": [
+                      "controlNo",
+                      "route",
+                      "targetHeadway",
+                      "actualHeadway",
+                      "status"
+                    ],
+                    "filters": [
+                      "route",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "故障",
+                  "icon": "wrench",
+                  "inline": {
+                    "id": "fault-list",
+                    "type": "EntityList",
+                    "title": "车辆故障",
+                    "entity": "VehicleFault",
+                    "columns": [
+                      "faultNo",
+                      "vehicle",
+                      "faultType",
+                      "reportedAt",
+                      "status"
+                    ],
+                    "filters": [
+                      "faultType",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "route-list",
+        "type": "EntityList",
+        "title": "公交线路",
+        "entity": "BusRoute",
+        "columns": [
+          "routeNo",
+          "depot",
+          "routeName",
+          "peakHeadwayMinutes",
+          "routeStatus"
+        ],
+        "filters": [
+          "depot",
+          "routeStatus"
+        ],
+        "actions": [
+          "export",
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "driver-shift-calendar",
+        "type": "CalendarView",
+        "title": "司机班次日历",
+        "entity": "DriverShift",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "titleField": "shiftNo",
+        "dateField": "shiftDate",
+        "colorField": "status"
+      },
+      {
+        "id": "driver-shift-board",
+        "type": "KanbanBoard",
+        "title": "司机班次看板",
+        "entity": "DriverShift",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "route",
+          "driver",
+          "shiftDate",
+          "shiftType"
+        ]
+      },
+      {
+        "id": "trip-block-board",
+        "type": "KanbanBoard",
+        "title": "行车计划看板",
+        "entity": "TripBlock",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "route",
+          "vehicle",
+          "driverShift",
+          "firstDeparture"
+        ]
+      },
+      {
+        "id": "headway-control-board",
+        "type": "KanbanBoard",
+        "title": "间隔控制看板",
+        "entity": "HeadwayControl",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "route",
+          "targetHeadway",
+          "actualHeadway"
+        ]
+      },
+      {
+        "id": "vehicle-fault-board",
+        "type": "KanbanBoard",
+        "title": "车辆故障看板",
+        "entity": "VehicleFault",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "vehicle",
+          "faultType",
+          "reportedAt"
+        ]
+      },
+      {
+        "id": "passenger-complaint-board",
+        "type": "KanbanBoard",
+        "title": "乘客投诉看板",
+        "entity": "PassengerComplaint",
+        "actions": [
+          "create",
+          "update",
+          "review"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "route",
+          "complaintType",
+          "owner"
+        ]
+      },
+      {
+        "id": "bus-audit-log",
+        "type": "LogView",
+        "title": "审计日志",
+        "entity": "AuditLog",
+        "timestampField": "createdAt",
+        "messageField": "message",
+        "levelField": "level",
+        "sourceField": "source",
+        "userField": "actor",
+        "detailField": "detail"
+      },
+      {
+        "id": "depot-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "公交场站管理",
+        "entity": "Depot",
+        "columns": [
+          "depotName",
+          "district",
+          "dispatcher",
+          "tenant"
+        ],
+        "search": [
+          "depotName",
+          "district",
+          "tenant"
+        ],
+        "filters": [],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "vehicle-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "运营车辆管理",
+        "entity": "Vehicle",
+        "columns": [
+          "plateNo",
+          "depot",
+          "vehicleType",
+          "status",
+          "tenant"
+        ],
+        "search": [
+          "plateNo",
+          "tenant"
+        ],
+        "filters": [
+          "vehicleType",
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "driver-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "驾驶员管理",
+        "entity": "Driver",
+        "columns": [
+          "driverName",
+          "employeeNo",
+          "licenseClass",
+          "phone",
+          "tenant"
+        ],
+        "search": [
+          "driverName",
+          "employeeNo",
+          "phone",
+          "tenant"
+        ],
+        "filters": [
+          "licenseClass"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "passenger-complaint-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "乘客投诉管理",
+        "entity": "PassengerComplaint",
+        "columns": [
+          "caseNo",
+          "route",
+          "complaintType",
+          "owner",
+          "status",
+          "tenant"
+        ],
+        "search": [
+          "caseNo",
+          "tenant"
+        ],
+        "filters": [
+          "complaintType",
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "公交调度中心",
+        "view": "bus-command-center",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "公交线路",
+        "view": "route-list",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "auditor",
+          "tenant_admin",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "司机班次日历",
+        "view": "driver-shift-calendar",
+        "roles": [
+          "manager",
+          "operator",
+          "tenant_admin",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "司机班次看板",
+        "view": "driver-shift-board",
+        "roles": [
+          "manager",
+          "operator",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "行车计划看板",
+        "view": "trip-block-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "间隔控制看板",
+        "view": "headway-control-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "车辆故障看板",
+        "view": "vehicle-fault-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "乘客投诉看板",
+        "view": "passenger-complaint-board",
+        "roles": [
+          "manager",
+          "operator",
+          "auditor",
+          "tenant_admin",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "公交审计日志",
+        "view": "bus-audit-log",
+        "roles": [
+          "admin",
+          "auditor",
+          "tenant_admin",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "场站主数据",
+        "view": "depot-management",
+        "roles": [
+          "tenant_admin",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "车辆主数据",
+        "view": "vehicle-management",
+        "roles": [
+          "admin",
+          "tenant_admin",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "驾驶员主数据",
+        "view": "driver-management",
+        "roles": [
+          "tenant_admin",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "投诉管理台账",
+        "view": "passenger-complaint-management",
+        "roles": [
+          "manager",
+          "tenant_admin",
+          "super_admin"
+        ]
+      }
+    ]
+  }
+}

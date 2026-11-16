@@ -1,0 +1,525 @@
+{
+  "name": "Consultation beauté privée",
+  "description": "Une page française de cadrage et de demande privée, sans promesse de soin ni réservation instantanée.",
+  "category": "toc-service",
+  "archetype": "toc-brand",
+  "requiredKeywords": [
+    "美容",
+    "SPA",
+    "美甲",
+    "美发",
+    "护肤",
+    "医美",
+    "皮肤",
+    "美睫"
+  ],
+  "keywords": [
+    "预约",
+    "服务",
+    "价目",
+    "作品",
+    "变美",
+    "护理",
+    "面部",
+    "身体",
+    "造型",
+    "疗程价目与可预约时段卡"
+  ],
+  "primaryGoals": [
+    "Private consultation",
+    "Evidence gathering",
+    "Expectation setting"
+  ],
+  "conversionActions": [
+    "Request a consultation"
+  ],
+  "modulePacks": [
+    "editorial",
+    "story"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "toc-beauty",
+  "audience": "toc",
+  "app": {
+    "id": "toc_beauty",
+    "name": "Atelier Formule",
+    "subtitle": "Consultation beauté privée · démonstration",
+    "locale": "fr-FR",
+    "layout": "top-nav",
+    "theme": "default",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": false
+    },
+    "entities": [
+      {
+        "name": "AppointmentRequest",
+        "label": "Demande de consultation",
+        "primaryField": "customerName",
+        "stateField": "status",
+        "fields": [
+          {
+            "name": "customerName",
+            "label": "Nom de contact",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "phone",
+            "label": "Téléphone",
+            "type": "phone",
+            "required": true
+          },
+          {
+            "name": "serviceName",
+            "label": "Sujet de la consultation",
+            "type": "select",
+            "required": true,
+            "options": [
+              "Peau et routine",
+              "Ongles et mains",
+              "Cheveux et style",
+              "Détente et confort",
+              "Autre demande"
+            ]
+          },
+          {
+            "name": "preferredDate",
+            "label": "Date souhaitée",
+            "type": "date"
+          },
+          {
+            "name": "preferredTime",
+            "label": "Moment souhaité",
+            "type": "select",
+            "options": [
+              "Matin",
+              "Après-midi",
+              "Fin de journée",
+              "À définir"
+            ]
+          },
+          {
+            "name": "partySize",
+            "label": "Nombre de personnes",
+            "type": "number"
+          },
+          {
+            "name": "note",
+            "label": "Contexte et attentes",
+            "type": "richText"
+          },
+          {
+            "name": "ownerId",
+            "label": "Membre propriétaire",
+            "type": "user",
+            "readOnly": true
+          },
+          {
+            "name": "status",
+            "label": "État de la demande",
+            "type": "status",
+            "options": [
+              {
+                "value": "À examiner",
+                "label": "À examiner",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Contact établi",
+                "label": "Contact établi",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 40
+              },
+              {
+                "value": "Consultation confirmée",
+                "label": "Consultation confirmée",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Demande annulée",
+                "label": "Demande annulée",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "À examiner",
+                "to": "Contact établi",
+                "label": "Prendre contact"
+              },
+              {
+                "from": "Contact établi",
+                "to": "Consultation confirmée",
+                "label": "Confirmer la consultation",
+                "terminalType": "completed"
+              },
+              {
+                "from": "À examiner",
+                "to": "Demande annulée",
+                "label": "Annuler la demande",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Contact établi",
+                "to": "Demande annulée",
+                "label": "Annuler la demande",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "submittedAt",
+            "label": "Date d’envoi",
+            "type": "createdTime"
+          }
+        ]
+      }
+    ],
+    "relationships": [],
+    "actions": [],
+    "queries": [],
+    "roles": {
+      "defaultRole": "visitor",
+      "roles": {
+        "visitor": {
+          "label": "Visiteur",
+          "entities": {
+            "AppointmentRequest": {
+              "read": false,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "member": {
+          "label": "Membre",
+          "entities": {
+            "AppointmentRequest": {
+              "read": "record.ownerId == user.id",
+              "create": true,
+              "update": "record.ownerId == user.id",
+              "delete": false,
+              "transitions": [
+                "Annuler la demande"
+              ],
+              "fields": {
+                "ownerId": "readonly",
+                "status": "readonly",
+                "submittedAt": "readonly"
+              },
+              "scope": "own",
+              "ownerField": "ownerId"
+            }
+          }
+        },
+        "content_manager": {
+          "label": "Accueil",
+          "entities": {
+            "AppointmentRequest": {
+              "read": true,
+              "create": false,
+              "update": true,
+              "delete": false,
+              "transitions": [
+                "Prendre contact",
+                "Confirmer la consultation",
+                "Annuler la demande"
+              ]
+            }
+          }
+        },
+        "admin": {
+          "label": "Administrateur",
+          "entities": {
+            "AppointmentRequest": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false,
+              "transitions": [
+                "Prendre contact",
+                "Confirmer la consultation",
+                "Annuler la demande"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "AppointmentRequest_member_submission": {
+          "type": "sharing",
+          "entity": "AppointmentRequest",
+          "roles": [
+            "member"
+          ],
+          "actions": [
+            "create"
+          ],
+          "condition": "true"
+        },
+        "AppointmentRequest_member_owner_scope": {
+          "type": "sharing",
+          "entity": "AppointmentRequest",
+          "roles": [
+            "member"
+          ],
+          "actions": [
+            "read",
+            "update"
+          ],
+          "condition": "record.ownerId == user.id"
+        }
+      },
+      "assignment": {
+        "AppointmentRequest_assign_current_user": {
+          "type": "assignment",
+          "label": "Attribution au membre connecté",
+          "entity": "AppointmentRequest",
+          "roles": [
+            "member"
+          ],
+          "effect": {
+            "set": {
+              "ownerId": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {},
+      "approval": {},
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_AppointmentRequest_assign_current_user",
+        "label": "Attribution au membre connecté",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "AppointmentRequest",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "ownerId": "$user.id"
+            }
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "beauty-page",
+        "type": "PageSection",
+        "title": "Le carnet de formulation",
+        "sections": [
+          {
+            "type": "hero",
+            "badge": "DÉMONSTRATION · INFORMATIONS À VÉRIFIER",
+            "title": "Commencer par la question, pas par la promesse",
+            "subtitle": "Atelier Formule est une identité fictive qui illustre un parcours de consultation privée. Ce contrat n'inclut aucun institut, praticien, tarif, disponibilité, résultat, avis, adresse ni moyen de paiement vérifié.",
+            "actions": [
+              {
+                "label": "Demander une consultation",
+                "targetView": "beauty-consultation-request"
+              }
+            ],
+            "style": "light"
+          },
+          {
+            "type": "features",
+            "title": "Composer le brief de consultation",
+            "subtitle": "Des cartes de formulation structurent la discussion sans diagnostiquer, prescrire ni garantir un résultat.",
+            "columns": 2,
+            "items": [
+              {
+                "title": "Contexte actuel",
+                "description": "Décrire une routine, une préférence ou une contrainte avec ses propres mots.",
+                "icon": "notes"
+              },
+              {
+                "title": "Zone de discussion",
+                "description": "Choisir peau, ongles, cheveux, détente ou une demande libre.",
+                "icon": "layers"
+              },
+              {
+                "title": "Disponibilité souhaitée",
+                "description": "Indiquer une préférence de date et de moment, sans réserver un créneau réel.",
+                "icon": "calendar"
+              },
+              {
+                "title": "Vérifications nécessaires",
+                "description": "Demander les qualifications, produits, contre-indications, conditions et prix réels avant toute décision.",
+                "icon": "check"
+              }
+            ]
+          },
+          {
+            "type": "process",
+            "title": "Ce que la demande déclenche réellement",
+            "items": [
+              {
+                "title": "1 · Vous formulez",
+                "description": "Le formulaire enregistre votre contexte privé et votre préférence.",
+                "icon": "edit"
+              },
+              {
+                "title": "2 · L’accueil prend contact",
+                "description": "Un rôle autorisé peut marquer la prise de contact, sans confirmer automatiquement un service.",
+                "icon": "phone"
+              },
+              {
+                "title": "3 · Vous vérifiez",
+                "description": "Toute prestation, qualification, disponibilité, condition et tarification reste à confirmer hors de cette démonstration.",
+                "icon": "shield"
+              }
+            ]
+          },
+          {
+            "type": "cta",
+            "title": "Créer une demande privée",
+            "subtitle": "Connectez-vous pour enregistrer une demande liée à votre compte. Aucun rendez-vous, paiement ou résultat n’est créé par ce formulaire.",
+            "actions": [
+              {
+                "label": "Ouvrir le formulaire",
+                "targetView": "beauty-consultation-request"
+              }
+            ],
+            "style": "accent"
+          }
+        ]
+      },
+      {
+        "id": "beauty-consultation-request",
+        "type": "EntityForm",
+        "title": "Demander une consultation",
+        "description": "Votre demande reste privée et commence à l’état À examiner.",
+        "entity": "AppointmentRequest",
+        "mode": "create",
+        "fields": [
+          "customerName",
+          "phone",
+          "serviceName",
+          "preferredDate",
+          "preferredTime",
+          "partySize",
+          "note"
+        ],
+        "actions": [
+          "create"
+        ],
+        "roles": [
+          "member"
+        ]
+      },
+      {
+        "id": "my-beauty-consultations",
+        "type": "EntityList",
+        "variant": "cards",
+        "title": "Mes demandes",
+        "authRequired": true,
+        "entity": "AppointmentRequest",
+        "columns": [
+          "serviceName",
+          "preferredDate",
+          "preferredTime",
+          "status",
+          "submittedAt"
+        ],
+        "search": [
+          "serviceName",
+          "note"
+        ],
+        "filters": [
+          "status"
+        ],
+        "where": "record.ownerId == user.id",
+        "actions": []
+      },
+      {
+        "id": "beauty-consultation-queue",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "File des consultations",
+        "authRequired": true,
+        "entity": "AppointmentRequest",
+        "columns": [
+          "customerName",
+          "phone",
+          "serviceName",
+          "preferredDate",
+          "preferredTime",
+          "status",
+          "submittedAt"
+        ],
+        "search": [
+          "customerName",
+          "phone",
+          "serviceName"
+        ],
+        "filters": [
+          "status"
+        ],
+        "actions": []
+      }
+    ],
+    "navigation": [
+      {
+        "label": "Carnet",
+        "view": "beauty-page",
+        "roles": [
+          "visitor",
+          "member",
+          "content_manager",
+          "admin"
+        ]
+      },
+      {
+        "label": "Nouvelle demande",
+        "view": "beauty-consultation-request",
+        "roles": [
+          "member"
+        ]
+      },
+      {
+        "label": "Mes demandes",
+        "view": "my-beauty-consultations",
+        "roles": [
+          "member",
+          "admin"
+        ]
+      },
+      {
+        "label": "File d’accueil",
+        "view": "beauty-consultation-queue",
+        "roles": [
+          "content_manager",
+          "admin"
+        ]
+      }
+    ]
+  }
+}

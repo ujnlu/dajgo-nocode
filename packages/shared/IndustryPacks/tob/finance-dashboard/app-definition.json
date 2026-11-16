@@ -1,0 +1,869 @@
+{
+  "name": "财务管理",
+  "description": "财务收支管理、应收应付、预算跟踪的综合财务管理系统",
+  "category": "finance",
+  "archetype": "tob-dashboard",
+  "requiredKeywords": [
+    "财务",
+    "记账",
+    "收支",
+    "应收",
+    "应付",
+    "finance",
+    "会计"
+  ],
+  "keywords": [
+    "预算",
+    "利润",
+    "成本",
+    "发票",
+    "对账",
+    "报表",
+    "现金流"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "finance-dashboard",
+  "audience": "tob",
+  "app": {
+    "id": "finance_dashboard",
+    "name": "财务管理",
+    "subtitle": "现金流、应收账款与经营台账",
+    "layout": "sidebar-right",
+    "theme": "default",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "Transaction",
+        "label": "收支记录",
+        "fields": [
+          {
+            "name": "summary",
+            "label": "摘要",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "txnType",
+            "label": "类型",
+            "type": "select",
+            "options": [
+              "收入",
+              "支出"
+            ]
+          },
+          {
+            "name": "category",
+            "label": "分类",
+            "type": "select",
+            "options": [
+              "销售收入",
+              "服务收入",
+              "工资",
+              "房租",
+              "营销",
+              "采购",
+              "其他"
+            ]
+          },
+          {
+            "name": "amount",
+            "label": "金额",
+            "type": "currency",
+            "currencySymbol": "¥"
+          },
+          {
+            "name": "txnDate",
+            "label": "日期",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "已确认",
+                "label": "已确认",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "待确认",
+                "label": "待确认",
+                "color": "yellow",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "已作废",
+                "label": "已作废",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "待确认",
+                "to": "已确认",
+                "label": "确认收支",
+                "terminalType": "completed"
+              },
+              {
+                "from": "待确认",
+                "to": "已作废",
+                "label": "作废记录",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "已确认",
+                "to": "待确认",
+                "label": "流转到待确认"
+              }
+            ]
+          },
+          {
+            "name": "txnNo",
+            "label": "编号",
+            "type": "autonumber"
+          }
+        ],
+        "primaryField": "summary",
+        "stateField": "status"
+      },
+      {
+        "name": "Receivable",
+        "label": "应收账款",
+        "fields": [
+          {
+            "name": "client",
+            "label": "客户",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "invoiceNo",
+            "label": "发票号",
+            "type": "text"
+          },
+          {
+            "name": "amount",
+            "label": "金额",
+            "type": "currency",
+            "currencySymbol": "¥"
+          },
+          {
+            "name": "agingBucket",
+            "label": "账龄区间",
+            "type": "select",
+            "options": [
+              "未到期",
+              "1–30 天",
+              "31–60 天",
+              "61–90 天",
+              "90 天以上",
+              "已收款"
+            ]
+          },
+          {
+            "name": "expectedDate",
+            "label": "预计回款日",
+            "type": "date"
+          },
+          {
+            "name": "collectionOwner",
+            "label": "催收负责人",
+            "type": "user"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "待收",
+                "label": "待收",
+                "color": "yellow",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "已收",
+                "label": "已收",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "逾期",
+                "label": "逾期",
+                "color": "red",
+                "category": "active",
+                "doneRatio": 90
+              }
+            ],
+            "transitions": [
+              {
+                "from": "待收",
+                "to": "已收",
+                "label": "确认收款",
+                "terminalType": "completed"
+              },
+              {
+                "from": "待收",
+                "to": "逾期",
+                "label": "标记逾期"
+              },
+              {
+                "from": "逾期",
+                "to": "已收",
+                "label": "逾期后收款",
+                "terminalType": "completed"
+              },
+              {
+                "from": "已收",
+                "to": "逾期",
+                "label": "开始处理"
+              }
+            ]
+          },
+          {
+            "name": "dueDate",
+            "label": "到期日",
+            "type": "date"
+          },
+          {
+            "name": "arNo",
+            "label": "编号",
+            "type": "autonumber"
+          }
+        ],
+        "primaryField": "client",
+        "stateField": "status"
+      }
+    ],
+    "relationships": [],
+    "actions": [],
+    "queries": [],
+    "roles": {
+      "defaultRole": "operator",
+      "roles": {
+        "admin": {
+          "label": "管理员",
+          "access": "*"
+        },
+        "manager": {
+          "label": "经理",
+          "entities": {
+            "Transaction": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "Receivable": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "operator": {
+          "label": "业务人员",
+          "entities": {
+            "Transaction": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "Receivable": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "auditor": {
+          "label": "审计员",
+          "entities": {
+            "Transaction": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "Receivable": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "super_admin": {
+          "label": "超级管理员",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "Receivable_owner_scope": {
+          "type": "sharing",
+          "entity": "Receivable",
+          "roles": [
+            "operator"
+          ],
+          "actions": [
+            "read",
+            "update"
+          ],
+          "condition": "record.collectionOwner == user.id"
+        }
+      },
+      "assignment": {
+        "Receivable_assign_current_user": {
+          "type": "assignment",
+          "label": "应收账款 owner assignment",
+          "entity": "Receivable",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "collectionOwner": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {},
+      "approval": {},
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_Receivable_assign_current_user",
+        "label": "应收账款 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "Receivable",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "collectionOwner": "$user.id"
+            }
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "finance-ar-cash-workspace",
+        "type": "CompositeView",
+        "title": "应收账龄与现金流工作台",
+        "children": [
+          {
+            "inline": {
+              "id": "ar-aging-waterfall",
+              "type": "WaterfallView",
+              "title": "应收账龄阶梯",
+              "entity": "Receivable",
+              "summaryFields": [
+                "invoiceNo",
+                "arNo"
+              ],
+              "dateField": "dueDate",
+              "categoryField": "agingBucket",
+              "valueField": "amount",
+              "subjectField": "client",
+              "statusField": "status",
+              "ownerField": "collectionOwner"
+            }
+          },
+          {
+            "inline": {
+              "id": "cash-collection-forecast",
+              "type": "ForecastTrendView",
+              "title": "预计回款与现金流",
+              "entity": "Receivable",
+              "summaryFields": [
+                "invoiceNo",
+                "dueDate"
+              ],
+              "dateField": "expectedDate",
+              "categoryField": "agingBucket",
+              "valueField": "amount",
+              "subjectField": "client",
+              "statusField": "status",
+              "ownerField": "collectionOwner"
+            }
+          },
+          {
+            "inline": {
+              "id": "collection-sla-queue",
+              "type": "SLAMonitorView",
+              "title": "催收优先队列",
+              "entity": "Receivable",
+              "summaryFields": [
+                "arNo",
+                "expectedDate"
+              ],
+              "dueField": "dueDate",
+              "categoryField": "agingBucket",
+              "valueField": "amount",
+              "sourceField": "invoiceNo",
+              "subjectField": "client",
+              "statusField": "status",
+              "ownerField": "collectionOwner"
+            }
+          },
+          {
+            "inline": {
+              "id": "cash-credit-risk",
+              "type": "RiskRadarView",
+              "title": "客户信用与回款风险",
+              "entity": "Receivable",
+              "summaryFields": [
+                "arNo",
+                "expectedDate"
+              ],
+              "priorityField": "agingBucket",
+              "dueField": "dueDate",
+              "valueField": "amount",
+              "sourceField": "invoiceNo",
+              "subjectField": "client",
+              "statusField": "status",
+              "ownerField": "collectionOwner"
+            }
+          }
+        ],
+        "spacing": "compact"
+      },
+      {
+        "id": "receivables-ledger",
+        "type": "KanbanBoard",
+        "title": "应收账款催收台账",
+        "entity": "Receivable",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "client",
+          "amount",
+          "dueDate"
+        ]
+      },
+      {
+        "id": "finance-hub",
+        "type": "CompositeView",
+        "title": "财务中心",
+        "children": [
+          {
+            "inline": {
+              "id": "finance-kpi",
+              "type": "StatsGridView",
+              "title": "财务 KPI",
+              "entity": "Transaction",
+              "columns": 3,
+              "stats": [
+                {
+                  "label": "收支笔数",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "📝"
+                },
+                {
+                  "label": "收支总额",
+                  "field": "amount",
+                  "aggregation": "sum",
+                  "format": "currency",
+                  "icon": "💰"
+                },
+                {
+                  "label": "应收总额",
+                  "entity": "Receivable",
+                  "field": "amount",
+                  "aggregation": "sum",
+                  "format": "currency",
+                  "icon": "📊"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "finance-sla-monitor",
+              "type": "SLAMonitorView",
+              "title": "应收回款 SLA",
+              "entity": "Receivable",
+              "summaryFields": [
+                "arNo",
+                "invoiceNo"
+              ],
+              "dueField": "dueDate",
+              "valueField": "amount",
+              "sourceField": "invoiceNo",
+              "subjectField": "client",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "finance-anomaly-detection",
+              "type": "AnomalyDetectionView",
+              "title": "收支异常识别",
+              "entity": "Transaction",
+              "summaryFields": [
+                "txnNo",
+                "txnType"
+              ],
+              "dateField": "txnDate",
+              "categoryField": "category",
+              "valueField": "amount",
+              "sourceField": "txnType",
+              "subjectField": "summary",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "finance-risk-radar",
+              "type": "RiskRadarView",
+              "title": "应收风险雷达",
+              "entity": "Receivable",
+              "summaryFields": [
+                "arNo",
+                "invoiceNo"
+              ],
+              "dueField": "dueDate",
+              "valueField": "amount",
+              "sourceField": "invoiceNo",
+              "subjectField": "client",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "data-tabs",
+              "type": "TabContainerView",
+              "title": "数据管理",
+              "tabs": [
+                {
+                  "label": "收支",
+                  "icon": "list",
+                  "inline": {
+                    "id": "txn-list",
+                    "type": "EntityList",
+                    "title": "收支明细",
+                    "entity": "Transaction",
+                    "columns": [
+                      "summary",
+                      "txnType",
+                      "category",
+                      "amount",
+                      "txnDate",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "export"
+                    ]
+                  }
+                },
+                {
+                  "label": "应收",
+                  "icon": "folder",
+                  "inline": {
+                    "id": "ar-list",
+                    "type": "EntityList",
+                    "title": "应收管理",
+                    "entity": "Receivable",
+                    "columns": [
+                      "client",
+                      "invoiceNo",
+                      "amount",
+                      "status",
+                      "dueDate"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "export"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "finance-analytics",
+        "type": "CompositeView",
+        "title": "财务分析",
+        "children": [
+          {
+            "inline": {
+              "id": "dashboard",
+              "type": "Dashboard",
+              "title": "财务概览",
+              "metrics": [
+                {
+                  "id": "revenue",
+                  "label": "收支总额",
+                  "entity": "Transaction",
+                  "field": "amount",
+                  "aggregate": "sum"
+                },
+                {
+                  "id": "receivable",
+                  "label": "应收总额",
+                  "entity": "Receivable",
+                  "field": "amount",
+                  "aggregate": "sum"
+                },
+                {
+                  "id": "total-txn",
+                  "label": "收支记录数",
+                  "entity": "Transaction",
+                  "aggregate": "count"
+                },
+                {
+                  "id": "overdue",
+                  "label": "应收记录数",
+                  "entity": "Receivable",
+                  "aggregate": "count"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "chart",
+              "type": "ChartView",
+              "title": "财务分析",
+              "charts": [
+                {
+                  "id": "category-dist",
+                  "chartType": "donut",
+                  "title": "分类分布",
+                  "entity": "Transaction",
+                  "xField": "category",
+                  "aggregate": "count"
+                },
+                {
+                  "id": "ar-status",
+                  "chartType": "ranking",
+                  "title": "应收状态",
+                  "entity": "Receivable",
+                  "xField": "status",
+                  "aggregate": "count"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "agent",
+        "type": "AgentPanel",
+        "title": "财务助手",
+        "suggestions": [
+          {
+            "id": "add-txn",
+            "title": "记录收支",
+            "description": "快速录入收入或支出记录",
+            "actionLabel": "记录"
+          },
+          {
+            "id": "check-ar",
+            "title": "催收提醒",
+            "description": "查看逾期应收账款并发送提醒",
+            "actionLabel": "查看"
+          },
+          {
+            "id": "monthly-report",
+            "title": "月度报表",
+            "description": "生成本月财务收支汇总",
+            "actionLabel": "生成"
+          }
+        ]
+      },
+      {
+        "id": "finance-dashboard--enterprise--record-highlights",
+        "type": "RecordHighlightsView",
+        "title": "Record highlights",
+        "entity": "Transaction",
+        "summaryFields": [
+          "summary",
+          "txnType",
+          "category",
+          "amount"
+        ]
+      },
+      {
+        "id": "finance-dashboard--enterprise--global-search",
+        "type": "GlobalSearchView",
+        "title": "Global search",
+        "entity": "Transaction",
+        "summaryFields": [
+          "summary",
+          "txnType",
+          "category",
+          "amount"
+        ]
+      },
+      {
+        "id": "finance-dashboard--enterprise--quick-action-bar",
+        "type": "QuickActionBarView",
+        "title": "Quick actions",
+        "entity": "Transaction",
+        "summaryFields": [
+          "summary",
+          "txnType",
+          "category",
+          "amount"
+        ]
+      },
+      {
+        "id": "finance-dashboard--enterprise--airecord-summary",
+        "type": "AIRecordSummaryView",
+        "title": "AI record summary",
+        "entity": "Transaction",
+        "summaryFields": [
+          "summary",
+          "txnType",
+          "category",
+          "amount"
+        ]
+      },
+      {
+        "id": "finance-dashboard--enterprise--approval-panel",
+        "type": "ApprovalPanelView",
+        "title": "Approval panel",
+        "entity": "Transaction",
+        "summaryFields": [
+          "summary",
+          "txnType",
+          "category",
+          "amount"
+        ]
+      },
+      {
+        "id": "finance-dashboard--enterprise--bulk-edit",
+        "type": "BulkEditView",
+        "title": "Bulk edit",
+        "entity": "Transaction",
+        "summaryFields": [
+          "summary",
+          "txnType",
+          "category",
+          "amount"
+        ]
+      },
+      {
+        "id": "finance-dashboard--enterprise--import-wizard",
+        "type": "ImportWizardView",
+        "title": "Import wizard",
+        "entity": "Transaction",
+        "summaryFields": [
+          "summary",
+          "txnType",
+          "category",
+          "amount"
+        ]
+      },
+      {
+        "id": "finance-dashboard--enterprise--approval-chain",
+        "type": "ApprovalChainView",
+        "title": "Approval chain",
+        "entity": "Transaction",
+        "summaryFields": [
+          "summary",
+          "txnType",
+          "category",
+          "amount"
+        ]
+      },
+      {
+        "id": "finance-dashboard--enterprise--decision-table",
+        "type": "DecisionTableView",
+        "title": "Decision table",
+        "entity": "Transaction",
+        "summaryFields": [
+          "summary",
+          "txnType",
+          "category",
+          "amount"
+        ]
+      },
+      {
+        "id": "finance-dashboard--enterprise--airisk-explanation",
+        "type": "AIRiskExplanationView",
+        "title": "AI risk explanation",
+        "entity": "Transaction",
+        "summaryFields": [
+          "summary",
+          "txnType",
+          "category",
+          "amount"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "财务中心",
+        "view": "finance-hub",
+        "roles": [
+          "admin",
+          "manager",
+          "operator"
+        ]
+      },
+      {
+        "label": "财务分析",
+        "view": "finance-analytics",
+        "roles": [
+          "admin",
+          "manager",
+          "operator"
+        ]
+      },
+      {
+        "label": "财务助手",
+        "view": "agent",
+        "roles": [
+          "admin",
+          "manager",
+          "operator"
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,1654 @@
+{
+  "name": "ETA-CONCEPT CRM",
+  "subtitle": "Teklif, sözleşme, tahsilat ve cari hesap yönetimi — KOBİ'ler için tek panel",
+  "audience": "tob",
+  "locale": "tr-TR",
+  "currency": "TRY",
+  "entities": [
+    {
+      "name": "Supplier",
+      "label": "Tedarikçi",
+      "requestTerm": "供应商",
+      "primaryField": "name",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Tedarikçi adı",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "contactName",
+          "label": "Yetkili",
+          "type": "text"
+        },
+        {
+          "name": "phone",
+          "label": "Telefon (+90)",
+          "type": "text",
+          "validation": {
+            "pattern": "^\\+90[0-9]{10}$"
+          }
+        },
+        {
+          "name": "city",
+          "label": "Şehir",
+          "type": "select",
+          "options": [
+            "İstanbul",
+            "Ankara",
+            "İzmir",
+            "Bursa",
+            "Antalya",
+            "Kocaeli"
+          ]
+        },
+        {
+          "name": "productCount",
+          "label": "Ürün sayısı",
+          "type": "number",
+          "rollup": {
+            "entity": "Product",
+            "via": "supplier",
+            "aggregate": "count"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Product",
+      "label": "Ürün",
+      "requestTerm": "产品",
+      "primaryField": "name",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Ürün adı",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "code",
+          "label": "Ürün kodu",
+          "type": "text",
+          "sourceType": "autonumber",
+          "autonumberFormat": {
+            "prefix": "URN",
+            "padding": 4,
+            "separator": "-"
+          }
+        },
+        {
+          "name": "productGroup",
+          "label": "Ürün grubu",
+          "type": "select",
+          "required": true,
+          "options": [
+            "Mobilya",
+            "Aydınlatma",
+            "Tekstil",
+            "Aksesuar",
+            "Mutfak",
+            "Dış mekân"
+          ]
+        },
+        {
+          "name": "supplier",
+          "label": "Tedarikçi",
+          "type": "relation",
+          "relationEntity": "Supplier",
+          "required": true
+        },
+        {
+          "name": "unit",
+          "label": "Birim",
+          "type": "select",
+          "required": true,
+          "options": [
+            "Adet",
+            "Takım",
+            "Metre",
+            "m²"
+          ]
+        },
+        {
+          "name": "listPrice",
+          "label": "Satış fiyatı (KDV hariç, nakliye dahil)",
+          "type": "currency",
+          "required": true,
+          "validation": {
+            "min": 0.01
+          }
+        },
+        {
+          "name": "costPrice",
+          "label": "Maliyet",
+          "type": "currency",
+          "required": true,
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "description",
+          "label": "Açıklama",
+          "type": "longText"
+        },
+        {
+          "name": "quotedCount",
+          "label": "Teklif kalemi sayısı",
+          "type": "number",
+          "rollup": {
+            "entity": "QuoteItem",
+            "via": "product",
+            "aggregate": "count"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Customer",
+      "label": "Müşteri",
+      "requestTerm": "客户",
+      "primaryField": "name",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Müşteri adı",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "phone",
+          "label": "Telefon (+90)",
+          "type": "text",
+          "required": true,
+          "validation": {
+            "pattern": "^\\+90[0-9]{10}$"
+          }
+        },
+        {
+          "name": "city",
+          "label": "Şehir",
+          "type": "select",
+          "options": [
+            "İstanbul",
+            "Ankara",
+            "İzmir",
+            "Bursa",
+            "Antalya",
+            "Kocaeli"
+          ]
+        },
+        {
+          "name": "address",
+          "label": "Adres",
+          "type": "longText"
+        },
+        {
+          "name": "invoiceTitle",
+          "label": "Fatura unvanı",
+          "type": "text"
+        },
+        {
+          "name": "taxNo",
+          "label": "Vergi no",
+          "type": "text",
+          "validation": {
+            "pattern": "^[0-9]{10,11}$"
+          }
+        },
+        {
+          "name": "deliveryAddress",
+          "label": "Teslimat adresi",
+          "type": "longText"
+        },
+        {
+          "name": "debitTotal",
+          "label": "Toplam borç",
+          "type": "currency",
+          "rollup": {
+            "entity": "CustomerTransaction",
+            "via": "customer",
+            "aggregate": "sum",
+            "field": "amount",
+            "where": {
+              "field": "transactionType",
+              "equals": "borc"
+            }
+          }
+        },
+        {
+          "name": "creditTotal",
+          "label": "Toplam alacak",
+          "type": "currency",
+          "rollup": {
+            "entity": "CustomerTransaction",
+            "via": "customer",
+            "aggregate": "sum",
+            "field": "amount",
+            "where": {
+              "field": "transactionType",
+              "equals": "alacak"
+            }
+          }
+        },
+        {
+          "name": "balance",
+          "label": "Bakiye (borç − alacak)",
+          "type": "currency",
+          "derived": true,
+          "formula": "debitTotal - creditTotal"
+        },
+        {
+          "name": "quoteCount",
+          "label": "Teklif sayısı",
+          "type": "number",
+          "rollup": {
+            "entity": "Quote",
+            "via": "customer",
+            "aggregate": "count"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Quote",
+      "label": "Teklif",
+      "requestTerm": "报价",
+      "primaryField": "code",
+      "stateField": "status",
+      "fields": [
+        {
+          "name": "code",
+          "label": "Teklif no",
+          "type": "text",
+          "sourceType": "autonumber",
+          "autonumberFormat": {
+            "prefix": "ETA",
+            "date": "YYYYMM",
+            "padding": 4,
+            "separator": "-"
+          }
+        },
+        {
+          "name": "customer",
+          "label": "Müşteri",
+          "type": "relation",
+          "relationEntity": "Customer",
+          "required": true
+        },
+        {
+          "name": "title",
+          "label": "Konu",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "kind",
+          "label": "Teklif türü",
+          "type": "select",
+          "required": true,
+          "options": [
+            "Aktif",
+            "Pasif"
+          ]
+        },
+        {
+          "name": "campaign",
+          "label": "Kampanya senaryosu",
+          "type": "select",
+          "options": [
+            "Standart",
+            "Yaz kampanyası",
+            "Bayi kampanyası",
+            "Fuar özel"
+          ]
+        },
+        {
+          "name": "quoteDate",
+          "label": "Teklif tarihi",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "validUntil",
+          "label": "Geçerlilik",
+          "type": "date"
+        },
+        {
+          "name": "generalDiscountRate",
+          "label": "Genel iskonto (%)",
+          "type": "number",
+          "validation": {
+            "min": 0,
+            "max": 100
+          }
+        },
+        {
+          "name": "cashDiscountRate",
+          "label": "Nakit iskontosu (%)",
+          "type": "number",
+          "validation": {
+            "min": 0,
+            "max": 100
+          }
+        },
+        {
+          "name": "extraDiscount",
+          "label": "Ek iskonto (tutar)",
+          "type": "currency",
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "vatRate",
+          "label": "KDV (%)",
+          "type": "number",
+          "validation": {
+            "min": 0,
+            "max": 40
+          }
+        },
+        {
+          "name": "listTotal",
+          "label": "Liste toplamı",
+          "type": "currency",
+          "filledBy": "server"
+        },
+        {
+          "name": "lineDiscountTotal",
+          "label": "Satır iskontoları toplamı",
+          "type": "currency",
+          "filledBy": "server"
+        },
+        {
+          "name": "netTotal",
+          "label": "İskontolu tutar (Kampanyalı fiyat)",
+          "type": "currency",
+          "filledBy": "server"
+        },
+        {
+          "name": "vatAmount",
+          "label": "KDV tutarı",
+          "type": "currency",
+          "filledBy": "server"
+        },
+        {
+          "name": "grandTotal",
+          "label": "Genel toplam",
+          "type": "currency",
+          "filledBy": "server"
+        },
+        {
+          "name": "grossProfit",
+          "label": "Brüt kâr",
+          "type": "currency",
+          "filledBy": "server"
+        },
+        {
+          "name": "itemCount",
+          "label": "Kalem sayısı",
+          "type": "number",
+          "rollup": {
+            "entity": "QuoteItem",
+            "via": "quote",
+            "aggregate": "count"
+          }
+        },
+        {
+          "name": "receivedTotal",
+          "label": "Tahsil edilen",
+          "type": "currency",
+          "rollup": {
+            "entity": "Receipt",
+            "via": "quote",
+            "aggregate": "sum",
+            "field": "amount"
+          }
+        },
+        {
+          "name": "status",
+          "label": "Durum",
+          "type": "select",
+          "required": true,
+          "options": [
+            {
+              "value": "Taslak",
+              "category": "neutral"
+            },
+            {
+              "value": "Onaylandı",
+              "category": "positive"
+            },
+            {
+              "value": "Siparişe dönüştü",
+              "category": "info"
+            },
+            {
+              "value": "Geri alındı",
+              "category": "warning"
+            },
+            {
+              "value": "İptal",
+              "category": "negative"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "Taslak",
+              "to": "Onaylandı",
+              "label": "Onayla (sözleşme oluştur)",
+              "allowedRoles": [
+                "owner",
+                "sales"
+              ],
+              "sideEffects": {
+                "approvedAt": "{{ $now }}"
+              }
+            },
+            {
+              "from": "Onaylandı",
+              "to": "Siparişe dönüştü",
+              "label": "Siparişe dönüştür",
+              "allowedRoles": [
+                "owner",
+                "sales"
+              ]
+            },
+            {
+              "from": "Onaylandı",
+              "to": "Geri alındı",
+              "label": "Geri al (geri_alindi)",
+              "allowedRoles": [
+                "owner"
+              ],
+              "requireFields": [
+                "withdrawReason"
+              ]
+            },
+            {
+              "from": "Siparişe dönüştü",
+              "to": "Geri alındı",
+              "label": "Geri al (geri_alindi)",
+              "allowedRoles": [
+                "owner"
+              ],
+              "requireFields": [
+                "withdrawReason"
+              ]
+            },
+            {
+              "from": "Taslak",
+              "to": "İptal",
+              "label": "İptal et",
+              "allowedRoles": [
+                "owner",
+                "sales"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "approvedAt",
+          "label": "Onay zamanı",
+          "type": "datetime",
+          "filledBy": "transition"
+        },
+        {
+          "name": "withdrawReason",
+          "label": "Geri alma gerekçesi",
+          "type": "longText"
+        },
+        {
+          "name": "revisionOf",
+          "label": "Revize edilen teklif",
+          "type": "relation",
+          "relationEntity": "Quote"
+        },
+        {
+          "name": "revisionNo",
+          "label": "Revizyon no",
+          "type": "number",
+          "filledBy": "server"
+        },
+        {
+          "name": "internalNote",
+          "label": "Dahili not (müşteriye gitmez)",
+          "type": "longText"
+        }
+      ]
+    },
+    {
+      "name": "QuoteItem",
+      "label": "Teklif kalemi",
+      "requestTerm": "报价项",
+      "primaryField": "lineTitle",
+      "fields": [
+        {
+          "name": "lineTitle",
+          "label": "Satır",
+          "type": "text",
+          "sourceType": "autonumber",
+          "autonumberFormat": {
+            "prefix": "KLM",
+            "padding": 4,
+            "separator": "-"
+          }
+        },
+        {
+          "name": "quote",
+          "label": "Teklif",
+          "type": "relation",
+          "relationEntity": "Quote",
+          "required": true
+        },
+        {
+          "name": "product",
+          "label": "Ürün",
+          "type": "relation",
+          "relationEntity": "Product",
+          "required": true
+        },
+        {
+          "name": "quantity",
+          "label": "Miktar",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": 1
+          }
+        },
+        {
+          "name": "unitPrice",
+          "label": "Birim fiyat (boş bırakılırsa liste fiyatı)",
+          "type": "currency"
+        },
+        {
+          "name": "lineDiscountRate",
+          "label": "Satır iskontosu (%)",
+          "type": "number",
+          "validation": {
+            "min": 0,
+            "max": 100
+          }
+        },
+        {
+          "name": "lineTotal",
+          "label": "Satır tutarı",
+          "type": "currency",
+          "filledBy": "server"
+        },
+        {
+          "name": "lineCost",
+          "label": "Satır maliyeti",
+          "type": "currency",
+          "filledBy": "server"
+        },
+        {
+          "name": "sortOrder",
+          "label": "Sıra",
+          "type": "number",
+          "validation": {
+            "min": 1,
+            "max": 999
+          }
+        }
+      ]
+    },
+    {
+      "name": "Contract",
+      "label": "Sözleşme",
+      "requestTerm": "合同",
+      "primaryField": "code",
+      "stateField": "status",
+      "fields": [
+        {
+          "name": "code",
+          "label": "Sözleşme no",
+          "type": "text",
+          "sourceType": "autonumber",
+          "autonumberFormat": {
+            "prefix": "SZ",
+            "date": "YYYY",
+            "padding": 1,
+            "separator": "-"
+          }
+        },
+        {
+          "name": "quote",
+          "label": "Teklif",
+          "type": "relation",
+          "relationEntity": "Quote",
+          "required": true
+        },
+        {
+          "name": "customer",
+          "label": "Müşteri",
+          "type": "relation",
+          "relationEntity": "Customer",
+          "required": true
+        },
+        {
+          "name": "contractDate",
+          "label": "Sözleşme tarihi",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "amount",
+          "label": "Sözleşme tutarı",
+          "type": "currency",
+          "filledBy": "server"
+        },
+        {
+          "name": "specialDiscount",
+          "label": "Özel iskonto",
+          "type": "currency",
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "paymentTerms",
+          "label": "Ödeme koşulları",
+          "type": "select",
+          "required": true,
+          "options": [
+            "Peşin",
+            "%50 peşin %50 teslimatta",
+            "3 taksit",
+            "6 taksit"
+          ]
+        },
+        {
+          "name": "status",
+          "label": "Durum",
+          "type": "select",
+          "required": true,
+          "options": [
+            {
+              "value": "Hazırlandı",
+              "category": "pending"
+            },
+            {
+              "value": "İmzalandı",
+              "category": "positive"
+            },
+            {
+              "value": "Feshedildi",
+              "category": "negative"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "Hazırlandı",
+              "to": "İmzalandı",
+              "label": "İmzalandı olarak işaretle",
+              "allowedRoles": [
+                "owner",
+                "sales"
+              ],
+              "sideEffects": {
+                "signedAt": "{{ $now }}"
+              }
+            },
+            {
+              "from": "Hazırlandı",
+              "to": "Feshedildi",
+              "label": "Feshet",
+              "allowedRoles": [
+                "owner"
+              ]
+            },
+            {
+              "from": "İmzalandı",
+              "to": "Feshedildi",
+              "label": "Feshet",
+              "allowedRoles": [
+                "owner"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "signedAt",
+          "label": "İmza zamanı",
+          "type": "datetime",
+          "filledBy": "transition"
+        },
+        {
+          "name": "notes",
+          "label": "Notlar",
+          "type": "longText"
+        }
+      ]
+    },
+    {
+      "name": "Receipt",
+      "label": "Tahsilat makbuzu",
+      "requestTerm": "收据",
+      "primaryField": "code",
+      "stateField": "status",
+      "fields": [
+        {
+          "name": "code",
+          "label": "Makbuz no",
+          "type": "text",
+          "sourceType": "autonumber",
+          "autonumberFormat": {
+            "prefix": "MKB",
+            "date": "YYYYMM",
+            "padding": 3,
+            "separator": "-"
+          }
+        },
+        {
+          "name": "quote",
+          "label": "Teklif",
+          "type": "relation",
+          "relationEntity": "Quote",
+          "required": true
+        },
+        {
+          "name": "customer",
+          "label": "Müşteri",
+          "type": "relation",
+          "relationEntity": "Customer",
+          "required": true
+        },
+        {
+          "name": "amount",
+          "label": "Tutar",
+          "type": "currency",
+          "required": true,
+          "validation": {
+            "min": 0.01
+          }
+        },
+        {
+          "name": "installment",
+          "label": "Taksit",
+          "type": "select",
+          "options": [
+            "Tek ödeme",
+            "1/3",
+            "2/3",
+            "3/3",
+            "1/6",
+            "2/6",
+            "3/6",
+            "4/6",
+            "5/6",
+            "6/6"
+          ]
+        },
+        {
+          "name": "paidOn",
+          "label": "Ödeme tarihi",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "method",
+          "label": "Ödeme şekli",
+          "type": "select",
+          "required": true,
+          "options": [
+            "Havale/EFT",
+            "Nakit",
+            "Kredi kartı",
+            "Çek"
+          ]
+        },
+        {
+          "name": "specialDiscount",
+          "label": "Özel iskonto",
+          "type": "currency",
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "accountingNote",
+          "label": "Muhasebe notu (dahili)",
+          "type": "longText"
+        },
+        {
+          "name": "status",
+          "label": "Durum",
+          "type": "select",
+          "required": true,
+          "options": [
+            {
+              "value": "Kaydedildi",
+              "category": "positive"
+            },
+            {
+              "value": "İptal",
+              "category": "negative"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "Kaydedildi",
+              "to": "İptal",
+              "label": "Makbuzu iptal et",
+              "allowedRoles": [
+                "owner",
+                "finance"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "CustomerTransaction",
+      "label": "Cari hareket",
+      "requestTerm": "客户交易",
+      "primaryField": "code",
+      "fields": [
+        {
+          "name": "code",
+          "label": "Hareket no",
+          "type": "text",
+          "sourceType": "autonumber",
+          "autonumberFormat": {
+            "prefix": "CH",
+            "date": "YYYYMM",
+            "padding": 4,
+            "separator": "-"
+          }
+        },
+        {
+          "name": "customer",
+          "label": "Müşteri",
+          "type": "relation",
+          "relationEntity": "Customer",
+          "required": true
+        },
+        {
+          "name": "sourceType",
+          "label": "Kaynak türü (source_type)",
+          "type": "select",
+          "required": true,
+          "options": [
+            "teklif",
+            "tahsilat",
+            "sozlesme",
+            "manuel"
+          ]
+        },
+        {
+          "name": "sourceId",
+          "label": "Kaynak no (source_id)",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "transactionType",
+          "label": "Hareket türü",
+          "type": "select",
+          "required": true,
+          "options": [
+            "borc",
+            "alacak"
+          ]
+        },
+        {
+          "name": "amount",
+          "label": "Tutar",
+          "type": "currency",
+          "required": true,
+          "validation": {
+            "min": 0.01
+          }
+        },
+        {
+          "name": "description",
+          "label": "Açıklama",
+          "type": "text"
+        },
+        {
+          "name": "transactionDate",
+          "label": "Tarih",
+          "type": "date",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "Payment",
+      "label": "Ödeme (gider)",
+      "requestTerm": "付款信息",
+      "primaryField": "code",
+      "fields": [
+        {
+          "name": "code",
+          "label": "Ödeme no",
+          "type": "text",
+          "sourceType": "autonumber",
+          "autonumberFormat": {
+            "prefix": "ODM",
+            "date": "YYYYMM",
+            "padding": 3,
+            "separator": "-"
+          }
+        },
+        {
+          "name": "paidOn",
+          "label": "Tarih",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "provider",
+          "label": "Hizmet sağlayıcı",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "supplier",
+          "label": "Tedarikçi",
+          "type": "relation",
+          "relationEntity": "Supplier"
+        },
+        {
+          "name": "amount",
+          "label": "Tutar",
+          "type": "currency",
+          "required": true,
+          "validation": {
+            "min": 0.01
+          }
+        },
+        {
+          "name": "accountingCategory",
+          "label": "Muhasebe kategorisi",
+          "type": "select",
+          "required": true,
+          "options": [
+            "Mal alımı",
+            "Nakliye",
+            "Kira",
+            "Personel",
+            "Vergi",
+            "Diğer"
+          ]
+        },
+        {
+          "name": "note",
+          "label": "Not",
+          "type": "longText"
+        }
+      ]
+    },
+    {
+      "name": "Task",
+      "label": "Ajanda görevi",
+      "requestTerm": "日程管理",
+      "primaryField": "title",
+      "stateField": "status",
+      "fields": [
+        {
+          "name": "title",
+          "label": "Görev",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "customer",
+          "label": "Müşteri",
+          "type": "relation",
+          "relationEntity": "Customer"
+        },
+        {
+          "name": "supplier",
+          "label": "Tedarikçi",
+          "type": "relation",
+          "relationEntity": "Supplier"
+        },
+        {
+          "name": "dueOn",
+          "label": "Tarih",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "status",
+          "label": "Durum",
+          "type": "select",
+          "required": true,
+          "options": [
+            {
+              "value": "Bekliyor",
+              "category": "pending"
+            },
+            {
+              "value": "Tamamlandı",
+              "category": "positive"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "Bekliyor",
+              "to": "Tamamlandı",
+              "label": "Tamamlandı",
+              "allowedRoles": [
+                "owner",
+                "sales",
+                "finance"
+              ],
+              "sideEffects": {
+                "completedAt": "{{ $now }}"
+              }
+            }
+          ]
+        },
+        {
+          "name": "completedAt",
+          "label": "Tamamlanma",
+          "type": "datetime",
+          "filledBy": "transition"
+        },
+        {
+          "name": "notes",
+          "label": "Not",
+          "type": "longText"
+        }
+      ]
+    }
+  ],
+  "roles": {
+    "defaultRole": "sales",
+    "roles": {
+      "owner": {
+        "label": "İşletme sahibi",
+        "access": "*"
+      },
+      "sales": {
+        "label": "Teklif / satış personeli",
+        "entities": {
+          "Supplier": {
+            "read": true
+          },
+          "Product": {
+            "read": true,
+            "create": true,
+            "update": true
+          },
+          "Customer": {
+            "read": true,
+            "create": true,
+            "update": true
+          },
+          "Quote": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "transitions": true,
+            "actions": [
+              "revise"
+            ]
+          },
+          "QuoteItem": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "delete": true
+          },
+          "Contract": {
+            "read": true,
+            "update": true,
+            "transitions": true
+          },
+          "Receipt": {
+            "read": true
+          },
+          "CustomerTransaction": {
+            "read": true
+          },
+          "Task": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "transitions": true
+          }
+        }
+      },
+      "finance": {
+        "label": "Finans personeli",
+        "entities": {
+          "Supplier": {
+            "read": true
+          },
+          "Product": {
+            "read": true
+          },
+          "Customer": {
+            "read": true,
+            "update": true
+          },
+          "Quote": {
+            "read": true
+          },
+          "QuoteItem": {
+            "read": true
+          },
+          "Contract": {
+            "read": true
+          },
+          "Receipt": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "transitions": true
+          },
+          "CustomerTransaction": {
+            "read": true,
+            "create": true
+          },
+          "Payment": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "delete": true
+          },
+          "Task": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "transitions": true
+          }
+        }
+      }
+    }
+  },
+  "views": [
+    {
+      "id": "dashboard",
+      "type": "Dashboard",
+      "title": "Genel bakış",
+      "entity": "Quote"
+    },
+    {
+      "id": "quotes",
+      "type": "EntityList",
+      "title": "Teklifler",
+      "entity": "Quote",
+      "columns": [
+        "code",
+        "customer",
+        "title",
+        "kind",
+        "quoteDate",
+        "listTotal",
+        "netTotal",
+        "vatAmount",
+        "grandTotal",
+        "grossProfit",
+        "status"
+      ]
+    },
+    {
+      "id": "quote-board",
+      "type": "KanbanBoard",
+      "title": "Teklif panosu",
+      "entity": "Quote",
+      "stateField": "status"
+    },
+    {
+      "id": "quote-items",
+      "type": "EntityList",
+      "title": "Teklif kalemleri",
+      "entity": "QuoteItem",
+      "columns": [
+        "lineTitle",
+        "quote",
+        "product",
+        "quantity",
+        "unitPrice",
+        "lineDiscountRate",
+        "lineTotal",
+        "sortOrder"
+      ]
+    },
+    {
+      "id": "contracts",
+      "type": "EntityList",
+      "title": "Sözleşmeler",
+      "entity": "Contract",
+      "columns": [
+        "code",
+        "quote",
+        "customer",
+        "contractDate",
+        "amount",
+        "specialDiscount",
+        "paymentTerms",
+        "status"
+      ]
+    },
+    {
+      "id": "receipts",
+      "type": "EntityList",
+      "title": "Tahsilat makbuzları",
+      "entity": "Receipt",
+      "columns": [
+        "code",
+        "customer",
+        "quote",
+        "amount",
+        "installment",
+        "paidOn",
+        "method",
+        "specialDiscount",
+        "status"
+      ]
+    },
+    {
+      "id": "customers",
+      "type": "EntityList",
+      "title": "Müşteriler",
+      "entity": "Customer",
+      "columns": [
+        "name",
+        "phone",
+        "city",
+        "invoiceTitle",
+        "debitTotal",
+        "creditTotal",
+        "balance",
+        "quoteCount"
+      ]
+    },
+    {
+      "id": "ledger",
+      "type": "EntityList",
+      "title": "Cari hesap (defter)",
+      "entity": "CustomerTransaction",
+      "columns": [
+        "code",
+        "customer",
+        "transactionDate",
+        "sourceType",
+        "sourceId",
+        "transactionType",
+        "amount",
+        "description"
+      ]
+    },
+    {
+      "id": "products",
+      "type": "EntityList",
+      "title": "Ürünler",
+      "entity": "Product",
+      "columns": [
+        "name",
+        "code",
+        "productGroup",
+        "supplier",
+        "unit",
+        "listPrice",
+        "costPrice",
+        "quotedCount"
+      ]
+    },
+    {
+      "id": "suppliers",
+      "type": "EntityList",
+      "title": "Tedarikçiler",
+      "entity": "Supplier",
+      "columns": [
+        "name",
+        "contactName",
+        "phone",
+        "city",
+        "productCount"
+      ]
+    },
+    {
+      "id": "payments",
+      "type": "EntityList",
+      "title": "Ödemeler (giderler)",
+      "entity": "Payment",
+      "columns": [
+        "code",
+        "paidOn",
+        "provider",
+        "supplier",
+        "amount",
+        "accountingCategory"
+      ]
+    },
+    {
+      "id": "sales-report",
+      "type": "ChartView",
+      "title": "Satış raporu (onaylı teklifler)",
+      "entity": "Quote",
+      "charts": [
+        {
+          "id": "profit-by-customer",
+          "type": "bar",
+          "title": "Müşteriye göre brüt kâr",
+          "groupBy": "customer",
+          "aggregate": "sum",
+          "field": "grossProfit"
+        },
+        {
+          "id": "total-by-month",
+          "type": "line",
+          "title": "Aya göre genel toplam",
+          "groupBy": "quoteDate",
+          "aggregate": "sum",
+          "field": "grandTotal"
+        },
+        {
+          "id": "count-by-status",
+          "type": "bar",
+          "title": "Duruma göre teklif sayısı",
+          "groupBy": "status",
+          "aggregate": "count"
+        }
+      ]
+    },
+    {
+      "id": "product-report",
+      "type": "ChartView",
+      "title": "Ürün grubu / tedarikçi raporu",
+      "entity": "QuoteItem",
+      "charts": [
+        {
+          "id": "by-product",
+          "type": "bar",
+          "title": "Ürüne göre satır tutarı",
+          "groupBy": "product",
+          "aggregate": "sum",
+          "field": "lineTotal"
+        },
+        {
+          "id": "count-by-product",
+          "type": "bar",
+          "title": "Ürüne göre kalem sayısı",
+          "groupBy": "product",
+          "aggregate": "count"
+        }
+      ]
+    },
+    {
+      "id": "agenda",
+      "type": "CalendarView",
+      "title": "Ajanda",
+      "entity": "Task",
+      "schedule": {
+        "start": "dueOn"
+      }
+    },
+    {
+      "id": "tasks",
+      "type": "EntityList",
+      "title": "Görevler",
+      "entity": "Task",
+      "columns": [
+        "title",
+        "customer",
+        "supplier",
+        "dueOn",
+        "status"
+      ]
+    }
+  ],
+  "navigation": [
+    {
+      "view": "dashboard",
+      "label": "Genel bakış"
+    },
+    {
+      "view": "quotes",
+      "label": "Teklifler",
+      "group": "Satış"
+    },
+    {
+      "view": "quote-board",
+      "label": "Teklif panosu",
+      "group": "Satış"
+    },
+    {
+      "view": "quote-items",
+      "label": "Teklif kalemleri",
+      "group": "Satış"
+    },
+    {
+      "view": "contracts",
+      "label": "Sözleşmeler",
+      "group": "Satış"
+    },
+    {
+      "view": "customers",
+      "label": "Müşteriler",
+      "group": "Cari"
+    },
+    {
+      "view": "ledger",
+      "label": "Cari hesap (defter)",
+      "group": "Cari"
+    },
+    {
+      "view": "receipts",
+      "label": "Tahsilat makbuzları",
+      "group": "Finans"
+    },
+    {
+      "view": "payments",
+      "label": "Ödemeler",
+      "group": "Finans",
+      "roles": [
+        "owner",
+        "finance"
+      ]
+    },
+    {
+      "view": "sales-report",
+      "label": "Satış raporu",
+      "group": "Raporlar"
+    },
+    {
+      "view": "product-report",
+      "label": "Ürün / tedarikçi raporu",
+      "group": "Raporlar"
+    },
+    {
+      "view": "products",
+      "label": "Ürünler",
+      "group": "Katalog"
+    },
+    {
+      "view": "suppliers",
+      "label": "Tedarikçiler",
+      "group": "Katalog"
+    },
+    {
+      "view": "agenda",
+      "label": "Ajanda",
+      "group": "Ajanda"
+    },
+    {
+      "view": "tasks",
+      "label": "Görevler",
+      "group": "Ajanda"
+    }
+  ],
+  "actions": [
+    {
+      "id": "revise",
+      "label": "Revize et (yeni numara, eski sürüm kalır)",
+      "entity": "Quote",
+      "type": "run_workflow",
+      "workflow": "revise-quote",
+      "roles": [
+        "owner",
+        "sales"
+      ]
+    }
+  ],
+  "workflows": [
+    {
+      "id": "revise-quote",
+      "label": "Teklifi revize et",
+      "enabled": true,
+      "trigger": {
+        "type": "record_command",
+        "entity": "Quote",
+        "actionId": "revise",
+        "label": "Revize et"
+      },
+      "steps": [
+        {
+          "id": "copy",
+          "type": "create_record",
+          "entity": "Quote",
+          "values": {
+            "customer": "$record.customer",
+            "title": "$record.title",
+            "kind": "$record.kind",
+            "campaign": "$record.campaign",
+            "quoteDate": "$record.quoteDate",
+            "generalDiscountRate": "$record.generalDiscountRate",
+            "cashDiscountRate": "$record.cashDiscountRate",
+            "extraDiscount": "$record.extraDiscount",
+            "vatRate": "$record.vatRate",
+            "internalNote": "$record.internalNote",
+            "revisionOf": "$record.id",
+            "status": "Taslak"
+          }
+        }
+      ]
+    }
+  ],
+  "documents": [
+    {
+      "id": "contract-pdf",
+      "entity": "Contract",
+      "label": "Sözleşme PDF",
+      "kind": "receipt",
+      "fields": [
+        {
+          "label": "Sözleşme no",
+          "field": "code"
+        },
+        {
+          "label": "Müşteri",
+          "field": "customer"
+        },
+        {
+          "label": "Teklif",
+          "field": "quote"
+        },
+        {
+          "label": "Tarih",
+          "field": "contractDate"
+        },
+        {
+          "label": "Tutar",
+          "field": "amount"
+        },
+        {
+          "label": "Özel iskonto",
+          "field": "specialDiscount"
+        },
+        {
+          "label": "Ödeme koşulları",
+          "field": "paymentTerms"
+        },
+        {
+          "label": "Durum",
+          "field": "status"
+        }
+      ],
+      "filename": {
+        "fields": [
+          {
+            "field": "code"
+          },
+          {
+            "field": "customer"
+          }
+        ]
+      }
+    },
+    {
+      "id": "receipt-pdf",
+      "entity": "Receipt",
+      "label": "Makbuz PDF",
+      "kind": "receipt",
+      "fields": [
+        {
+          "label": "Makbuz no",
+          "field": "code"
+        },
+        {
+          "label": "Müşteri",
+          "field": "customer"
+        },
+        {
+          "label": "Teklif",
+          "field": "quote"
+        },
+        {
+          "label": "Tutar",
+          "field": "amount"
+        },
+        {
+          "label": "Taksit",
+          "field": "installment"
+        },
+        {
+          "label": "Tarih",
+          "field": "paidOn"
+        },
+        {
+          "label": "Ödeme şekli",
+          "field": "method"
+        },
+        {
+          "label": "Özel iskonto",
+          "field": "specialDiscount"
+        }
+      ],
+      "filename": {
+        "fields": [
+          {
+            "field": "customer"
+          },
+          {
+            "field": "code"
+          }
+        ]
+      }
+    }
+  ],
+  "roleLandingViews": {
+    "owner": "dashboard",
+    "sales": "dashboard",
+    "finance": "dashboard"
+  },
+  "evalAccess": {
+    "passcode": "EvalOnly!2026",
+    "accounts": [
+      {
+        "identifier": "eval.role1@example.test",
+        "role": "owner"
+      },
+      {
+        "identifier": "eval.role2@example.test",
+        "role": "sales"
+      },
+      {
+        "identifier": "eval.role3@example.test",
+        "role": "finance"
+      }
+    ]
+  }
+}

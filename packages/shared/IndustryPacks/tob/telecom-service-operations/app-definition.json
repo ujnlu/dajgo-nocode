@@ -1,0 +1,710 @@
+{
+  "name": "通信业务开通运营台",
+  "description": "统一管理套餐、客户申请、身份核验和网络开通履约。",
+  "category": "it",
+  "archetype": "tob-dashboard",
+  "requiredKeywords": [
+    "通信服务",
+    "communications-telecom",
+    "通信业务",
+    "宽带套餐",
+    "号码入网",
+    "telecom",
+    "broadband"
+  ],
+  "keywords": [
+    "通信服务",
+    "communications-telecom",
+    "通信业务",
+    "宽带套餐",
+    "号码入网",
+    "telecom",
+    "broadband",
+    "运营后台",
+    "业务受理",
+    "状态机",
+    "operations",
+    "装机地址与身份核验开通时序轨"
+  ],
+  "prioritySignals": [
+    "通信服务",
+    "communications-telecom",
+    "通信业务",
+    "宽带套餐",
+    "号码入网"
+  ],
+  "negativeKeywords": [
+    "仓库",
+    "影片",
+    "餐厅"
+  ],
+  "primaryGoals": [
+    "运营通信套餐",
+    "受理并推进业务申请",
+    "监控状态和业务量"
+  ],
+  "conversionActions": [
+    "新建通信套餐",
+    "推进业务申请",
+    "查看运营分析"
+  ],
+  "modulePacks": [
+    "proof"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "telecom-service-operations",
+  "audience": "tob",
+  "app": {
+    "id": "telecom_service_operations",
+    "name": "通信业务开通运营台",
+    "subtitle": "统一管理套餐、客户申请、身份核验和网络开通履约。",
+    "locale": "zh-CN",
+    "layout": "sidebar-right",
+    "theme": "dark",
+    "primaryColor": "#00a6a6",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "ServicePlan",
+        "label": "通信套餐",
+        "fields": [
+          {
+            "name": "name",
+            "label": "套餐名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "serviceType",
+            "label": "业务类型",
+            "type": "select",
+            "options": [
+              "家庭宽带",
+              "移动通信",
+              "融合套餐"
+            ]
+          },
+          {
+            "name": "description",
+            "label": "套餐说明",
+            "type": "richText"
+          },
+          {
+            "name": "image",
+            "label": "套餐主图",
+            "type": "image"
+          },
+          {
+            "name": "monthlyFee",
+            "label": "月费",
+            "type": "currency",
+            "currencySymbol": "¥"
+          },
+          {
+            "name": "bandwidthMbps",
+            "label": "带宽 Mbps",
+            "type": "number"
+          },
+          {
+            "name": "contractMonths",
+            "label": "合约月数",
+            "type": "number"
+          }
+        ],
+        "primaryField": "name",
+        "ui": {
+          "compactFields": [
+            "name",
+            "serviceType",
+            "monthlyFee"
+          ],
+          "searchFields": [
+            "name",
+            "description"
+          ]
+        }
+      },
+      {
+        "name": "ServiceOrder",
+        "label": "业务申请",
+        "fields": [
+          {
+            "name": "orderNo",
+            "label": "业务编号",
+            "type": "text",
+            "required": true,
+            "unique": true,
+            "minLength": 6,
+            "maxLength": 40,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{5,39}$"
+          },
+          {
+            "name": "ownerId",
+            "label": "归属用户 ID",
+            "type": "text",
+            "required": true,
+            "readOnly": true
+          },
+          {
+            "name": "customerName",
+            "label": "申请人",
+            "type": "text",
+            "required": true,
+            "dataClassification": "pii",
+            "minLength": 2,
+            "maxLength": 80,
+            "pattern": "^(?![0-9]+$).{2,80}$"
+          },
+          {
+            "name": "email",
+            "label": "联系邮箱",
+            "type": "email",
+            "required": true,
+            "dataClassification": "pii",
+            "maxLength": 254,
+            "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"
+          },
+          {
+            "name": "phone",
+            "label": "联系电话",
+            "type": "phone",
+            "dataClassification": "pii",
+            "minLength": 7,
+            "maxLength": 20,
+            "pattern": "^\\+?[0-9][0-9 ()-]{6,19}$"
+          },
+          {
+            "name": "offering",
+            "label": "申请套餐",
+            "type": "relation",
+            "required": true,
+            "relationEntity": "ServicePlan"
+          },
+          {
+            "name": "installationAddress",
+            "label": "装机地址",
+            "type": "text",
+            "required": true,
+            "dataClassification": "pii"
+          },
+          {
+            "name": "preferredDate",
+            "label": "期望上门日期",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "处理状态",
+            "type": "status",
+            "required": true,
+            "options": [
+              {
+                "value": "requested",
+                "label": "已申请",
+                "color": "#38bdf8",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "identity_check",
+                "label": "身份核验",
+                "color": "#f59e0b",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "provisioning",
+                "label": "开通中",
+                "color": "#14b8a6",
+                "category": "active",
+                "doneRatio": 60
+              },
+              {
+                "value": "activated",
+                "label": "已开通",
+                "color": "#22c55e",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              }
+            ],
+            "transitions": [
+              {
+                "from": "requested",
+                "to": "identity_check",
+                "label": "推进至身份核验",
+                "action": "advance_identity_check"
+              },
+              {
+                "from": "identity_check",
+                "to": "provisioning",
+                "label": "推进至开通中",
+                "action": "advance_provisioning"
+              },
+              {
+                "from": "provisioning",
+                "to": "activated",
+                "label": "推进至已开通",
+                "action": "advance_activated",
+                "terminalType": "completed"
+              }
+            ]
+          },
+          {
+            "name": "submittedAt",
+            "label": "提交时间",
+            "type": "createdTime",
+            "readOnly": true
+          }
+        ],
+        "primaryField": "orderNo",
+        "stateField": "status",
+        "ui": {
+          "compactFields": [
+            "orderNo",
+            "customerName",
+            "offering",
+            "status"
+          ],
+          "searchFields": [
+            "orderNo",
+            "customerName",
+            "email",
+            "phone"
+          ]
+        }
+      }
+    ],
+    "relationships": [
+      {
+        "sourceEntity": "ServiceOrder",
+        "sourceField": "offering",
+        "targetEntity": "ServicePlan",
+        "type": "relation"
+      }
+    ],
+    "actions": [],
+    "queries": [],
+    "roles": {
+      "defaultRole": "operator",
+      "roles": {
+        "admin": {
+          "label": "管理员",
+          "access": "*"
+        },
+        "manager": {
+          "label": "经理",
+          "entities": {
+            "ServicePlan": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ServiceOrder": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "operator": {
+          "label": "业务人员",
+          "entities": {
+            "ServicePlan": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ServiceOrder": {
+              "read": "record.ownerId == user.id",
+              "create": true,
+              "update": "record.ownerId == user.id",
+              "delete": false
+            }
+          }
+        },
+        "auditor": {
+          "label": "审计员",
+          "entities": {
+            "ServicePlan": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "ServiceOrder": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "super_admin": {
+          "label": "超级管理员",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "ServiceOrder_owner_scope": {
+          "type": "sharing",
+          "entity": "ServiceOrder",
+          "roles": [
+            "operator"
+          ],
+          "actions": [
+            "read",
+            "update"
+          ],
+          "condition": "record.ownerId == user.id"
+        }
+      },
+      "assignment": {
+        "ServiceOrder_assign_current_user": {
+          "type": "assignment",
+          "label": "业务申请 owner assignment",
+          "entity": "ServiceOrder",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "ownerId": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {},
+      "approval": {},
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_ServiceOrder_assign_current_user",
+        "label": "业务申请 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "ServiceOrder",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "ownerId": "$user.id"
+            }
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "telecom-provisioning-control-board",
+        "type": "KanbanBoard",
+        "title": "网络开通控制板",
+        "entity": "ServiceOrder",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "states": [
+          "requested",
+          "identity_check",
+          "provisioning",
+          "activated"
+        ],
+        "cardFields": [
+          "orderNo",
+          "customerName",
+          "offering",
+          "preferredDate"
+        ]
+      },
+      {
+        "id": "telecom-service-operations-dashboard",
+        "type": "Dashboard",
+        "title": "通信服务运营总览",
+        "entity": "ServiceOrder",
+        "metrics": [
+          {
+            "id": "telecom-service-operations-requests",
+            "label": "业务申请",
+            "entity": "ServiceOrder",
+            "aggregate": "count",
+            "trend": "+12.8%"
+          },
+          {
+            "id": "telecom-service-operations-offerings",
+            "label": "通信套餐",
+            "entity": "ServicePlan",
+            "aggregate": "count",
+            "trend": "+4.2%"
+          }
+        ],
+        "charts": [
+          {
+            "id": "telecom-service-operations-status-chart",
+            "chartType": "donut",
+            "title": "状态分布",
+            "entity": "ServiceOrder",
+            "xField": "status",
+            "aggregate": "count"
+          }
+        ]
+      },
+      {
+        "id": "telecom-service-operations-workflow",
+        "type": "KanbanBoard",
+        "title": "业务申请工作台",
+        "entity": "ServiceOrder",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "states": [
+          "requested",
+          "identity_check",
+          "provisioning",
+          "activated"
+        ],
+        "cardFields": [
+          "orderNo",
+          "customerName",
+          "offering",
+          "submittedAt"
+        ]
+      },
+      {
+        "id": "telecom-service-operations-submissions",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "业务申请",
+        "entity": "ServiceOrder",
+        "columns": [
+          "orderNo",
+          "customerName",
+          "offering",
+          "status",
+          "submittedAt"
+        ],
+        "search": [
+          "orderNo",
+          "customerName",
+          "email",
+          "phone"
+        ],
+        "filters": [
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "telecom-service-operations-catalog",
+        "type": "EntityList",
+        "variant": "cards",
+        "title": "通信套餐管理",
+        "entity": "ServicePlan",
+        "columns": [
+          "name",
+          "serviceType",
+          "monthlyFee"
+        ],
+        "search": [
+          "name",
+          "description"
+        ],
+        "filters": [
+          "serviceType"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "telecom-service-operations-detail",
+        "type": "EntityDetail",
+        "title": "业务申请详情",
+        "entity": "ServiceOrder",
+        "actions": [
+          "update"
+        ],
+        "fields": [
+          "orderNo",
+          "customerName",
+          "email",
+          "phone",
+          "offering",
+          "installationAddress",
+          "preferredDate",
+          "status",
+          "submittedAt"
+        ]
+      },
+      {
+        "id": "telecom-service-operations--enterprise--record-highlights",
+        "type": "RecordHighlightsView",
+        "title": "记录摘要",
+        "entity": "ServicePlan",
+        "summaryFields": [
+          "name",
+          "serviceType",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "telecom-service-operations--enterprise--global-search",
+        "type": "GlobalSearchView",
+        "title": "全局搜索",
+        "entity": "ServicePlan",
+        "summaryFields": [
+          "name",
+          "serviceType",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "telecom-service-operations--enterprise--quick-action-bar",
+        "type": "QuickActionBarView",
+        "title": "快捷操作",
+        "entity": "ServicePlan",
+        "summaryFields": [
+          "name",
+          "serviceType",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "telecom-service-operations--enterprise--airecord-summary",
+        "type": "AIRecordSummaryView",
+        "title": "智能记录摘要",
+        "entity": "ServicePlan",
+        "summaryFields": [
+          "name",
+          "serviceType",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "telecom-service-operations--enterprise--approval-panel",
+        "type": "ApprovalPanelView",
+        "title": "审批面板",
+        "entity": "ServicePlan",
+        "summaryFields": [
+          "name",
+          "serviceType",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "telecom-service-operations--enterprise--bulk-edit",
+        "type": "BulkEditView",
+        "title": "批量编辑",
+        "entity": "ServicePlan",
+        "summaryFields": [
+          "name",
+          "serviceType",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "telecom-service-operations--enterprise--import-wizard",
+        "type": "ImportWizardView",
+        "title": "导入向导",
+        "entity": "ServicePlan",
+        "summaryFields": [
+          "name",
+          "serviceType",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "telecom-service-operations--enterprise--service-console",
+        "type": "ServiceConsoleView",
+        "title": "Service console",
+        "entity": "ServicePlan",
+        "summaryFields": [
+          "name",
+          "serviceType",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "telecom-service-operations--enterprise--exception-center",
+        "type": "ExceptionCenterView",
+        "title": "Exception center",
+        "entity": "ServicePlan",
+        "summaryFields": [
+          "name",
+          "serviceType",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "telecom-service-operations--enterprise--retry-console",
+        "type": "RetryConsoleView",
+        "title": "Retry console",
+        "entity": "ServicePlan",
+        "summaryFields": [
+          "name",
+          "serviceType",
+          "description",
+          "image"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "网络开通控制板",
+        "viewId": "telecom-provisioning-control-board"
+      },
+      {
+        "label": "运营总览",
+        "viewId": "telecom-service-operations-dashboard"
+      },
+      {
+        "label": "业务工作台",
+        "viewId": "telecom-service-operations-workflow"
+      },
+      {
+        "label": "业务申请",
+        "viewId": "telecom-service-operations-submissions"
+      },
+      {
+        "label": "通信套餐",
+        "viewId": "telecom-service-operations-catalog"
+      }
+    ]
+  }
+}

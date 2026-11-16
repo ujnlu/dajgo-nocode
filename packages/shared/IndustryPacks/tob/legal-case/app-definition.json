@@ -1,0 +1,1801 @@
+{
+  "name": "律所案件管理",
+  "description": "案件管理、合同审查和客户档案，含文书打印、案件日志和开庭倒计时",
+  "category": "legal",
+  "archetype": "tob-workspace",
+  "requiredKeywords": [
+    "律所",
+    "法律",
+    "案件",
+    "律师",
+    "法务",
+    "诉讼",
+    "合同审查",
+    "legal",
+    "law firm",
+    "lawyer",
+    "attorney",
+    "case management",
+    "litigation",
+    "contract review",
+    "paralegal"
+  ],
+  "keywords": [
+    "当事人",
+    "委托",
+    "开庭",
+    "判决",
+    "仲裁",
+    "调解",
+    "法院",
+    "代理",
+    "辩护",
+    "起诉",
+    "上诉",
+    "证据",
+    "文书",
+    "法规",
+    "知识产权",
+    "劳动争议",
+    "民事",
+    "刑事",
+    "行政",
+    "案件期限卷宗与证据审计链",
+    "court",
+    "trial",
+    "arbitration",
+    "evidence",
+    "brief",
+    "compliance",
+    "intellectual property",
+    "dispute"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "legal-case",
+  "audience": "tob",
+  "app": {
+    "id": "legal_case",
+    "name": "律所案件管理",
+    "layout": "sidebar-right",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "Case",
+        "label": "案件",
+        "fields": [
+          {
+            "name": "title",
+            "label": "案件名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "caseType",
+            "label": "案件类型",
+            "type": "select",
+            "options": [
+              "民事诉讼",
+              "刑事辩护",
+              "行政诉讼",
+              "仲裁",
+              "非诉法律事务",
+              "知识产权",
+              "劳动争议",
+              "合同纠纷"
+            ]
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "立案中",
+                "label": "立案中",
+                "color": "blue",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "调查取证",
+                "label": "调查取证",
+                "color": "cyan",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "审理中",
+                "label": "审理中",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 36
+              },
+              {
+                "value": "等待判决",
+                "label": "等待判决",
+                "color": "orange",
+                "category": "active",
+                "doneRatio": 54
+              },
+              {
+                "value": "已结案",
+                "label": "已结案",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "已撤案",
+                "label": "已撤案",
+                "color": "gray",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "立案中",
+                "to": "调查取证",
+                "label": "立案受理",
+                "requireFields": [
+                  "client",
+                  "attorney"
+                ]
+              },
+              {
+                "from": "调查取证",
+                "to": "审理中",
+                "label": "进入审理"
+              },
+              {
+                "from": "审理中",
+                "to": "等待判决",
+                "label": "庭审结束"
+              },
+              {
+                "from": "等待判决",
+                "to": "已结案",
+                "label": "归档结案",
+                "terminalType": "completed"
+              },
+              {
+                "from": "立案中",
+                "to": "已撤案",
+                "label": "撤案",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "调查取证",
+                "to": "已撤案",
+                "label": "撤案",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "审理中",
+                "to": "已撤案",
+                "label": "撤案",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "等待判决",
+                "to": "已撤案",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "client",
+            "label": "委托人",
+            "type": "relation",
+            "required": true,
+            "relationEntity": "Client"
+          },
+          {
+            "name": "attorney",
+            "label": "主办律师",
+            "type": "user"
+          },
+          {
+            "name": "court",
+            "label": "受理法院",
+            "type": "text"
+          },
+          {
+            "name": "filingDate",
+            "label": "立案日期",
+            "type": "date"
+          },
+          {
+            "name": "hearingDate",
+            "label": "开庭日期",
+            "type": "date"
+          },
+          {
+            "name": "opposingParty",
+            "label": "对方当事人",
+            "type": "text"
+          },
+          {
+            "name": "claimAmount",
+            "label": "标的金额",
+            "type": "currency",
+            "currencySymbol": "¥"
+          },
+          {
+            "name": "fee",
+            "label": "代理费",
+            "type": "currency",
+            "currencySymbol": "¥"
+          },
+          {
+            "name": "priority",
+            "label": "优先级",
+            "type": "select",
+            "options": [
+              "紧急",
+              "高",
+              "中",
+              "低"
+            ]
+          },
+          {
+            "name": "description",
+            "label": "案情摘要",
+            "type": "richText"
+          },
+          {
+            "name": "caseNo",
+            "label": "案件编号",
+            "type": "autonumber"
+          },
+          {
+            "name": "createdTime",
+            "label": "创建时间",
+            "type": "createdTime"
+          }
+        ],
+        "primaryField": "title",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_Case_approval_policy",
+            "label": "案件审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_Case_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "Client",
+        "label": "客户",
+        "fields": [
+          {
+            "name": "name",
+            "label": "客户名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "type",
+            "label": "客户类型",
+            "type": "select",
+            "options": [
+              "个人",
+              "企业",
+              "政府机构",
+              "社会组织"
+            ]
+          },
+          {
+            "name": "contact",
+            "label": "联系人",
+            "type": "text"
+          },
+          {
+            "name": "phone",
+            "label": "联系电话",
+            "type": "phone"
+          },
+          {
+            "name": "email",
+            "label": "邮箱",
+            "type": "email"
+          },
+          {
+            "name": "idNumber",
+            "label": "身份证/统一社会信用代码",
+            "type": "text"
+          },
+          {
+            "name": "address",
+            "label": "地址",
+            "type": "text"
+          },
+          {
+            "name": "source",
+            "label": "客户来源",
+            "type": "select",
+            "options": [
+              "转介绍",
+              "官网",
+              "老客户",
+              "律师协会",
+              "法律援助",
+              "其他"
+            ]
+          },
+          {
+            "name": "level",
+            "label": "客户等级",
+            "type": "select",
+            "options": [
+              "VIP",
+              "重要",
+              "普通"
+            ]
+          },
+          {
+            "name": "notes",
+            "label": "备注",
+            "type": "richText"
+          },
+          {
+            "name": "clientNo",
+            "label": "客户编号",
+            "type": "autonumber"
+          },
+          {
+            "name": "createdTime",
+            "label": "创建时间",
+            "type": "createdTime"
+          }
+        ],
+        "primaryField": "name"
+      },
+      {
+        "name": "Document",
+        "label": "法律文书",
+        "fields": [
+          {
+            "name": "title",
+            "label": "文书名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "case",
+            "label": "关联案件",
+            "type": "relation",
+            "relationEntity": "Case"
+          },
+          {
+            "name": "docType",
+            "label": "文书类型",
+            "type": "select",
+            "options": [
+              "起诉状",
+              "答辩状",
+              "代理词",
+              "上诉状",
+              "合同",
+              "法律意见书",
+              "律师函",
+              "调查报告",
+              "其他"
+            ]
+          },
+          {
+            "name": "author",
+            "label": "撰写人",
+            "type": "user"
+          },
+          {
+            "name": "draftDate",
+            "label": "起草日期",
+            "type": "date"
+          },
+          {
+            "name": "deadline",
+            "label": "截止日期",
+            "type": "date"
+          },
+          {
+            "name": "version",
+            "label": "版本",
+            "type": "text"
+          },
+          {
+            "name": "file",
+            "label": "附件",
+            "type": "file"
+          },
+          {
+            "name": "content",
+            "label": "内容摘要",
+            "type": "richText"
+          },
+          {
+            "name": "docNo",
+            "label": "文书编号",
+            "type": "autonumber"
+          },
+          {
+            "name": "createdTime",
+            "label": "创建时间",
+            "type": "createdTime"
+          }
+        ],
+        "primaryField": "title"
+      }
+    ],
+    "relationships": [
+      {
+        "sourceEntity": "Case",
+        "sourceField": "client",
+        "targetEntity": "Client",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "Document",
+        "sourceField": "case",
+        "targetEntity": "Case",
+        "type": "relation"
+      }
+    ],
+    "actions": [
+      {
+        "entity": "Case",
+        "id": "submit_Case_approval_policy",
+        "label": "案件审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_Case_approval_policy"
+      }
+    ],
+    "queries": [],
+    "roles": {
+      "defaultRole": "operator",
+      "roles": {
+        "admin": {
+          "label": "管理员",
+          "access": "*"
+        },
+        "manager": {
+          "label": "经理",
+          "entities": {
+            "Case": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "Client": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "Document": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "operator": {
+          "label": "业务人员",
+          "entities": {
+            "Case": {
+              "read": "record.attorney == user.id",
+              "create": true,
+              "update": "record.attorney == user.id",
+              "delete": false
+            },
+            "Client": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "Document": {
+              "read": "record.author == user.id",
+              "create": true,
+              "update": "record.author == user.id",
+              "delete": false
+            }
+          }
+        },
+        "auditor": {
+          "label": "审计员",
+          "entities": {
+            "Case": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "Client": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "Document": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "super_admin": {
+          "label": "超级管理员",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "Case_owner_scope": {
+          "type": "sharing",
+          "entity": "Case",
+          "roles": [
+            "operator"
+          ],
+          "actions": [
+            "read",
+            "update"
+          ],
+          "condition": "record.attorney == user.id"
+        },
+        "Document_owner_scope": {
+          "type": "sharing",
+          "entity": "Document",
+          "roles": [
+            "operator"
+          ],
+          "actions": [
+            "read",
+            "update"
+          ],
+          "condition": "record.author == user.id"
+        }
+      },
+      "assignment": {
+        "Case_assign_current_user": {
+          "type": "assignment",
+          "label": "案件 owner assignment",
+          "entity": "Case",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "attorney": "$user.id"
+            }
+          }
+        },
+        "Document_assign_current_user": {
+          "type": "assignment",
+          "label": "法律文书 owner assignment",
+          "entity": "Document",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "author": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {},
+      "approval": {
+        "Case_approval_policy": {
+          "type": "approval",
+          "label": "案件审批规则",
+          "entity": "Case",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "triggerStates": [
+              "等待判决"
+            ]
+          }
+        }
+      },
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_Case_assign_current_user",
+        "label": "案件 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "Case",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "attorney": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_Document_assign_current_user",
+        "label": "法律文书 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "Document",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "author": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_Case_approval_policy",
+        "label": "案件 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "Case",
+          "actionId": "submit_Case_approval_policy",
+          "label": "案件 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_Case_approval_policy",
+            "policyId": "policy_Case_approval_policy",
+            "requiredApprovals": 1
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "legal-matter-docket-workspace",
+        "type": "CompositeView",
+        "title": "案件期限与证据卷宗",
+        "children": [
+          {
+            "viewId": "hearing-calendar"
+          },
+          {
+            "viewId": "case-documents"
+          },
+          {
+            "viewId": "legal-case--enterprise--audit-trail"
+          },
+          {
+            "viewId": "case-kanban"
+          }
+        ],
+        "spacing": "compact"
+      },
+      {
+        "id": "case-kanban",
+        "type": "KanbanBoard",
+        "title": "案件看板",
+        "entity": "Case",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "client",
+          "caseType",
+          "attorney",
+          "claimAmount",
+          "priority"
+        ]
+      },
+      {
+        "id": "legal-hub",
+        "type": "CompositeView",
+        "title": "律所中心",
+        "children": [
+          {
+            "inline": {
+              "id": "legal-kpi",
+              "type": "StatsGridView",
+              "title": "律所 KPI",
+              "entity": "Case",
+              "columns": 3,
+              "stats": [
+                {
+                  "label": "案件总数",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "📁"
+                },
+                {
+                  "label": "代理费合计",
+                  "field": "fee",
+                  "aggregation": "sum",
+                  "format": "currency",
+                  "icon": "💰"
+                },
+                {
+                  "label": "标的金额合计",
+                  "field": "claimAmount",
+                  "aggregation": "sum",
+                  "format": "currency",
+                  "icon": "⚖️"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "case-scorecard",
+              "type": "ScorecardView",
+              "title": "案件优先级评分",
+              "entity": "Case",
+              "breakdownFields": [
+                "caseType",
+                "fee",
+                "hearingDate",
+                "court"
+              ],
+              "recommendationField": "description",
+              "scoreField": "claimAmount",
+              "scoreMax": 10000000,
+              "segmentField": "priority",
+              "subjectField": "title",
+              "statusField": "status",
+              "ownerField": "attorney"
+            }
+          },
+          {
+            "inline": {
+              "id": "legal-command-center",
+              "type": "CommandCenterView",
+              "title": "案件指挥台",
+              "entity": "Case",
+              "titleField": "title",
+              "suggestions": [
+                "找出近期开庭案件",
+                "汇总高标的案件风险",
+                "生成文书准备清单"
+              ],
+              "signals": [
+                {
+                  "label": "Hearing",
+                  "value": "临近",
+                  "tone": "warning"
+                },
+                {
+                  "label": "Evidence",
+                  "value": "归档中",
+                  "tone": "success"
+                }
+              ],
+              "placeholder": "输入案件、客户或开庭风险，生成办案动作...",
+              "promptField": "description",
+              "responseField": "description",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "legal-case-bento",
+              "type": "BentoGridView",
+              "title": "案件运营模块",
+              "description": "把案件阶段、客户关系、文书和开庭节点放进律所首页。",
+              "columns": 3,
+              "items": [
+                {
+                  "title": "案件优先级",
+                  "description": "按标的金额、代理费、优先级和开庭日期排序。",
+                  "badge": "Case",
+                  "metric": "Priority",
+                  "tone": "accent"
+                },
+                {
+                  "title": "文书准备",
+                  "description": "起诉状、答辩状、代理词和合同文书集中追踪。",
+                  "badge": "Docs",
+                  "metric": "Deadline",
+                  "span": "wide"
+                },
+                {
+                  "title": "客户关系",
+                  "description": "客户来源、等级和联系人信息支撑复购与转介绍。",
+                  "badge": "Client",
+                  "metric": "VIP",
+                  "tone": "dark"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "legal-fee-calculator",
+              "type": "ValueCalculatorView",
+              "title": "案件价值估算",
+              "description": "用标的金额和代理费假设评估案件组合价值。",
+              "inputs": [
+                {
+                  "id": "claimAmount",
+                  "label": "平均标的金额",
+                  "value": 1200000,
+                  "unit": "¥"
+                },
+                {
+                  "id": "feeRate",
+                  "label": "代理费率",
+                  "value": 6,
+                  "unit": "%"
+                },
+                {
+                  "id": "activeCases",
+                  "label": "活跃案件",
+                  "value": 24,
+                  "unit": "件"
+                }
+              ],
+              "results": [
+                {
+                  "label": "预计代理费",
+                  "value": "¥1,728,000",
+                  "description": "按活跃案件和平均费率估算。"
+                },
+                {
+                  "label": "重点开庭",
+                  "value": "7 件",
+                  "description": "近期开庭或等待判决案件优先准备。"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "legal-case-process",
+              "type": "ProcessStepsView",
+              "title": "案件办理路径",
+              "layout": "horizontal",
+              "steps": [
+                {
+                  "title": "立案受理",
+                  "description": "确认客户、主办律师和案件类型。",
+                  "status": "Ready"
+                },
+                {
+                  "title": "调查取证",
+                  "description": "收集证据、文书和对方当事人信息。",
+                  "status": "Active"
+                },
+                {
+                  "title": "审理开庭",
+                  "description": "跟踪开庭日期、法院和庭审准备。",
+                  "status": "Review"
+                },
+                {
+                  "title": "结案归档",
+                  "description": "整理判决、费用和文书归档。",
+                  "status": "Pending"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "legal-testimonials",
+              "type": "TestimonialWallView",
+              "title": "客户信任反馈",
+              "items": [
+                {
+                  "title": "企业客户 A",
+                  "role": "合同纠纷",
+                  "quote": "案件进度、证据材料和开庭提醒都能清晰追踪。",
+                  "badge": "Business"
+                },
+                {
+                  "title": "个人客户 B",
+                  "role": "劳动争议",
+                  "quote": "每个阶段需要准备什么都很明确。",
+                  "badge": "Client"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "legal-service-tiers",
+              "type": "PricingTiersView",
+              "title": "法律服务套餐",
+              "items": [
+                {
+                  "title": "咨询评估",
+                  "price": "¥399 起",
+                  "description": "适合初步咨询和材料评估。",
+                  "features": [
+                    "案情梳理",
+                    "风险提示",
+                    "材料清单"
+                  ]
+                },
+                {
+                  "title": "诉讼代理",
+                  "price": "按标的计费",
+                  "badge": "Popular",
+                  "description": "适合需要完整案件推进的客户。",
+                  "features": [
+                    "证据管理",
+                    "开庭提醒",
+                    "文书审计"
+                  ]
+                },
+                {
+                  "title": "企业法务",
+                  "price": "定制",
+                  "description": "适合长期顾问和合规审查。",
+                  "features": [
+                    "合同审查",
+                    "风险雷达",
+                    "月度报告"
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "legal-faq",
+              "type": "FAQAccordionView",
+              "title": "委托常见问题",
+              "items": [
+                {
+                  "title": "立案前需要准备什么？",
+                  "description": "客户、案件类型、证据材料和对方当事人信息会进入统一清单。"
+                },
+                {
+                  "title": "开庭日期如何提醒？",
+                  "description": "开庭 SLA 监控会按案件、主办律师和日期集中展示。"
+                },
+                {
+                  "title": "文书版本如何管理？",
+                  "description": "文书审计轨迹会保留版本、作者和截止日期。"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "legal-audit-trail",
+              "type": "AuditTrailView",
+              "title": "文书审计轨迹",
+              "entity": "Document",
+              "summaryFields": [
+                "case",
+                "version",
+                "docNo"
+              ],
+              "titleField": "title",
+              "descriptionField": "content",
+              "dateField": "draftDate",
+              "dueField": "deadline",
+              "categoryField": "docType",
+              "statusField": "docType",
+              "ownerField": "author"
+            }
+          },
+          {
+            "inline": {
+              "id": "legal-approval-center",
+              "type": "ApprovalCenterView",
+              "title": "案件审批中心",
+              "entity": "Case",
+              "summaryFields": [
+                "client",
+                "caseType",
+                "fee"
+              ],
+              "titleField": "title",
+              "descriptionField": "description",
+              "dateField": "filingDate",
+              "priorityField": "priority",
+              "dueField": "hearingDate",
+              "valueField": "claimAmount",
+              "statusField": "status",
+              "ownerField": "attorney"
+            }
+          },
+          {
+            "inline": {
+              "id": "legal-relationship-graph",
+              "type": "RelationshipGraphView",
+              "title": "案件关系网络",
+              "entity": "Case",
+              "summaryFields": [
+                "court",
+                "claimAmount",
+                "priority"
+              ],
+              "titleField": "title",
+              "descriptionField": "description",
+              "targetField": "opposingParty",
+              "categoryField": "caseType",
+              "sourceField": "client",
+              "statusField": "status",
+              "ownerField": "attorney"
+            }
+          },
+          {
+            "inline": {
+              "id": "legal-sla-monitor",
+              "type": "SLAMonitorView",
+              "title": "开庭 SLA 监控",
+              "entity": "Case",
+              "summaryFields": [
+                "client",
+                "court",
+                "caseNo"
+              ],
+              "titleField": "title",
+              "descriptionField": "description",
+              "priorityField": "priority",
+              "dueField": "hearingDate",
+              "valueField": "fee",
+              "statusField": "status",
+              "ownerField": "attorney"
+            }
+          },
+          {
+            "inline": {
+              "id": "data-tabs",
+              "type": "TabContainerView",
+              "title": "数据管理",
+              "tabs": [
+                {
+                  "label": "案件",
+                  "icon": "list",
+                  "inline": {
+                    "id": "case-list",
+                    "type": "EntityList",
+                    "title": "案件列表",
+                    "entity": "Case",
+                    "columns": [
+                      "title",
+                      "caseType",
+                      "status",
+                      "client",
+                      "attorney",
+                      "court",
+                      "filingDate",
+                      "hearingDate",
+                      "claimAmount",
+                      "fee",
+                      "priority",
+                      "caseNo"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "export"
+                    ]
+                  }
+                },
+                {
+                  "label": "客户",
+                  "icon": "users",
+                  "inline": {
+                    "id": "client-list",
+                    "type": "EntityList",
+                    "title": "客户列表",
+                    "entity": "Client",
+                    "columns": [
+                      "name",
+                      "type",
+                      "contact",
+                      "phone",
+                      "email",
+                      "source",
+                      "level",
+                      "clientNo"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "export"
+                    ]
+                  }
+                },
+                {
+                  "label": "文书",
+                  "icon": "folder",
+                  "inline": {
+                    "id": "document-list",
+                    "type": "EntityList",
+                    "title": "文书管理",
+                    "entity": "Document",
+                    "columns": [
+                      "title",
+                      "case",
+                      "docType",
+                      "author",
+                      "draftDate",
+                      "deadline",
+                      "version",
+                      "docNo"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "export"
+                    ]
+                  }
+                },
+                {
+                  "label": "证据导入",
+                  "icon": "upload",
+                  "inline": {
+                    "id": "document-intake",
+                    "type": "DataIntakeView",
+                    "title": "文书与证据导入",
+                    "entity": "Document",
+                    "summaryFields": [
+                      "case",
+                      "deadline",
+                      "version",
+                      "docNo"
+                    ],
+                    "dateField": "draftDate",
+                    "acceptedFormats": [
+                      "PDF",
+                      "DOCX",
+                      "图片",
+                      "邮件附件"
+                    ],
+                    "fileField": "file",
+                    "resultField": "content",
+                    "sourceField": "title",
+                    "statusField": "docType",
+                    "ownerField": "author"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "legal-client-workspace",
+        "type": "CompositeView",
+        "title": "客户关系与案件经营工作台",
+        "children": [
+          {
+            "inline": {
+              "id": "legal-customer-360",
+              "type": "Customer360View",
+              "title": "律所客户 360",
+              "entity": "Client",
+              "summaryFields": [
+                "clientNo",
+                "contact",
+                "phone",
+                "email",
+                "address"
+              ],
+              "categoryField": "type",
+              "sourceField": "source",
+              "subjectField": "name",
+              "statusField": "level"
+            }
+          },
+          {
+            "inline": {
+              "id": "legal-account-plan",
+              "type": "AccountPlanView",
+              "title": "重点客户经营计划",
+              "entity": "Client",
+              "summaryFields": [
+                "contact",
+                "phone",
+                "email",
+                "notes"
+              ],
+              "categoryField": "type",
+              "sourceField": "source",
+              "subjectField": "name",
+              "statusField": "level"
+            }
+          },
+          {
+            "inline": {
+              "id": "legal-opportunity-stage",
+              "type": "OpportunityStageView",
+              "title": "案件承接阶段",
+              "entity": "Case",
+              "summaryFields": [
+                "caseNo",
+                "court",
+                "priority"
+              ],
+              "dateField": "filingDate",
+              "dueField": "hearingDate",
+              "categoryField": "caseType",
+              "stageField": "status",
+              "valueField": "claimAmount",
+              "sourceField": "client",
+              "subjectField": "title",
+              "statusField": "status",
+              "ownerField": "attorney"
+            }
+          },
+          {
+            "inline": {
+              "id": "legal-forecast-commit",
+              "type": "ForecastCommitView",
+              "title": "案件收入预测",
+              "entity": "Case",
+              "summaryFields": [
+                "caseNo",
+                "claimAmount",
+                "priority"
+              ],
+              "dateField": "hearingDate",
+              "categoryField": "caseType",
+              "valueField": "fee",
+              "sourceField": "client",
+              "subjectField": "title",
+              "statusField": "status",
+              "ownerField": "attorney"
+            }
+          },
+          {
+            "inline": {
+              "id": "legal-service-console",
+              "type": "ServiceConsoleView",
+              "title": "案件客户服务台",
+              "entity": "Case",
+              "summaryFields": [
+                "caseNo",
+                "court",
+                "opposingParty"
+              ],
+              "descriptionField": "description",
+              "dateField": "hearingDate",
+              "priorityField": "priority",
+              "categoryField": "caseType",
+              "valueField": "claimAmount",
+              "sourceField": "client",
+              "subjectField": "title",
+              "statusField": "status",
+              "ownerField": "attorney"
+            }
+          },
+          {
+            "inline": {
+              "id": "legal-contact-relationship",
+              "type": "ContactRelationshipView",
+              "title": "案件关系图谱",
+              "entity": "Case",
+              "summaryFields": [
+                "court",
+                "hearingDate"
+              ],
+              "descriptionField": "description",
+              "targetField": "opposingParty",
+              "categoryField": "caseType",
+              "sourceField": "client",
+              "subjectField": "title",
+              "statusField": "status",
+              "ownerField": "attorney"
+            }
+          },
+          {
+            "inline": {
+              "id": "legal-quote-configurator",
+              "type": "QuoteConfiguratorView",
+              "title": "案件收费方案",
+              "entity": "Case",
+              "summaryFields": [
+                "claimAmount",
+                "priority"
+              ],
+              "dateField": "hearingDate",
+              "categoryField": "caseType",
+              "valueField": "fee",
+              "sourceField": "client",
+              "subjectField": "title",
+              "statusField": "status",
+              "ownerField": "attorney"
+            }
+          },
+          {
+            "inline": {
+              "id": "legal-knowledge-suggestion",
+              "type": "KnowledgeSuggestionView",
+              "title": "法律文书知识建议",
+              "entity": "Document",
+              "summaryFields": [
+                "docNo",
+                "version"
+              ],
+              "descriptionField": "content",
+              "dateField": "draftDate",
+              "dueField": "deadline",
+              "categoryField": "docType",
+              "sourceField": "case",
+              "subjectField": "title",
+              "ownerField": "author"
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "hearing-calendar",
+        "type": "CalendarView",
+        "title": "开庭日历",
+        "entity": "Case",
+        "actions": [
+          "create"
+        ],
+        "titleField": "title",
+        "dateField": "hearingDate",
+        "colorField": "caseType"
+      },
+      {
+        "id": "legal-analytics",
+        "type": "CompositeView",
+        "title": "律所分析",
+        "children": [
+          {
+            "inline": {
+              "id": "legal-dashboard",
+              "type": "Dashboard",
+              "title": "律所概览",
+              "metrics": [
+                {
+                  "id": "case-count",
+                  "label": "案件总数",
+                  "entity": "Case",
+                  "aggregate": "count"
+                },
+                {
+                  "id": "client-count",
+                  "label": "客户总数",
+                  "entity": "Client",
+                  "aggregate": "count"
+                },
+                {
+                  "id": "doc-count",
+                  "label": "文书总数",
+                  "entity": "Document",
+                  "aggregate": "count"
+                },
+                {
+                  "id": "total-fee",
+                  "label": "代理费合计",
+                  "entity": "Case",
+                  "field": "fee",
+                  "aggregate": "sum"
+                },
+                {
+                  "id": "total-claim",
+                  "label": "标的金额合计",
+                  "entity": "Case",
+                  "field": "claimAmount",
+                  "aggregate": "sum"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "legal-charts",
+              "type": "ChartView",
+              "title": "数据分析",
+              "charts": [
+                {
+                  "id": "type-dist",
+                  "chartType": "number",
+                  "title": "案件类型分布",
+                  "entity": "Case",
+                  "xField": "caseType",
+                  "aggregate": "count"
+                },
+                {
+                  "id": "status-dist",
+                  "chartType": "ranking",
+                  "title": "案件状态统计",
+                  "entity": "Case",
+                  "xField": "status",
+                  "aggregate": "count"
+                },
+                {
+                  "id": "client-source",
+                  "chartType": "timeline",
+                  "title": "客户来源分布",
+                  "entity": "Client",
+                  "xField": "source",
+                  "aggregate": "count"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "case-comparison",
+              "type": "ComparisonView",
+              "title": "案件策略对比",
+              "entity": "Case",
+              "columns": 3,
+              "criteriaFields": [
+                "status",
+                "client",
+                "attorney",
+                "fee",
+                "priority",
+                "hearingDate"
+              ],
+              "itemField": "title",
+              "scoreField": "claimAmount",
+              "categoryField": "caseType"
+            }
+          }
+        ]
+      },
+      {
+        "id": "legal-document-builder",
+        "type": "DocumentBuilderView",
+        "title": "法律文书构建器",
+        "entity": "Document",
+        "titleField": "title",
+        "sectionField": "docType",
+        "contentField": "content",
+        "exportFormats": [
+          "md",
+          "docx",
+          "pdf"
+        ],
+        "orderField": "docNo",
+        "ownerField": "author",
+        "evidenceField": "case"
+      },
+      {
+        "id": "case-documents",
+        "type": "FileManagerView",
+        "title": "文档管理",
+        "entity": "Document",
+        "layout": "list",
+        "dateField": "draftDate",
+        "typeField": "docType",
+        "nameField": "title"
+      },
+      {
+        "id": "billing-invoice",
+        "type": "InvoiceView",
+        "title": "账单管理",
+        "entity": "Case",
+        "dateField": "filingDate",
+        "itemEntity": "Case",
+        "itemNameField": "title",
+        "itemPriceField": "fee",
+        "currency": "CNY",
+        "customerField": "client"
+      },
+      {
+        "id": "legal-document-print",
+        "type": "PrintView",
+        "title": "文书打印",
+        "entity": "Document",
+        "titleField": "title",
+        "dateField": "draftDate",
+        "templateType": "letter",
+        "bodyFields": [
+          "case",
+          "docType",
+          "content",
+          "author",
+          "version"
+        ]
+      },
+      {
+        "id": "case-log",
+        "type": "LogView",
+        "title": "案件日志",
+        "entity": "Document",
+        "timestampField": "draftDate",
+        "messageField": "title",
+        "levelField": "docType",
+        "sourceField": "case",
+        "userField": "author"
+      },
+      {
+        "id": "hearing-countdown",
+        "type": "CountdownView",
+        "title": "开庭倒计时",
+        "entity": "Case",
+        "titleField": "title",
+        "descriptionField": "court",
+        "format": "full",
+        "targetDateField": "hearingDate"
+      },
+      {
+        "id": "client-contacts",
+        "type": "ContactView",
+        "title": "客户通讯录",
+        "entity": "Client",
+        "layout": "list",
+        "nameField": "name",
+        "roleField": "type",
+        "emailField": "email",
+        "phoneField": "phone",
+        "companyField": "level"
+      },
+      {
+        "id": "legal-agent",
+        "type": "AgentPanel",
+        "title": "法律助手",
+        "suggestions": [
+          {
+            "id": "add-case",
+            "title": "新建案件",
+            "description": "录入案件基本信息和委托人",
+            "actionLabel": "新建案件"
+          },
+          {
+            "id": "draft-doc",
+            "title": "起草文书",
+            "description": "创建法律文书并关联案件",
+            "actionLabel": "起草文书"
+          },
+          {
+            "id": "hearing-schedule",
+            "title": "开庭提醒",
+            "description": "查看近期开庭安排",
+            "actionLabel": "查看日程"
+          }
+        ]
+      },
+      {
+        "id": "legal-case--enterprise--record-highlights",
+        "type": "RecordHighlightsView",
+        "title": "Record highlights",
+        "entity": "Case",
+        "summaryFields": [
+          "title",
+          "caseType",
+          "status",
+          "client"
+        ]
+      },
+      {
+        "id": "legal-case--enterprise--global-search",
+        "type": "GlobalSearchView",
+        "title": "Global search",
+        "entity": "Case",
+        "summaryFields": [
+          "title",
+          "caseType",
+          "status",
+          "client"
+        ]
+      },
+      {
+        "id": "legal-case--enterprise--quick-action-bar",
+        "type": "QuickActionBarView",
+        "title": "Quick actions",
+        "entity": "Case",
+        "summaryFields": [
+          "title",
+          "caseType",
+          "status",
+          "client"
+        ]
+      },
+      {
+        "id": "legal-case--enterprise--airecord-summary",
+        "type": "AIRecordSummaryView",
+        "title": "AI record summary",
+        "entity": "Case",
+        "summaryFields": [
+          "title",
+          "caseType",
+          "status",
+          "client"
+        ]
+      },
+      {
+        "id": "legal-case--enterprise--approval-panel",
+        "type": "ApprovalPanelView",
+        "title": "Approval panel",
+        "entity": "Case",
+        "summaryFields": [
+          "title",
+          "caseType",
+          "status",
+          "client"
+        ]
+      },
+      {
+        "id": "legal-case--enterprise--bulk-edit",
+        "type": "BulkEditView",
+        "title": "Bulk edit",
+        "entity": "Case",
+        "summaryFields": [
+          "title",
+          "caseType",
+          "status",
+          "client"
+        ]
+      },
+      {
+        "id": "legal-case--enterprise--import-wizard",
+        "type": "ImportWizardView",
+        "title": "Import wizard",
+        "entity": "Case",
+        "summaryFields": [
+          "title",
+          "caseType",
+          "status",
+          "client"
+        ]
+      },
+      {
+        "id": "legal-case--enterprise--contract-renewal",
+        "type": "ContractRenewalView",
+        "title": "Contract lifecycle",
+        "entity": "Case",
+        "summaryFields": [
+          "title",
+          "caseType",
+          "status",
+          "client"
+        ]
+      },
+      {
+        "id": "legal-case--enterprise--signature",
+        "type": "SignatureView",
+        "title": "Signature center",
+        "entity": "Case",
+        "summaryFields": [
+          "title",
+          "caseType",
+          "status",
+          "client"
+        ]
+      },
+      {
+        "id": "legal-case--enterprise--audit-trail",
+        "type": "AuditTrailView",
+        "title": "Audit history",
+        "entity": "Case",
+        "summaryFields": [
+          "title",
+          "caseType",
+          "status",
+          "client"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "案件期限与证据卷宗",
+        "view": "legal-matter-docket-workspace",
+        "roles": [
+          "admin",
+          "manager",
+          "operator"
+        ]
+      },
+      {
+        "label": "案件看板",
+        "view": "case-kanban",
+        "roles": [
+          "admin",
+          "manager",
+          "operator"
+        ]
+      },
+      {
+        "label": "律所中心",
+        "view": "legal-hub",
+        "roles": [
+          "admin",
+          "manager",
+          "operator"
+        ]
+      },
+      {
+        "label": "客户关系与案件经营工作台",
+        "view": "legal-client-workspace",
+        "roles": [
+          "admin",
+          "manager",
+          "operator"
+        ]
+      },
+      {
+        "label": "开庭日历",
+        "view": "hearing-calendar",
+        "roles": [
+          "admin",
+          "manager",
+          "operator"
+        ]
+      },
+      {
+        "label": "律所分析",
+        "view": "legal-analytics",
+        "roles": [
+          "admin",
+          "manager",
+          "operator"
+        ]
+      },
+      {
+        "label": "法律文书构建器",
+        "view": "legal-document-builder",
+        "roles": [
+          "admin",
+          "manager",
+          "operator"
+        ]
+      },
+      {
+        "label": "文档管理",
+        "view": "case-documents",
+        "roles": [
+          "admin",
+          "manager",
+          "operator"
+        ]
+      },
+      {
+        "label": "账单管理",
+        "view": "billing-invoice",
+        "roles": [
+          "admin",
+          "manager",
+          "operator"
+        ]
+      }
+    ]
+  }
+}

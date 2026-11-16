@@ -1,0 +1,1907 @@
+{
+  "name": "剧院剧目排练",
+  "description": "面向剧院、演艺中心和制作团队的剧目排练、演员排班、舞美道具、装台任务、技术 Cue 和演出准备工作台",
+  "category": "custom",
+  "archetype": "tob-scheduler",
+  "requiredKeywords": [
+    "剧院",
+    "剧目",
+    "排练",
+    "舞美",
+    "道具",
+    "装台",
+    "theater",
+    "theatre",
+    "rehearsal",
+    "stage",
+    "props",
+    "load in"
+  ],
+  "keywords": [
+    "演员",
+    "导演",
+    "灯光",
+    "音响",
+    "走台",
+    "技术合成",
+    "演出场次",
+    "cast",
+    "cue",
+    "lighting",
+    "sound",
+    "production",
+    "backstage",
+    "舞台排练时间轴与技术Cue双轨"
+  ],
+  "prioritySignals": [
+    "剧院剧目排练",
+    "舞美道具",
+    "装台任务",
+    "theater rehearsal",
+    "stage production"
+  ],
+  "negativeKeywords": [
+    "影院",
+    "排片",
+    "电影票",
+    "婚礼",
+    "非遗",
+    "会议活动"
+  ],
+  "primaryGoals": [
+    "schedule productions, rehearsals, cast calls, load-in tasks, and technical cues",
+    "track stage assets, costumes, props, show readiness, and audit logs"
+  ],
+  "conversionActions": [
+    "schedule rehearsal",
+    "assign load-in task",
+    "review technical cue"
+  ],
+  "modulePacks": [
+    "booking",
+    "proof"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "theater-production-rehearsal",
+  "audience": "tob",
+  "app": {
+    "id": "theater_production_rehearsal",
+    "name": "剧院剧目排练",
+    "layout": "top-nav",
+    "theme": "minimal",
+    "primaryColor": "#7c3aed",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "Production",
+        "label": "剧目",
+        "fields": [
+          {
+            "name": "title",
+            "label": "剧目名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "season",
+            "label": "演出季",
+            "type": "text"
+          },
+          {
+            "name": "director",
+            "label": "导演",
+            "type": "user"
+          },
+          {
+            "name": "openingDate",
+            "label": "首演日期",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              "筹备中",
+              "排练中",
+              "技术合成周",
+              "演出中",
+              "已结项"
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "剧院",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "title",
+        "stateField": "status"
+      },
+      {
+        "name": "RehearsalSchedule",
+        "label": "排练日程",
+        "fields": [
+          {
+            "name": "scheduleNo",
+            "label": "排练号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "production",
+            "label": "剧目",
+            "type": "relation",
+            "relationEntity": "Production"
+          },
+          {
+            "name": "scene",
+            "label": "排练场景",
+            "type": "text"
+          },
+          {
+            "name": "rehearsalDate",
+            "label": "排练日期",
+            "type": "date"
+          },
+          {
+            "name": "timeSlot",
+            "label": "排练时段",
+            "type": "text"
+          },
+          {
+            "name": "room",
+            "label": "排练厅",
+            "type": "text"
+          },
+          {
+            "name": "rehearsalType",
+            "label": "类型",
+            "type": "select",
+            "options": [
+              "围读",
+              "走位排练",
+              "连排",
+              "技术合成排练",
+              "带妆彩排"
+            ]
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Planned",
+                "label": "待排期",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Called",
+                "label": "已通知",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "In rehearsal",
+                "label": "排练中",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Completed",
+                "label": "已完成",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Cancelled",
+                "label": "已取消",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Planned",
+                "to": "Called",
+                "label": "发布排练通知"
+              },
+              {
+                "from": "Called",
+                "to": "In rehearsal",
+                "label": "开始排练"
+              },
+              {
+                "from": "In rehearsal",
+                "to": "Completed",
+                "label": "完成排练",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Planned",
+                "to": "Cancelled",
+                "label": "取消排练",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Called",
+                "to": "Cancelled",
+                "label": "取消排练",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "In rehearsal",
+                "to": "Cancelled",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "剧院",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "scheduleNo",
+        "stateField": "status"
+      },
+      {
+        "name": "CastMember",
+        "label": "演员与主创",
+        "fields": [
+          {
+            "name": "name",
+            "label": "姓名",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "production",
+            "label": "剧目",
+            "type": "relation",
+            "relationEntity": "Production"
+          },
+          {
+            "name": "roleName",
+            "label": "角色",
+            "type": "text"
+          },
+          {
+            "name": "contact",
+            "label": "联系方式",
+            "type": "phone"
+          },
+          {
+            "name": "callStatus",
+            "label": "通知状态",
+            "type": "status",
+            "options": [
+              "待确认",
+              "已确认",
+              "时间冲突"
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "剧院",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "name"
+      },
+      {
+        "name": "StageAsset",
+        "label": "舞美资产",
+        "fields": [
+          {
+            "name": "assetNo",
+            "label": "资产号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "production",
+            "label": "剧目",
+            "type": "relation",
+            "relationEntity": "Production"
+          },
+          {
+            "name": "assetType",
+            "label": "类型",
+            "type": "select",
+            "options": [
+              "布景",
+              "道具",
+              "服装",
+              "灯光设备",
+              "音响设备"
+            ]
+          },
+          {
+            "name": "stageZone",
+            "label": "舞台分区",
+            "type": "select",
+            "options": [
+              "主舞台",
+              "左侧台",
+              "右侧台",
+              "后舞台",
+              "升降台",
+              "道具间"
+            ]
+          },
+          {
+            "name": "location",
+            "label": "位置",
+            "type": "text"
+          },
+          {
+            "name": "photo",
+            "label": "现场照片",
+            "type": "image"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              "已就绪",
+              "制作中",
+              "待维修",
+              "缺失"
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "剧院",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "assetNo",
+        "stateField": "status"
+      },
+      {
+        "name": "LoadInTask",
+        "label": "装台任务",
+        "fields": [
+          {
+            "name": "taskNo",
+            "label": "任务号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "production",
+            "label": "剧目",
+            "type": "relation",
+            "relationEntity": "Production"
+          },
+          {
+            "name": "taskType",
+            "label": "任务类型",
+            "type": "select",
+            "options": [
+              "布景组装",
+              "灯具吊挂",
+              "音响接线",
+              "道具摆位",
+              "撤台"
+            ]
+          },
+          {
+            "name": "dueDate",
+            "label": "截止日期",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Queued",
+                "label": "待分配",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Assigned",
+                "label": "已分配",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Working",
+                "label": "装台中",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Ready",
+                "label": "已就绪",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Blocked",
+                "label": "已阻塞",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Queued",
+                "to": "Assigned",
+                "label": "分配舞台组"
+              },
+              {
+                "from": "Assigned",
+                "to": "Working",
+                "label": "开始装台"
+              },
+              {
+                "from": "Working",
+                "to": "Ready",
+                "label": "验收就绪",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Queued",
+                "to": "Blocked",
+                "label": "标记阻塞",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Assigned",
+                "to": "Blocked",
+                "label": "标记阻塞",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Working",
+                "to": "Blocked",
+                "label": "标记阻塞",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "owner",
+            "label": "负责人",
+            "type": "user"
+          },
+          {
+            "name": "tenant",
+            "label": "剧院",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "taskNo",
+        "stateField": "status"
+      },
+      {
+        "name": "TechnicalCue",
+        "label": "技术 Cue",
+        "fields": [
+          {
+            "name": "cueNo",
+            "label": "Cue 号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "production",
+            "label": "剧目",
+            "type": "relation",
+            "relationEntity": "Production"
+          },
+          {
+            "name": "cueType",
+            "label": "类型",
+            "type": "select",
+            "options": [
+              "灯光",
+              "音响",
+              "投影",
+              "机械自动化",
+              "舞台监督"
+            ]
+          },
+          {
+            "name": "scene",
+            "label": "场次",
+            "type": "text"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Draft",
+                "label": "草拟中",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Testing",
+                "label": "测试中",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Locked",
+                "label": "已锁定",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Change requested",
+                "label": "请求变更",
+                "color": "red",
+                "category": "active",
+                "doneRatio": 90
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Draft",
+                "to": "Testing",
+                "label": "开始测试"
+              },
+              {
+                "from": "Testing",
+                "to": "Locked",
+                "label": "锁定 Cue",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Testing",
+                "to": "Change requested",
+                "label": "提出变更"
+              },
+              {
+                "from": "Locked",
+                "to": "Change requested",
+                "label": "提出变更"
+              },
+              {
+                "from": "Change requested",
+                "to": "Testing",
+                "label": "重新测试"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "剧院",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "cueNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_TechnicalCue_approval_policy",
+            "label": "技术 Cue审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_TechnicalCue_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "ShowCall",
+        "label": "演出场次",
+        "fields": [
+          {
+            "name": "showNo",
+            "label": "场次号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "production",
+            "label": "剧目",
+            "type": "relation",
+            "relationEntity": "Production"
+          },
+          {
+            "name": "showDate",
+            "label": "演出日期",
+            "type": "date"
+          },
+          {
+            "name": "houseStatus",
+            "label": "前厅状态",
+            "type": "status",
+            "options": [
+              "未开放",
+              "已开放",
+              "观众已入座",
+              "已闭厅"
+            ]
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              "已排期",
+              "演出中",
+              "已完成",
+              "已取消"
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "剧院",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "showNo",
+        "stateField": "status"
+      },
+      {
+        "name": "AuditLog",
+        "label": "审计日志",
+        "fields": [
+          {
+            "name": "message",
+            "label": "事件",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "level",
+            "label": "级别",
+            "type": "status",
+            "options": [
+              "信息",
+              "警告",
+              "错误"
+            ]
+          },
+          {
+            "name": "actor",
+            "label": "操作者",
+            "type": "user"
+          },
+          {
+            "name": "source",
+            "label": "来源",
+            "type": "select",
+            "options": [
+              "剧目",
+              "排练",
+              "舞美资产",
+              "装台",
+              "技术 Cue"
+            ]
+          },
+          {
+            "name": "detail",
+            "label": "详情",
+            "type": "richText"
+          },
+          {
+            "name": "tenant",
+            "label": "剧院",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "createdAt",
+            "label": "发生时间",
+            "type": "createdTime"
+          }
+        ],
+        "primaryField": "message",
+        "stateField": "level"
+      }
+    ],
+    "relationships": [
+      {
+        "sourceEntity": "RehearsalSchedule",
+        "sourceField": "production",
+        "targetEntity": "Production",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "CastMember",
+        "sourceField": "production",
+        "targetEntity": "Production",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "StageAsset",
+        "sourceField": "production",
+        "targetEntity": "Production",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "LoadInTask",
+        "sourceField": "production",
+        "targetEntity": "Production",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "TechnicalCue",
+        "sourceField": "production",
+        "targetEntity": "Production",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "ShowCall",
+        "sourceField": "production",
+        "targetEntity": "Production",
+        "type": "relation"
+      }
+    ],
+    "actions": [
+      {
+        "entity": "TechnicalCue",
+        "id": "submit_TechnicalCue_approval_policy",
+        "label": "技术 Cue审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_TechnicalCue_approval_policy"
+      }
+    ],
+    "queries": [],
+    "roles": {
+      "defaultRole": "operator",
+      "roles": {
+        "admin": {
+          "label": "管理员",
+          "access": "*"
+        },
+        "manager": {
+          "label": "经理",
+          "entities": {
+            "Production": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "RehearsalSchedule": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "CastMember": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "StageAsset": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "LoadInTask": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "TechnicalCue": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ShowCall": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "operator": {
+          "label": "业务人员",
+          "entities": {
+            "Production": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "RehearsalSchedule": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "CastMember": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "StageAsset": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "LoadInTask": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "TechnicalCue": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "ShowCall": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "AuditLog": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            }
+          }
+        },
+        "auditor": {
+          "label": "审计员",
+          "entities": {
+            "Production": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "RehearsalSchedule": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "CastMember": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "StageAsset": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "LoadInTask": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "TechnicalCue": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "ShowCall": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "tenant_admin": {
+          "label": "租户管理员",
+          "entities": {
+            "Production": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "RehearsalSchedule": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "CastMember": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "StageAsset": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "LoadInTask": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "TechnicalCue": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ShowCall": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "super_admin": {
+          "label": "超级管理员",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "Production_tenant_scope": {
+          "type": "sharing",
+          "entity": "Production",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "RehearsalSchedule_tenant_scope": {
+          "type": "sharing",
+          "entity": "RehearsalSchedule",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "CastMember_tenant_scope": {
+          "type": "sharing",
+          "entity": "CastMember",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "StageAsset_tenant_scope": {
+          "type": "sharing",
+          "entity": "StageAsset",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "LoadInTask_tenant_scope": {
+          "type": "sharing",
+          "entity": "LoadInTask",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "TechnicalCue_tenant_scope": {
+          "type": "sharing",
+          "entity": "TechnicalCue",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "ShowCall_tenant_scope": {
+          "type": "sharing",
+          "entity": "ShowCall",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "AuditLog_tenant_scope": {
+          "type": "sharing",
+          "entity": "AuditLog",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        }
+      },
+      "assignment": {
+        "Production_assign_current_user": {
+          "type": "assignment",
+          "label": "剧目 owner assignment",
+          "entity": "Production",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "director": "$user.id"
+            }
+          }
+        },
+        "LoadInTask_assign_current_user": {
+          "type": "assignment",
+          "label": "装台任务 owner assignment",
+          "entity": "LoadInTask",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "owner": "$user.id"
+            }
+          }
+        },
+        "AuditLog_assign_current_user": {
+          "type": "assignment",
+          "label": "审计日志 owner assignment",
+          "entity": "AuditLog",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "actor": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {
+        "theater-audit-log_admin_visibility": {
+          "type": "visibility",
+          "label": "审计日志 visibility",
+          "roles": [
+            "admin"
+          ],
+          "condition": "user.role == \"admin\"",
+          "effect": {
+            "view": "theater-audit-log",
+            "visible": true
+          }
+        }
+      },
+      "approval": {
+        "TechnicalCue_approval_policy": {
+          "type": "approval",
+          "label": "技术 Cue审批规则",
+          "entity": "TechnicalCue",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status"
+          }
+        }
+      },
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_Production_assign_current_user",
+        "label": "剧目 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "Production",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "director": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_LoadInTask_assign_current_user",
+        "label": "装台任务 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "LoadInTask",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "owner": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_AuditLog_assign_current_user",
+        "label": "审计日志 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "AuditLog",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "actor": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_TechnicalCue_approval_policy",
+        "label": "技术 Cue approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "TechnicalCue",
+          "actionId": "submit_TechnicalCue_approval_policy",
+          "label": "技术 Cue approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_TechnicalCue_approval_policy",
+            "policyId": "policy_TechnicalCue_approval_policy",
+            "requiredApprovals": 1
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "theater-command-center",
+        "type": "CompositeView",
+        "title": "剧院制作中心",
+        "children": [
+          {
+            "inline": {
+              "id": "stage-zone-gallery",
+              "type": "GalleryView",
+              "title": "舞台分区与舞美现场",
+              "entity": "StageAsset",
+              "columns": 2,
+              "badgeField": "status",
+              "titleField": "assetNo",
+              "coverField": "photo",
+              "subtitleField": "stageZone",
+              "visibleFields": [
+                "production",
+                "assetType",
+                "location"
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "scene-rehearsal-grid",
+              "type": "EntityList",
+              "variant": "cards",
+              "title": "场景与排练时段",
+              "entity": "RehearsalSchedule",
+              "columns": [
+                "scheduleNo",
+                "production",
+                "scene",
+                "rehearsalDate",
+                "timeSlot",
+                "room",
+                "rehearsalType",
+                "status"
+              ],
+              "actions": [
+                "create",
+                "update"
+              ]
+            }
+          },
+          {
+            "viewId": "technical-cue-board"
+          },
+          {
+            "viewId": "rehearsal-calendar"
+          },
+          {
+            "inline": {
+              "id": "theater-shift-scheduler",
+              "type": "ShiftSchedulerView",
+              "title": "排练排班中心",
+              "entity": "RehearsalSchedule",
+              "summaryFields": [
+                "production",
+                "tenant"
+              ],
+              "dateField": "rehearsalDate",
+              "dueField": "rehearsalDate",
+              "groupField": "room",
+              "categoryField": "rehearsalType",
+              "sourceField": "production",
+              "subjectField": "scheduleNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "theater-resource-utilization",
+              "type": "ResourceUtilizationView",
+              "title": "舞美资产利用",
+              "entity": "StageAsset",
+              "summaryFields": [
+                "production",
+                "tenant"
+              ],
+              "groupField": "location",
+              "categoryField": "assetType",
+              "sourceField": "production",
+              "subjectField": "assetNo",
+              "statusField": "status"
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "rehearsal-calendar",
+        "type": "CalendarView",
+        "title": "排练日历",
+        "entity": "RehearsalSchedule",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "titleField": "scene",
+        "dateField": "rehearsalDate",
+        "colorField": "status"
+      },
+      {
+        "id": "cast-call-list",
+        "type": "ContactView",
+        "title": "演员与主创联络",
+        "entity": "CastMember",
+        "nameField": "name",
+        "roleField": "roleName",
+        "phoneField": "contact"
+      },
+      {
+        "id": "stage-asset-inventory",
+        "type": "InventoryView",
+        "title": "舞美道具状态",
+        "entity": "StageAsset",
+        "categoryField": "assetType",
+        "nameField": "assetNo",
+        "quantityField": "status",
+        "skuField": "assetNo",
+        "locationField": "location"
+      },
+      {
+        "id": "load-in-board",
+        "type": "KanbanBoard",
+        "title": "装台任务看板",
+        "entity": "LoadInTask",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "production",
+          "taskType",
+          "dueDate",
+          "owner"
+        ]
+      },
+      {
+        "id": "technical-cue-board",
+        "type": "KanbanBoard",
+        "title": "技术 Cue 看板",
+        "entity": "TechnicalCue",
+        "actions": [
+          "create",
+          "update",
+          "review"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "production",
+          "cueType",
+          "scene"
+        ]
+      },
+      {
+        "id": "show-call-calendar",
+        "type": "CalendarView",
+        "title": "演出场次日历",
+        "entity": "ShowCall",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "titleField": "showNo",
+        "dateField": "showDate",
+        "colorField": "status"
+      },
+      {
+        "id": "theater-analytics",
+        "type": "ChartView",
+        "title": "制作进度分析",
+        "charts": [
+          {
+            "id": "rehearsal-status",
+            "chartType": "funnel",
+            "title": "排练状态",
+            "entity": "RehearsalSchedule",
+            "xField": "status",
+            "aggregate": "count"
+          },
+          {
+            "id": "load-in-status",
+            "chartType": "bar",
+            "title": "装台状态",
+            "entity": "LoadInTask",
+            "xField": "status",
+            "aggregate": "count"
+          },
+          {
+            "id": "asset-type",
+            "chartType": "donut",
+            "title": "舞美类型",
+            "entity": "StageAsset",
+            "xField": "assetType",
+            "aggregate": "count"
+          }
+        ]
+      },
+      {
+        "id": "theater-audit-log",
+        "type": "LogView",
+        "title": "审计日志",
+        "entity": "AuditLog",
+        "timestampField": "createdAt",
+        "messageField": "message",
+        "levelField": "level",
+        "sourceField": "source",
+        "userField": "actor",
+        "detailField": "detail"
+      },
+      {
+        "id": "theater-agent",
+        "type": "AgentPanel",
+        "title": "剧目制作助手",
+        "suggestions": [
+          {
+            "id": "rehearsal-conflict",
+            "title": "检查排练冲突",
+            "description": "按排练厅、演员通知和剧目状态整理冲突",
+            "actionLabel": "查看排练"
+          },
+          {
+            "id": "load-in-blockers",
+            "title": "梳理装台阻塞",
+            "description": "找出阻塞、超期和缺负责人装台任务",
+            "actionLabel": "查看装台"
+          },
+          {
+            "id": "cue-lock",
+            "title": "核对技术 Cue",
+            "description": "汇总待测试、变更请求和未锁定 Cue",
+            "actionLabel": "查看 Cue"
+          }
+        ]
+      },
+      {
+        "id": "theater-production-rehearsal--enterprise--record-highlights",
+        "type": "RecordHighlightsView",
+        "title": "Record highlights",
+        "entity": "Production",
+        "summaryFields": [
+          "title",
+          "season",
+          "director",
+          "openingDate"
+        ]
+      },
+      {
+        "id": "theater-production-rehearsal--enterprise--global-search",
+        "type": "GlobalSearchView",
+        "title": "Global search",
+        "entity": "Production",
+        "summaryFields": [
+          "title",
+          "season",
+          "director",
+          "openingDate"
+        ]
+      },
+      {
+        "id": "theater-production-rehearsal--enterprise--quick-action-bar",
+        "type": "QuickActionBarView",
+        "title": "Quick actions",
+        "entity": "Production",
+        "summaryFields": [
+          "title",
+          "season",
+          "director",
+          "openingDate"
+        ]
+      },
+      {
+        "id": "theater-production-rehearsal--enterprise--airecord-summary",
+        "type": "AIRecordSummaryView",
+        "title": "AI record summary",
+        "entity": "Production",
+        "summaryFields": [
+          "title",
+          "season",
+          "director",
+          "openingDate"
+        ]
+      },
+      {
+        "id": "theater-production-rehearsal--enterprise--approval-panel",
+        "type": "ApprovalPanelView",
+        "title": "Approval panel",
+        "entity": "Production",
+        "summaryFields": [
+          "title",
+          "season",
+          "director",
+          "openingDate"
+        ]
+      },
+      {
+        "id": "theater-production-rehearsal--enterprise--bulk-edit",
+        "type": "BulkEditView",
+        "title": "Bulk edit",
+        "entity": "Production",
+        "summaryFields": [
+          "title",
+          "season",
+          "director",
+          "openingDate"
+        ]
+      },
+      {
+        "id": "theater-production-rehearsal--enterprise--import-wizard",
+        "type": "ImportWizardView",
+        "title": "Import wizard",
+        "entity": "Production",
+        "summaryFields": [
+          "title",
+          "season",
+          "director",
+          "openingDate"
+        ]
+      },
+      {
+        "id": "theater-production-rehearsal--enterprise--process-timeline",
+        "type": "ProcessTimelineView",
+        "title": "Process timeline",
+        "entity": "Production",
+        "summaryFields": [
+          "title",
+          "season",
+          "director",
+          "openingDate"
+        ]
+      },
+      {
+        "id": "theater-production-rehearsal--enterprise--data-quality",
+        "type": "DataQualityView",
+        "title": "Data quality",
+        "entity": "Production",
+        "summaryFields": [
+          "title",
+          "season",
+          "director",
+          "openingDate"
+        ]
+      },
+      {
+        "id": "theater-production-rehearsal--enterprise--quick-actions",
+        "type": "QuickActionsView",
+        "title": "Quick actions",
+        "entity": "Production",
+        "summaryFields": [
+          "title",
+          "season",
+          "director",
+          "openingDate"
+        ]
+      },
+      {
+        "id": "production-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "剧目管理",
+        "entity": "Production",
+        "columns": [
+          "title",
+          "season",
+          "director",
+          "openingDate",
+          "status",
+          "tenant"
+        ],
+        "search": [
+          "title",
+          "season",
+          "tenant"
+        ],
+        "filters": [
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "cast-member-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "演员与主创管理",
+        "entity": "CastMember",
+        "columns": [
+          "name",
+          "production",
+          "roleName",
+          "contact",
+          "callStatus",
+          "tenant"
+        ],
+        "search": [
+          "name",
+          "roleName",
+          "contact",
+          "tenant"
+        ],
+        "filters": [
+          "callStatus"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "stage-asset-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "舞美资产管理",
+        "entity": "StageAsset",
+        "columns": [
+          "assetNo",
+          "production",
+          "assetType",
+          "stageZone",
+          "location",
+          "photo"
+        ],
+        "search": [
+          "assetNo",
+          "location",
+          "tenant"
+        ],
+        "filters": [
+          "assetType",
+          "stageZone",
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "load-in-task-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "装台任务管理",
+        "entity": "LoadInTask",
+        "columns": [
+          "taskNo",
+          "production",
+          "taskType",
+          "dueDate",
+          "status",
+          "owner"
+        ],
+        "search": [
+          "taskNo",
+          "tenant"
+        ],
+        "filters": [
+          "taskType",
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "technical-cue-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "技术 Cue管理",
+        "entity": "TechnicalCue",
+        "columns": [
+          "cueNo",
+          "production",
+          "cueType",
+          "scene",
+          "status",
+          "tenant"
+        ],
+        "search": [
+          "cueNo",
+          "scene",
+          "tenant"
+        ],
+        "filters": [
+          "cueType",
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "show-call-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "演出场次管理",
+        "entity": "ShowCall",
+        "columns": [
+          "showNo",
+          "production",
+          "showDate",
+          "houseStatus",
+          "status",
+          "tenant"
+        ],
+        "search": [
+          "showNo",
+          "tenant"
+        ],
+        "filters": [
+          "houseStatus",
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "剧院制作中心",
+        "view": "theater-command-center",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "排练日历",
+        "view": "rehearsal-calendar",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "演员与主创联络",
+        "view": "cast-call-list",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "舞美道具状态",
+        "view": "stage-asset-inventory",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "装台任务看板",
+        "view": "load-in-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "技术 Cue 看板",
+        "view": "technical-cue-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "演出场次日历",
+        "view": "show-call-calendar",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "制作进度分析",
+        "view": "theater-analytics",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      }
+    ]
+  }
+}

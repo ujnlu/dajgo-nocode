@@ -1,0 +1,483 @@
+{
+  "name": "Margin Index independent writing",
+  "description": "A Chicago-native editorial topic index and private update or collaboration enquiry without fabricated articles, authorship, publication dates, readership, subscribers, cadence, channels, endorsements, or payments.",
+  "category": "toc-blog",
+  "archetype": "toc-editorial",
+  "requiredKeywords": [
+    "independent blog",
+    "Chicago writer",
+    "editorial index",
+    "reader enquiry"
+  ],
+  "keywords": [
+    "writing",
+    "field notes",
+    "marginalia",
+    "reader updates",
+    "collaboration",
+    "private enquiry"
+  ],
+  "prioritySignals": [
+    "Chicago independent writing",
+    "editorial topic index"
+  ],
+  "negativeKeywords": [
+    "dashboard",
+    "management system",
+    "internal tool",
+    "admin"
+  ],
+  "primaryGoals": [
+    "Frame writing themes",
+    "Collect private reader enquiries",
+    "Protect reader details"
+  ],
+  "conversionActions": [
+    "Browse the editorial index",
+    "Open a private enquiry",
+    "Review my enquiries"
+  ],
+  "modulePacks": [
+    "story"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "toc-blog",
+  "audience": "toc",
+  "app": {
+    "id": "toc_blog",
+    "name": "Margin Index",
+    "subtitle": "Chicago field notes",
+    "layout": "top-nav",
+    "theme": "light",
+    "locale": "en-US",
+    "country": "US",
+    "currency": "USD",
+    "timezone": "America/Chicago",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": false
+    },
+    "entities": [
+      {
+        "name": "SubscriberLead",
+        "label": "Reader update or collaboration enquiry",
+        "primaryField": "name",
+        "stateField": "status",
+        "fields": [
+          {
+            "name": "name",
+            "label": "Name",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "phone",
+            "label": "Phone",
+            "type": "phone"
+          },
+          {
+            "name": "email",
+            "label": "Email",
+            "type": "email",
+            "required": true
+          },
+          {
+            "name": "company",
+            "label": "Organization or creative practice",
+            "type": "text"
+          },
+          {
+            "name": "message",
+            "label": "Reading interests, access needs, or collaboration questions",
+            "type": "richText"
+          },
+          {
+            "name": "source",
+            "label": "Enquiry margin",
+            "type": "select",
+            "required": true,
+            "options": [
+              "Product and interface notes",
+              "Responsible AI questions",
+              "Independent publishing questions",
+              "Editorial collaboration",
+              "Accessibility question",
+              "Not sure yet"
+            ]
+          },
+          {
+            "name": "ownerId",
+            "label": "Owner",
+            "type": "user",
+            "readOnly": true
+          },
+          {
+            "name": "status",
+            "label": "Enquiry status",
+            "type": "status",
+            "options": [
+              {
+                "value": "Awaiting review",
+                "label": "Awaiting review",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Reply started",
+                "label": "Reply started",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 40
+              },
+              {
+                "value": "Response logged",
+                "label": "Response logged",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Withdrawn",
+                "label": "Withdrawn",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Awaiting review",
+                "to": "Reply started",
+                "label": "Start reply"
+              },
+              {
+                "from": "Reply started",
+                "to": "Response logged",
+                "label": "Log response",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Awaiting review",
+                "to": "Withdrawn",
+                "label": "Withdraw enquiry",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Reply started",
+                "to": "Withdrawn",
+                "label": "Withdraw enquiry",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "submittedAt",
+            "label": "Submitted",
+            "type": "createdTime"
+          }
+        ]
+      }
+    ],
+    "relationships": [],
+    "actions": [],
+    "queries": [],
+    "roles": {
+      "defaultRole": "visitor",
+      "roles": {
+        "visitor": {
+          "label": "Visitor",
+          "entities": {
+            "SubscriberLead": {
+              "read": false,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "member": {
+          "label": "Reader",
+          "entities": {
+            "SubscriberLead": {
+              "read": "record.ownerId == user.id",
+              "create": true,
+              "update": false,
+              "transitions": [
+                "Withdraw enquiry"
+              ],
+              "delete": false
+            }
+          }
+        },
+        "content_manager": {
+          "label": "Editorial desk",
+          "entities": {
+            "SubscriberLead": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": [
+                "Start reply",
+                "Log response",
+                "Withdraw enquiry"
+              ],
+              "delete": false
+            }
+          }
+        },
+        "admin": {
+          "label": "Administrator",
+          "entities": {
+            "SubscriberLead": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": [
+                "Start reply",
+                "Log response",
+                "Withdraw enquiry"
+              ],
+              "delete": false
+            }
+          }
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "SubscriberLead_member_submission": {
+          "type": "sharing",
+          "entity": "SubscriberLead",
+          "roles": [
+            "member"
+          ],
+          "actions": [
+            "create"
+          ],
+          "condition": "true"
+        },
+        "SubscriberLead_member_owner_scope": {
+          "type": "sharing",
+          "entity": "SubscriberLead",
+          "roles": [
+            "member"
+          ],
+          "actions": [
+            "read",
+            "update"
+          ],
+          "condition": "record.ownerId == user.id"
+        }
+      },
+      "assignment": {
+        "SubscriberLead_assign_current_user": {
+          "type": "assignment",
+          "label": "Reader enquiry owner assignment",
+          "entity": "SubscriberLead",
+          "roles": [
+            "member"
+          ],
+          "effect": {
+            "set": {
+              "ownerId": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {},
+      "approval": {},
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_SubscriberLead_assign_current_user",
+        "label": "Reader enquiry owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "SubscriberLead",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "ownerId": "$user.id"
+            }
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "editorial-index",
+        "type": "PageSection",
+        "title": "Editorial index",
+        "sections": [
+          {
+            "type": "hero",
+            "badge": "CHICAGO / MARGIN INDEX / 13",
+            "title": "Write the question into the margin.",
+            "subtitle": "Margin Index is a fictional Chicago identity for private reader and collaboration enquiries. No article, author identity, publication date, readership figure, subscriber count, view count, newsletter cadence, archive, external channel, endorsement, address, agreement, subscription, or payment method is verified.",
+            "actions": [
+              {
+                "label": "Open a private reader enquiry",
+                "targetView": "update-enquiry-request"
+              }
+            ],
+            "style": "light"
+          },
+          {
+            "type": "features",
+            "title": "Four notes before publication",
+            "columns": 4,
+            "items": [
+              {
+                "title": "Observe",
+                "description": "Name the product, interface, or publishing question you want to follow."
+              },
+              {
+                "title": "Annotate",
+                "description": "Describe the context and uncertainty rather than implying an article exists."
+              },
+              {
+                "title": "Route",
+                "description": "Choose a private reader or collaboration margin for a response."
+              },
+              {
+                "title": "Verify",
+                "description": "Confirm author, publication, audience, cadence, channel, terms, and payment separately."
+              }
+            ]
+          },
+          {
+            "type": "steps",
+            "title": "A margin note is not a subscription",
+            "items": [
+              {
+                "title": "Index",
+                "description": "Frame the reading interest or collaboration question."
+              },
+              {
+                "title": "Desk",
+                "description": "An authorized editorial desk may start a reply."
+              },
+              {
+                "title": "Proof",
+                "description": "Writing, publication, cadence, channels, agreement, and payment remain separate."
+              }
+            ]
+          },
+          {
+            "type": "cta",
+            "title": "What belongs in the margin?",
+            "subtitle": "Sign in to create an owner-scoped enquiry. Submission does not subscribe, publish, promise an update, form an agreement, or pay.",
+            "actions": [
+              {
+                "label": "Open the reader margin",
+                "targetView": "update-enquiry-request"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "update-enquiry-request",
+        "type": "EntityForm",
+        "semanticRole": "self_service",
+        "title": "Open a private reader enquiry",
+        "description": "This owner-scoped enquiry starts as Awaiting review. It does not verify or create an article, publication, author relationship, newsletter subscription, collaboration agreement, or payment.",
+        "entity": "SubscriberLead",
+        "fields": [
+          "name",
+          "phone",
+          "email",
+          "company",
+          "source",
+          "message"
+        ],
+        "mode": "create",
+        "initialValues": {
+          "status": "Awaiting review"
+        }
+      },
+      {
+        "id": "my-update-enquiries",
+        "type": "EntityList",
+        "title": "My reader enquiries",
+        "entity": "SubscriberLead",
+        "columns": [
+          "name",
+          "source",
+          "email",
+          "status",
+          "submittedAt"
+        ],
+        "actions": []
+      },
+      {
+        "id": "editorial-inbox",
+        "type": "EntityList",
+        "title": "Editorial inbox",
+        "entity": "SubscriberLead",
+        "columns": [
+          "name",
+          "email",
+          "phone",
+          "company",
+          "source",
+          "status",
+          "submittedAt"
+        ],
+        "actions": []
+      }
+    ],
+    "navigation": [
+      {
+        "label": "Editorial index",
+        "view": "editorial-index",
+        "roles": [
+          "visitor",
+          "member",
+          "content_manager",
+          "admin"
+        ]
+      },
+      {
+        "label": "New enquiry",
+        "view": "update-enquiry-request",
+        "roles": [
+          "member",
+          "content_manager",
+          "admin"
+        ]
+      },
+      {
+        "label": "My enquiries",
+        "view": "my-update-enquiries",
+        "roles": [
+          "member"
+        ]
+      },
+      {
+        "label": "Editorial inbox",
+        "view": "editorial-inbox",
+        "roles": [
+          "content_manager",
+          "admin"
+        ]
+      }
+    ]
+  }
+}

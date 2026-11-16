@@ -1,0 +1,3738 @@
+{
+  "name": "CRM 销售漏斗",
+  "description": "管理客户、商机和销售漏斗，含看板、仪表盘、通讯录和邮件跟进",
+  "category": "sales",
+  "archetype": "tob-pipeline",
+  "requiredKeywords": [
+    "销售",
+    "crm",
+    "客户管理",
+    "漏斗",
+    "customer management",
+    "sales management",
+    "client management"
+  ],
+  "keywords": [
+    "客户",
+    "线索",
+    "商机",
+    "跟进",
+    "成交",
+    "合同",
+    "回款",
+    "lead",
+    "pipeline",
+    "deal",
+    "customer",
+    "sales",
+    "opportunity",
+    "contact",
+    "account",
+    "签约",
+    "报价",
+    "拜访",
+    "转化",
+    "销售额",
+    "公司",
+    "企业"
+  ],
+  "prioritySignals": [
+    "销售看板",
+    "pipeline-kanban",
+    "商机队列",
+    "预测风险",
+    "跟进任务"
+  ],
+  "primaryGoals": [
+    "以销售看板 pipeline-kanban 作为首任务，快速识别停滞商机、负责人和预计金额。",
+    "在预测报表与跟进记录中处理管道风险，不使用营销 Hero 代替销售队列。"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "crm-sales-pipeline",
+  "audience": "tob",
+  "app": {
+    "id": "crm_sales_pipeline",
+    "name": "CRM 销售漏斗",
+    "subtitle": "多租户客户、商机、预测、安全与审计工作台",
+    "layout": "sidebar-left",
+    "theme": "default",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email",
+        "google",
+        "github"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "Tenant",
+        "label": "租户",
+        "fields": [
+          {
+            "name": "name",
+            "label": "租户名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "segment",
+            "label": "客户分层",
+            "type": "select",
+            "options": [
+              "创业团队",
+              "成长型企业",
+              "集团客户"
+            ]
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "试用",
+                "label": "试用",
+                "color": "blue",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "活跃",
+                "label": "活跃",
+                "color": "green",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "停用",
+                "label": "停用",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "试用",
+                "to": "活跃",
+                "label": "完成开通"
+              },
+              {
+                "from": "试用",
+                "to": "停用",
+                "label": "停用租户",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "活跃",
+                "to": "停用",
+                "label": "停用租户",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "停用",
+                "to": "活跃",
+                "label": "恢复租户"
+              }
+            ]
+          },
+          {
+            "name": "owner",
+            "label": "客户成功负责人",
+            "type": "user"
+          },
+          {
+            "name": "createdTime",
+            "label": "创建时间",
+            "type": "createdTime"
+          }
+        ],
+        "primaryField": "name",
+        "stateField": "status"
+      },
+      {
+        "name": "User",
+        "label": "用户",
+        "fields": [
+          {
+            "name": "name",
+            "label": "姓名",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "tenant",
+            "label": "租户",
+            "type": "relation",
+            "required": true,
+            "relationEntity": "Tenant"
+          },
+          {
+            "name": "email",
+            "label": "邮箱",
+            "type": "email"
+          },
+          {
+            "name": "role",
+            "label": "角色",
+            "type": "select",
+            "options": [
+              "销售管理员",
+              "销售代表",
+              "审计员"
+            ]
+          },
+          {
+            "name": "department",
+            "label": "部门",
+            "type": "department"
+          },
+          {
+            "name": "mfaEnabled",
+            "label": "多因素认证",
+            "type": "boolean"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "活跃",
+                "label": "活跃",
+                "color": "green",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "停用",
+                "label": "停用",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              },
+              {
+                "value": "待激活",
+                "label": "待激活",
+                "color": "yellow",
+                "category": "open",
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "待激活",
+                "to": "活跃",
+                "label": "激活用户"
+              },
+              {
+                "from": "活跃",
+                "to": "停用",
+                "label": "停用用户",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "停用",
+                "to": "活跃",
+                "label": "恢复用户"
+              },
+              {
+                "from": "活跃",
+                "to": "待激活",
+                "label": "流转到待激活"
+              },
+              {
+                "from": "待激活",
+                "to": "停用",
+                "label": "停用",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "lastLogin",
+            "label": "最后登录",
+            "type": "date"
+          },
+          {
+            "name": "createdTime",
+            "label": "创建时间",
+            "type": "createdTime"
+          },
+          {
+            "name": "authUserId",
+            "label": "认证用户 ID",
+            "type": "text",
+            "semanticRole": "auth_user_id",
+            "readOnly": true
+          }
+        ],
+        "primaryField": "name",
+        "stateField": "status"
+      },
+      {
+        "name": "Company",
+        "label": "公司",
+        "fields": [
+          {
+            "name": "name",
+            "label": "公司名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "tenant",
+            "label": "租户",
+            "type": "relation",
+            "required": true,
+            "relationEntity": "Tenant"
+          },
+          {
+            "name": "industry",
+            "label": "行业",
+            "type": "select",
+            "options": [
+              "互联网",
+              "金融",
+              "制造",
+              "教育",
+              "医疗",
+              "房地产",
+              "零售",
+              "其他"
+            ]
+          },
+          {
+            "name": "size",
+            "label": "规模",
+            "type": "select",
+            "options": [
+              "1-50人",
+              "51-200人",
+              "201-500人",
+              "501-1000人",
+              "1000人以上"
+            ]
+          },
+          {
+            "name": "website",
+            "label": "官网",
+            "type": "url"
+          },
+          {
+            "name": "address",
+            "label": "地址",
+            "type": "text"
+          },
+          {
+            "name": "owner",
+            "label": "负责人",
+            "type": "user"
+          },
+          {
+            "name": "phone",
+            "label": "电话",
+            "type": "phone"
+          },
+          {
+            "name": "email",
+            "label": "邮箱",
+            "type": "email"
+          },
+          {
+            "name": "level",
+            "label": "客户等级",
+            "type": "select",
+            "options": [
+              "A-重要客户",
+              "B-普通客户",
+              "C-潜在客户",
+              "D-无效客户"
+            ]
+          },
+          {
+            "name": "source",
+            "label": "来源",
+            "type": "select",
+            "options": [
+              "官网",
+              "转介绍",
+              "展会",
+              "广告",
+              "社交媒体",
+              "其他"
+            ]
+          },
+          {
+            "name": "annualRevenue",
+            "label": "年营收",
+            "type": "currency",
+            "currencySymbol": "¥"
+          },
+          {
+            "name": "description",
+            "label": "备注",
+            "type": "richText"
+          },
+          {
+            "name": "companyNo",
+            "label": "编号",
+            "type": "autonumber"
+          },
+          {
+            "name": "createdTime",
+            "label": "创建时间",
+            "type": "createdTime"
+          }
+        ],
+        "primaryField": "name",
+        "objectSettings": {
+          "description": "客户账户、关键联系人和商业价值的主数据对象",
+          "pluralLabel": "公司",
+          "searchable": true,
+          "reportable": true,
+          "activityTracking": true
+        },
+        "ui": {
+          "defaultListView": "company-contacts",
+          "compactFields": [
+            "name",
+            "level",
+            "owner",
+            "annualRevenue"
+          ],
+          "searchFields": [
+            "name",
+            "phone",
+            "email"
+          ],
+          "fieldSets": {
+            "contact": {
+              "label": "联系信息",
+              "fields": [
+                "phone",
+                "email",
+                "website",
+                "address"
+              ]
+            },
+            "commercial": {
+              "label": "商业信息",
+              "fields": [
+                "industry",
+                "size",
+                "level",
+                "annualRevenue",
+                "source"
+              ]
+            }
+          },
+          "listActions": [
+            "create",
+            "update",
+            "export"
+          ]
+        }
+      },
+      {
+        "name": "Lead",
+        "label": "线索",
+        "fields": [
+          {
+            "name": "name",
+            "label": "客户名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "tenant",
+            "label": "租户",
+            "type": "relation",
+            "required": true,
+            "relationEntity": "Tenant"
+          },
+          {
+            "name": "company",
+            "label": "公司",
+            "type": "relation",
+            "relationEntity": "Company"
+          },
+          {
+            "name": "stage",
+            "label": "阶段",
+            "type": "status",
+            "options": [
+              {
+                "value": "新线索",
+                "label": "新线索",
+                "color": "blue",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "已联系",
+                "label": "已联系",
+                "color": "cyan",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "需求确认",
+                "label": "需求确认",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "方案报价",
+                "label": "方案报价",
+                "color": "orange",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "商务谈判",
+                "label": "商务谈判",
+                "color": "purple",
+                "category": "active",
+                "doneRatio": 60
+              },
+              {
+                "value": "赢单",
+                "label": "赢单",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "输单",
+                "label": "输单",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "新线索",
+                "to": "已联系",
+                "label": "标记已联系"
+              },
+              {
+                "from": "已联系",
+                "to": "需求确认",
+                "label": "确认需求"
+              },
+              {
+                "from": "需求确认",
+                "to": "方案报价",
+                "label": "发送方案报价"
+              },
+              {
+                "from": "方案报价",
+                "to": "商务谈判",
+                "label": "进入谈判"
+              },
+              {
+                "from": "商务谈判",
+                "to": "赢单",
+                "label": "确认赢单",
+                "sideEffects": {
+                  "probability": "100"
+                },
+                "terminalType": "completed"
+              },
+              {
+                "from": "新线索",
+                "to": "输单",
+                "label": "标记输单",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "已联系",
+                "to": "输单",
+                "label": "标记输单",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "需求确认",
+                "to": "输单",
+                "label": "标记输单",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "方案报价",
+                "to": "输单",
+                "label": "标记输单",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "商务谈判",
+                "to": "输单",
+                "label": "标记输单",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "amount",
+            "label": "预计金额",
+            "type": "currency",
+            "currencySymbol": "¥"
+          },
+          {
+            "name": "probability",
+            "label": "赢单概率",
+            "type": "percent"
+          },
+          {
+            "name": "weightedAmount",
+            "label": "加权金额",
+            "type": "formula",
+            "formulaExpression": "amount * probability / 100"
+          },
+          {
+            "name": "owner",
+            "label": "负责人",
+            "type": "user"
+          },
+          {
+            "name": "source",
+            "label": "来源",
+            "type": "select",
+            "options": [
+              "官网",
+              "转介绍",
+              "展会",
+              "电话",
+              "社交媒体",
+              "广告"
+            ]
+          },
+          {
+            "name": "email",
+            "label": "邮箱",
+            "type": "email"
+          },
+          {
+            "name": "phone",
+            "label": "电话",
+            "type": "phone"
+          },
+          {
+            "name": "closeDate",
+            "label": "预计成交日",
+            "type": "date"
+          },
+          {
+            "name": "nextFollowUp",
+            "label": "下次跟进",
+            "type": "date"
+          },
+          {
+            "name": "lostReason",
+            "label": "输单原因",
+            "type": "select",
+            "options": [
+              "价格",
+              "竞品",
+              "需求不匹配",
+              "预算不足",
+              "无响应",
+              "其他"
+            ]
+          },
+          {
+            "name": "notes",
+            "label": "备注",
+            "type": "richText"
+          },
+          {
+            "name": "leadNo",
+            "label": "编号",
+            "type": "autonumber"
+          },
+          {
+            "name": "createdTime",
+            "label": "创建时间",
+            "type": "createdTime"
+          }
+        ],
+        "primaryField": "name",
+        "stateField": "stage",
+        "objectSettings": {
+          "description": "从获客到赢单或输单的销售机会对象",
+          "pluralLabel": "线索",
+          "searchable": true,
+          "reportable": true,
+          "activityTracking": true
+        },
+        "ui": {
+          "defaultListView": "pipeline-kanban",
+          "compactFields": [
+            "name",
+            "stage",
+            "amount",
+            "owner"
+          ],
+          "searchFields": [
+            "name",
+            "email",
+            "phone"
+          ],
+          "fieldSets": {
+            "qualification": {
+              "label": "商机判断",
+              "fields": [
+                "company",
+                "stage",
+                "amount",
+                "probability",
+                "closeDate"
+              ]
+            },
+            "followUp": {
+              "label": "跟进信息",
+              "fields": [
+                "owner",
+                "nextFollowUp",
+                "source",
+                "notes"
+              ]
+            }
+          },
+          "listActions": [
+            "create",
+            "update",
+            "export"
+          ]
+        },
+        "validations": [
+          {
+            "id": "lead_amount_non_negative",
+            "rule": "amount == null || amount >= 0",
+            "message": "线索金额不能为负数"
+          }
+        ],
+        "actions": [
+          {
+            "id": "submit_Lead_high_value_win_approval",
+            "label": "高价值商机赢单审批",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_Lead_high_value_win_approval"
+          }
+        ]
+      },
+      {
+        "name": "Activity",
+        "label": "跟进记录",
+        "fields": [
+          {
+            "name": "subject",
+            "label": "主题",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "tenant",
+            "label": "租户",
+            "type": "relation",
+            "required": true,
+            "relationEntity": "Tenant"
+          },
+          {
+            "name": "type",
+            "label": "类型",
+            "type": "select",
+            "options": [
+              "电话",
+              "邮件",
+              "拜访",
+              "会议",
+              "微信",
+              "其他"
+            ]
+          },
+          {
+            "name": "lead",
+            "label": "线索",
+            "type": "relation",
+            "relationEntity": "Lead"
+          },
+          {
+            "name": "company",
+            "label": "公司",
+            "type": "relation",
+            "relationEntity": "Company"
+          },
+          {
+            "name": "date",
+            "label": "日期",
+            "type": "date"
+          },
+          {
+            "name": "description",
+            "label": "详情",
+            "type": "richText"
+          },
+          {
+            "name": "owner",
+            "label": "负责人",
+            "type": "user"
+          },
+          {
+            "name": "result",
+            "label": "结果",
+            "type": "select",
+            "options": [
+              "成功",
+              "待跟进",
+              "无效"
+            ]
+          },
+          {
+            "name": "nextAction",
+            "label": "下一步",
+            "type": "text"
+          },
+          {
+            "name": "nextDate",
+            "label": "下次跟进",
+            "type": "date"
+          },
+          {
+            "name": "activityNo",
+            "label": "编号",
+            "type": "autonumber"
+          },
+          {
+            "name": "createdTime",
+            "label": "创建时间",
+            "type": "createdTime"
+          }
+        ],
+        "primaryField": "subject",
+        "objectSettings": {
+          "description": "电话、邮件、拜访和会议等客户互动历史",
+          "pluralLabel": "跟进记录",
+          "searchable": true,
+          "reportable": true,
+          "activityTracking": false
+        },
+        "ui": {
+          "defaultListView": "activity-log",
+          "compactFields": [
+            "subject",
+            "type",
+            "date",
+            "owner"
+          ],
+          "searchFields": [
+            "subject",
+            "description"
+          ],
+          "fieldSets": {
+            "outcome": {
+              "label": "跟进结果",
+              "fields": [
+                "result",
+                "nextAction",
+                "nextDate"
+              ]
+            }
+          },
+          "listActions": [
+            "create",
+            "update",
+            "export"
+          ]
+        }
+      },
+      {
+        "name": "Forecast",
+        "label": "销售预测",
+        "fields": [
+          {
+            "name": "tenant",
+            "label": "租户",
+            "type": "relation",
+            "required": true,
+            "relationEntity": "Tenant"
+          },
+          {
+            "name": "period",
+            "label": "预测周期",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "owner",
+            "label": "负责人",
+            "type": "user"
+          },
+          {
+            "name": "pipelineValue",
+            "label": "管道金额",
+            "type": "currency",
+            "currencySymbol": "¥"
+          },
+          {
+            "name": "bestCaseValue",
+            "label": "最佳情形",
+            "type": "currency",
+            "currencySymbol": "¥"
+          },
+          {
+            "name": "committedValue",
+            "label": "承诺金额",
+            "type": "currency",
+            "currencySymbol": "¥"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "草稿",
+                "label": "草稿",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "已提交",
+                "label": "已提交",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "已锁定",
+                "label": "已锁定",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              }
+            ],
+            "transitions": [
+              {
+                "from": "草稿",
+                "to": "已提交",
+                "label": "提交预测",
+                "postFunctions": [
+                  {
+                    "type": "set_field",
+                    "config": {
+                      "field": "updatedAt",
+                      "value": "$now"
+                    }
+                  }
+                ]
+              },
+              {
+                "from": "已提交",
+                "to": "已锁定",
+                "label": "锁定预测",
+                "postFunctions": [
+                  {
+                    "type": "set_field",
+                    "config": {
+                      "field": "updatedAt",
+                      "value": "$now"
+                    }
+                  }
+                ],
+                "terminalType": "completed"
+              },
+              {
+                "from": "已提交",
+                "to": "草稿",
+                "label": "退回修订",
+                "postFunctions": [
+                  {
+                    "type": "set_field",
+                    "config": {
+                      "field": "updatedAt",
+                      "value": "$now"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "updatedAt",
+            "label": "更新时间",
+            "type": "date"
+          }
+        ],
+        "primaryField": "period",
+        "stateField": "status",
+        "objectSettings": {
+          "description": "按周期提交、复核和锁定的销售预测对象",
+          "pluralLabel": "销售预测",
+          "searchable": true,
+          "reportable": true,
+          "activityTracking": true
+        },
+        "ui": {
+          "defaultListView": "forecast-report",
+          "compactFields": [
+            "period",
+            "status",
+            "owner",
+            "committedValue"
+          ],
+          "searchFields": [
+            "period"
+          ],
+          "fieldSets": {
+            "forecastValues": {
+              "label": "预测金额",
+              "fields": [
+                "pipelineValue",
+                "bestCaseValue",
+                "committedValue"
+              ]
+            }
+          },
+          "listActions": [
+            "create",
+            "update",
+            "export"
+          ]
+        },
+        "validations": [
+          {
+            "id": "forecast_commit_within_pipeline",
+            "rule": "committedValue <= pipelineValue",
+            "message": "承诺预测金额不能超过管道金额"
+          }
+        ]
+      },
+      {
+        "name": "Role",
+        "label": "角色",
+        "fields": [
+          {
+            "name": "tenant",
+            "label": "租户",
+            "type": "relation",
+            "relationEntity": "Tenant"
+          },
+          {
+            "name": "name",
+            "label": "角色名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "scope",
+            "label": "权限范围",
+            "type": "select",
+            "options": [
+              "全部数据",
+              "团队数据",
+              "个人数据",
+              "只读审计"
+            ]
+          },
+          {
+            "name": "active",
+            "label": "启用",
+            "type": "boolean"
+          }
+        ],
+        "primaryField": "name"
+      },
+      {
+        "name": "Permission",
+        "label": "权限",
+        "fields": [
+          {
+            "name": "tenant",
+            "label": "租户",
+            "type": "relation",
+            "relationEntity": "Tenant"
+          },
+          {
+            "name": "role",
+            "label": "角色",
+            "type": "relation",
+            "required": true,
+            "relationEntity": "Role"
+          },
+          {
+            "name": "resource",
+            "label": "资源",
+            "type": "select",
+            "options": [
+              "Company",
+              "Lead",
+              "Activity",
+              "Forecast",
+              "AuditLog",
+              "SystemSetting"
+            ]
+          },
+          {
+            "name": "operation",
+            "label": "操作",
+            "type": "multiSelect",
+            "options": [
+              "read",
+              "create",
+              "update",
+              "delete",
+              "export",
+              "admin"
+            ]
+          },
+          {
+            "name": "scope",
+            "label": "范围",
+            "type": "select",
+            "options": [
+              "all",
+              "tenant",
+              "own"
+            ]
+          }
+        ],
+        "primaryField": "resource"
+      },
+      {
+        "name": "AuditLog",
+        "label": "审计日志",
+        "fields": [
+          {
+            "name": "tenant",
+            "label": "租户",
+            "type": "relation",
+            "relationEntity": "Tenant"
+          },
+          {
+            "name": "message",
+            "label": "事件",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "level",
+            "label": "级别",
+            "type": "select",
+            "options": [
+              "info",
+              "warn",
+              "error",
+              "debug"
+            ]
+          },
+          {
+            "name": "actor",
+            "label": "操作者",
+            "type": "user"
+          },
+          {
+            "name": "resource",
+            "label": "资源",
+            "type": "text"
+          },
+          {
+            "name": "source",
+            "label": "来源",
+            "type": "select",
+            "options": [
+              "auth",
+              "rbac",
+              "sales",
+              "forecast",
+              "system"
+            ]
+          },
+          {
+            "name": "createdAt",
+            "label": "时间",
+            "type": "date"
+          },
+          {
+            "name": "detail",
+            "label": "详情",
+            "type": "richText"
+          }
+        ],
+        "primaryField": "message"
+      },
+      {
+        "name": "SystemSetting",
+        "label": "系统设置",
+        "fields": [
+          {
+            "name": "tenant",
+            "label": "租户",
+            "type": "relation",
+            "relationEntity": "Tenant"
+          },
+          {
+            "name": "name",
+            "label": "设置项",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "category",
+            "label": "分类",
+            "type": "select",
+            "options": [
+              "认证",
+              "权限",
+              "销售流程",
+              "预测",
+              "备份"
+            ]
+          },
+          {
+            "name": "enabled",
+            "label": "启用",
+            "type": "boolean"
+          },
+          {
+            "name": "value",
+            "label": "配置值",
+            "type": "text"
+          },
+          {
+            "name": "updatedBy",
+            "label": "更新人",
+            "type": "user"
+          },
+          {
+            "name": "updatedAt",
+            "label": "更新时间",
+            "type": "date"
+          }
+        ],
+        "primaryField": "name"
+      },
+      {
+        "name": "BackupRun",
+        "label": "备份任务",
+        "fields": [
+          {
+            "name": "tenant",
+            "label": "租户",
+            "type": "relation",
+            "relationEntity": "Tenant"
+          },
+          {
+            "name": "name",
+            "label": "任务名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "计划中",
+                "label": "计划中",
+                "color": "blue",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "执行中",
+                "label": "执行中",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "成功",
+                "label": "成功",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "失败",
+                "label": "失败",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "计划中",
+                "to": "执行中",
+                "label": "开始备份"
+              },
+              {
+                "from": "执行中",
+                "to": "成功",
+                "label": "标记成功",
+                "postFunctions": [
+                  {
+                    "type": "set_field",
+                    "config": {
+                      "field": "finishedAt",
+                      "value": "$now"
+                    }
+                  }
+                ],
+                "terminalType": "completed"
+              },
+              {
+                "from": "执行中",
+                "to": "失败",
+                "label": "标记失败",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "失败",
+                "to": "计划中",
+                "label": "重新排队"
+              },
+              {
+                "from": "计划中",
+                "to": "失败",
+                "label": "标记失败",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "startedAt",
+            "label": "开始时间",
+            "type": "date"
+          },
+          {
+            "name": "finishedAt",
+            "label": "完成时间",
+            "type": "date"
+          },
+          {
+            "name": "sizeMb",
+            "label": "大小 MB",
+            "type": "number"
+          }
+        ],
+        "primaryField": "name",
+        "stateField": "status"
+      }
+    ],
+    "relationships": [
+      {
+        "sourceEntity": "User",
+        "sourceField": "tenant",
+        "targetEntity": "Tenant",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "Company",
+        "sourceField": "tenant",
+        "targetEntity": "Tenant",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "Lead",
+        "sourceField": "tenant",
+        "targetEntity": "Tenant",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "Lead",
+        "sourceField": "company",
+        "targetEntity": "Company",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "Activity",
+        "sourceField": "tenant",
+        "targetEntity": "Tenant",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "Activity",
+        "sourceField": "lead",
+        "targetEntity": "Lead",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "Activity",
+        "sourceField": "company",
+        "targetEntity": "Company",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "Forecast",
+        "sourceField": "tenant",
+        "targetEntity": "Tenant",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "Role",
+        "sourceField": "tenant",
+        "targetEntity": "Tenant",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "Permission",
+        "sourceField": "tenant",
+        "targetEntity": "Tenant",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "Permission",
+        "sourceField": "role",
+        "targetEntity": "Role",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "AuditLog",
+        "sourceField": "tenant",
+        "targetEntity": "Tenant",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "SystemSetting",
+        "sourceField": "tenant",
+        "targetEntity": "Tenant",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "BackupRun",
+        "sourceField": "tenant",
+        "targetEntity": "Tenant",
+        "type": "relation"
+      }
+    ],
+    "actions": [
+      {
+        "entity": "Lead",
+        "id": "submit_Lead_high_value_win_approval",
+        "label": "高价值商机赢单审批",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_Lead_high_value_win_approval"
+      }
+    ],
+    "queries": [
+      {
+        "id": "active-sales-pipeline",
+        "label": "进行中的销售管道",
+        "source": "Lead",
+        "where": "record.stage != \"赢单\" && record.stage != \"输单\"",
+        "sort": [
+          {
+            "field": "amount",
+            "dir": "desc"
+          }
+        ],
+        "measures": [
+          {
+            "id": "pipelineValue",
+            "label": "管道金额",
+            "aggregate": "sum",
+            "field": "amount"
+          }
+        ]
+      }
+    ],
+    "roles": {
+      "defaultRole": "sales_rep",
+      "roles": {
+        "super_admin": {
+          "label": "超级管理员",
+          "access": "*"
+        },
+        "sales_admin": {
+          "label": "销售管理员",
+          "access": "*",
+          "entities": {
+            "Tenant": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "User": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "Role": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "Permission": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          },
+          "views": {
+            "security-center": true,
+            "object-manager": true,
+            "ops-audit": true
+          }
+        },
+        "sales_rep": {
+          "label": "销售代表",
+          "entities": {
+            "Company": {
+              "read": "record.owner == user.name || record.tenant == user.tenant",
+              "create": true,
+              "update": "record.owner == user.name",
+              "delete": false
+            },
+            "Lead": {
+              "read": "record.owner == user.name || record.tenant == user.tenant",
+              "create": true,
+              "update": "record.owner == user.name",
+              "delete": false
+            },
+            "Activity": {
+              "read": "record.owner == user.name || record.tenant == user.tenant",
+              "create": true,
+              "update": "record.owner == user.name",
+              "delete": false
+            },
+            "Forecast": {
+              "read": "record.owner == user.name",
+              "create": true,
+              "update": "record.owner == user.name",
+              "delete": false
+            },
+            "Permission": {
+              "read": false
+            },
+            "AuditLog": {
+              "read": false
+            }
+          },
+          "views": {
+            "security-center": false,
+            "object-manager": false,
+            "ops-audit": false
+          }
+        },
+        "auditor": {
+          "label": "审计员",
+          "entities": {
+            "Tenant": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "User": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "Company": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "Lead": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "Activity": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "Forecast": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "Permission": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        }
+      }
+    },
+    "rules": {
+      "validation": {
+        "lead_amount_non_negative": {
+          "entity": "Lead"
+        },
+        "forecast_commit_within_pipeline": {
+          "entity": "Forecast"
+        }
+      },
+      "sharing": {
+        "sales_rep_own_records": {
+          "entity": "Lead",
+          "roles": [
+            "sales_rep"
+          ],
+          "condition": "record.owner == user.name || record.tenant == user.tenant"
+        },
+        "auditor_readonly_tenant": {
+          "entity": "AuditLog",
+          "roles": [
+            "auditor"
+          ],
+          "condition": "record.tenant == user.tenant"
+        },
+        "Tenant_owner_scope": {
+          "type": "sharing",
+          "entity": "Tenant",
+          "roles": [
+            "sales_rep"
+          ],
+          "actions": [
+            "read",
+            "update"
+          ],
+          "condition": "record.owner == user.id"
+        },
+        "User_tenant_scope": {
+          "type": "sharing",
+          "entity": "User",
+          "roles": [
+            "sales_rep",
+            "super_admin",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "Company_tenant_scope": {
+          "type": "sharing",
+          "entity": "Company",
+          "roles": [
+            "sales_rep",
+            "super_admin",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "Lead_tenant_scope": {
+          "type": "sharing",
+          "entity": "Lead",
+          "roles": [
+            "sales_rep",
+            "super_admin",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "Activity_tenant_scope": {
+          "type": "sharing",
+          "entity": "Activity",
+          "roles": [
+            "sales_rep",
+            "super_admin",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "Forecast_tenant_scope": {
+          "type": "sharing",
+          "entity": "Forecast",
+          "roles": [
+            "sales_rep",
+            "super_admin",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "Role_tenant_scope": {
+          "type": "sharing",
+          "entity": "Role",
+          "roles": [
+            "sales_rep",
+            "super_admin",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "Permission_tenant_scope": {
+          "type": "sharing",
+          "entity": "Permission",
+          "roles": [
+            "sales_rep",
+            "super_admin",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "AuditLog_tenant_scope": {
+          "type": "sharing",
+          "entity": "AuditLog",
+          "roles": [
+            "sales_rep",
+            "super_admin",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "SystemSetting_tenant_scope": {
+          "type": "sharing",
+          "entity": "SystemSetting",
+          "roles": [
+            "sales_rep",
+            "super_admin",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "BackupRun_tenant_scope": {
+          "type": "sharing",
+          "entity": "BackupRun",
+          "roles": [
+            "sales_rep",
+            "super_admin",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        }
+      },
+      "assignment": {
+        "route_new_lead_to_owner": {
+          "entity": "Lead",
+          "condition": "stage == \"新线索\"",
+          "effect": {}
+        },
+        "Tenant_assign_current_user": {
+          "type": "assignment",
+          "label": "租户 owner assignment",
+          "entity": "Tenant",
+          "roles": [
+            "sales_rep"
+          ],
+          "effect": {
+            "set": {
+              "owner": "$user.id"
+            }
+          }
+        },
+        "Company_assign_current_user": {
+          "type": "assignment",
+          "label": "公司 owner assignment",
+          "entity": "Company",
+          "roles": [
+            "sales_rep"
+          ],
+          "effect": {
+            "set": {
+              "owner": "$user.id"
+            }
+          }
+        },
+        "Lead_assign_current_user": {
+          "type": "assignment",
+          "label": "线索 owner assignment",
+          "entity": "Lead",
+          "roles": [
+            "sales_rep"
+          ],
+          "effect": {
+            "set": {
+              "owner": "$user.id"
+            }
+          }
+        },
+        "Activity_assign_current_user": {
+          "type": "assignment",
+          "label": "跟进记录 owner assignment",
+          "entity": "Activity",
+          "roles": [
+            "sales_rep"
+          ],
+          "effect": {
+            "set": {
+              "owner": "$user.id"
+            }
+          }
+        },
+        "Forecast_assign_current_user": {
+          "type": "assignment",
+          "label": "销售预测 owner assignment",
+          "entity": "Forecast",
+          "roles": [
+            "sales_rep"
+          ],
+          "effect": {
+            "set": {
+              "owner": "$user.id"
+            }
+          }
+        },
+        "AuditLog_assign_current_user": {
+          "type": "assignment",
+          "label": "审计日志 owner assignment",
+          "entity": "AuditLog",
+          "roles": [
+            "sales_rep"
+          ],
+          "effect": {
+            "set": {
+              "actor": "$user.id"
+            }
+          }
+        },
+        "SystemSetting_assign_current_user": {
+          "type": "assignment",
+          "label": "系统设置 owner assignment",
+          "entity": "SystemSetting",
+          "roles": [
+            "sales_rep"
+          ],
+          "effect": {
+            "set": {
+              "updatedBy": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {
+        "object-manager_admin_visibility": {
+          "type": "visibility",
+          "label": "对象管理 visibility",
+          "roles": [
+            "super_admin"
+          ],
+          "condition": "user.role == \"super_admin\"",
+          "effect": {
+            "view": "object-manager",
+            "visible": true
+          }
+        },
+        "security-center_admin_visibility": {
+          "type": "visibility",
+          "label": "安全中心 visibility",
+          "roles": [
+            "super_admin"
+          ],
+          "condition": "user.role == \"super_admin\"",
+          "effect": {
+            "view": "security-center",
+            "visible": true
+          }
+        },
+        "ops-audit_admin_visibility": {
+          "type": "visibility",
+          "label": "运维审计 visibility",
+          "roles": [
+            "super_admin"
+          ],
+          "condition": "user.role == \"super_admin\"",
+          "effect": {
+            "view": "ops-audit",
+            "visible": true
+          }
+        }
+      },
+      "approval": {
+        "Lead_high_value_win_approval": {
+          "type": "approval",
+          "label": "高价值商机赢单审批",
+          "entity": "Lead",
+          "roles": [
+            "super_admin",
+            "sales_admin"
+          ],
+          "condition": "record.amount >= 500000",
+          "effect": {
+            "approverRoles": [
+              "super_admin",
+              "sales_admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "stage",
+            "triggerStates": [
+              "商务谈判"
+            ]
+          }
+        }
+      },
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_Tenant_assign_current_user",
+        "label": "租户 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "Tenant",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "owner": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_Company_assign_current_user",
+        "label": "公司 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "Company",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "owner": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_Lead_assign_current_user",
+        "label": "线索 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "Lead",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "owner": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_Activity_assign_current_user",
+        "label": "跟进记录 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "Activity",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "owner": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_Forecast_assign_current_user",
+        "label": "销售预测 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "Forecast",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "owner": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_AuditLog_assign_current_user",
+        "label": "审计日志 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "AuditLog",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "actor": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_SystemSetting_assign_current_user",
+        "label": "系统设置 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "SystemSetting",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "updatedBy": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_Lead_high_value_win_approval",
+        "label": "高价值商机赢单审批",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "Lead",
+          "actionId": "submit_Lead_high_value_win_approval",
+          "label": "提交赢单审批"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "高价值商机需要销售管理员审批后才能赢单",
+            "levelId": "level_Lead_high_value_win_approval",
+            "policyId": "policy_Lead_high_value_win_approval",
+            "requiredApprovals": 1
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "pipeline-kanban",
+        "type": "KanbanBoard",
+        "title": "销售看板",
+        "entity": "Lead",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "stage",
+        "cardFields": [
+          "company",
+          "amount",
+          "probability",
+          "owner"
+        ]
+      },
+      {
+        "id": "sales-hub",
+        "type": "CompositeView",
+        "title": "销售中心",
+        "children": [
+          {
+            "inline": {
+              "id": "sales-kpi",
+              "type": "StatsGridView",
+              "title": "销售 KPI",
+              "entity": "Lead",
+              "columns": 4,
+              "stats": [
+                {
+                  "label": "线索总数",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "👥"
+                },
+                {
+                  "label": "总金额",
+                  "field": "amount",
+                  "aggregation": "sum",
+                  "format": "currency",
+                  "icon": "💰"
+                },
+                {
+                  "label": "平均单价",
+                  "field": "amount",
+                  "aggregation": "average",
+                  "format": "currency",
+                  "icon": "📊"
+                },
+                {
+                  "label": "承诺预测",
+                  "entity": "Forecast",
+                  "field": "committedValue",
+                  "aggregation": "sum",
+                  "format": "currency",
+                  "icon": "target"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "lead-scorecards",
+              "type": "ScorecardView",
+              "title": "线索优先级评分",
+              "entity": "Lead",
+              "breakdownFields": [
+                "amount",
+                "weightedAmount",
+                "nextFollowUp",
+                "closeDate"
+              ],
+              "recommendationField": "notes",
+              "scoreField": "probability",
+              "scoreMax": 100,
+              "segmentField": "source",
+              "subjectField": "name",
+              "statusField": "stage",
+              "ownerField": "owner"
+            }
+          },
+          {
+            "inline": {
+              "id": "sales-command-center",
+              "type": "CommandCenterView",
+              "title": "销售指挥台",
+              "entity": "Lead",
+              "titleField": "name",
+              "suggestions": [
+                "梳理本周高金额商机",
+                "找出需要跟进的方案报价",
+                "生成输单风险复盘"
+              ],
+              "signals": [
+                {
+                  "label": "Pipeline",
+                  "value": "实时",
+                  "tone": "success"
+                },
+                {
+                  "label": "Forecast",
+                  "value": "需复核",
+                  "tone": "warning"
+                }
+              ],
+              "placeholder": "输入客户、阶段或风险，生成下一步销售动作...",
+              "promptField": "notes",
+              "responseField": "notes",
+              "statusField": "stage"
+            }
+          },
+          {
+            "inline": {
+              "id": "crm-growth-bento",
+              "type": "BentoGridView",
+              "title": "销售增长模块",
+              "description": "把线索、预测、回款和权限治理组合成可执行工作台。",
+              "columns": 3,
+              "items": [
+                {
+                  "title": "重点客户拆解",
+                  "description": "按行业、金额和跟进日期聚焦高价值客户。",
+                  "badge": "Account",
+                  "metric": "A/B 客户",
+                  "tone": "accent"
+                },
+                {
+                  "title": "预测与承诺",
+                  "description": "把管道金额、最佳情形和承诺金额放在同一视图复核。",
+                  "badge": "Forecast",
+                  "metric": "¥ 承诺",
+                  "span": "wide"
+                },
+                {
+                  "title": "审计与权限",
+                  "description": "CRM 操作日志、角色权限和备份状态保持可追踪。",
+                  "badge": "Governance",
+                  "metric": "RBAC",
+                  "tone": "dark"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "crm-deal-calculator",
+              "type": "ValueCalculatorView",
+              "title": "加权销售额估算",
+              "description": "用可编辑假设快速估算本月可转化价值。",
+              "inputs": [
+                {
+                  "id": "pipeline",
+                  "label": "管道金额",
+                  "value": 1500000,
+                  "unit": "¥"
+                },
+                {
+                  "id": "winRate",
+                  "label": "平均赢率",
+                  "value": 42,
+                  "unit": "%"
+                },
+                {
+                  "id": "cycle",
+                  "label": "销售周期",
+                  "value": 38,
+                  "unit": "天"
+                }
+              ],
+              "results": [
+                {
+                  "label": "预测成交额",
+                  "value": "¥630,000",
+                  "description": "用于早会复盘和预测锁定。"
+                },
+                {
+                  "label": "重点跟进",
+                  "value": "12 个商机",
+                  "description": "方案报价和商务谈判阶段优先。"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "crm-sales-process",
+              "type": "ProcessStepsView",
+              "title": "销售动作路径",
+              "layout": "horizontal",
+              "steps": [
+                {
+                  "title": "捕获线索",
+                  "description": "官网、展会、转介绍进入统一池。",
+                  "status": "Ready"
+                },
+                {
+                  "title": "确认需求",
+                  "description": "记录预算、痛点和决策链。",
+                  "status": "Active"
+                },
+                {
+                  "title": "方案报价",
+                  "description": "生成报价、预测金额和下一次跟进。",
+                  "status": "Review"
+                },
+                {
+                  "title": "赢单交接",
+                  "description": "同步客户成功、权限和备份策略。",
+                  "status": "Pending"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "crm-proof-metrics",
+              "type": "MetricStoryView",
+              "title": "增长证明",
+              "stats": [
+                {
+                  "label": "预测锁定率",
+                  "value": "84%",
+                  "description": "承诺预测和加权金额保持每日复核。"
+                },
+                {
+                  "label": "高价值商机",
+                  "value": "12",
+                  "description": "方案报价和商务谈判阶段优先推进。"
+                }
+              ],
+              "items": [
+                {
+                  "title": "线索响应",
+                  "metric": "2h",
+                  "description": "新线索进入销售分流队列后优先跟进。",
+                  "badge": "SLA"
+                },
+                {
+                  "title": "赢单路径",
+                  "metric": "4 步",
+                  "description": "从需求确认到赢单交接都有明确动作。",
+                  "badge": "Process"
+                }
+              ],
+              "eyebrow": "Sales proof"
+            }
+          },
+          {
+            "inline": {
+              "id": "crm-plan-comparison",
+              "type": "FeatureComparisonView",
+              "title": "销售套餐能力对比",
+              "items": [
+                {
+                  "title": "基础销售台",
+                  "badge": "Starter",
+                  "description": "适合小团队管理线索、客户和跟进。",
+                  "features": [
+                    "线索看板",
+                    "客户档案",
+                    "跟进提醒"
+                  ]
+                },
+                {
+                  "title": "增长指挥台",
+                  "badge": "Popular",
+                  "description": "适合需要预测、评分和权限治理的团队。",
+                  "features": [
+                    "销售预测",
+                    "优先级评分",
+                    "权限审计"
+                  ]
+                },
+                {
+                  "title": "企业协同版",
+                  "badge": "Enterprise",
+                  "description": "适合多租户、跨团队和客户成功协同。",
+                  "features": [
+                    "多租户",
+                    "关系网络",
+                    "客户旅程"
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "crm-integration-grid",
+              "type": "IntegrationGridView",
+              "title": "销售集成生态",
+              "items": [
+                {
+                  "title": "企业微信",
+                  "description": "同步客户跟进和外部联系人。",
+                  "icon": "💬",
+                  "badge": "Messaging"
+                },
+                {
+                  "title": "邮箱系统",
+                  "description": "归档报价邮件和回访记录。",
+                  "icon": "✉",
+                  "badge": "Email"
+                },
+                {
+                  "title": "财务系统",
+                  "description": "赢单后联动合同、发票和回款。",
+                  "icon": "¥",
+                  "badge": "Finance"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "crm-customer-journey",
+              "type": "CustomerJourneyView",
+              "title": "客户旅程触点",
+              "entity": "Activity",
+              "summaryFields": [
+                "lead",
+                "company",
+                "nextDate"
+              ],
+              "titleField": "subject",
+              "descriptionField": "nextAction",
+              "dateField": "date",
+              "categoryField": "type",
+              "statusField": "result",
+              "ownerField": "owner"
+            }
+          },
+          {
+            "inline": {
+              "id": "crm-relationship-graph",
+              "type": "RelationshipGraphView",
+              "title": "客户关系网络",
+              "entity": "Company",
+              "summaryFields": [
+                "size",
+                "phone",
+                "email"
+              ],
+              "titleField": "name",
+              "descriptionField": "description",
+              "scoreField": "annualRevenue",
+              "categoryField": "industry",
+              "sourceField": "source",
+              "statusField": "level",
+              "ownerField": "owner"
+            }
+          },
+          {
+            "inline": {
+              "id": "crm-insights-board",
+              "type": "InsightsBoardView",
+              "title": "销售洞察板",
+              "entity": "Lead",
+              "summaryFields": [
+                "amount",
+                "weightedAmount",
+                "closeDate"
+              ],
+              "titleField": "name",
+              "descriptionField": "notes",
+              "scoreField": "probability",
+              "dueField": "nextFollowUp",
+              "categoryField": "source",
+              "statusField": "stage",
+              "ownerField": "owner"
+            }
+          },
+          {
+            "inline": {
+              "id": "crm-task-triage",
+              "type": "TaskTriageView",
+              "title": "线索分流队列",
+              "entity": "Lead",
+              "summaryFields": [
+                "company",
+                "amount",
+                "probability"
+              ],
+              "titleField": "name",
+              "descriptionField": "notes",
+              "scoreField": "weightedAmount",
+              "dueField": "nextFollowUp",
+              "categoryField": "source",
+              "statusField": "stage",
+              "ownerField": "owner"
+            }
+          },
+          {
+            "inline": {
+              "id": "crm-customer-360",
+              "type": "Customer360View",
+              "title": "客户 360",
+              "entity": "Company",
+              "summaryFields": [
+                "size",
+                "website",
+                "phone",
+                "email"
+              ],
+              "titleField": "name",
+              "descriptionField": "description",
+              "dateField": "createdTime",
+              "scoreField": "annualRevenue",
+              "categoryField": "industry",
+              "statusField": "level",
+              "ownerField": "owner"
+            }
+          },
+          {
+            "inline": {
+              "id": "crm-account-plan",
+              "type": "AccountPlanView",
+              "title": "重点账户计划",
+              "entity": "Company",
+              "summaryFields": [
+                "size",
+                "source",
+                "phone",
+                "email"
+              ],
+              "titleField": "name",
+              "descriptionField": "description",
+              "scoreField": "annualRevenue",
+              "categoryField": "industry",
+              "statusField": "level",
+              "ownerField": "owner"
+            }
+          },
+          {
+            "inline": {
+              "id": "crm-opportunity-stages",
+              "type": "OpportunityStageView",
+              "title": "商机阶段推进",
+              "entity": "Lead",
+              "summaryFields": [
+                "company",
+                "weightedAmount",
+                "nextFollowUp"
+              ],
+              "titleField": "name",
+              "descriptionField": "notes",
+              "scoreField": "probability",
+              "dueField": "closeDate",
+              "stageField": "stage",
+              "valueField": "amount",
+              "statusField": "stage",
+              "ownerField": "owner"
+            }
+          },
+          {
+            "inline": {
+              "id": "crm-forecast-commit",
+              "type": "ForecastCommitView",
+              "title": "预测承诺复核",
+              "entity": "Forecast",
+              "summaryFields": [
+                "pipelineValue",
+                "bestCaseValue",
+                "committedValue"
+              ],
+              "titleField": "period",
+              "dateField": "updatedAt",
+              "metricField": "bestCaseValue",
+              "valueField": "committedValue",
+              "statusField": "status",
+              "ownerField": "owner"
+            }
+          },
+          {
+            "inline": {
+              "id": "crm-sales-cadence",
+              "type": "SalesCadenceView",
+              "title": "销售节奏",
+              "entity": "Activity",
+              "summaryFields": [
+                "lead",
+                "company",
+                "activityNo"
+              ],
+              "titleField": "subject",
+              "descriptionField": "nextAction",
+              "dateField": "date",
+              "dueField": "nextDate",
+              "categoryField": "type",
+              "statusField": "result",
+              "ownerField": "owner"
+            }
+          },
+          {
+            "inline": {
+              "id": "crm-lead-routing",
+              "type": "LeadRoutingView",
+              "title": "线索路由",
+              "entity": "Lead",
+              "summaryFields": [
+                "company",
+                "amount",
+                "closeDate"
+              ],
+              "titleField": "name",
+              "descriptionField": "notes",
+              "scoreField": "probability",
+              "dueField": "nextFollowUp",
+              "valueField": "weightedAmount",
+              "sourceField": "source",
+              "statusField": "stage",
+              "ownerField": "owner"
+            }
+          },
+          {
+            "inline": {
+              "id": "crm-activity-timeline",
+              "type": "ActivityTimelineView",
+              "title": "活动时间线",
+              "entity": "Activity",
+              "summaryFields": [
+                "lead",
+                "company",
+                "nextAction",
+                "nextDate"
+              ],
+              "titleField": "subject",
+              "descriptionField": "description",
+              "dateField": "date",
+              "categoryField": "type",
+              "statusField": "result",
+              "ownerField": "owner"
+            }
+          },
+          {
+            "inline": {
+              "id": "crm-contact-relationships",
+              "type": "ContactRelationshipView",
+              "title": "联系人关系图",
+              "entity": "Activity",
+              "summaryFields": [
+                "date",
+                "nextAction",
+                "nextDate"
+              ],
+              "titleField": "subject",
+              "descriptionField": "description",
+              "targetField": "company",
+              "categoryField": "type",
+              "sourceField": "lead",
+              "statusField": "result",
+              "ownerField": "owner"
+            }
+          },
+          {
+            "inline": {
+              "id": "crm-quote-configurator",
+              "type": "QuoteConfiguratorView",
+              "title": "报价配置器",
+              "entity": "Lead",
+              "summaryFields": [
+                "company",
+                "weightedAmount",
+                "source"
+              ],
+              "titleField": "name",
+              "descriptionField": "notes",
+              "scoreField": "probability",
+              "dueField": "closeDate",
+              "valueField": "amount",
+              "statusField": "stage",
+              "ownerField": "owner"
+            }
+          },
+          {
+            "inline": {
+              "id": "crm-contract-renewals",
+              "type": "ContractRenewalView",
+              "title": "合同续约",
+              "entity": "Company",
+              "summaryFields": [
+                "industry",
+                "size",
+                "phone",
+                "email"
+              ],
+              "titleField": "name",
+              "descriptionField": "description",
+              "dateField": "createdTime",
+              "valueField": "annualRevenue",
+              "statusField": "level",
+              "ownerField": "owner"
+            }
+          },
+          {
+            "inline": {
+              "id": "crm-customer-success",
+              "type": "CustomerSuccessView",
+              "title": "客户成功健康度",
+              "entity": "Company",
+              "summaryFields": [
+                "size",
+                "source",
+                "phone",
+                "email"
+              ],
+              "titleField": "name",
+              "descriptionField": "description",
+              "scoreField": "annualRevenue",
+              "categoryField": "industry",
+              "statusField": "level",
+              "ownerField": "owner"
+            }
+          },
+          {
+            "inline": {
+              "id": "crm-service-console",
+              "type": "ServiceConsoleView",
+              "title": "客户服务台",
+              "entity": "Activity",
+              "summaryFields": [
+                "lead",
+                "company",
+                "nextAction"
+              ],
+              "titleField": "subject",
+              "descriptionField": "description",
+              "dateField": "date",
+              "dueField": "nextDate",
+              "categoryField": "type",
+              "statusField": "result",
+              "ownerField": "owner"
+            }
+          },
+          {
+            "inline": {
+              "id": "crm-knowledge-suggestions",
+              "type": "KnowledgeSuggestionView",
+              "title": "知识推荐",
+              "entity": "Activity",
+              "summaryFields": [
+                "lead",
+                "company",
+                "description"
+              ],
+              "titleField": "subject",
+              "descriptionField": "nextAction",
+              "dateField": "date",
+              "categoryField": "type",
+              "statusField": "result",
+              "ownerField": "owner"
+            }
+          },
+          {
+            "inline": {
+              "id": "crm-campaign-roi",
+              "type": "CampaignROIView",
+              "title": "渠道 ROI",
+              "entity": "Lead",
+              "summaryFields": [
+                "name",
+                "company",
+                "probability",
+                "closeDate"
+              ],
+              "titleField": "source",
+              "descriptionField": "notes",
+              "dateField": "createdTime",
+              "scoreField": "weightedAmount",
+              "categoryField": "source",
+              "valueField": "amount",
+              "statusField": "stage"
+            }
+          },
+          {
+            "inline": {
+              "id": "crm-territory-board",
+              "type": "TerritoryBoardView",
+              "title": "销售区域看板",
+              "entity": "Company",
+              "summaryFields": [
+                "name",
+                "source",
+                "phone",
+                "email"
+              ],
+              "titleField": "industry",
+              "descriptionField": "description",
+              "categoryField": "size",
+              "valueField": "annualRevenue",
+              "statusField": "level",
+              "ownerField": "owner"
+            }
+          },
+          {
+            "inline": {
+              "id": "crm-partner-pipeline",
+              "type": "PartnerPipelineView",
+              "title": "伙伴商机流水线",
+              "entity": "Lead",
+              "summaryFields": [
+                "company",
+                "weightedAmount",
+                "nextFollowUp"
+              ],
+              "titleField": "name",
+              "descriptionField": "notes",
+              "scoreField": "probability",
+              "dueField": "closeDate",
+              "stageField": "stage",
+              "valueField": "amount",
+              "sourceField": "source",
+              "statusField": "stage",
+              "ownerField": "owner"
+            }
+          },
+          {
+            "inline": {
+              "id": "data-tabs",
+              "type": "TabContainerView",
+              "title": "数据管理",
+              "tabs": [
+                {
+                  "label": "租户",
+                  "icon": "building",
+                  "inline": {
+                    "id": "tenant-list",
+                    "type": "EntityList",
+                    "title": "租户管理",
+                    "entity": "Tenant",
+                    "columns": [
+                      "name",
+                      "segment",
+                      "status",
+                      "owner",
+                      "createdTime"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "export"
+                    ]
+                  }
+                },
+                {
+                  "label": "用户",
+                  "icon": "users",
+                  "inline": {
+                    "id": "user-list",
+                    "type": "EntityList",
+                    "title": "用户管理",
+                    "entity": "User",
+                    "columns": [
+                      "name",
+                      "email",
+                      "role",
+                      "department",
+                      "mfaEnabled",
+                      "status",
+                      "lastLogin"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "export"
+                    ]
+                  }
+                },
+                {
+                  "label": "角色",
+                  "icon": "shield",
+                  "inline": {
+                    "id": "role-list",
+                    "type": "EntityList",
+                    "title": "角色管理",
+                    "entity": "Role",
+                    "columns": [
+                      "name",
+                      "scope",
+                      "active"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "delete",
+                      "export"
+                    ]
+                  }
+                },
+                {
+                  "label": "权限",
+                  "icon": "lock",
+                  "inline": {
+                    "id": "permission-list",
+                    "type": "EntityList",
+                    "title": "权限管理",
+                    "entity": "Permission",
+                    "columns": [
+                      "role",
+                      "resource",
+                      "operation",
+                      "scope"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "delete",
+                      "export"
+                    ]
+                  }
+                },
+                {
+                  "label": "线索",
+                  "icon": "list",
+                  "inline": {
+                    "id": "lead-list",
+                    "type": "EntityList",
+                    "variant": "stat-cards",
+                    "title": "线索列表",
+                    "queryId": "active-sales-pipeline",
+                    "entity": "Lead",
+                    "columns": [
+                      "name",
+                      "company",
+                      "stage",
+                      "amount",
+                      "probability",
+                      "weightedAmount",
+                      "owner",
+                      "source",
+                      "closeDate",
+                      "nextFollowUp"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "export"
+                    ]
+                  }
+                },
+                {
+                  "label": "公司",
+                  "icon": "folder",
+                  "inline": {
+                    "id": "company-list",
+                    "type": "EntityList",
+                    "title": "公司列表",
+                    "entity": "Company",
+                    "columns": [
+                      "name",
+                      "industry",
+                      "size",
+                      "level",
+                      "owner",
+                      "phone",
+                      "email",
+                      "source",
+                      "annualRevenue",
+                      "companyNo"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "export"
+                    ]
+                  }
+                },
+                {
+                  "label": "跟进记录",
+                  "icon": "list",
+                  "inline": {
+                    "id": "activity-list",
+                    "type": "EntityList",
+                    "title": "跟进记录",
+                    "entity": "Activity",
+                    "columns": [
+                      "subject",
+                      "type",
+                      "lead",
+                      "company",
+                      "date",
+                      "owner",
+                      "result",
+                      "nextAction",
+                      "nextDate",
+                      "activityNo"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "export"
+                    ]
+                  }
+                },
+                {
+                  "label": "预测",
+                  "icon": "chart",
+                  "inline": {
+                    "id": "forecast-list",
+                    "type": "EntityList",
+                    "title": "销售预测",
+                    "entity": "Forecast",
+                    "columns": [
+                      "period",
+                      "owner",
+                      "pipelineValue",
+                      "bestCaseValue",
+                      "committedValue",
+                      "status",
+                      "updatedAt"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "export"
+                    ]
+                  }
+                },
+                {
+                  "label": "导入",
+                  "icon": "upload",
+                  "inline": {
+                    "id": "lead-intake",
+                    "type": "DataIntakeView",
+                    "title": "线索资料导入",
+                    "entity": "Lead",
+                    "summaryFields": [
+                      "company",
+                      "amount",
+                      "source",
+                      "closeDate"
+                    ],
+                    "dateField": "nextFollowUp",
+                    "acceptedFormats": [
+                      "CSV",
+                      "XLSX",
+                      "名片扫描",
+                      "会议纪要"
+                    ],
+                    "resultField": "notes",
+                    "confidenceField": "probability",
+                    "sourceField": "name",
+                    "statusField": "stage",
+                    "ownerField": "owner"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "sales-analytics",
+        "type": "CompositeView",
+        "title": "销售分析",
+        "children": [
+          {
+            "inline": {
+              "id": "sales-dashboard",
+              "type": "Dashboard",
+              "title": "销售概览",
+              "metrics": [
+                {
+                  "id": "total-leads",
+                  "label": "线索总数",
+                  "entity": "Lead",
+                  "aggregate": "count"
+                },
+                {
+                  "id": "pipeline-value",
+                  "label": "管道总额",
+                  "entity": "Lead",
+                  "field": "amount",
+                  "aggregate": "sum"
+                },
+                {
+                  "id": "avg-deal",
+                  "label": "平均客单价",
+                  "entity": "Lead",
+                  "field": "amount",
+                  "aggregate": "average"
+                },
+                {
+                  "id": "total-companies",
+                  "label": "客户总数",
+                  "entity": "Company",
+                  "aggregate": "count"
+                },
+                {
+                  "id": "total-activities",
+                  "label": "跟进次数",
+                  "entity": "Activity",
+                  "aggregate": "count"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "sales-chart",
+              "type": "ChartView",
+              "title": "销售图表",
+              "charts": [
+                {
+                  "id": "stage-distribution",
+                  "chartType": "donut",
+                  "title": "阶段分布",
+                  "entity": "Lead",
+                  "xField": "stage",
+                  "aggregate": "count"
+                },
+                {
+                  "id": "source-count",
+                  "chartType": "ranking",
+                  "title": "来源统计",
+                  "entity": "Lead",
+                  "xField": "source",
+                  "aggregate": "count"
+                },
+                {
+                  "id": "industry-distribution",
+                  "chartType": "gauge",
+                  "title": "行业分布",
+                  "entity": "Company",
+                  "xField": "industry",
+                  "aggregate": "count"
+                },
+                {
+                  "id": "activity-type",
+                  "chartType": "timeline",
+                  "title": "跟进方式统计",
+                  "entity": "Activity",
+                  "xField": "type",
+                  "aggregate": "count"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "forecast-comparison",
+              "type": "ComparisonView",
+              "title": "预测方案对比",
+              "entity": "Forecast",
+              "columns": 2,
+              "criteriaFields": [
+                "pipelineValue",
+                "bestCaseValue",
+                "committedValue",
+                "owner",
+                "updatedAt"
+              ],
+              "itemField": "period",
+              "scoreField": "committedValue",
+              "categoryField": "status"
+            }
+          }
+        ]
+      },
+      {
+        "id": "forecast-report",
+        "type": "ReportView",
+        "title": "预测报表",
+        "entity": "Forecast",
+        "sections": [
+          {
+            "title": "预测汇总",
+            "type": "stat",
+            "fields": [
+              "pipelineValue",
+              "bestCaseValue",
+              "committedValue"
+            ]
+          },
+          {
+            "title": "周期列表",
+            "type": "table",
+            "fields": [
+              "period",
+              "owner",
+              "status",
+              "updatedAt"
+            ]
+          }
+        ],
+        "showSummary": true,
+        "exportFormats": [
+          "csv"
+        ]
+      },
+      {
+        "id": "activity-brief-builder",
+        "type": "DocumentBuilderView",
+        "title": "跟进简报构建器",
+        "entity": "Activity",
+        "titleField": "subject",
+        "sectionField": "type",
+        "contentField": "description",
+        "exportFormats": [
+          "md",
+          "docx",
+          "pdf"
+        ],
+        "orderField": "activityNo",
+        "statusField": "result",
+        "ownerField": "owner",
+        "evidenceField": "nextAction"
+      },
+      {
+        "id": "object-manager",
+        "type": "ObjectManagerView",
+        "title": "对象管理",
+        "section": "系统",
+        "defaultSection": "details",
+        "allowEditing": true
+      },
+      {
+        "id": "app-studio",
+        "type": "AppStudioView",
+        "title": "应用工作室",
+        "section": "系统",
+        "allowEditing": true,
+        "adminOnly": true
+      },
+      {
+        "id": "security-center",
+        "type": "CompositeView",
+        "title": "安全中心",
+        "section": "安全",
+        "children": [
+          {
+            "inline": {
+              "id": "profile-center",
+              "type": "ProfileView",
+              "title": "账号资料",
+              "entity": "User",
+              "nameField": "name",
+              "roleField": "role",
+              "statsFields": [
+                "status",
+                "mfaEnabled"
+              ],
+              "contactFields": [
+                "email",
+                "department"
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "role-manager",
+              "type": "RoleManagerView",
+              "title": "角色与权限",
+              "allowEditing": true,
+              "adminOnly": true
+            }
+          },
+          {
+            "inline": {
+              "id": "crm-settings",
+              "type": "SettingsView",
+              "title": "CRM 系统设置",
+              "entity": "SystemSetting",
+              "layout": "tabs",
+              "sections": [
+                {
+                  "title": "认证",
+                  "fields": [
+                    "enabled",
+                    "value",
+                    "updatedBy",
+                    "updatedAt"
+                  ],
+                  "icon": "lock"
+                },
+                {
+                  "title": "销售流程",
+                  "fields": [
+                    "enabled",
+                    "value",
+                    "updatedBy",
+                    "updatedAt"
+                  ],
+                  "icon": "workflow"
+                },
+                {
+                  "title": "备份",
+                  "fields": [
+                    "enabled",
+                    "value",
+                    "updatedBy",
+                    "updatedAt"
+                  ],
+                  "icon": "archive"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "ops-audit",
+        "type": "CompositeView",
+        "title": "运维审计",
+        "section": "运维",
+        "children": [
+          {
+            "inline": {
+              "id": "audit-log",
+              "type": "LogView",
+              "title": "审计日志",
+              "entity": "AuditLog",
+              "timestampField": "createdAt",
+              "messageField": "message",
+              "levelField": "level",
+              "sourceField": "source",
+              "userField": "actor",
+              "detailField": "detail"
+            }
+          },
+          {
+            "inline": {
+              "id": "backup-report",
+              "type": "ReportView",
+              "title": "备份状态",
+              "entity": "BackupRun",
+              "sections": [
+                {
+                  "title": "备份状态",
+                  "type": "stat",
+                  "fields": [
+                    "status",
+                    "sizeMb"
+                  ]
+                },
+                {
+                  "title": "任务列表",
+                  "type": "table",
+                  "fields": [
+                    "name",
+                    "status",
+                    "startedAt",
+                    "finishedAt",
+                    "sizeMb"
+                  ]
+                }
+              ],
+              "showSummary": true,
+              "exportFormats": [
+                "csv"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "follow-up-calendar",
+        "type": "CalendarView",
+        "title": "跟进日历",
+        "entity": "Lead",
+        "actions": [
+          "create"
+        ],
+        "titleField": "name",
+        "dateField": "nextFollowUp",
+        "colorField": "stage"
+      },
+      {
+        "id": "sales-funnel",
+        "type": "FunnelView",
+        "title": "销售漏斗",
+        "entity": "Lead",
+        "stages": [
+          {
+            "value": "新线索",
+            "label": "新线索",
+            "color": "#94a3b8"
+          },
+          {
+            "value": "已联系",
+            "label": "已联系",
+            "color": "#3b82f6"
+          },
+          {
+            "value": "方案报价",
+            "label": "方案报价",
+            "color": "#f59e0b"
+          },
+          {
+            "value": "赢单",
+            "label": "赢单",
+            "color": "#10b981"
+          }
+        ],
+        "stageField": "stage",
+        "valueField": "amount",
+        "showConversion": true
+      },
+      {
+        "id": "company-contacts",
+        "type": "ContactView",
+        "title": "客户通讯录",
+        "entity": "Company",
+        "layout": "grid",
+        "nameField": "name",
+        "roleField": "industry",
+        "emailField": "email",
+        "phoneField": "phone",
+        "companyField": "level"
+      },
+      {
+        "id": "lead-email",
+        "type": "EmailView",
+        "title": "客户邮件",
+        "entity": "Activity",
+        "layout": "split",
+        "dateField": "date",
+        "bodyField": "description",
+        "senderField": "owner",
+        "subjectField": "subject"
+      },
+      {
+        "id": "activity-log",
+        "type": "LogView",
+        "title": "跟进日志",
+        "entity": "Activity",
+        "timestampField": "date",
+        "messageField": "subject",
+        "levelField": "result",
+        "sourceField": "type",
+        "userField": "owner"
+      },
+      {
+        "id": "follow-up-notifications",
+        "type": "NotificationView",
+        "title": "跟进提醒",
+        "entity": "Lead",
+        "titleField": "name",
+        "dateField": "nextFollowUp",
+        "typeField": "stage",
+        "messageField": "notes"
+      },
+      {
+        "id": "sales-agent",
+        "type": "AgentPanel",
+        "title": "销售助手",
+        "suggestions": [
+          {
+            "id": "add-lead",
+            "title": "录入新线索",
+            "description": "快速添加客户信息和跟进计划",
+            "actionLabel": "录入线索"
+          },
+          {
+            "id": "add-company",
+            "title": "新增客户公司",
+            "description": "录入公司信息，关联线索和跟进记录",
+            "actionLabel": "新增公司"
+          },
+          {
+            "id": "log-activity",
+            "title": "记录跟进",
+            "description": "快速记录电话、拜访、会议等跟进活动",
+            "actionLabel": "记录跟进"
+          },
+          {
+            "id": "follow-up-reminder",
+            "title": "跟进提醒",
+            "description": "查看今日需要跟进的客户",
+            "actionLabel": "查看提醒"
+          },
+          {
+            "id": "weekly-report",
+            "title": "周报生成",
+            "description": "自动汇总本周销售数据和转化情况",
+            "actionLabel": "生成周报"
+          },
+          {
+            "id": "pipeline-analysis",
+            "title": "漏斗分析",
+            "description": "分析各阶段转化率，发现瓶颈环节",
+            "actionLabel": "查看分析"
+          }
+        ]
+      },
+      {
+        "id": "crm-sales-pipeline--enterprise--record-highlights",
+        "type": "RecordHighlightsView",
+        "title": "Record highlights",
+        "entity": "Tenant",
+        "summaryFields": [
+          "name",
+          "segment",
+          "status",
+          "owner"
+        ]
+      },
+      {
+        "id": "crm-sales-pipeline--enterprise--global-search",
+        "type": "GlobalSearchView",
+        "title": "Global search",
+        "entity": "Tenant",
+        "summaryFields": [
+          "name",
+          "segment",
+          "status",
+          "owner"
+        ]
+      },
+      {
+        "id": "crm-sales-pipeline--enterprise--quick-action-bar",
+        "type": "QuickActionBarView",
+        "title": "Quick actions",
+        "entity": "Tenant",
+        "summaryFields": [
+          "name",
+          "segment",
+          "status",
+          "owner"
+        ]
+      },
+      {
+        "id": "crm-sales-pipeline--enterprise--airecord-summary",
+        "type": "AIRecordSummaryView",
+        "title": "AI record summary",
+        "entity": "Tenant",
+        "summaryFields": [
+          "name",
+          "segment",
+          "status",
+          "owner"
+        ]
+      },
+      {
+        "id": "crm-sales-pipeline--enterprise--approval-panel",
+        "type": "ApprovalPanelView",
+        "title": "Approval panel",
+        "entity": "Tenant",
+        "summaryFields": [
+          "name",
+          "segment",
+          "status",
+          "owner"
+        ]
+      },
+      {
+        "id": "crm-sales-pipeline--enterprise--bulk-edit",
+        "type": "BulkEditView",
+        "title": "Bulk edit",
+        "entity": "Tenant",
+        "summaryFields": [
+          "name",
+          "segment",
+          "status",
+          "owner"
+        ]
+      },
+      {
+        "id": "crm-sales-pipeline--enterprise--import-wizard",
+        "type": "ImportWizardView",
+        "title": "Import wizard",
+        "entity": "Tenant",
+        "summaryFields": [
+          "name",
+          "segment",
+          "status",
+          "owner"
+        ]
+      },
+      {
+        "id": "crm-sales-pipeline--enterprise--sales-funnel",
+        "type": "SalesFunnelView",
+        "title": "Sales funnel",
+        "entity": "Tenant",
+        "summaryFields": [
+          "name",
+          "segment",
+          "status",
+          "owner"
+        ]
+      },
+      {
+        "id": "crm-sales-pipeline--enterprise--quote-document",
+        "type": "QuoteDocumentView",
+        "title": "Quotes",
+        "entity": "Tenant",
+        "summaryFields": [
+          "name",
+          "segment",
+          "status",
+          "owner"
+        ]
+      },
+      {
+        "id": "crm-sales-pipeline--enterprise--analytics-dashboard",
+        "type": "AnalyticsDashboardView",
+        "title": "Sales dashboard",
+        "entity": "Tenant",
+        "summaryFields": [
+          "name",
+          "segment",
+          "status",
+          "owner"
+        ]
+      },
+      {
+        "id": "crm-sales-pipeline--enterprise--goal-progress",
+        "type": "GoalProgressView",
+        "title": "Goal progress",
+        "entity": "Tenant",
+        "summaryFields": [
+          "name",
+          "segment",
+          "status",
+          "owner"
+        ]
+      },
+      {
+        "id": "crm-sales-pipeline--enterprise--forecast-trend",
+        "type": "ForecastTrendView",
+        "title": "Forecast trend",
+        "entity": "Tenant",
+        "summaryFields": [
+          "name",
+          "segment",
+          "status",
+          "owner"
+        ]
+      },
+      {
+        "id": "system-setting-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "系统设置管理",
+        "entity": "SystemSetting",
+        "columns": [
+          "name",
+          "tenant",
+          "category",
+          "enabled",
+          "value",
+          "updatedBy"
+        ],
+        "search": [
+          "name",
+          "value"
+        ],
+        "filters": [
+          "category",
+          "enabled"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "delete"
+        ]
+      },
+      {
+        "id": "backup-run-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "备份任务管理",
+        "entity": "BackupRun",
+        "columns": [
+          "name",
+          "tenant",
+          "status",
+          "startedAt",
+          "finishedAt",
+          "sizeMb"
+        ],
+        "search": [
+          "name"
+        ],
+        "filters": [
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "delete"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "销售驾驶舱",
+        "view": "sales-hub"
+      },
+      {
+        "label": "线索管道",
+        "view": "pipeline-kanban"
+      },
+      {
+        "label": "客户",
+        "view": "company-contacts"
+      },
+      {
+        "label": "预测与报表",
+        "view": "forecast-report"
+      },
+      {
+        "label": "权限设置",
+        "view": "security-center",
+        "roles": [
+          "super_admin",
+          "sales_admin",
+          "auditor"
+        ]
+      },
+      {
+        "label": "对象管理",
+        "view": "object-manager",
+        "roles": [
+          "super_admin",
+          "sales_admin"
+        ]
+      },
+      {
+        "label": "运维审计",
+        "view": "ops-audit",
+        "roles": [
+          "super_admin",
+          "sales_admin",
+          "auditor"
+        ]
+      }
+    ]
+  }
+}

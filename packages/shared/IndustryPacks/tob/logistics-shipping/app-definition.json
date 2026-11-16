@@ -1,0 +1,1857 @@
+{
+  "name": "物流运输管理",
+  "description": "运单追踪、车辆调度和仓储管理，含运单二维码、物流日志和仓库库存",
+  "category": "logistics",
+  "archetype": "tob-scheduler",
+  "requiredKeywords": [
+    "物流",
+    "运输",
+    "货运",
+    "快递",
+    "配送",
+    "运单",
+    "发货",
+    "收货",
+    "logistics",
+    "shipping",
+    "freight",
+    "delivery",
+    "courier",
+    "supply chain",
+    "transportation",
+    "warehouse",
+    "dispatch"
+  ],
+  "keywords": [
+    "仓库",
+    "车辆",
+    "司机",
+    "签收",
+    "装卸",
+    "提货",
+    "派送",
+    "运费",
+    "跟踪",
+    "路线",
+    "时效",
+    "冷链",
+    "调度",
+    "中转",
+    "末端",
+    "干线",
+    "揽收",
+    "tracking",
+    "fleet",
+    "driver",
+    "cargo",
+    "在途异常地图与车辆派遣轨",
+    "route",
+    "hub",
+    "last mile"
+  ],
+  "prioritySignals": [
+    "运输调度",
+    "运单在途异常",
+    "车辆路线调度"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "logistics-shipping",
+  "audience": "tob",
+  "app": {
+    "id": "logistics_shipping",
+    "name": "物流运输管理",
+    "layout": "mixed",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "Shipment",
+        "label": "运单",
+        "fields": [
+          {
+            "name": "trackingNo",
+            "label": "运单号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "sender",
+            "label": "发件人",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "senderPhone",
+            "label": "发件人电话",
+            "type": "phone"
+          },
+          {
+            "name": "senderAddress",
+            "label": "发件地址",
+            "type": "text"
+          },
+          {
+            "name": "receiver",
+            "label": "收件人",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "receiverPhone",
+            "label": "收件人电话",
+            "type": "phone"
+          },
+          {
+            "name": "receiverAddress",
+            "label": "收件地址",
+            "type": "text"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "已揽收",
+                "label": "已揽收",
+                "color": "blue",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "运输中",
+                "label": "运输中",
+                "color": "cyan",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "中转中",
+                "label": "中转中",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "派送中",
+                "label": "派送中",
+                "color": "orange",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "已签收",
+                "label": "已签收",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "异常",
+                "label": "异常",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              },
+              {
+                "value": "已退回",
+                "label": "已退回",
+                "color": "gray",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "已揽收",
+                "to": "运输中",
+                "label": "发车运输",
+                "requireFields": [
+                  "vehicle"
+                ]
+              },
+              {
+                "from": "运输中",
+                "to": "中转中",
+                "label": "到达中转"
+              },
+              {
+                "from": "中转中",
+                "to": "派送中",
+                "label": "开始派送"
+              },
+              {
+                "from": "派送中",
+                "to": "已签收",
+                "label": "确认签收",
+                "sideEffects": {
+                  "signDate": "$now"
+                },
+                "terminalType": "completed"
+              },
+              {
+                "from": "已揽收",
+                "to": "异常",
+                "label": "标记异常",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "运输中",
+                "to": "异常",
+                "label": "标记异常",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "中转中",
+                "to": "异常",
+                "label": "标记异常",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "派送中",
+                "to": "异常",
+                "label": "标记异常",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "异常",
+                "to": "运输中",
+                "label": "异常解除"
+              },
+              {
+                "from": "异常",
+                "to": "已退回",
+                "label": "退回发件方",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "cargoType",
+            "label": "货物类型",
+            "type": "select",
+            "options": [
+              "普通件",
+              "易碎品",
+              "冷链",
+              "危险品",
+              "大件",
+              "文件"
+            ]
+          },
+          {
+            "name": "weight",
+            "label": "重量(kg)",
+            "type": "number"
+          },
+          {
+            "name": "volume",
+            "label": "体积(m³)",
+            "type": "number"
+          },
+          {
+            "name": "quantity",
+            "label": "件数",
+            "type": "number"
+          },
+          {
+            "name": "freight",
+            "label": "运费",
+            "type": "currency",
+            "currencySymbol": "¥"
+          },
+          {
+            "name": "vehicle",
+            "label": "配送车辆",
+            "type": "relation",
+            "relationEntity": "Vehicle"
+          },
+          {
+            "name": "warehouse",
+            "label": "所在仓库",
+            "type": "relation",
+            "relationEntity": "Warehouse"
+          },
+          {
+            "name": "pickupDate",
+            "label": "揽收日期",
+            "type": "date"
+          },
+          {
+            "name": "deliveryDate",
+            "label": "预计送达",
+            "type": "date"
+          },
+          {
+            "name": "signDate",
+            "label": "签收日期",
+            "type": "date"
+          },
+          {
+            "name": "notes",
+            "label": "备注",
+            "type": "richText"
+          },
+          {
+            "name": "shipmentNo",
+            "label": "系统编号",
+            "type": "autonumber"
+          },
+          {
+            "name": "createdTime",
+            "label": "创建时间",
+            "type": "createdTime"
+          }
+        ],
+        "primaryField": "trackingNo",
+        "stateField": "status"
+      },
+      {
+        "name": "Warehouse",
+        "label": "仓库",
+        "fields": [
+          {
+            "name": "name",
+            "label": "仓库名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "code",
+            "label": "仓库编码",
+            "type": "text"
+          },
+          {
+            "name": "type",
+            "label": "仓库类型",
+            "type": "select",
+            "options": [
+              "集散中心",
+              "中转站",
+              "末端站点",
+              "冷库",
+              "保税仓"
+            ]
+          },
+          {
+            "name": "city",
+            "label": "所在城市",
+            "type": "text"
+          },
+          {
+            "name": "address",
+            "label": "详细地址",
+            "type": "text"
+          },
+          {
+            "name": "latitude",
+            "label": "纬度",
+            "type": "number"
+          },
+          {
+            "name": "longitude",
+            "label": "经度",
+            "type": "number"
+          },
+          {
+            "name": "manager",
+            "label": "仓管负责人",
+            "type": "user"
+          },
+          {
+            "name": "phone",
+            "label": "联系电话",
+            "type": "phone"
+          },
+          {
+            "name": "capacity",
+            "label": "容量(m³)",
+            "type": "number"
+          },
+          {
+            "name": "currentLoad",
+            "label": "当前存量(m³)",
+            "type": "number"
+          },
+          {
+            "name": "warehouseNo",
+            "label": "仓库编号",
+            "type": "autonumber"
+          },
+          {
+            "name": "createdTime",
+            "label": "创建时间",
+            "type": "createdTime"
+          }
+        ],
+        "primaryField": "name"
+      },
+      {
+        "name": "Vehicle",
+        "label": "车辆",
+        "fields": [
+          {
+            "name": "plateNo",
+            "label": "车牌号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "vehicleType",
+            "label": "车辆类型",
+            "type": "select",
+            "options": [
+              "厢式货车",
+              "冷藏车",
+              "平板车",
+              "面包车",
+              "电动三轮",
+              "重型卡车"
+            ]
+          },
+          {
+            "name": "driver",
+            "label": "司机",
+            "type": "text"
+          },
+          {
+            "name": "driverPhone",
+            "label": "司机电话",
+            "type": "phone"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "空闲",
+                "label": "空闲",
+                "color": "green",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "运输中",
+                "label": "运输中",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "维修中",
+                "label": "维修中",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 60
+              },
+              {
+                "value": "已报废",
+                "label": "已报废",
+                "color": "gray",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "空闲",
+                "to": "运输中",
+                "label": "派车"
+              },
+              {
+                "from": "运输中",
+                "to": "空闲",
+                "label": "完成运输"
+              },
+              {
+                "from": "空闲",
+                "to": "维修中",
+                "label": "送修"
+              },
+              {
+                "from": "运输中",
+                "to": "维修中",
+                "label": "送修"
+              },
+              {
+                "from": "维修中",
+                "to": "空闲",
+                "label": "维修完成"
+              },
+              {
+                "from": "维修中",
+                "to": "已报废",
+                "label": "车辆报废",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "空闲",
+                "to": "已报废",
+                "label": "取消",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "运输中",
+                "to": "已报废",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "maxWeight",
+            "label": "最大载重(kg)",
+            "type": "number"
+          },
+          {
+            "name": "maxVolume",
+            "label": "最大容积(m³)",
+            "type": "number"
+          },
+          {
+            "name": "warehouse",
+            "label": "所属站点",
+            "type": "relation",
+            "relationEntity": "Warehouse"
+          },
+          {
+            "name": "lastMaintenance",
+            "label": "上次保养",
+            "type": "date"
+          },
+          {
+            "name": "mileage",
+            "label": "总里程(km)",
+            "type": "number"
+          },
+          {
+            "name": "vehicleNo",
+            "label": "车辆编号",
+            "type": "autonumber"
+          },
+          {
+            "name": "createdTime",
+            "label": "创建时间",
+            "type": "createdTime"
+          }
+        ],
+        "primaryField": "plateNo",
+        "stateField": "status"
+      }
+    ],
+    "relationships": [
+      {
+        "sourceEntity": "Shipment",
+        "sourceField": "vehicle",
+        "targetEntity": "Vehicle",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "Shipment",
+        "sourceField": "warehouse",
+        "targetEntity": "Warehouse",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "Vehicle",
+        "sourceField": "warehouse",
+        "targetEntity": "Warehouse",
+        "type": "relation"
+      }
+    ],
+    "actions": [],
+    "queries": [],
+    "roles": {
+      "defaultRole": "operator",
+      "roles": {
+        "admin": {
+          "label": "管理员",
+          "access": "*"
+        },
+        "manager": {
+          "label": "经理",
+          "entities": {
+            "Shipment": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": true,
+              "delete": false
+            },
+            "Warehouse": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "Vehicle": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": true,
+              "delete": false
+            }
+          }
+        },
+        "operator": {
+          "label": "业务人员",
+          "entities": {
+            "Shipment": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": true,
+              "delete": false
+            },
+            "Warehouse": {
+              "read": "record.manager == user.id",
+              "create": true,
+              "update": "record.manager == user.id",
+              "delete": false
+            },
+            "Vehicle": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": true,
+              "delete": false
+            }
+          }
+        },
+        "auditor": {
+          "label": "审计员",
+          "entities": {
+            "Shipment": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "Warehouse": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "Vehicle": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "super_admin": {
+          "label": "超级管理员",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "Warehouse_owner_scope": {
+          "type": "sharing",
+          "entity": "Warehouse",
+          "roles": [
+            "operator"
+          ],
+          "actions": [
+            "read",
+            "update"
+          ],
+          "condition": "record.manager == user.id"
+        }
+      },
+      "assignment": {
+        "Warehouse_assign_current_user": {
+          "type": "assignment",
+          "label": "仓库 owner assignment",
+          "entity": "Warehouse",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "manager": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {},
+      "approval": {},
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_Warehouse_assign_current_user",
+        "label": "仓库 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "Warehouse",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "manager": "$user.id"
+            }
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "logistics-exception-dispatch-workspace",
+        "type": "CompositeView",
+        "title": "运单在途异常与车辆路线调度",
+        "children": [
+          {
+            "viewId": "shipment-timeline"
+          },
+          {
+            "viewId": "logistics-shipping--enterprise--dispatch-board"
+          },
+          {
+            "viewId": "logistics-shipping--enterprise--route-planner"
+          },
+          {
+            "viewId": "warehouse-map"
+          }
+        ],
+        "spacing": "compact"
+      },
+      {
+        "id": "shipment-kanban",
+        "type": "KanbanBoard",
+        "title": "运单看板",
+        "entity": "Shipment",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "sender",
+          "receiver",
+          "cargoType",
+          "weight",
+          "freight"
+        ]
+      },
+      {
+        "id": "logistics-hub",
+        "type": "CompositeView",
+        "title": "物流中心",
+        "children": [
+          {
+            "inline": {
+              "id": "logistics-kpi",
+              "type": "StatsGridView",
+              "title": "物流 KPI",
+              "entity": "Shipment",
+              "columns": 3,
+              "stats": [
+                {
+                  "label": "运单总数",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "📦"
+                },
+                {
+                  "label": "运费合计",
+                  "field": "freight",
+                  "aggregation": "sum",
+                  "format": "currency",
+                  "icon": "💰"
+                },
+                {
+                  "label": "平均重量",
+                  "field": "weight",
+                  "aggregation": "average",
+                  "format": "number",
+                  "icon": "⚖️"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "shipment-scorecard",
+              "type": "ScorecardView",
+              "title": "运单风险评分",
+              "entity": "Shipment",
+              "breakdownFields": [
+                "weight",
+                "volume",
+                "quantity",
+                "deliveryDate"
+              ],
+              "recommendationField": "notes",
+              "scoreField": "freight",
+              "scoreMax": 3000,
+              "segmentField": "cargoType",
+              "subjectField": "trackingNo",
+              "statusField": "status",
+              "ownerField": "sender"
+            }
+          },
+          {
+            "inline": {
+              "id": "logistics-command-center",
+              "type": "CommandCenterView",
+              "title": "物流指挥台",
+              "entity": "Shipment",
+              "titleField": "trackingNo",
+              "suggestions": [
+                "找出异常运单",
+                "汇总今日派送压力",
+                "生成车辆调度建议"
+              ],
+              "signals": [
+                {
+                  "label": "Dispatch",
+                  "value": "待派车",
+                  "tone": "warning"
+                },
+                {
+                  "label": "Warehouse",
+                  "value": "容量正常",
+                  "tone": "success"
+                }
+              ],
+              "placeholder": "输入运单、车辆或异常信息，生成调度动作...",
+              "promptField": "notes",
+              "responseField": "notes",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "logistics-network-bento",
+              "type": "BentoGridView",
+              "title": "物流网络模块",
+              "description": "把运单、仓库、车辆和异常处理组织成调度首页。",
+              "columns": 3,
+              "items": [
+                {
+                  "title": "运单履约",
+                  "description": "按状态、货物类型、重量和预计送达聚焦履约风险。",
+                  "badge": "Shipment",
+                  "metric": "ETA",
+                  "tone": "accent"
+                },
+                {
+                  "title": "车辆能力",
+                  "description": "载重、容积、里程和维修状态用于派车判断。",
+                  "badge": "Fleet",
+                  "metric": "Capacity",
+                  "span": "wide"
+                },
+                {
+                  "title": "仓库负载",
+                  "description": "当前存量、容量和城市节点用于中转排班。",
+                  "badge": "Warehouse",
+                  "metric": "Load",
+                  "tone": "dark"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "logistics-cost-calculator",
+              "type": "ValueCalculatorView",
+              "title": "运输成本估算",
+              "description": "用重量、件数和运费假设评估本批次运输收益。",
+              "inputs": [
+                {
+                  "id": "weight",
+                  "label": "平均重量",
+                  "value": 18,
+                  "unit": "kg"
+                },
+                {
+                  "id": "quantity",
+                  "label": "批次件数",
+                  "value": 320,
+                  "unit": "件"
+                },
+                {
+                  "id": "freight",
+                  "label": "平均运费",
+                  "value": 46,
+                  "unit": "¥"
+                }
+              ],
+              "results": [
+                {
+                  "label": "批次收入",
+                  "value": "¥14,720",
+                  "description": "按当前平均运费和件数估算。"
+                },
+                {
+                  "label": "调度重点",
+                  "value": "6 辆车",
+                  "description": "冷链、大件和异常运单优先匹配车辆。"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "logistics-fulfillment-process",
+              "type": "ProcessStepsView",
+              "title": "履约调度路径",
+              "layout": "horizontal",
+              "steps": [
+                {
+                  "title": "揽收入库",
+                  "description": "记录寄件、收件和货物属性。",
+                  "status": "Ready"
+                },
+                {
+                  "title": "干线运输",
+                  "description": "匹配车辆和仓库中转节点。",
+                  "status": "Active"
+                },
+                {
+                  "title": "末端派送",
+                  "description": "进入派送状态并跟踪预计送达。",
+                  "status": "Review"
+                },
+                {
+                  "title": "签收归档",
+                  "description": "确认签收或处理异常退回。",
+                  "status": "Pending"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "logistics-network-metrics",
+              "type": "MetricStoryView",
+              "title": "履约网络指标",
+              "stats": [
+                {
+                  "label": "准时送达",
+                  "value": "96%",
+                  "description": "按仓库、车辆和派送日期追踪。"
+                },
+                {
+                  "label": "异常运单",
+                  "value": "11",
+                  "description": "冷链、大件和退回件优先处理。"
+                }
+              ],
+              "items": [
+                {
+                  "title": "批次收入",
+                  "metric": "¥14,720",
+                  "description": "按平均运费和件数估算。",
+                  "badge": "Revenue"
+                },
+                {
+                  "title": "调度重点",
+                  "metric": "6 车",
+                  "description": "高风险运单优先匹配车辆。",
+                  "badge": "Dispatch"
+                }
+              ],
+              "eyebrow": "Fulfillment proof"
+            }
+          },
+          {
+            "inline": {
+              "id": "logistics-integration-grid",
+              "type": "IntegrationGridView",
+              "title": "物流系统集成",
+              "items": [
+                {
+                  "title": "WMS",
+                  "description": "同步仓库容量和当前负载。",
+                  "icon": "▦",
+                  "badge": "Warehouse"
+                },
+                {
+                  "title": "TMS",
+                  "description": "联动车辆、司机和路线调度。",
+                  "icon": "⇢",
+                  "badge": "Transport"
+                },
+                {
+                  "title": "客户通知",
+                  "description": "推送揽收、派送和签收状态。",
+                  "icon": "✉",
+                  "badge": "Notify"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "logistics-service-tiers",
+              "type": "PricingTiersView",
+              "title": "配送服务档位",
+              "items": [
+                {
+                  "title": "标准配送",
+                  "price": "¥12 起",
+                  "description": "适合普通包裹和常规时效。",
+                  "features": [
+                    "揽收",
+                    "中转",
+                    "签收通知"
+                  ]
+                },
+                {
+                  "title": "冷链专送",
+                  "price": "按重量计费",
+                  "badge": "Popular",
+                  "description": "适合生鲜、药品和温控货物。",
+                  "features": [
+                    "温控车辆",
+                    "异常预警",
+                    "优先调度"
+                  ]
+                },
+                {
+                  "title": "企业专线",
+                  "price": "定制",
+                  "description": "适合固定线路和大批量履约。",
+                  "features": [
+                    "专属仓配",
+                    "SLA 报告",
+                    "系统对接"
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "logistics-resource-utilization",
+              "type": "ResourceUtilizationView",
+              "title": "车辆资源利用",
+              "entity": "Vehicle",
+              "summaryFields": [
+                "maxVolume",
+                "lastMaintenance",
+                "driverPhone"
+              ],
+              "titleField": "plateNo",
+              "metricField": "maxWeight",
+              "categoryField": "vehicleType",
+              "valueField": "mileage",
+              "sourceField": "warehouse",
+              "statusField": "status",
+              "ownerField": "driver"
+            }
+          },
+          {
+            "inline": {
+              "id": "logistics-sla-monitor",
+              "type": "SLAMonitorView",
+              "title": "派送 SLA 监控",
+              "entity": "Shipment",
+              "summaryFields": [
+                "sender",
+                "receiver",
+                "vehicle",
+                "warehouse"
+              ],
+              "titleField": "trackingNo",
+              "descriptionField": "notes",
+              "dateField": "deliveryDate",
+              "categoryField": "cargoType",
+              "valueField": "freight",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "logistics-anomaly-detection",
+              "type": "AnomalyDetectionView",
+              "title": "运单异常检测",
+              "entity": "Shipment",
+              "summaryFields": [
+                "volume",
+                "quantity",
+                "freight"
+              ],
+              "titleField": "trackingNo",
+              "descriptionField": "notes",
+              "dateField": "pickupDate",
+              "categoryField": "cargoType",
+              "valueField": "weight",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "logistics-dependency-map",
+              "type": "DependencyMapView",
+              "title": "仓配依赖图",
+              "entity": "Shipment",
+              "summaryFields": [
+                "senderAddress",
+                "receiverAddress",
+                "cargoType"
+              ],
+              "titleField": "trackingNo",
+              "descriptionField": "notes",
+              "dateField": "deliveryDate",
+              "targetField": "vehicle",
+              "sourceField": "warehouse",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "data-tabs",
+              "type": "TabContainerView",
+              "title": "数据管理",
+              "tabs": [
+                {
+                  "label": "运单",
+                  "icon": "list",
+                  "inline": {
+                    "id": "shipment-list",
+                    "type": "EntityList",
+                    "title": "运单列表",
+                    "entity": "Shipment",
+                    "columns": [
+                      "trackingNo",
+                      "sender",
+                      "receiver",
+                      "status",
+                      "cargoType",
+                      "weight",
+                      "freight",
+                      "vehicle",
+                      "warehouse",
+                      "pickupDate",
+                      "deliveryDate",
+                      "shipmentNo"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "export"
+                    ]
+                  }
+                },
+                {
+                  "label": "仓库",
+                  "icon": "folder",
+                  "inline": {
+                    "id": "warehouse-list",
+                    "type": "EntityList",
+                    "title": "仓库管理",
+                    "entity": "Warehouse",
+                    "columns": [
+                      "name",
+                      "code",
+                      "type",
+                      "city",
+                      "manager",
+                      "capacity",
+                      "currentLoad",
+                      "phone"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "export"
+                    ]
+                  }
+                },
+                {
+                  "label": "车辆",
+                  "icon": "settings",
+                  "inline": {
+                    "id": "vehicle-list",
+                    "type": "EntityList",
+                    "title": "车辆管理",
+                    "entity": "Vehicle",
+                    "columns": [
+                      "plateNo",
+                      "vehicleType",
+                      "driver",
+                      "status",
+                      "maxWeight",
+                      "maxVolume",
+                      "warehouse",
+                      "mileage",
+                      "lastMaintenance"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "export"
+                    ]
+                  }
+                },
+                {
+                  "label": "批量导入",
+                  "icon": "upload",
+                  "inline": {
+                    "id": "shipment-intake",
+                    "type": "DataIntakeView",
+                    "title": "运单批量导入",
+                    "entity": "Shipment",
+                    "summaryFields": [
+                      "receiver",
+                      "cargoType",
+                      "weight",
+                      "warehouse"
+                    ],
+                    "dateField": "pickupDate",
+                    "acceptedFormats": [
+                      "CSV",
+                      "XLSX",
+                      "API Payload",
+                      "面单扫描"
+                    ],
+                    "resultField": "notes",
+                    "confidenceField": "freight",
+                    "sourceField": "trackingNo",
+                    "statusField": "status",
+                    "ownerField": "sender"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "logistics-customer-workspace",
+        "type": "CompositeView",
+        "title": "寄收客户与运输履约工作台",
+        "children": [
+          {
+            "inline": {
+              "id": "logistics-customer-360",
+              "type": "Customer360View",
+              "title": "收件客户 360",
+              "entity": "Shipment",
+              "summaryFields": [
+                "trackingNo",
+                "receiverPhone",
+                "receiverAddress"
+              ],
+              "descriptionField": "notes",
+              "dateField": "deliveryDate",
+              "targetField": "receiver",
+              "categoryField": "cargoType",
+              "valueField": "freight",
+              "sourceField": "sender",
+              "subjectField": "receiver",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "logistics-account-plan",
+              "type": "AccountPlanView",
+              "title": "仓配网络计划",
+              "entity": "Warehouse",
+              "summaryFields": [
+                "code",
+                "address",
+                "phone"
+              ],
+              "groupField": "city",
+              "metricField": "currentLoad",
+              "categoryField": "type",
+              "valueField": "capacity",
+              "subjectField": "name",
+              "ownerField": "manager"
+            }
+          },
+          {
+            "inline": {
+              "id": "logistics-opportunity-stage",
+              "type": "OpportunityStageView",
+              "title": "运输订单阶段",
+              "entity": "Shipment",
+              "summaryFields": [
+                "weight",
+                "quantity"
+              ],
+              "dateField": "pickupDate",
+              "targetField": "receiver",
+              "dueField": "deliveryDate",
+              "categoryField": "cargoType",
+              "stageField": "status",
+              "valueField": "freight",
+              "sourceField": "sender",
+              "subjectField": "trackingNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "logistics-sales-cadence",
+              "type": "SalesCadenceView",
+              "title": "运输履约节奏",
+              "entity": "Shipment",
+              "summaryFields": [
+                "vehicle",
+                "warehouse"
+              ],
+              "dateField": "pickupDate",
+              "targetField": "receiver",
+              "dueField": "deliveryDate",
+              "categoryField": "cargoType",
+              "valueField": "freight",
+              "sourceField": "sender",
+              "subjectField": "trackingNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "logistics-contact-relationship",
+              "type": "ContactRelationshipView",
+              "title": "寄件人与收件人关系",
+              "entity": "Shipment",
+              "summaryFields": [
+                "senderPhone",
+                "receiverPhone",
+                "cargoType"
+              ],
+              "dateField": "pickupDate",
+              "targetField": "receiver",
+              "sourceField": "sender",
+              "subjectField": "trackingNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "logistics-customer-success",
+              "type": "CustomerSuccessView",
+              "title": "运输履约健康度",
+              "entity": "Shipment",
+              "summaryFields": [
+                "signDate",
+                "vehicle"
+              ],
+              "dateField": "deliveryDate",
+              "targetField": "receiver",
+              "metricField": "weight",
+              "categoryField": "cargoType",
+              "valueField": "freight",
+              "sourceField": "sender",
+              "subjectField": "trackingNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "logistics-territory-board",
+              "type": "TerritoryBoardView",
+              "title": "仓配服务版图",
+              "entity": "Warehouse",
+              "summaryFields": [
+                "code",
+                "address"
+              ],
+              "groupField": "city",
+              "metricField": "currentLoad",
+              "categoryField": "type",
+              "valueField": "capacity",
+              "subjectField": "name",
+              "ownerField": "manager"
+            }
+          },
+          {
+            "inline": {
+              "id": "logistics-activity-timeline",
+              "type": "ActivityTimelineView",
+              "title": "物流履约时间线",
+              "entity": "Shipment",
+              "summaryFields": [
+                "signDate",
+                "warehouse"
+              ],
+              "descriptionField": "notes",
+              "dateField": "pickupDate",
+              "targetField": "receiver",
+              "dueField": "deliveryDate",
+              "categoryField": "cargoType",
+              "sourceField": "sender",
+              "subjectField": "trackingNo",
+              "statusField": "status"
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "shipment-timeline",
+        "type": "Timeline",
+        "title": "物流追踪",
+        "entity": "Shipment",
+        "titleField": "trackingNo",
+        "descriptionField": "notes",
+        "dateField": "pickupDate"
+      },
+      {
+        "id": "logistics-analytics",
+        "type": "CompositeView",
+        "title": "物流分析",
+        "children": [
+          {
+            "inline": {
+              "id": "logistics-dashboard",
+              "type": "Dashboard",
+              "title": "物流概览",
+              "metrics": [
+                {
+                  "id": "shipment-count",
+                  "label": "运单总数",
+                  "entity": "Shipment",
+                  "aggregate": "count"
+                },
+                {
+                  "id": "total-freight",
+                  "label": "运费合计",
+                  "entity": "Shipment",
+                  "field": "freight",
+                  "aggregate": "sum"
+                },
+                {
+                  "id": "warehouse-count",
+                  "label": "仓库数量",
+                  "entity": "Warehouse",
+                  "aggregate": "count"
+                },
+                {
+                  "id": "vehicle-count",
+                  "label": "车辆数量",
+                  "entity": "Vehicle",
+                  "aggregate": "count"
+                },
+                {
+                  "id": "avg-weight",
+                  "label": "平均重量",
+                  "entity": "Shipment",
+                  "field": "weight",
+                  "aggregate": "average"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "logistics-charts",
+              "type": "ChartView",
+              "title": "数据分析",
+              "charts": [
+                {
+                  "id": "status-dist",
+                  "chartType": "gauge",
+                  "title": "运单状态分布",
+                  "entity": "Shipment",
+                  "xField": "status",
+                  "aggregate": "count"
+                },
+                {
+                  "id": "cargo-type",
+                  "chartType": "funnel",
+                  "title": "货物类型统计",
+                  "entity": "Shipment",
+                  "xField": "cargoType",
+                  "aggregate": "count"
+                },
+                {
+                  "id": "warehouse-type",
+                  "chartType": "ranking",
+                  "title": "仓库类型分布",
+                  "entity": "Warehouse",
+                  "xField": "type",
+                  "aggregate": "count"
+                },
+                {
+                  "id": "vehicle-status",
+                  "chartType": "heatmap",
+                  "title": "车辆状态统计",
+                  "entity": "Vehicle",
+                  "xField": "status",
+                  "aggregate": "count"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "vehicle-comparison",
+              "type": "ComparisonView",
+              "title": "车辆能力对比",
+              "entity": "Vehicle",
+              "columns": 3,
+              "criteriaFields": [
+                "driver",
+                "status",
+                "maxWeight",
+                "maxVolume",
+                "warehouse",
+                "mileage"
+              ],
+              "itemField": "plateNo",
+              "scoreField": "maxWeight",
+              "categoryField": "vehicleType"
+            }
+          }
+        ]
+      },
+      {
+        "id": "delivery-manifest-builder",
+        "type": "DocumentBuilderView",
+        "title": "配送清单构建器",
+        "entity": "Shipment",
+        "titleField": "trackingNo",
+        "sectionField": "cargoType",
+        "contentField": "notes",
+        "exportFormats": [
+          "md",
+          "docx",
+          "pdf"
+        ],
+        "orderField": "shipmentNo",
+        "statusField": "status",
+        "ownerField": "sender",
+        "evidenceField": "receiverAddress"
+      },
+      {
+        "id": "shipment-progress",
+        "type": "ProgressView",
+        "title": "运单追踪",
+        "entity": "Shipment",
+        "layout": "horizontal",
+        "dateField": "pickupDate",
+        "statusField": "status",
+        "stepField": "status"
+      },
+      {
+        "id": "warehouse-map",
+        "type": "MapView",
+        "title": "仓库地图",
+        "entity": "Warehouse",
+        "titleField": "name",
+        "descriptionField": "address",
+        "latField": "latitude",
+        "lngField": "longitude"
+      },
+      {
+        "id": "tracking-log",
+        "type": "LogView",
+        "title": "物流日志",
+        "entity": "Shipment",
+        "timestampField": "pickupDate",
+        "messageField": "trackingNo",
+        "levelField": "status",
+        "sourceField": "warehouse",
+        "userField": "sender"
+      },
+      {
+        "id": "shipment-qrcode",
+        "type": "QRCodeView",
+        "title": "运单二维码",
+        "entity": "Shipment",
+        "format": "both",
+        "valueField": "trackingNo",
+        "labelField": "receiver"
+      },
+      {
+        "id": "delivery-notifications",
+        "type": "NotificationView",
+        "title": "物流通知",
+        "entity": "Shipment",
+        "titleField": "trackingNo",
+        "dateField": "deliveryDate",
+        "typeField": "status",
+        "readField": "status",
+        "messageField": "notes"
+      },
+      {
+        "id": "warehouse-inventory",
+        "type": "InventoryView",
+        "title": "仓库库存",
+        "entity": "Warehouse",
+        "categoryField": "type",
+        "nameField": "name",
+        "quantityField": "currentLoad",
+        "minStockField": "capacity",
+        "locationField": "city"
+      },
+      {
+        "id": "logistics-agent",
+        "type": "AgentPanel",
+        "title": "物流助手",
+        "suggestions": [
+          {
+            "id": "create-shipment",
+            "title": "创建运单",
+            "description": "快速录入发件和收件信息",
+            "actionLabel": "新建运单"
+          },
+          {
+            "id": "track-shipment",
+            "title": "运单追踪",
+            "description": "查看运单实时状态和物流轨迹",
+            "actionLabel": "查询运单"
+          },
+          {
+            "id": "dispatch",
+            "title": "调度管理",
+            "description": "查看空闲车辆并分配运输任务",
+            "actionLabel": "调度车辆"
+          }
+        ]
+      },
+      {
+        "id": "logistics-shipping--enterprise--record-highlights",
+        "type": "RecordHighlightsView",
+        "title": "Record highlights",
+        "entity": "Shipment",
+        "summaryFields": [
+          "trackingNo",
+          "sender",
+          "senderPhone",
+          "senderAddress"
+        ]
+      },
+      {
+        "id": "logistics-shipping--enterprise--global-search",
+        "type": "GlobalSearchView",
+        "title": "Global search",
+        "entity": "Shipment",
+        "summaryFields": [
+          "trackingNo",
+          "sender",
+          "senderPhone",
+          "senderAddress"
+        ]
+      },
+      {
+        "id": "logistics-shipping--enterprise--quick-action-bar",
+        "type": "QuickActionBarView",
+        "title": "Quick actions",
+        "entity": "Shipment",
+        "summaryFields": [
+          "trackingNo",
+          "sender",
+          "senderPhone",
+          "senderAddress"
+        ]
+      },
+      {
+        "id": "logistics-shipping--enterprise--airecord-summary",
+        "type": "AIRecordSummaryView",
+        "title": "AI record summary",
+        "entity": "Shipment",
+        "summaryFields": [
+          "trackingNo",
+          "sender",
+          "senderPhone",
+          "senderAddress"
+        ]
+      },
+      {
+        "id": "logistics-shipping--enterprise--approval-panel",
+        "type": "ApprovalPanelView",
+        "title": "Approval panel",
+        "entity": "Shipment",
+        "summaryFields": [
+          "trackingNo",
+          "sender",
+          "senderPhone",
+          "senderAddress"
+        ]
+      },
+      {
+        "id": "logistics-shipping--enterprise--bulk-edit",
+        "type": "BulkEditView",
+        "title": "Bulk edit",
+        "entity": "Shipment",
+        "summaryFields": [
+          "trackingNo",
+          "sender",
+          "senderPhone",
+          "senderAddress"
+        ]
+      },
+      {
+        "id": "logistics-shipping--enterprise--import-wizard",
+        "type": "ImportWizardView",
+        "title": "Import wizard",
+        "entity": "Shipment",
+        "summaryFields": [
+          "trackingNo",
+          "sender",
+          "senderPhone",
+          "senderAddress"
+        ]
+      },
+      {
+        "id": "logistics-shipping--enterprise--dispatch-board",
+        "type": "DispatchBoardView",
+        "title": "Dispatch board",
+        "entity": "Shipment",
+        "summaryFields": [
+          "trackingNo",
+          "sender",
+          "senderPhone",
+          "senderAddress"
+        ]
+      },
+      {
+        "id": "logistics-shipping--enterprise--route-planner",
+        "type": "RoutePlannerView",
+        "title": "Route planner",
+        "entity": "Shipment",
+        "summaryFields": [
+          "trackingNo",
+          "sender",
+          "senderPhone",
+          "senderAddress"
+        ]
+      },
+      {
+        "id": "logistics-shipping--enterprise--resource-allocation",
+        "type": "ResourceAllocationView",
+        "title": "Resource allocation",
+        "entity": "Shipment",
+        "summaryFields": [
+          "trackingNo",
+          "sender",
+          "senderPhone",
+          "senderAddress"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "在途异常与车辆调度",
+        "view": "logistics-exception-dispatch-workspace",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "auditor",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "运单看板",
+        "view": "shipment-kanban",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "auditor",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "物流中心",
+        "view": "logistics-hub",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "auditor",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "寄收客户与运输履约工作台",
+        "view": "logistics-customer-workspace",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "auditor",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "物流追踪",
+        "view": "shipment-timeline",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "auditor",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "物流分析",
+        "view": "logistics-analytics",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "auditor",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "配送清单构建器",
+        "view": "delivery-manifest-builder",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "auditor",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "运单追踪",
+        "view": "shipment-progress",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "auditor",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "仓库地图",
+        "view": "warehouse-map",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "auditor",
+          "super_admin"
+        ]
+      }
+    ]
+  }
+}

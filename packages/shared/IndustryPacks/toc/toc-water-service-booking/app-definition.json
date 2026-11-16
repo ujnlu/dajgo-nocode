@@ -1,0 +1,484 @@
+{
+  "name": "水管维修预约官网",
+  "description": "适合水管维修、漏水检测、本地上门服务和紧急维修预约页",
+  "category": "toc-service",
+  "archetype": "toc-brand",
+  "requiredKeywords": [
+    "aquafix",
+    "plumbing service",
+    "water repair",
+    "水管维修",
+    "漏水检测"
+  ],
+  "keywords": [
+    "预约",
+    "上门维修",
+    "home service",
+    "emergency repair",
+    "报价",
+    "评价",
+    "本地服务"
+  ],
+  "prioritySignals": [
+    "aquafix plumbing home service",
+    "water repair booking",
+    "leak repair service landing"
+  ],
+  "negativeKeywords": [
+    "后台",
+    "管理系统",
+    "内部工具",
+    "admin"
+  ],
+  "primaryGoals": [
+    "Booking conversion"
+  ],
+  "conversionActions": [
+    "Book now",
+    "View location"
+  ],
+  "modulePacks": [
+    "booking"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "toc-water-service-booking",
+  "audience": "toc",
+  "app": {
+    "id": "toc_water_service_booking",
+    "name": "清泉到家",
+    "subtitle": "本地水管维修与紧急上门",
+    "layout": "mixed",
+    "theme": "minimal",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": false
+    },
+    "entities": [
+      {
+        "name": "WaterRepairBooking",
+        "label": "维修预约",
+        "fields": [
+          {
+            "name": "customerName",
+            "label": "预约人",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "phone",
+            "label": "手机号",
+            "type": "phone",
+            "required": true
+          },
+          {
+            "name": "serviceName",
+            "label": "预约项目",
+            "type": "text"
+          },
+          {
+            "name": "preferredDate",
+            "label": "预约日期",
+            "type": "date"
+          },
+          {
+            "name": "preferredTime",
+            "label": "预约时段",
+            "type": "text"
+          },
+          {
+            "name": "partySize",
+            "label": "人数",
+            "type": "number"
+          },
+          {
+            "name": "note",
+            "label": "备注",
+            "type": "richText"
+          },
+          {
+            "name": "ownerId",
+            "label": "归属用户",
+            "type": "user",
+            "readOnly": true
+          },
+          {
+            "name": "status",
+            "label": "预约状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "待确认",
+                "label": "待确认",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "已联系",
+                "label": "已联系",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "已预约",
+                "label": "已预约",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "已取消",
+                "label": "已取消",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "待确认",
+                "to": "已联系",
+                "label": "联系客户"
+              },
+              {
+                "from": "已联系",
+                "to": "已预约",
+                "label": "确认预约",
+                "terminalType": "completed"
+              },
+              {
+                "from": "待确认",
+                "to": "已取消",
+                "label": "取消预约",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "已联系",
+                "to": "已取消",
+                "label": "取消预约",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "submittedAt",
+            "label": "提交时间",
+            "type": "createdTime"
+          }
+        ],
+        "primaryField": "customerName",
+        "stateField": "status"
+      }
+    ],
+    "relationships": [],
+    "actions": [],
+    "queries": [],
+    "roles": {
+      "defaultRole": "visitor",
+      "roles": {
+        "visitor": {
+          "label": "访客",
+          "entities": {
+            "WaterRepairBooking": {
+              "read": false,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "member": {
+          "label": "会员",
+          "entities": {
+            "WaterRepairBooking": {
+              "read": "record.ownerId == user.id",
+              "create": true,
+              "update": false,
+              "delete": false,
+              "transitions": [
+                "取消预约"
+              ],
+              "scope": "own",
+              "ownerField": "ownerId"
+            }
+          }
+        },
+        "content_manager": {
+          "label": "调度员",
+          "entities": {
+            "WaterRepairBooking": {
+              "read": true,
+              "create": false,
+              "update": true,
+              "delete": false,
+              "transitions": [
+                "联系客户",
+                "确认预约",
+                "取消预约"
+              ]
+            }
+          }
+        },
+        "admin": {
+          "label": "管理员",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "WaterRepairBooking_submission_scope": {
+          "type": "sharing",
+          "entity": "WaterRepairBooking",
+          "roles": [
+            "member"
+          ],
+          "actions": [
+            "create"
+          ],
+          "condition": "true"
+        },
+        "WaterRepairBooking_member_owner_scope": {
+          "type": "sharing",
+          "entity": "WaterRepairBooking",
+          "roles": [
+            "member"
+          ],
+          "actions": [
+            "read",
+            "update"
+          ],
+          "condition": "record.ownerId == user.id"
+        }
+      },
+      "assignment": {
+        "WaterRepairBooking_assign_current_user": {
+          "type": "assignment",
+          "label": "维修预约 owner assignment",
+          "entity": "WaterRepairBooking",
+          "roles": [
+            "member"
+          ],
+          "effect": {
+            "set": {
+              "ownerId": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {},
+      "approval": {},
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_WaterRepairBooking_assign_current_user",
+        "label": "维修预约 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "WaterRepairBooking",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "ownerId": "$user.id"
+            }
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "toc-water-service-booking-home",
+        "type": "PageSection",
+        "title": "首页",
+        "sections": [
+          {
+            "type": "hero",
+            "title": "先止水，再把现场说清楚",
+            "subtitle": "按可见位置、漏水表现与希望时间提交需求，是否承接、到达时间与费用均以人工联系确认。",
+            "image": "https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&w=1600&q=84",
+            "actions": [
+              {
+                "label": "预约维修",
+                "url": "#conversion"
+              },
+              {
+                "label": "查看服务",
+                "url": "#services"
+              }
+            ]
+          },
+          {
+            "type": "features",
+            "title": "维修服务",
+            "columns": 3,
+            "items": [
+              {
+                "title": "漏水检测",
+                "description": "墙内、地板和管道漏水检测。",
+                "icon": "droplets"
+              },
+              {
+                "title": "管道维修",
+                "description": "爆管、堵塞和老化管线修复。",
+                "icon": "wrench"
+              },
+              {
+                "title": "情况分级",
+                "description": "记录是否持续出水、能否关闭阀门与受影响区域。",
+                "icon": "clock"
+              }
+            ]
+          },
+          {
+            "type": "steps",
+            "title": "报修前先做三件事",
+            "items": [
+              {
+                "title": "01 关闭阀门",
+                "description": "在安全且能够识别阀门的前提下关闭对应水路。"
+              },
+              {
+                "title": "02 远离电源",
+                "description": "积水靠近插座或电器时，保持距离并联系专业人员。"
+              },
+              {
+                "title": "03 记录现场",
+                "description": "描述位置、持续时间与可见表现，方便调度确认范围。"
+              }
+            ]
+          },
+          {
+            "type": "map",
+            "title": "服务范围",
+            "subtitle": "服务地址与可承接范围需由调度确认",
+            "description": "公开页面只说明常见问题类型，不展示未经核验的覆盖半径或到达承诺。"
+          },
+          {
+            "type": "booking",
+            "title": "预约一次上门检查",
+            "subtitle": "登录后提交联系人、问题类型与希望时间；提交不代表预约确认。",
+            "actions": [
+              {
+                "label": "提交预约",
+                "url": "#conversion"
+              }
+            ],
+            "style": "accent"
+          }
+        ]
+      },
+      {
+        "id": "toc-water-service-booking-form",
+        "type": "EntityForm",
+        "title": "提交用水报修",
+        "description": "填写可见问题与希望时间，调度员联系后才确认是否承接。",
+        "roles": [
+          "member"
+        ],
+        "authRequired": true,
+        "entity": "WaterRepairBooking",
+        "mode": "create",
+        "fields": [
+          "customerName",
+          "phone",
+          "serviceName",
+          "preferredDate",
+          "preferredTime",
+          "partySize",
+          "note"
+        ]
+      },
+      {
+        "id": "toc-water-service-booking-mine",
+        "type": "EntityList",
+        "title": "我的维修预约",
+        "roles": [
+          "member"
+        ],
+        "authRequired": true,
+        "entity": "WaterRepairBooking",
+        "columns": [
+          "customerName",
+          "serviceName",
+          "preferredDate",
+          "preferredTime",
+          "status",
+          "submittedAt"
+        ],
+        "where": "record.ownerId == user.id",
+        "actions": []
+      },
+      {
+        "id": "toc-water-service-booking-management",
+        "type": "EntityList",
+        "title": "报修调度队列",
+        "roles": [
+          "content_manager",
+          "admin"
+        ],
+        "authRequired": true,
+        "entity": "WaterRepairBooking",
+        "columns": [
+          "customerName",
+          "phone",
+          "serviceName",
+          "preferredDate",
+          "preferredTime",
+          "status",
+          "submittedAt"
+        ],
+        "actions": []
+      }
+    ],
+    "navigation": [
+      {
+        "label": "首页",
+        "view": "toc-water-service-booking-home",
+        "roles": [
+          "visitor",
+          "member",
+          "content_manager",
+          "admin"
+        ]
+      },
+      {
+        "label": "提交报修",
+        "view": "toc-water-service-booking-form",
+        "roles": [
+          "member"
+        ]
+      },
+      {
+        "label": "我的维修预约",
+        "view": "toc-water-service-booking-mine",
+        "roles": [
+          "member"
+        ]
+      },
+      {
+        "label": "调度队列",
+        "view": "toc-water-service-booking-management",
+        "roles": [
+          "content_manager",
+          "admin"
+        ]
+      }
+    ]
+  }
+}

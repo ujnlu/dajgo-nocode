@@ -1,0 +1,1 @@
+export { DecisionTableViewExample } from "./analyticsScenarios";

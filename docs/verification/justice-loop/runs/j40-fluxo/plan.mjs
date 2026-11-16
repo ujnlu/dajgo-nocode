@@ -1,0 +1,7 @@
+import fs from 'node:fs';
+const path='/home/ubuntu/lhs/dajago/justice-apps/fluxo-r2/app/generated-app/industry/planning-response.json';
+const plan=JSON.parse(fs.readFileSync(path,'utf8')); const e=plan.fixtures.entities.find(e=>e.entity==='ConnectionAttempt'); if(e.mode==='empty-state') e.mode='initial-data';
+const R=[['TASK-0001','complete','177.32.11.8','179.90.201.4','dados_moveis','2026-09-05T13:02:00.000Z',50,'Ciclo completo em 6 min'],['TASK-0002','complete','179.90.201.4','186.220.5.77','dados_moveis','2026-09-05T15:41:00.000Z',50,'Ciclo completo'],['TASK-0003','running','186.220.5.77','191.35.60.12','dados_moveis','2026-09-06T08:10:00.000Z',23,'Executando diagnosticos'],['TASK-0004','ready','191.35.60.12','200.140.7.90','dados_moveis','2026-09-06T08:40:00.000Z',0,'IP alterado com sucesso!'],['TASK-0005','verify_ip','200.140.7.90','200.140.7.90','wifi','2026-09-06T09:05:00.000Z',0,'IP ainda nao mudou. Wi-Fi detectado.'],['TASK-0006','airplane_mode','200.140.7.90','','dados_moveis','2026-09-06T09:20:00.000Z',0,'Aguardando 15 s em modo aviao'],['TASK-0007','idle','','','desconhecido','2026-09-06T09:30:00.000Z',0,'Nova tentativa']];
+e.records=R.map(r=>({codigo:r[0],fase:r[1],ipAnterior:r[2]||undefined,ipAtual:r[3]||undefined,conexao:r[4],iniciadoEm:r[5],diagnosticos:r[6],resultado:r[7]}));
+for(const rec of e.records) for(const k of Object.keys(rec)) if(rec[k]===undefined) delete rec[k];
+fs.writeFileSync(path,JSON.stringify(plan,null,2)); console.log('ConnectionAttempt',e.records.length,e.mode);

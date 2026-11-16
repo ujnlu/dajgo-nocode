@@ -1,0 +1,483 @@
+{
+  "name": "Open Channel podcast signal desk",
+  "description": "A London-native programme-format signal board and private listener or collaboration enquiry without fabricated episodes, hosts, guests, audio, platforms, reach, ratings, schedules, or sponsorships.",
+  "category": "toc-blog",
+  "archetype": "toc-editorial",
+  "requiredKeywords": [
+    "podcast",
+    "audio programme",
+    "London podcast",
+    "listener enquiry"
+  ],
+  "keywords": [
+    "programme format",
+    "audio",
+    "listener",
+    "collaboration",
+    "signal",
+    "private enquiry"
+  ],
+  "prioritySignals": [
+    "London podcast enquiry",
+    "audio programme format"
+  ],
+  "negativeKeywords": [
+    "dashboard",
+    "management system",
+    "internal tool",
+    "admin"
+  ],
+  "primaryGoals": [
+    "Explain programme format",
+    "Collect private enquiries",
+    "Protect listener details"
+  ],
+  "conversionActions": [
+    "Read the signal board",
+    "Open a private enquiry",
+    "Review my enquiries"
+  ],
+  "modulePacks": [
+    "story"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "toc-podcast",
+  "audience": "toc",
+  "app": {
+    "id": "toc_podcast",
+    "name": "Open Channel",
+    "subtitle": "London audio signal desk",
+    "layout": "top-nav",
+    "theme": "dark",
+    "locale": "en-GB",
+    "country": "GB",
+    "currency": "GBP",
+    "timezone": "Europe/London",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": false
+    },
+    "entities": [
+      {
+        "name": "ListenerInquiry",
+        "label": "Listener or collaboration enquiry",
+        "primaryField": "name",
+        "stateField": "status",
+        "fields": [
+          {
+            "name": "name",
+            "label": "Name",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "phone",
+            "label": "Phone",
+            "type": "phone"
+          },
+          {
+            "name": "email",
+            "label": "Email",
+            "type": "email",
+            "required": true
+          },
+          {
+            "name": "company",
+            "label": "Organisation or creative practice",
+            "type": "text"
+          },
+          {
+            "name": "message",
+            "label": "Listening, access, editorial, or collaboration questions",
+            "type": "richText"
+          },
+          {
+            "name": "source",
+            "label": "Enquiry track",
+            "type": "select",
+            "required": true,
+            "options": [
+              "Listener question",
+              "Accessibility question",
+              "Editorial collaboration",
+              "Guest suggestion",
+              "Commercial enquiry",
+              "Not sure yet"
+            ]
+          },
+          {
+            "name": "ownerId",
+            "label": "Owner",
+            "type": "user",
+            "readOnly": true
+          },
+          {
+            "name": "status",
+            "label": "Enquiry status",
+            "type": "status",
+            "options": [
+              {
+                "value": "Awaiting review",
+                "label": "Awaiting review",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Contact started",
+                "label": "Contact started",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 40
+              },
+              {
+                "value": "Response logged",
+                "label": "Response logged",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Withdrawn",
+                "label": "Withdrawn",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Awaiting review",
+                "to": "Contact started",
+                "label": "Start contact"
+              },
+              {
+                "from": "Contact started",
+                "to": "Response logged",
+                "label": "Log response",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Awaiting review",
+                "to": "Withdrawn",
+                "label": "Withdraw enquiry",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Contact started",
+                "to": "Withdrawn",
+                "label": "Withdraw enquiry",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "submittedAt",
+            "label": "Submitted",
+            "type": "createdTime"
+          }
+        ]
+      }
+    ],
+    "relationships": [],
+    "actions": [],
+    "queries": [],
+    "roles": {
+      "defaultRole": "visitor",
+      "roles": {
+        "visitor": {
+          "label": "Visitor",
+          "entities": {
+            "ListenerInquiry": {
+              "read": false,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "member": {
+          "label": "Listener",
+          "entities": {
+            "ListenerInquiry": {
+              "read": "record.ownerId == user.id",
+              "create": true,
+              "update": false,
+              "transitions": [
+                "Withdraw enquiry"
+              ],
+              "delete": false
+            }
+          }
+        },
+        "content_manager": {
+          "label": "Programme desk",
+          "entities": {
+            "ListenerInquiry": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": [
+                "Start contact",
+                "Log response",
+                "Withdraw enquiry"
+              ],
+              "delete": false
+            }
+          }
+        },
+        "admin": {
+          "label": "Administrator",
+          "entities": {
+            "ListenerInquiry": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": [
+                "Start contact",
+                "Log response",
+                "Withdraw enquiry"
+              ],
+              "delete": false
+            }
+          }
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "ListenerInquiry_member_submission": {
+          "type": "sharing",
+          "entity": "ListenerInquiry",
+          "roles": [
+            "member"
+          ],
+          "actions": [
+            "create"
+          ],
+          "condition": "true"
+        },
+        "ListenerInquiry_member_owner_scope": {
+          "type": "sharing",
+          "entity": "ListenerInquiry",
+          "roles": [
+            "member"
+          ],
+          "actions": [
+            "read",
+            "update"
+          ],
+          "condition": "record.ownerId == user.id"
+        }
+      },
+      "assignment": {
+        "ListenerInquiry_assign_current_user": {
+          "type": "assignment",
+          "label": "Listener enquiry owner assignment",
+          "entity": "ListenerInquiry",
+          "roles": [
+            "member"
+          ],
+          "effect": {
+            "set": {
+              "ownerId": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {},
+      "approval": {},
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_ListenerInquiry_assign_current_user",
+        "label": "Listener enquiry owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "ListenerInquiry",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "ownerId": "$user.id"
+            }
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "signal-board",
+        "type": "PageSection",
+        "title": "Signal board",
+        "sections": [
+          {
+            "type": "hero",
+            "badge": "LONDON / OPEN CHANNEL / 12",
+            "title": "Tune the question before you press play.",
+            "subtitle": "Open Channel is a fictional London identity for private listener and collaboration enquiries. No programme, episode, host, guest, audio file, release date, duration, platform, feed, audience figure, rating, subscriber count, schedule, sponsor, address, agreement, or payment method is verified.",
+            "actions": [
+              {
+                "label": "Open a private enquiry",
+                "targetView": "listener-enquiry-request"
+              }
+            ],
+            "style": "dark"
+          },
+          {
+            "type": "features",
+            "title": "Four tracks on the desk",
+            "columns": 4,
+            "items": [
+              {
+                "title": "01 · Listen",
+                "description": "Frame a listener or accessibility question without claiming an episode exists."
+              },
+              {
+                "title": "02 · Edit",
+                "description": "Describe an editorial or guest suggestion without implying acceptance."
+              },
+              {
+                "title": "03 · Route",
+                "description": "Choose the enquiry track so an authorised desk can respond."
+              },
+              {
+                "title": "04 · Verify",
+                "description": "Confirm programme, people, audio, platform, reach, terms, and payment separately."
+              }
+            ]
+          },
+          {
+            "type": "steps",
+            "title": "A signal is not a published programme",
+            "items": [
+              {
+                "title": "Cue",
+                "description": "Save the question and a safe reply route."
+              },
+              {
+                "title": "Desk",
+                "description": "An authorised programme desk may start contact."
+              },
+              {
+                "title": "Proof",
+                "description": "Programme, episode, people, release, platform, terms, and payment remain separate."
+              }
+            ]
+          },
+          {
+            "type": "cta",
+            "title": "Which channel should carry the question?",
+            "subtitle": "Sign in to create an owner-scoped enquiry. Submission does not subscribe, publish, commission, sponsor, or pay.",
+            "actions": [
+              {
+                "label": "Open the enquiry channel",
+                "targetView": "listener-enquiry-request"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "listener-enquiry-request",
+        "type": "EntityForm",
+        "semanticRole": "self_service",
+        "title": "Open a private enquiry",
+        "description": "This owner-scoped enquiry starts as Awaiting review. It does not verify or create a programme, episode, guest, platform subscription, collaboration, sponsorship, agreement, or payment.",
+        "entity": "ListenerInquiry",
+        "fields": [
+          "name",
+          "phone",
+          "email",
+          "company",
+          "source",
+          "message"
+        ],
+        "mode": "create",
+        "initialValues": {
+          "status": "Awaiting review"
+        }
+      },
+      {
+        "id": "my-listener-enquiries",
+        "type": "EntityList",
+        "title": "My enquiries",
+        "entity": "ListenerInquiry",
+        "columns": [
+          "name",
+          "source",
+          "email",
+          "status",
+          "submittedAt"
+        ],
+        "actions": []
+      },
+      {
+        "id": "programme-inbox",
+        "type": "EntityList",
+        "title": "Programme inbox",
+        "entity": "ListenerInquiry",
+        "columns": [
+          "name",
+          "email",
+          "phone",
+          "company",
+          "source",
+          "status",
+          "submittedAt"
+        ],
+        "actions": []
+      }
+    ],
+    "navigation": [
+      {
+        "label": "Signal board",
+        "view": "signal-board",
+        "roles": [
+          "visitor",
+          "member",
+          "content_manager",
+          "admin"
+        ]
+      },
+      {
+        "label": "New enquiry",
+        "view": "listener-enquiry-request",
+        "roles": [
+          "member",
+          "content_manager",
+          "admin"
+        ]
+      },
+      {
+        "label": "My enquiries",
+        "view": "my-listener-enquiries",
+        "roles": [
+          "member"
+        ]
+      },
+      {
+        "label": "Programme inbox",
+        "view": "programme-inbox",
+        "roles": [
+          "content_manager",
+          "admin"
+        ]
+      }
+    ]
+  }
+}

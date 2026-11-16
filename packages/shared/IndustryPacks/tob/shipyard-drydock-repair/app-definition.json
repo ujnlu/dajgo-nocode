@@ -1,0 +1,2156 @@
+{
+  "name": "船厂坞修排产",
+  "description": "面向修船厂、船东项目经理和安全管理团队的船舶、干船坞、修理工包、作业许可、物料申请、检验缺陷和试航排产工作台",
+  "category": "custom",
+  "archetype": "tob-scheduler",
+  "requiredKeywords": [
+    "船厂",
+    "坞修",
+    "干船坞",
+    "修船",
+    "船舶维修",
+    "工包",
+    "动火证",
+    "shipyard",
+    "drydock",
+    "vessel repair",
+    "repair package"
+  ],
+  "keywords": [
+    "进坞",
+    "出坞",
+    "船东",
+    "舱室",
+    "受限空间",
+    "物料申请",
+    "检验缺陷",
+    "试航",
+    "dock slot",
+    "work permit",
+    "hot work",
+    "sea trial",
+    "material requisition",
+    "船体纵剖坞期尺串联修理包、动火证与试航节点"
+  ],
+  "prioritySignals": [
+    "船厂坞修",
+    "干船坞",
+    "修船排产",
+    "drydock repair",
+    "shipyard"
+  ],
+  "negativeKeywords": [
+    "港口泊位",
+    "渔港拍卖",
+    "物流运输",
+    "轨道交通",
+    "会展展位"
+  ],
+  "primaryGoals": [
+    "schedule vessels into drydock slots, repair packages, work permits, material requisitions, inspection findings, and sea trials",
+    "coordinate shipyard production, safety approvals, and handover evidence for repair projects"
+  ],
+  "conversionActions": [
+    "reserve dock slot",
+    "issue work permit",
+    "clear inspection finding"
+  ],
+  "modulePacks": [
+    "booking",
+    "proof"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "shipyard-drydock-repair",
+  "audience": "tob",
+  "app": {
+    "id": "shipyard_drydock_repair",
+    "name": "船厂坞修排产",
+    "layout": "top-nav",
+    "theme": "dark",
+    "primaryColor": "#0369a1",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "Vessel",
+        "label": "船舶",
+        "fields": [
+          {
+            "name": "vesselName",
+            "label": "船名",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "imoNo",
+            "label": "IMO 号",
+            "type": "text"
+          },
+          {
+            "name": "owner",
+            "label": "船东",
+            "type": "text"
+          },
+          {
+            "name": "vesselType",
+            "label": "船型",
+            "type": "select",
+            "options": [
+              "Bulk carrier",
+              "Tanker",
+              "Container",
+              "Offshore",
+              "Passenger"
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "船厂",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "vesselName"
+      },
+      {
+        "name": "DryDockSlot",
+        "label": "坞期",
+        "fields": [
+          {
+            "name": "slotNo",
+            "label": "坞期号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "vessel",
+            "label": "船舶",
+            "type": "relation",
+            "relationEntity": "Vessel"
+          },
+          {
+            "name": "dockNo",
+            "label": "干船坞",
+            "type": "select",
+            "options": [
+              "Dock 1",
+              "Dock 2",
+              "Floating Dock A"
+            ]
+          },
+          {
+            "name": "startDate",
+            "label": "进坞日期",
+            "type": "date"
+          },
+          {
+            "name": "endDate",
+            "label": "出坞日期",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Reserved",
+                "label": "Reserved",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Docking",
+                "label": "Docking",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "In repair",
+                "label": "In repair",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Undocked",
+                "label": "Undocked",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Cancelled",
+                "label": "Cancelled",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Reserved",
+                "to": "Docking",
+                "label": "确认进坞"
+              },
+              {
+                "from": "Docking",
+                "to": "In repair",
+                "label": "开始坞修"
+              },
+              {
+                "from": "In repair",
+                "to": "Undocked",
+                "label": "出坞完成",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Reserved",
+                "to": "Cancelled",
+                "label": "取消坞期",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Docking",
+                "to": "Cancelled",
+                "label": "取消",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "In repair",
+                "to": "Cancelled",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "船厂",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "slotNo",
+        "stateField": "status"
+      },
+      {
+        "name": "RepairPackage",
+        "label": "修理工包",
+        "fields": [
+          {
+            "name": "packageNo",
+            "label": "工包号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "slot",
+            "label": "坞期",
+            "type": "relation",
+            "relationEntity": "DryDockSlot"
+          },
+          {
+            "name": "discipline",
+            "label": "专业",
+            "type": "select",
+            "options": [
+              "Hull",
+              "Pipe",
+              "Electrical",
+              "Painting",
+              "Machinery"
+            ]
+          },
+          {
+            "name": "supervisor",
+            "label": "主管",
+            "type": "user"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Planned",
+                "label": "Planned",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Released",
+                "label": "Released",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Working",
+                "label": "Working",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Accepted",
+                "label": "Accepted",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "On hold",
+                "label": "On hold",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Planned",
+                "to": "Released",
+                "label": "下发工包"
+              },
+              {
+                "from": "Released",
+                "to": "Working",
+                "label": "开始施工"
+              },
+              {
+                "from": "Working",
+                "to": "Accepted",
+                "label": "验收通过",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Released",
+                "to": "On hold",
+                "label": "暂停工包",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Working",
+                "to": "On hold",
+                "label": "暂停工包",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Planned",
+                "to": "On hold",
+                "label": "搁置",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "船厂",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "packageNo",
+        "stateField": "status"
+      },
+      {
+        "name": "WorkPermit",
+        "label": "作业许可",
+        "fields": [
+          {
+            "name": "permitNo",
+            "label": "许可证号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "package",
+            "label": "修理工包",
+            "type": "relation",
+            "relationEntity": "RepairPackage"
+          },
+          {
+            "name": "permitType",
+            "label": "许可类型",
+            "type": "select",
+            "options": [
+              "Hot work",
+              "Confined space",
+              "Working at height",
+              "Electrical isolation"
+            ]
+          },
+          {
+            "name": "validDate",
+            "label": "有效日期",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Draft",
+                "label": "Draft",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Safety review",
+                "label": "Safety review",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Active",
+                "label": "Active",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Closed",
+                "label": "Closed",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Revoked",
+                "label": "Revoked",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Draft",
+                "to": "Safety review",
+                "label": "提交安全审核"
+              },
+              {
+                "from": "Safety review",
+                "to": "Active",
+                "label": "批准作业"
+              },
+              {
+                "from": "Active",
+                "to": "Closed",
+                "label": "关闭许可",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Safety review",
+                "to": "Revoked",
+                "label": "撤销许可",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Active",
+                "to": "Revoked",
+                "label": "撤销许可",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Draft",
+                "to": "Revoked",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "船厂",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "permitNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_WorkPermit_approval_policy",
+            "label": "作业许可审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_WorkPermit_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "MaterialRequisition",
+        "label": "物料申请",
+        "fields": [
+          {
+            "name": "requestNo",
+            "label": "申请号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "package",
+            "label": "修理工包",
+            "type": "relation",
+            "relationEntity": "RepairPackage"
+          },
+          {
+            "name": "materialName",
+            "label": "物料名称",
+            "type": "text"
+          },
+          {
+            "name": "requiredDate",
+            "label": "需求日期",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Requested",
+                "label": "Requested",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Approved",
+                "label": "Approved",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Issued",
+                "label": "Issued",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Shortage",
+                "label": "Shortage",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Requested",
+                "to": "Approved",
+                "label": "审批物料"
+              },
+              {
+                "from": "Approved",
+                "to": "Issued",
+                "label": "发料完成",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Approved",
+                "to": "Shortage",
+                "label": "登记缺料",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Requested",
+                "to": "Shortage",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "船厂",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "requestNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_MaterialRequisition_approval_policy",
+            "label": "物料申请审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_MaterialRequisition_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "InspectionFinding",
+        "label": "检验缺陷",
+        "fields": [
+          {
+            "name": "findingNo",
+            "label": "缺陷号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "package",
+            "label": "修理工包",
+            "type": "relation",
+            "relationEntity": "RepairPackage"
+          },
+          {
+            "name": "severity",
+            "label": "严重度",
+            "type": "status",
+            "options": [
+              "Low",
+              "Medium",
+              "High"
+            ]
+          },
+          {
+            "name": "inspector",
+            "label": "检验员",
+            "type": "user"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Open",
+                "label": "Open",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Assigned",
+                "label": "Assigned",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Rework",
+                "label": "Rework",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 60
+              },
+              {
+                "value": "Cleared",
+                "label": "Cleared",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Open",
+                "to": "Assigned",
+                "label": "分派整改"
+              },
+              {
+                "from": "Assigned",
+                "to": "Rework",
+                "label": "开始返工"
+              },
+              {
+                "from": "Rework",
+                "to": "Cleared",
+                "label": "复检关闭",
+                "terminalType": "completed"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "船厂",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "findingNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_InspectionFinding_approval_policy",
+            "label": "检验缺陷审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_InspectionFinding_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "SeaTrial",
+        "label": "试航",
+        "fields": [
+          {
+            "name": "trialNo",
+            "label": "试航号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "vessel",
+            "label": "船舶",
+            "type": "relation",
+            "relationEntity": "Vessel"
+          },
+          {
+            "name": "trialDate",
+            "label": "试航日期",
+            "type": "date"
+          },
+          {
+            "name": "trialArea",
+            "label": "试航海域",
+            "type": "text"
+          },
+          {
+            "name": "result",
+            "label": "结果",
+            "type": "status",
+            "options": [
+              "Planned",
+              "Passed",
+              "Retest required"
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "船厂",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "trialNo"
+      },
+      {
+        "name": "AuditLog",
+        "label": "审计日志",
+        "fields": [
+          {
+            "name": "message",
+            "label": "事件",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "level",
+            "label": "级别",
+            "type": "status",
+            "options": [
+              "info",
+              "warn",
+              "error"
+            ]
+          },
+          {
+            "name": "actor",
+            "label": "操作者",
+            "type": "user"
+          },
+          {
+            "name": "source",
+            "label": "来源",
+            "type": "select",
+            "options": [
+              "dock",
+              "repair",
+              "permit",
+              "material",
+              "finding"
+            ]
+          },
+          {
+            "name": "detail",
+            "label": "详情",
+            "type": "richText"
+          },
+          {
+            "name": "tenant",
+            "label": "船厂",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "createdAt",
+            "label": "发生时间",
+            "type": "createdTime"
+          }
+        ],
+        "primaryField": "message",
+        "stateField": "level"
+      }
+    ],
+    "relationships": [
+      {
+        "sourceEntity": "DryDockSlot",
+        "sourceField": "vessel",
+        "targetEntity": "Vessel",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "RepairPackage",
+        "sourceField": "slot",
+        "targetEntity": "DryDockSlot",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "WorkPermit",
+        "sourceField": "package",
+        "targetEntity": "RepairPackage",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "MaterialRequisition",
+        "sourceField": "package",
+        "targetEntity": "RepairPackage",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "InspectionFinding",
+        "sourceField": "package",
+        "targetEntity": "RepairPackage",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "SeaTrial",
+        "sourceField": "vessel",
+        "targetEntity": "Vessel",
+        "type": "relation"
+      }
+    ],
+    "actions": [
+      {
+        "entity": "WorkPermit",
+        "id": "submit_WorkPermit_approval_policy",
+        "label": "作业许可审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_WorkPermit_approval_policy"
+      },
+      {
+        "entity": "MaterialRequisition",
+        "id": "submit_MaterialRequisition_approval_policy",
+        "label": "物料申请审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_MaterialRequisition_approval_policy"
+      },
+      {
+        "entity": "InspectionFinding",
+        "id": "submit_InspectionFinding_approval_policy",
+        "label": "检验缺陷审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_InspectionFinding_approval_policy"
+      }
+    ],
+    "queries": [],
+    "roles": {
+      "defaultRole": "operator",
+      "roles": {
+        "admin": {
+          "label": "管理员",
+          "access": "*"
+        },
+        "manager": {
+          "label": "经理",
+          "entities": {
+            "Vessel": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "DryDockSlot": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "RepairPackage": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "WorkPermit": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "MaterialRequisition": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "InspectionFinding": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "SeaTrial": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "operator": {
+          "label": "业务人员",
+          "entities": {
+            "Vessel": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "DryDockSlot": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "RepairPackage": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "WorkPermit": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "MaterialRequisition": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "InspectionFinding": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "SeaTrial": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "AuditLog": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            }
+          }
+        },
+        "auditor": {
+          "label": "审计员",
+          "entities": {
+            "Vessel": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "DryDockSlot": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "RepairPackage": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "WorkPermit": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "MaterialRequisition": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "InspectionFinding": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "SeaTrial": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "tenant_admin": {
+          "label": "租户管理员",
+          "entities": {
+            "Vessel": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "DryDockSlot": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "RepairPackage": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "WorkPermit": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "MaterialRequisition": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "InspectionFinding": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "SeaTrial": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "super_admin": {
+          "label": "超级管理员",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "Vessel_tenant_scope": {
+          "type": "sharing",
+          "entity": "Vessel",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "DryDockSlot_tenant_scope": {
+          "type": "sharing",
+          "entity": "DryDockSlot",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "RepairPackage_tenant_scope": {
+          "type": "sharing",
+          "entity": "RepairPackage",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "WorkPermit_tenant_scope": {
+          "type": "sharing",
+          "entity": "WorkPermit",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "MaterialRequisition_tenant_scope": {
+          "type": "sharing",
+          "entity": "MaterialRequisition",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "InspectionFinding_tenant_scope": {
+          "type": "sharing",
+          "entity": "InspectionFinding",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "SeaTrial_tenant_scope": {
+          "type": "sharing",
+          "entity": "SeaTrial",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "AuditLog_tenant_scope": {
+          "type": "sharing",
+          "entity": "AuditLog",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        }
+      },
+      "assignment": {
+        "Vessel_assign_current_user": {
+          "type": "assignment",
+          "label": "船舶 owner assignment",
+          "entity": "Vessel",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "owner": "$user.id"
+            }
+          }
+        },
+        "RepairPackage_assign_current_user": {
+          "type": "assignment",
+          "label": "修理工包 owner assignment",
+          "entity": "RepairPackage",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "supervisor": "$user.id"
+            }
+          }
+        },
+        "InspectionFinding_assign_current_user": {
+          "type": "assignment",
+          "label": "检验缺陷 owner assignment",
+          "entity": "InspectionFinding",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "inspector": "$user.id"
+            }
+          }
+        },
+        "AuditLog_assign_current_user": {
+          "type": "assignment",
+          "label": "审计日志 owner assignment",
+          "entity": "AuditLog",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "actor": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {
+        "shipyard-audit-log_admin_visibility": {
+          "type": "visibility",
+          "label": "审计日志 visibility",
+          "roles": [
+            "admin"
+          ],
+          "condition": "user.role == \"admin\"",
+          "effect": {
+            "view": "shipyard-audit-log",
+            "visible": true
+          }
+        }
+      },
+      "approval": {
+        "WorkPermit_approval_policy": {
+          "type": "approval",
+          "label": "作业许可审批规则",
+          "entity": "WorkPermit",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "triggerStates": [
+              "Safety review"
+            ],
+            "approvedState": "Closed"
+          }
+        },
+        "MaterialRequisition_approval_policy": {
+          "type": "approval",
+          "label": "物料申请审批规则",
+          "entity": "MaterialRequisition",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "approvedState": "Approved"
+          }
+        },
+        "InspectionFinding_approval_policy": {
+          "type": "approval",
+          "label": "检验缺陷审批规则",
+          "entity": "InspectionFinding",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status"
+          }
+        }
+      },
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_Vessel_assign_current_user",
+        "label": "船舶 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "Vessel",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "owner": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_RepairPackage_assign_current_user",
+        "label": "修理工包 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "RepairPackage",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "supervisor": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_InspectionFinding_assign_current_user",
+        "label": "检验缺陷 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "InspectionFinding",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "inspector": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_AuditLog_assign_current_user",
+        "label": "审计日志 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "AuditLog",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "actor": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_WorkPermit_approval_policy",
+        "label": "作业许可 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "WorkPermit",
+          "actionId": "submit_WorkPermit_approval_policy",
+          "label": "作业许可 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_WorkPermit_approval_policy",
+            "policyId": "policy_WorkPermit_approval_policy",
+            "requiredApprovals": 1
+          },
+          {
+            "id": "mark_approved",
+            "type": "set_state",
+            "field": "status",
+            "to": "Closed"
+          }
+        ]
+      },
+      {
+        "id": "rule_MaterialRequisition_approval_policy",
+        "label": "物料申请 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "MaterialRequisition",
+          "actionId": "submit_MaterialRequisition_approval_policy",
+          "label": "物料申请 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_MaterialRequisition_approval_policy",
+            "policyId": "policy_MaterialRequisition_approval_policy",
+            "requiredApprovals": 1
+          },
+          {
+            "id": "mark_approved",
+            "type": "set_state",
+            "field": "status",
+            "to": "Approved"
+          }
+        ]
+      },
+      {
+        "id": "rule_InspectionFinding_approval_policy",
+        "label": "检验缺陷 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "InspectionFinding",
+          "actionId": "submit_InspectionFinding_approval_policy",
+          "label": "检验缺陷 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_InspectionFinding_approval_policy",
+            "policyId": "policy_InspectionFinding_approval_policy",
+            "requiredApprovals": 1
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "shipyard-command-center",
+        "type": "CompositeView",
+        "title": "坞修排产中心",
+        "children": [
+          {
+            "inline": {
+              "id": "shipyard-kpi",
+              "type": "StatsGridView",
+              "title": "坞修指标",
+              "entity": "RepairPackage",
+              "columns": 3,
+              "stats": [
+                {
+                  "label": "修理工包",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "wrench"
+                },
+                {
+                  "label": "作业许可",
+                  "entity": "WorkPermit",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "shield-check"
+                },
+                {
+                  "label": "检验缺陷",
+                  "entity": "InspectionFinding",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "alert-triangle"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "shipyard-resource-utilization",
+              "type": "ResourceUtilizationView",
+              "title": "干坞资源利用率",
+              "entity": "DryDockSlot",
+              "summaryFields": [
+                "vessel",
+                "tenant"
+              ],
+              "dateField": "startDate",
+              "dueField": "endDate",
+              "groupField": "dockNo",
+              "sourceField": "vessel",
+              "subjectField": "slotNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "shipyard-approval-center",
+              "type": "ApprovalCenterView",
+              "title": "动火/作业许可审批",
+              "entity": "WorkPermit",
+              "summaryFields": [
+                "package",
+                "tenant"
+              ],
+              "dueField": "validDate",
+              "categoryField": "permitType",
+              "sourceField": "package",
+              "subjectField": "permitNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "shipyard-risk-radar",
+              "type": "RiskRadarView",
+              "title": "检查发现风险",
+              "entity": "InspectionFinding",
+              "summaryFields": [
+                "package",
+                "tenant"
+              ],
+              "priorityField": "severity",
+              "categoryField": "severity",
+              "sourceField": "package",
+              "subjectField": "findingNo",
+              "statusField": "status",
+              "ownerField": "inspector"
+            }
+          },
+          {
+            "inline": {
+              "id": "shipyard-tabs",
+              "type": "TabContainerView",
+              "title": "坞修对象",
+              "tabs": [
+                {
+                  "label": "坞期",
+                  "icon": "calendar",
+                  "inline": {
+                    "id": "dock-slot-list",
+                    "type": "EntityList",
+                    "title": "坞期",
+                    "entity": "DryDockSlot",
+                    "columns": [
+                      "slotNo",
+                      "vessel",
+                      "dockNo",
+                      "startDate",
+                      "endDate",
+                      "status"
+                    ],
+                    "filters": [
+                      "status",
+                      "dockNo"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "工包",
+                  "icon": "wrench",
+                  "inline": {
+                    "id": "repair-package-list",
+                    "type": "EntityList",
+                    "title": "修理工包",
+                    "entity": "RepairPackage",
+                    "columns": [
+                      "packageNo",
+                      "slot",
+                      "discipline",
+                      "supervisor",
+                      "status"
+                    ],
+                    "filters": [
+                      "discipline",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "许可",
+                  "icon": "shield-check",
+                  "inline": {
+                    "id": "permit-list",
+                    "type": "EntityList",
+                    "title": "作业许可",
+                    "entity": "WorkPermit",
+                    "columns": [
+                      "permitNo",
+                      "package",
+                      "permitType",
+                      "validDate",
+                      "status"
+                    ],
+                    "filters": [
+                      "permitType",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "review"
+                    ]
+                  }
+                },
+                {
+                  "label": "物料",
+                  "icon": "package",
+                  "inline": {
+                    "id": "material-list",
+                    "type": "EntityList",
+                    "title": "物料申请",
+                    "entity": "MaterialRequisition",
+                    "columns": [
+                      "requestNo",
+                      "package",
+                      "materialName",
+                      "requiredDate",
+                      "status"
+                    ],
+                    "filters": [
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "dock-slot-calendar",
+        "type": "CalendarView",
+        "title": "坞期日历",
+        "entity": "DryDockSlot",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "titleField": "slotNo",
+        "dateField": "startDate",
+        "endDateField": "endDate",
+        "colorField": "status",
+        "defaultScale": "week"
+      },
+      {
+        "id": "dock-slot-board",
+        "type": "KanbanBoard",
+        "title": "坞期看板",
+        "entity": "DryDockSlot",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "vessel",
+          "dockNo",
+          "endDate"
+        ]
+      },
+      {
+        "id": "repair-package-board",
+        "type": "KanbanBoard",
+        "title": "修理工包看板",
+        "entity": "RepairPackage",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "slot",
+          "discipline",
+          "supervisor"
+        ]
+      },
+      {
+        "id": "permit-board",
+        "type": "KanbanBoard",
+        "title": "作业许可看板",
+        "entity": "WorkPermit",
+        "actions": [
+          "create",
+          "update",
+          "review"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "package",
+          "permitType",
+          "validDate"
+        ]
+      },
+      {
+        "id": "material-requisition-list",
+        "type": "EntityList",
+        "title": "物料申请",
+        "entity": "MaterialRequisition",
+        "columns": [
+          "requestNo",
+          "package",
+          "materialName",
+          "requiredDate",
+          "status"
+        ],
+        "filters": [
+          "status",
+          "requiredDate"
+        ],
+        "actions": [
+          "export",
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "inspection-finding-board",
+        "type": "KanbanBoard",
+        "title": "检验缺陷看板",
+        "entity": "InspectionFinding",
+        "actions": [
+          "create",
+          "update",
+          "review"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "package",
+          "severity",
+          "inspector"
+        ]
+      },
+      {
+        "id": "sea-trial-calendar",
+        "type": "CalendarView",
+        "title": "试航日历",
+        "entity": "SeaTrial",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "titleField": "trialNo",
+        "dateField": "trialDate",
+        "colorField": "result"
+      },
+      {
+        "id": "shipyard-audit-log",
+        "type": "LogView",
+        "title": "审计日志",
+        "entity": "AuditLog",
+        "timestampField": "createdAt",
+        "messageField": "message",
+        "levelField": "level",
+        "sourceField": "source",
+        "userField": "actor",
+        "detailField": "detail"
+      },
+      {
+        "id": "shipyard-agent",
+        "type": "AgentPanel",
+        "title": "坞修排产助手",
+        "suggestions": [
+          {
+            "id": "dock-risk",
+            "title": "识别坞期冲突",
+            "description": "检查重叠坞期、未完成工包和出坞节点风险",
+            "actionLabel": "查看坞期"
+          },
+          {
+            "id": "permit-gap",
+            "title": "补齐安全许可",
+            "description": "汇总动火、受限空间和高处作业许可缺口",
+            "actionLabel": "查看许可"
+          },
+          {
+            "id": "material-shortage",
+            "title": "追踪缺料影响",
+            "description": "按工包、需求日期和缺料状态排序物料申请",
+            "actionLabel": "查看物料"
+          }
+        ]
+      },
+      {
+        "id": "shipyard-drydock-repair--enterprise--record-highlights",
+        "type": "RecordHighlightsView",
+        "title": "Record highlights",
+        "entity": "Vessel",
+        "summaryFields": [
+          "vesselName",
+          "imoNo",
+          "owner",
+          "vesselType"
+        ]
+      },
+      {
+        "id": "shipyard-drydock-repair--enterprise--global-search",
+        "type": "GlobalSearchView",
+        "title": "Global search",
+        "entity": "Vessel",
+        "summaryFields": [
+          "vesselName",
+          "imoNo",
+          "owner",
+          "vesselType"
+        ]
+      },
+      {
+        "id": "shipyard-drydock-repair--enterprise--quick-action-bar",
+        "type": "QuickActionBarView",
+        "title": "Quick actions",
+        "entity": "Vessel",
+        "summaryFields": [
+          "vesselName",
+          "imoNo",
+          "owner",
+          "vesselType"
+        ]
+      },
+      {
+        "id": "shipyard-drydock-repair--enterprise--airecord-summary",
+        "type": "AIRecordSummaryView",
+        "title": "AI record summary",
+        "entity": "Vessel",
+        "summaryFields": [
+          "vesselName",
+          "imoNo",
+          "owner",
+          "vesselType"
+        ]
+      },
+      {
+        "id": "shipyard-drydock-repair--enterprise--approval-panel",
+        "type": "ApprovalPanelView",
+        "title": "Approval panel",
+        "entity": "Vessel",
+        "summaryFields": [
+          "vesselName",
+          "imoNo",
+          "owner",
+          "vesselType"
+        ]
+      },
+      {
+        "id": "shipyard-drydock-repair--enterprise--bulk-edit",
+        "type": "BulkEditView",
+        "title": "Bulk edit",
+        "entity": "Vessel",
+        "summaryFields": [
+          "vesselName",
+          "imoNo",
+          "owner",
+          "vesselType"
+        ]
+      },
+      {
+        "id": "shipyard-drydock-repair--enterprise--import-wizard",
+        "type": "ImportWizardView",
+        "title": "Import wizard",
+        "entity": "Vessel",
+        "summaryFields": [
+          "vesselName",
+          "imoNo",
+          "owner",
+          "vesselType"
+        ]
+      },
+      {
+        "id": "shipyard-drydock-repair--enterprise--process-timeline",
+        "type": "ProcessTimelineView",
+        "title": "Process timeline",
+        "entity": "Vessel",
+        "summaryFields": [
+          "vesselName",
+          "imoNo",
+          "owner",
+          "vesselType"
+        ]
+      },
+      {
+        "id": "shipyard-drydock-repair--enterprise--data-quality",
+        "type": "DataQualityView",
+        "title": "Data quality",
+        "entity": "Vessel",
+        "summaryFields": [
+          "vesselName",
+          "imoNo",
+          "owner",
+          "vesselType"
+        ]
+      },
+      {
+        "id": "shipyard-drydock-repair--enterprise--quick-actions",
+        "type": "QuickActionsView",
+        "title": "Quick actions",
+        "entity": "Vessel",
+        "summaryFields": [
+          "vesselName",
+          "imoNo",
+          "owner",
+          "vesselType"
+        ]
+      },
+      {
+        "id": "vessel-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "船舶管理",
+        "entity": "Vessel",
+        "columns": [
+          "vesselName",
+          "imoNo",
+          "owner",
+          "vesselType",
+          "tenant"
+        ],
+        "search": [
+          "vesselName",
+          "imoNo",
+          "owner",
+          "tenant"
+        ],
+        "filters": [
+          "vesselType"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "inspection-finding-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "检验缺陷管理",
+        "entity": "InspectionFinding",
+        "columns": [
+          "findingNo",
+          "package",
+          "severity",
+          "inspector",
+          "status",
+          "tenant"
+        ],
+        "search": [
+          "findingNo",
+          "tenant"
+        ],
+        "filters": [
+          "severity",
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "sea-trial-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "试航管理",
+        "entity": "SeaTrial",
+        "columns": [
+          "trialNo",
+          "vessel",
+          "trialDate",
+          "trialArea",
+          "result",
+          "tenant"
+        ],
+        "search": [
+          "trialNo",
+          "trialArea",
+          "tenant"
+        ],
+        "filters": [
+          "result"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "坞修排产中心",
+        "view": "shipyard-command-center",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "坞期日历",
+        "view": "dock-slot-calendar",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "坞期看板",
+        "view": "dock-slot-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "修理工包看板",
+        "view": "repair-package-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "作业许可看板",
+        "view": "permit-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "物料申请",
+        "view": "material-requisition-list",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "检验缺陷看板",
+        "view": "inspection-finding-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "试航日历",
+        "view": "sea-trial-calendar",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,526 @@
+{
+  "name": "Private pet-care fit passport",
+  "description": "A Seattle pet-care fit request without claiming real providers, facilities, services, prices, availability or health advice.",
+  "category": "toc-service",
+  "archetype": "toc-brand",
+  "requiredKeywords": [
+    "pet care",
+    "pet boarding",
+    "daycare",
+    "grooming",
+    "care fit",
+    "pet passport"
+  ],
+  "keywords": [
+    "private care request",
+    "temperament",
+    "access needs",
+    "Seattle"
+  ],
+  "prioritySignals": [
+    "pet care website",
+    "pet daycare",
+    "private pet care request"
+  ],
+  "primaryGoals": [
+    "Describe care context",
+    "Collect verification questions",
+    "Document an authorized response"
+  ],
+  "conversionActions": [
+    "Prepare a care-fit request"
+  ],
+  "modulePacks": [
+    "editorial",
+    "story"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "toc-premium-pet-care-booking",
+  "audience": "toc",
+  "app": {
+    "id": "toc_premium_pet_care_booking",
+    "name": "CARE PASSPORT",
+    "subtitle": "Private pet-care fit request · fictional Seattle demonstration",
+    "locale": "en-US",
+    "layout": "top-nav",
+    "theme": "default",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": false
+    },
+    "entities": [
+      {
+        "name": "PetCareFitRequest",
+        "label": "Pet care-fit request",
+        "primaryField": "customerName",
+        "stateField": "status",
+        "fields": [
+          {
+            "name": "customerName",
+            "label": "Contact person",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "phone",
+            "label": "Phone",
+            "type": "phone",
+            "required": true
+          },
+          {
+            "name": "serviceName",
+            "label": "Care context",
+            "type": "select",
+            "required": true,
+            "options": [
+              "Daytime care questions",
+              "Overnight care questions",
+              "Grooming questions",
+              "Medication routine questions",
+              "Open care question"
+            ]
+          },
+          {
+            "name": "preferredDate",
+            "label": "Preferred response date",
+            "type": "date"
+          },
+          {
+            "name": "preferredTime",
+            "label": "Contact window",
+            "type": "select",
+            "options": [
+              "Morning",
+              "Afternoon",
+              "Evening",
+              "Arrange later"
+            ]
+          },
+          {
+            "name": "partySize",
+            "label": "Pets in the household",
+            "type": "number",
+            "min": 1,
+            "max": 12
+          },
+          {
+            "name": "note",
+            "label": "Species, age, temperament, access needs and questions",
+            "type": "richText"
+          },
+          {
+            "name": "ownerId",
+            "label": "Owner",
+            "type": "user",
+            "readOnly": true
+          },
+          {
+            "name": "status",
+            "label": "Status",
+            "type": "status",
+            "options": [
+              {
+                "value": "Awaiting review",
+                "label": "Awaiting review",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Care review started",
+                "label": "Care review started",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 40
+              },
+              {
+                "value": "Response recorded",
+                "label": "Response recorded",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Withdrawn",
+                "label": "Withdrawn",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Awaiting review",
+                "to": "Care review started",
+                "label": "Start care review"
+              },
+              {
+                "from": "Care review started",
+                "to": "Response recorded",
+                "label": "Record response",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Awaiting review",
+                "to": "Withdrawn",
+                "label": "Withdraw request",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Care review started",
+                "to": "Withdrawn",
+                "label": "Withdraw request",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "submittedAt",
+            "label": "Submitted",
+            "type": "createdTime"
+          }
+        ]
+      }
+    ],
+    "relationships": [],
+    "actions": [],
+    "queries": [],
+    "roles": {
+      "defaultRole": "visitor",
+      "roles": {
+        "visitor": {
+          "label": "Visitor",
+          "entities": {
+            "PetCareFitRequest": {
+              "read": false,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "member": {
+          "label": "Pet guardian",
+          "entities": {
+            "PetCareFitRequest": {
+              "read": "record.ownerId == user.id",
+              "create": true,
+              "update": "record.ownerId == user.id",
+              "delete": false,
+              "transitions": [
+                "Withdraw request"
+              ],
+              "fields": {
+                "ownerId": "readonly",
+                "status": "readonly",
+                "submittedAt": "readonly"
+              },
+              "scope": "own",
+              "ownerField": "ownerId"
+            }
+          }
+        },
+        "content_manager": {
+          "label": "Care review desk",
+          "entities": {
+            "PetCareFitRequest": {
+              "read": true,
+              "create": false,
+              "update": true,
+              "delete": false,
+              "transitions": [
+                "Start care review",
+                "Record response",
+                "Withdraw request"
+              ]
+            }
+          }
+        },
+        "admin": {
+          "label": "Administration",
+          "entities": {
+            "PetCareFitRequest": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false,
+              "transitions": [
+                "Start care review",
+                "Record response",
+                "Withdraw request"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "PetCareFitRequest_member_submission": {
+          "type": "sharing",
+          "entity": "PetCareFitRequest",
+          "roles": [
+            "member"
+          ],
+          "actions": [
+            "create"
+          ],
+          "condition": "true"
+        },
+        "PetCareFitRequest_member_owner_scope": {
+          "type": "sharing",
+          "entity": "PetCareFitRequest",
+          "roles": [
+            "member"
+          ],
+          "actions": [
+            "read",
+            "update"
+          ],
+          "condition": "record.ownerId == user.id"
+        }
+      },
+      "assignment": {
+        "PetCareFitRequest_assign_current_user": {
+          "type": "assignment",
+          "label": "Assign signed-in guardian",
+          "entity": "PetCareFitRequest",
+          "roles": [
+            "member"
+          ],
+          "effect": {
+            "set": {
+              "ownerId": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {},
+      "approval": {},
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_PetCareFitRequest_assign_current_user",
+        "label": "Assign signed-in guardian",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "PetCareFitRequest",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "ownerId": "$user.id"
+            }
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "pet-care-passport",
+        "type": "PageSection",
+        "title": "Care passport",
+        "sections": [
+          {
+            "type": "hero",
+            "badge": "FICTIONAL DEMONSTRATION · VERIFY FIRST",
+            "title": "Prepare a care-fit passport before choosing pet care",
+            "subtitle": "CARE PASSPORT is a fictional Seattle identity for private fit requests. No care provider, carer, facility, service, availability, suitability, health advice, vaccination policy, price, review, address, pickup, guarantee or payment method is verified.",
+            "actions": [
+              {
+                "label": "Prepare a private passport",
+                "targetView": "pet-care-fit-request"
+              }
+            ],
+            "style": "light"
+          },
+          {
+            "type": "features",
+            "title": "Four passport stamps for a useful conversation",
+            "subtitle": "Organize observations and questions without diagnosing a pet or promising a service.",
+            "columns": 2,
+            "items": [
+              {
+                "title": "Routine",
+                "description": "Describe feeding, rest and medication routines in your own words.",
+                "icon": "clock"
+              },
+              {
+                "title": "Temperament",
+                "description": "Record declared comfort, triggers and social preferences without a behavioral diagnosis.",
+                "icon": "heart"
+              },
+              {
+                "title": "Access",
+                "description": "Note mobility, communication, handling and environment needs.",
+                "icon": "accessibility"
+              },
+              {
+                "title": "Verification",
+                "description": "Check provider, qualifications, suitability, policies, availability, price and terms separately.",
+                "icon": "shield"
+              }
+            ]
+          },
+          {
+            "type": "process",
+            "title": "What the request actually does",
+            "items": [
+              {
+                "title": "01 · Stamp",
+                "description": "Save private context and a preferred contact window.",
+                "icon": "edit"
+              },
+              {
+                "title": "02 · Review",
+                "description": "An authorized desk may record contact and a response.",
+                "icon": "message"
+              },
+              {
+                "title": "03 · Verify",
+                "description": "Health advice, suitability, provider, place, availability, price and payment stay outside this demonstration.",
+                "icon": "check"
+              }
+            ]
+          },
+          {
+            "type": "cta",
+            "title": "Open a private care passport",
+            "subtitle": "Submitting does not book care, assign a carer, confirm suitability or start payment.",
+            "actions": [
+              {
+                "label": "Open the private request",
+                "targetView": "pet-care-fit-request"
+              }
+            ],
+            "style": "accent"
+          }
+        ]
+      },
+      {
+        "id": "pet-care-fit-request",
+        "type": "EntityForm",
+        "title": "Prepare a pet care-fit request",
+        "description": "The request starts as Awaiting review and stays tied to your account.",
+        "entity": "PetCareFitRequest",
+        "mode": "create",
+        "fields": [
+          "customerName",
+          "phone",
+          "serviceName",
+          "preferredDate",
+          "preferredTime",
+          "partySize",
+          "note"
+        ],
+        "actions": [
+          "create"
+        ],
+        "roles": [
+          "member"
+        ]
+      },
+      {
+        "id": "my-pet-care-fit-requests",
+        "type": "EntityList",
+        "variant": "cards",
+        "title": "My care passports",
+        "authRequired": true,
+        "entity": "PetCareFitRequest",
+        "columns": [
+          "serviceName",
+          "preferredDate",
+          "preferredTime",
+          "partySize",
+          "status",
+          "submittedAt"
+        ],
+        "search": [
+          "serviceName",
+          "note"
+        ],
+        "filters": [
+          "status"
+        ],
+        "where": "record.ownerId == user.id",
+        "actions": []
+      },
+      {
+        "id": "pet-care-review-desk",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "Care review desk",
+        "authRequired": true,
+        "entity": "PetCareFitRequest",
+        "columns": [
+          "customerName",
+          "phone",
+          "serviceName",
+          "preferredDate",
+          "preferredTime",
+          "partySize",
+          "status",
+          "submittedAt"
+        ],
+        "search": [
+          "customerName",
+          "phone",
+          "serviceName"
+        ],
+        "filters": [
+          "status"
+        ],
+        "actions": []
+      }
+    ],
+    "navigation": [
+      {
+        "label": "Care passport",
+        "view": "pet-care-passport",
+        "roles": [
+          "visitor",
+          "member",
+          "content_manager",
+          "admin"
+        ]
+      },
+      {
+        "label": "New request",
+        "view": "pet-care-fit-request",
+        "roles": [
+          "member"
+        ]
+      },
+      {
+        "label": "My passports",
+        "view": "my-pet-care-fit-requests",
+        "roles": [
+          "member",
+          "admin"
+        ]
+      },
+      {
+        "label": "Review desk",
+        "view": "pet-care-review-desk",
+        "roles": [
+          "content_manager",
+          "admin"
+        ]
+      }
+    ]
+  }
+}

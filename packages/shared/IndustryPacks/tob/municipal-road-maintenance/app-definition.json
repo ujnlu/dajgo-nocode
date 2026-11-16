@@ -1,0 +1,2553 @@
+{
+  "name": "市政道路养护",
+  "description": "面向市政道路养护中心、城管协同和承包商队伍的路段资产、巡查路线、病害上报、养护工单、班组排班、物料申请、占道许可、公众投诉和审计日志工作台",
+  "category": "custom",
+  "archetype": "tob-scheduler",
+  "requiredKeywords": [
+    "市政道路",
+    "道路养护",
+    "路段",
+    "坑槽",
+    "占道许可",
+    "road maintenance",
+    "pothole"
+  ],
+  "keywords": [
+    "巡查路线",
+    "路面病害",
+    "沥青",
+    "抢修",
+    "交通导改",
+    "市民投诉",
+    "road segment",
+    "inspection route",
+    "work order",
+    "traffic permit"
+  ],
+  "prioritySignals": [
+    "市政道路",
+    "道路养护",
+    "坑槽修补",
+    "road maintenance",
+    "pothole repair"
+  ],
+  "negativeKeywords": [
+    "公园绿道",
+    "自来水管网",
+    "物业设施",
+    "建筑工地",
+    "物流运输",
+    "矿山车队"
+  ],
+  "primaryGoals": [
+    "manage road districts, road segments, inspection routes, defect reports, work orders, crew shifts, material requests, traffic permits, citizen complaints, and audit logs",
+    "make municipal road defects, repairs, crews, materials, and traffic permits visible to maintenance dispatchers"
+  ],
+  "conversionActions": [
+    "record road defect",
+    "dispatch repair crew",
+    "approve traffic permit"
+  ],
+  "modulePacks": [
+    "proof",
+    "booking"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "municipal-road-maintenance",
+  "audience": "tob",
+  "app": {
+    "id": "municipal_road_maintenance",
+    "name": "市政道路养护",
+    "layout": "sidebar-right",
+    "theme": "minimal",
+    "primaryColor": "#475569",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "RoadDistrict",
+        "label": "养护片区",
+        "fields": [
+          {
+            "name": "districtName",
+            "label": "片区名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "supervisor",
+            "label": "片区负责人",
+            "type": "user"
+          },
+          {
+            "name": "contractor",
+            "label": "承包商",
+            "type": "text"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "districtName"
+      },
+      {
+        "name": "RoadSegment",
+        "label": "路段资产",
+        "fields": [
+          {
+            "name": "segmentName",
+            "label": "路段名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "district",
+            "label": "养护片区",
+            "type": "relation",
+            "relationEntity": "RoadDistrict"
+          },
+          {
+            "name": "roadClass",
+            "label": "道路等级",
+            "type": "select",
+            "options": [
+              "Expressway",
+              "Arterial",
+              "Collector",
+              "Branch"
+            ]
+          },
+          {
+            "name": "lengthKm",
+            "label": "长度公里",
+            "type": "number"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "segmentName"
+      },
+      {
+        "name": "InspectionRoute",
+        "label": "巡查路线",
+        "fields": [
+          {
+            "name": "routeNo",
+            "label": "路线编号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "district",
+            "label": "养护片区",
+            "type": "relation",
+            "relationEntity": "RoadDistrict"
+          },
+          {
+            "name": "inspector",
+            "label": "巡查员",
+            "type": "user"
+          },
+          {
+            "name": "plannedDate",
+            "label": "计划日期",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Planned",
+                "label": "Planned",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "In patrol",
+                "label": "In patrol",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Submitted",
+                "label": "Submitted",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Closed",
+                "label": "Closed",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Missed",
+                "label": "Missed",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Planned",
+                "to": "In patrol",
+                "label": "开始巡查"
+              },
+              {
+                "from": "In patrol",
+                "to": "Submitted",
+                "label": "提交结果"
+              },
+              {
+                "from": "Submitted",
+                "to": "Closed",
+                "label": "复核关闭",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Planned",
+                "to": "Missed",
+                "label": "未巡查",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "In patrol",
+                "to": "Missed",
+                "label": "取消",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Submitted",
+                "to": "Missed",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "routeNo",
+        "stateField": "status"
+      },
+      {
+        "name": "DefectReport",
+        "label": "路面病害",
+        "fields": [
+          {
+            "name": "defectNo",
+            "label": "病害编号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "segment",
+            "label": "路段资产",
+            "type": "relation",
+            "relationEntity": "RoadSegment"
+          },
+          {
+            "name": "defectType",
+            "label": "病害类型",
+            "type": "select",
+            "options": [
+              "Pothole",
+              "Crack",
+              "Subsidence",
+              "Manhole cover",
+              "Guardrail"
+            ]
+          },
+          {
+            "name": "severity",
+            "label": "严重度",
+            "type": "select",
+            "options": [
+              "Low",
+              "Medium",
+              "High",
+              "Emergency"
+            ]
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Reported",
+                "label": "Reported",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Verified",
+                "label": "Verified",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Work ordered",
+                "label": "Work ordered",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Resolved",
+                "label": "Resolved",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Invalid",
+                "label": "Invalid",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Reported",
+                "to": "Verified",
+                "label": "现场核实"
+              },
+              {
+                "from": "Verified",
+                "to": "Work ordered",
+                "label": "生成工单"
+              },
+              {
+                "from": "Work ordered",
+                "to": "Resolved",
+                "label": "病害修复",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Reported",
+                "to": "Invalid",
+                "label": "无效上报",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Verified",
+                "to": "Invalid",
+                "label": "取消",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Work ordered",
+                "to": "Invalid",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "defectNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_DefectReport_approval_policy",
+            "label": "路面病害审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_DefectReport_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "MaintenanceWorkOrder",
+        "label": "养护工单",
+        "fields": [
+          {
+            "name": "workOrderNo",
+            "label": "工单号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "defect",
+            "label": "路面病害",
+            "type": "relation",
+            "relationEntity": "DefectReport"
+          },
+          {
+            "name": "crewLead",
+            "label": "班组长",
+            "type": "user"
+          },
+          {
+            "name": "plannedStart",
+            "label": "计划开工",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Queued",
+                "label": "Queued",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Assigned",
+                "label": "Assigned",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Repairing",
+                "label": "Repairing",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Accepted",
+                "label": "Accepted",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Blocked",
+                "label": "Blocked",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Queued",
+                "to": "Assigned",
+                "label": "派发班组"
+              },
+              {
+                "from": "Assigned",
+                "to": "Repairing",
+                "label": "现场施工"
+              },
+              {
+                "from": "Repairing",
+                "to": "Accepted",
+                "label": "验收通过",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Queued",
+                "to": "Blocked",
+                "label": "施工受阻",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Assigned",
+                "to": "Blocked",
+                "label": "施工受阻",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Repairing",
+                "to": "Blocked",
+                "label": "施工受阻",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "workOrderNo",
+        "stateField": "status"
+      },
+      {
+        "name": "CrewShift",
+        "label": "班组排班",
+        "fields": [
+          {
+            "name": "shiftNo",
+            "label": "班次号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "district",
+            "label": "养护片区",
+            "type": "relation",
+            "relationEntity": "RoadDistrict"
+          },
+          {
+            "name": "crewLead",
+            "label": "班组长",
+            "type": "user"
+          },
+          {
+            "name": "shiftDate",
+            "label": "班次日期",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Draft",
+                "label": "Draft",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Published",
+                "label": "Published",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Checked in",
+                "label": "Checked in",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Completed",
+                "label": "Completed",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "No show",
+                "label": "No show",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Draft",
+                "to": "Published",
+                "label": "发布排班"
+              },
+              {
+                "from": "Published",
+                "to": "Checked in",
+                "label": "班组签到"
+              },
+              {
+                "from": "Checked in",
+                "to": "Completed",
+                "label": "班次完成",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Published",
+                "to": "No show",
+                "label": "未到岗",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Draft",
+                "to": "No show",
+                "label": "取消",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Checked in",
+                "to": "No show",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "shiftNo",
+        "stateField": "status"
+      },
+      {
+        "name": "MaterialRequest",
+        "label": "物料申请",
+        "fields": [
+          {
+            "name": "requestNo",
+            "label": "申请单号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "workOrder",
+            "label": "养护工单",
+            "type": "relation",
+            "relationEntity": "MaintenanceWorkOrder"
+          },
+          {
+            "name": "materialType",
+            "label": "物料类型",
+            "type": "select",
+            "options": [
+              "Asphalt",
+              "Concrete",
+              "Guardrail",
+              "Manhole cover",
+              "Paint"
+            ]
+          },
+          {
+            "name": "quantity",
+            "label": "数量",
+            "type": "number"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Requested",
+                "label": "Requested",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Approved",
+                "label": "Approved",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Issued",
+                "label": "Issued",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Shortage",
+                "label": "Shortage",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Requested",
+                "to": "Approved",
+                "label": "审批物料"
+              },
+              {
+                "from": "Approved",
+                "to": "Issued",
+                "label": "发料出库",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Requested",
+                "to": "Shortage",
+                "label": "库存不足",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Approved",
+                "to": "Shortage",
+                "label": "库存不足",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "requestNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_MaterialRequest_approval_policy",
+            "label": "物料申请审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_MaterialRequest_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "TrafficPermit",
+        "label": "占道许可",
+        "fields": [
+          {
+            "name": "permitNo",
+            "label": "许可编号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "workOrder",
+            "label": "养护工单",
+            "type": "relation",
+            "relationEntity": "MaintenanceWorkOrder"
+          },
+          {
+            "name": "laneClosure",
+            "label": "占用车道",
+            "type": "text"
+          },
+          {
+            "name": "validFrom",
+            "label": "开始时间",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Draft",
+                "label": "Draft",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Submitted",
+                "label": "Submitted",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Approved",
+                "label": "Approved",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Rejected",
+                "label": "Rejected",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Draft",
+                "to": "Submitted",
+                "label": "提交交管"
+              },
+              {
+                "from": "Submitted",
+                "to": "Approved",
+                "label": "许可通过",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Submitted",
+                "to": "Rejected",
+                "label": "许可驳回",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Rejected",
+                "to": "Draft",
+                "label": "重新打开到Draft"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "permitNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_TrafficPermit_approval_policy",
+            "label": "占道许可审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_TrafficPermit_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "CitizenComplaint",
+        "label": "公众投诉",
+        "fields": [
+          {
+            "name": "caseNo",
+            "label": "投诉编号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "segment",
+            "label": "路段资产",
+            "type": "relation",
+            "relationEntity": "RoadSegment"
+          },
+          {
+            "name": "complaintType",
+            "label": "投诉类型",
+            "type": "select",
+            "options": [
+              "Pothole",
+              "Noise",
+              "Dust",
+              "Closure",
+              "Flooding"
+            ]
+          },
+          {
+            "name": "owner",
+            "label": "负责人",
+            "type": "user"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "New",
+                "label": "New",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Investigating",
+                "label": "Investigating",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Responded",
+                "label": "Responded",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Closed",
+                "label": "Closed",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Escalated",
+                "label": "Escalated",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "New",
+                "to": "Investigating",
+                "label": "开始核查"
+              },
+              {
+                "from": "Investigating",
+                "to": "Responded",
+                "label": "回复市民"
+              },
+              {
+                "from": "Responded",
+                "to": "Closed",
+                "label": "办结关闭",
+                "terminalType": "completed"
+              },
+              {
+                "from": "New",
+                "to": "Escalated",
+                "label": "升级督办",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Investigating",
+                "to": "Escalated",
+                "label": "升级督办",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Responded",
+                "to": "Escalated",
+                "label": "升级督办",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "caseNo",
+        "stateField": "status"
+      },
+      {
+        "name": "AuditLog",
+        "label": "审计日志",
+        "fields": [
+          {
+            "name": "message",
+            "label": "事件",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "level",
+            "label": "级别",
+            "type": "status",
+            "options": [
+              "info",
+              "warn",
+              "error"
+            ]
+          },
+          {
+            "name": "actor",
+            "label": "操作者",
+            "type": "user"
+          },
+          {
+            "name": "source",
+            "label": "来源",
+            "type": "select",
+            "options": [
+              "inspection",
+              "defect",
+              "work-order",
+              "crew",
+              "material",
+              "permit",
+              "complaint"
+            ]
+          },
+          {
+            "name": "detail",
+            "label": "详情",
+            "type": "richText"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "createdAt",
+            "label": "发生时间",
+            "type": "createdTime"
+          }
+        ],
+        "primaryField": "message",
+        "stateField": "level"
+      }
+    ],
+    "relationships": [
+      {
+        "sourceEntity": "RoadSegment",
+        "sourceField": "district",
+        "targetEntity": "RoadDistrict",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "InspectionRoute",
+        "sourceField": "district",
+        "targetEntity": "RoadDistrict",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "DefectReport",
+        "sourceField": "segment",
+        "targetEntity": "RoadSegment",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "MaintenanceWorkOrder",
+        "sourceField": "defect",
+        "targetEntity": "DefectReport",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "CrewShift",
+        "sourceField": "district",
+        "targetEntity": "RoadDistrict",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "MaterialRequest",
+        "sourceField": "workOrder",
+        "targetEntity": "MaintenanceWorkOrder",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "TrafficPermit",
+        "sourceField": "workOrder",
+        "targetEntity": "MaintenanceWorkOrder",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "CitizenComplaint",
+        "sourceField": "segment",
+        "targetEntity": "RoadSegment",
+        "type": "relation"
+      }
+    ],
+    "actions": [
+      {
+        "entity": "DefectReport",
+        "id": "submit_DefectReport_approval_policy",
+        "label": "路面病害审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_DefectReport_approval_policy"
+      },
+      {
+        "entity": "MaterialRequest",
+        "id": "submit_MaterialRequest_approval_policy",
+        "label": "物料申请审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_MaterialRequest_approval_policy"
+      },
+      {
+        "entity": "TrafficPermit",
+        "id": "submit_TrafficPermit_approval_policy",
+        "label": "占道许可审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_TrafficPermit_approval_policy"
+      }
+    ],
+    "queries": [],
+    "roles": {
+      "defaultRole": "operator",
+      "roles": {
+        "admin": {
+          "label": "管理员",
+          "access": "*"
+        },
+        "manager": {
+          "label": "经理",
+          "entities": {
+            "RoadDistrict": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "RoadSegment": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "InspectionRoute": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "DefectReport": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "MaintenanceWorkOrder": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "CrewShift": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "MaterialRequest": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "TrafficPermit": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "CitizenComplaint": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "operator": {
+          "label": "业务人员",
+          "entities": {
+            "RoadDistrict": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "RoadSegment": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "InspectionRoute": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "DefectReport": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "MaintenanceWorkOrder": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "CrewShift": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "MaterialRequest": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "TrafficPermit": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "CitizenComplaint": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "AuditLog": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            }
+          }
+        },
+        "auditor": {
+          "label": "审计员",
+          "entities": {
+            "RoadDistrict": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "RoadSegment": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "InspectionRoute": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "DefectReport": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "MaintenanceWorkOrder": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "CrewShift": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "MaterialRequest": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "TrafficPermit": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "CitizenComplaint": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "tenant_admin": {
+          "label": "租户管理员",
+          "entities": {
+            "RoadDistrict": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "RoadSegment": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "InspectionRoute": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "DefectReport": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "MaintenanceWorkOrder": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "CrewShift": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "MaterialRequest": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "TrafficPermit": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "CitizenComplaint": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "super_admin": {
+          "label": "超级管理员",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "RoadDistrict_tenant_scope": {
+          "type": "sharing",
+          "entity": "RoadDistrict",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "RoadSegment_tenant_scope": {
+          "type": "sharing",
+          "entity": "RoadSegment",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "InspectionRoute_tenant_scope": {
+          "type": "sharing",
+          "entity": "InspectionRoute",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "DefectReport_tenant_scope": {
+          "type": "sharing",
+          "entity": "DefectReport",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "MaintenanceWorkOrder_tenant_scope": {
+          "type": "sharing",
+          "entity": "MaintenanceWorkOrder",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "CrewShift_tenant_scope": {
+          "type": "sharing",
+          "entity": "CrewShift",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "MaterialRequest_tenant_scope": {
+          "type": "sharing",
+          "entity": "MaterialRequest",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "TrafficPermit_tenant_scope": {
+          "type": "sharing",
+          "entity": "TrafficPermit",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "CitizenComplaint_tenant_scope": {
+          "type": "sharing",
+          "entity": "CitizenComplaint",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "AuditLog_tenant_scope": {
+          "type": "sharing",
+          "entity": "AuditLog",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        }
+      },
+      "assignment": {
+        "RoadDistrict_assign_current_user": {
+          "type": "assignment",
+          "label": "养护片区 owner assignment",
+          "entity": "RoadDistrict",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "supervisor": "$user.id"
+            }
+          }
+        },
+        "InspectionRoute_assign_current_user": {
+          "type": "assignment",
+          "label": "巡查路线 owner assignment",
+          "entity": "InspectionRoute",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "inspector": "$user.id"
+            }
+          }
+        },
+        "MaintenanceWorkOrder_assign_current_user": {
+          "type": "assignment",
+          "label": "养护工单 owner assignment",
+          "entity": "MaintenanceWorkOrder",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "crewLead": "$user.id"
+            }
+          }
+        },
+        "CrewShift_assign_current_user": {
+          "type": "assignment",
+          "label": "班组排班 owner assignment",
+          "entity": "CrewShift",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "crewLead": "$user.id"
+            }
+          }
+        },
+        "CitizenComplaint_assign_current_user": {
+          "type": "assignment",
+          "label": "公众投诉 owner assignment",
+          "entity": "CitizenComplaint",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "owner": "$user.id"
+            }
+          }
+        },
+        "AuditLog_assign_current_user": {
+          "type": "assignment",
+          "label": "审计日志 owner assignment",
+          "entity": "AuditLog",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "actor": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {
+        "road-audit-log_admin_visibility": {
+          "type": "visibility",
+          "label": "审计日志 visibility",
+          "roles": [
+            "admin"
+          ],
+          "condition": "user.role == \"admin\"",
+          "effect": {
+            "view": "road-audit-log",
+            "visible": true
+          }
+        }
+      },
+      "approval": {
+        "DefectReport_approval_policy": {
+          "type": "approval",
+          "label": "路面病害审批规则",
+          "entity": "DefectReport",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status"
+          }
+        },
+        "MaterialRequest_approval_policy": {
+          "type": "approval",
+          "label": "物料申请审批规则",
+          "entity": "MaterialRequest",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "approvedState": "Approved"
+          }
+        },
+        "TrafficPermit_approval_policy": {
+          "type": "approval",
+          "label": "占道许可审批规则",
+          "entity": "TrafficPermit",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "triggerStates": [
+              "Submitted"
+            ],
+            "approvedState": "Approved"
+          }
+        }
+      },
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_RoadDistrict_assign_current_user",
+        "label": "养护片区 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "RoadDistrict",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "supervisor": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_InspectionRoute_assign_current_user",
+        "label": "巡查路线 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "InspectionRoute",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "inspector": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_MaintenanceWorkOrder_assign_current_user",
+        "label": "养护工单 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "MaintenanceWorkOrder",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "crewLead": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_CrewShift_assign_current_user",
+        "label": "班组排班 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "CrewShift",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "crewLead": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_CitizenComplaint_assign_current_user",
+        "label": "公众投诉 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "CitizenComplaint",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "owner": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_AuditLog_assign_current_user",
+        "label": "审计日志 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "AuditLog",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "actor": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_DefectReport_approval_policy",
+        "label": "路面病害 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "DefectReport",
+          "actionId": "submit_DefectReport_approval_policy",
+          "label": "路面病害 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_DefectReport_approval_policy",
+            "policyId": "policy_DefectReport_approval_policy",
+            "requiredApprovals": 1
+          }
+        ]
+      },
+      {
+        "id": "rule_MaterialRequest_approval_policy",
+        "label": "物料申请 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "MaterialRequest",
+          "actionId": "submit_MaterialRequest_approval_policy",
+          "label": "物料申请 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_MaterialRequest_approval_policy",
+            "policyId": "policy_MaterialRequest_approval_policy",
+            "requiredApprovals": 1
+          },
+          {
+            "id": "mark_approved",
+            "type": "set_state",
+            "field": "status",
+            "to": "Approved"
+          }
+        ]
+      },
+      {
+        "id": "rule_TrafficPermit_approval_policy",
+        "label": "占道许可 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "TrafficPermit",
+          "actionId": "submit_TrafficPermit_approval_policy",
+          "label": "占道许可 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_TrafficPermit_approval_policy",
+            "policyId": "policy_TrafficPermit_approval_policy",
+            "requiredApprovals": 1
+          },
+          {
+            "id": "mark_approved",
+            "type": "set_state",
+            "field": "status",
+            "to": "Approved"
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "road-command-center",
+        "type": "CompositeView",
+        "title": "道路养护指挥台",
+        "children": [
+          {
+            "inline": {
+              "id": "road-kpi",
+              "type": "StatsGridView",
+              "title": "养护指标",
+              "entity": "DefectReport",
+              "columns": 3,
+              "stats": [
+                {
+                  "label": "病害",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "construction"
+                },
+                {
+                  "label": "工单",
+                  "entity": "MaintenanceWorkOrder",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "clipboard-check"
+                },
+                {
+                  "label": "投诉",
+                  "entity": "CitizenComplaint",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "message-square-warning"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "road-task-triage",
+              "type": "TaskTriageView",
+              "title": "道路缺陷分流",
+              "entity": "DefectReport",
+              "summaryFields": [
+                "segment",
+                "tenant"
+              ],
+              "priorityField": "severity",
+              "groupField": "segment",
+              "categoryField": "defectType",
+              "subjectField": "defectNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "road-shift-scheduler",
+              "type": "ShiftSchedulerView",
+              "title": "养护班组排班",
+              "entity": "CrewShift",
+              "summaryFields": [
+                "district",
+                "tenant"
+              ],
+              "dueField": "shiftDate",
+              "groupField": "district",
+              "subjectField": "shiftNo",
+              "statusField": "status",
+              "ownerField": "crewLead"
+            }
+          },
+          {
+            "inline": {
+              "id": "road-approval-center",
+              "type": "ApprovalCenterView",
+              "title": "占道许可审批",
+              "entity": "TrafficPermit",
+              "summaryFields": [
+                "workOrder",
+                "tenant"
+              ],
+              "dueField": "validFrom",
+              "categoryField": "laneClosure",
+              "sourceField": "workOrder",
+              "subjectField": "permitNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "road-tabs",
+              "type": "TabContainerView",
+              "title": "养护对象",
+              "tabs": [
+                {
+                  "label": "病害",
+                  "icon": "construction",
+                  "inline": {
+                    "id": "defect-list",
+                    "type": "EntityList",
+                    "title": "路面病害",
+                    "entity": "DefectReport",
+                    "columns": [
+                      "defectNo",
+                      "segment",
+                      "defectType",
+                      "severity",
+                      "status"
+                    ],
+                    "filters": [
+                      "defectType",
+                      "severity",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "review"
+                    ]
+                  }
+                },
+                {
+                  "label": "工单",
+                  "icon": "clipboard-check",
+                  "inline": {
+                    "id": "work-order-list",
+                    "type": "EntityList",
+                    "title": "养护工单",
+                    "entity": "MaintenanceWorkOrder",
+                    "columns": [
+                      "workOrderNo",
+                      "defect",
+                      "crewLead",
+                      "plannedStart",
+                      "status"
+                    ],
+                    "filters": [
+                      "crewLead",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "班组",
+                  "icon": "users",
+                  "inline": {
+                    "id": "crew-shift-list",
+                    "type": "EntityList",
+                    "title": "班组排班",
+                    "entity": "CrewShift",
+                    "columns": [
+                      "shiftNo",
+                      "district",
+                      "crewLead",
+                      "shiftDate",
+                      "status"
+                    ],
+                    "filters": [
+                      "district",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "物料",
+                  "icon": "package",
+                  "inline": {
+                    "id": "material-request-list",
+                    "type": "EntityList",
+                    "title": "物料申请",
+                    "entity": "MaterialRequest",
+                    "columns": [
+                      "requestNo",
+                      "workOrder",
+                      "materialType",
+                      "quantity",
+                      "status"
+                    ],
+                    "filters": [
+                      "materialType",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "占道",
+                  "icon": "traffic-cone",
+                  "inline": {
+                    "id": "traffic-permit-list",
+                    "type": "EntityList",
+                    "title": "占道许可",
+                    "entity": "TrafficPermit",
+                    "columns": [
+                      "permitNo",
+                      "workOrder",
+                      "laneClosure",
+                      "validFrom",
+                      "status"
+                    ],
+                    "filters": [
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "review"
+                    ]
+                  }
+                },
+                {
+                  "label": "投诉",
+                  "icon": "message-square-warning",
+                  "inline": {
+                    "id": "complaint-list",
+                    "type": "EntityList",
+                    "title": "公众投诉",
+                    "entity": "CitizenComplaint",
+                    "columns": [
+                      "caseNo",
+                      "segment",
+                      "complaintType",
+                      "owner",
+                      "status"
+                    ],
+                    "filters": [
+                      "complaintType",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "road-segment-list",
+        "type": "EntityList",
+        "title": "路段资产",
+        "entity": "RoadSegment",
+        "columns": [
+          "segmentName",
+          "district",
+          "roadClass",
+          "lengthKm"
+        ],
+        "filters": [
+          "district",
+          "roadClass"
+        ],
+        "actions": [
+          "export",
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "inspection-route-calendar",
+        "type": "CalendarView",
+        "title": "巡查日历",
+        "entity": "InspectionRoute",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "titleField": "routeNo",
+        "dateField": "plannedDate",
+        "colorField": "status"
+      },
+      {
+        "id": "defect-report-board",
+        "type": "KanbanBoard",
+        "title": "路面病害看板",
+        "entity": "DefectReport",
+        "actions": [
+          "create",
+          "update",
+          "review"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "segment",
+          "defectType",
+          "severity"
+        ]
+      },
+      {
+        "id": "work-order-board",
+        "type": "KanbanBoard",
+        "title": "养护工单看板",
+        "entity": "MaintenanceWorkOrder",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "defect",
+          "crewLead",
+          "plannedStart"
+        ]
+      },
+      {
+        "id": "crew-shift-calendar",
+        "type": "CalendarView",
+        "title": "班组排班日历",
+        "entity": "CrewShift",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "titleField": "shiftNo",
+        "dateField": "shiftDate",
+        "colorField": "status"
+      },
+      {
+        "id": "material-request-board",
+        "type": "KanbanBoard",
+        "title": "物料申请看板",
+        "entity": "MaterialRequest",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "workOrder",
+          "materialType",
+          "quantity"
+        ]
+      },
+      {
+        "id": "traffic-permit-board",
+        "type": "KanbanBoard",
+        "title": "占道许可看板",
+        "entity": "TrafficPermit",
+        "actions": [
+          "create",
+          "update",
+          "review"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "workOrder",
+          "laneClosure",
+          "validFrom"
+        ]
+      },
+      {
+        "id": "citizen-complaint-board",
+        "type": "KanbanBoard",
+        "title": "公众投诉看板",
+        "entity": "CitizenComplaint",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "segment",
+          "complaintType",
+          "owner"
+        ]
+      },
+      {
+        "id": "road-audit-log",
+        "type": "LogView",
+        "title": "审计日志",
+        "entity": "AuditLog",
+        "timestampField": "createdAt",
+        "messageField": "message",
+        "levelField": "level",
+        "sourceField": "source",
+        "userField": "actor",
+        "detailField": "detail"
+      },
+      {
+        "id": "road-agent",
+        "type": "AgentPanel",
+        "title": "道路养护助手",
+        "suggestions": [
+          {
+            "id": "repair-priority",
+            "title": "排序抢修工单",
+            "description": "按严重度、投诉关联和占道许可状态生成今日优先级",
+            "actionLabel": "查看工单"
+          },
+          {
+            "id": "material-gap",
+            "title": "核对物料缺口",
+            "description": "汇总沥青、井盖、护栏和标线材料申请缺口",
+            "actionLabel": "查看物料"
+          }
+        ]
+      },
+      {
+        "id": "municipal-road-maintenance--enterprise--record-highlights",
+        "type": "RecordHighlightsView",
+        "title": "Record highlights",
+        "entity": "RoadDistrict",
+        "summaryFields": [
+          "districtName",
+          "supervisor",
+          "contractor",
+          "tenant"
+        ]
+      },
+      {
+        "id": "municipal-road-maintenance--enterprise--global-search",
+        "type": "GlobalSearchView",
+        "title": "Global search",
+        "entity": "RoadDistrict",
+        "summaryFields": [
+          "districtName",
+          "supervisor",
+          "contractor",
+          "tenant"
+        ]
+      },
+      {
+        "id": "municipal-road-maintenance--enterprise--quick-action-bar",
+        "type": "QuickActionBarView",
+        "title": "Quick actions",
+        "entity": "RoadDistrict",
+        "summaryFields": [
+          "districtName",
+          "supervisor",
+          "contractor",
+          "tenant"
+        ]
+      },
+      {
+        "id": "municipal-road-maintenance--enterprise--airecord-summary",
+        "type": "AIRecordSummaryView",
+        "title": "AI record summary",
+        "entity": "RoadDistrict",
+        "summaryFields": [
+          "districtName",
+          "supervisor",
+          "contractor",
+          "tenant"
+        ]
+      },
+      {
+        "id": "municipal-road-maintenance--enterprise--approval-panel",
+        "type": "ApprovalPanelView",
+        "title": "Approval panel",
+        "entity": "RoadDistrict",
+        "summaryFields": [
+          "districtName",
+          "supervisor",
+          "contractor",
+          "tenant"
+        ]
+      },
+      {
+        "id": "municipal-road-maintenance--enterprise--bulk-edit",
+        "type": "BulkEditView",
+        "title": "Bulk edit",
+        "entity": "RoadDistrict",
+        "summaryFields": [
+          "districtName",
+          "supervisor",
+          "contractor",
+          "tenant"
+        ]
+      },
+      {
+        "id": "municipal-road-maintenance--enterprise--import-wizard",
+        "type": "ImportWizardView",
+        "title": "Import wizard",
+        "entity": "RoadDistrict",
+        "summaryFields": [
+          "districtName",
+          "supervisor",
+          "contractor",
+          "tenant"
+        ]
+      },
+      {
+        "id": "municipal-road-maintenance--enterprise--process-timeline",
+        "type": "ProcessTimelineView",
+        "title": "Process timeline",
+        "entity": "RoadDistrict",
+        "summaryFields": [
+          "districtName",
+          "supervisor",
+          "contractor",
+          "tenant"
+        ]
+      },
+      {
+        "id": "municipal-road-maintenance--enterprise--data-quality",
+        "type": "DataQualityView",
+        "title": "Data quality",
+        "entity": "RoadDistrict",
+        "summaryFields": [
+          "districtName",
+          "supervisor",
+          "contractor",
+          "tenant"
+        ]
+      },
+      {
+        "id": "municipal-road-maintenance--enterprise--quick-actions",
+        "type": "QuickActionsView",
+        "title": "Quick actions",
+        "entity": "RoadDistrict",
+        "summaryFields": [
+          "districtName",
+          "supervisor",
+          "contractor",
+          "tenant"
+        ]
+      },
+      {
+        "id": "road-district-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "养护片区管理",
+        "entity": "RoadDistrict",
+        "columns": [
+          "districtName",
+          "supervisor",
+          "contractor",
+          "tenant"
+        ],
+        "search": [
+          "districtName",
+          "contractor",
+          "tenant"
+        ],
+        "filters": [],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "inspection-route-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "巡查路线管理",
+        "entity": "InspectionRoute",
+        "columns": [
+          "routeNo",
+          "district",
+          "inspector",
+          "plannedDate",
+          "status",
+          "tenant"
+        ],
+        "search": [
+          "routeNo",
+          "tenant"
+        ],
+        "filters": [
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "道路养护指挥台",
+        "view": "road-command-center",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "路段资产",
+        "view": "road-segment-list",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "巡查日历",
+        "view": "inspection-route-calendar",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "路面病害看板",
+        "view": "defect-report-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "养护工单看板",
+        "view": "work-order-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "班组排班日历",
+        "view": "crew-shift-calendar",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "物料申请看板",
+        "view": "material-request-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "占道许可看板",
+        "view": "traffic-permit-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      }
+    ]
+  }
+}

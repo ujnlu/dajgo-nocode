@@ -1,0 +1,2652 @@
+{
+  "name": "临床试验中心运营",
+  "description": "面向临床研究中心、SMO 和研究者团队的方案、中心、受试者、访视排程、试验药物、AE 安全事件、监查 query、实验室结果和审计日志工作台",
+  "category": "custom",
+  "archetype": "tob-scheduler",
+  "requiredKeywords": [
+    "临床试验",
+    "受试者",
+    "访视",
+    "试验药物",
+    "AE",
+    "clinical trial",
+    "trial site",
+    "participant visit"
+  ],
+  "keywords": [
+    "研究方案",
+    "入组",
+    "筛选失败",
+    "SAE",
+    "EDC query",
+    "监查",
+    "中心访视",
+    "study protocol",
+    "randomization",
+    "drug kit",
+    "adverse event",
+    "monitoring query"
+  ],
+  "prioritySignals": [
+    "临床试验",
+    "受试者访视",
+    "试验药物",
+    "clinical trial",
+    "site operations"
+  ],
+  "negativeKeywords": [
+    "医疗诊所",
+    "门诊预约",
+    "住院手术",
+    "LIMS",
+    "药品 GMP",
+    "宠物医院"
+  ],
+  "primaryGoals": [
+    "manage sponsors, study protocols, trial sites, participants, visit schedules, drug kits, adverse events, monitoring queries, lab results, and audit logs",
+    "make clinical trial site execution visible from enrollment through monitoring closure"
+  ],
+  "conversionActions": [
+    "screen participant",
+    "schedule visit",
+    "resolve monitoring query"
+  ],
+  "modulePacks": [
+    "proof",
+    "booking"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "clinical-trial-site-operations",
+  "audience": "tob",
+  "app": {
+    "id": "clinical_trial_site_operations",
+    "name": "临床试验中心运营",
+    "layout": "sidebar-left",
+    "theme": "minimal",
+    "primaryColor": "#0284c7",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "Sponsor",
+        "label": "申办方",
+        "fields": [
+          {
+            "name": "name",
+            "label": "申办方名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "contact",
+            "label": "项目联系人",
+            "type": "text"
+          },
+          {
+            "name": "owner",
+            "label": "中心负责人",
+            "type": "user"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "name"
+      },
+      {
+        "name": "StudyProtocol",
+        "label": "研究方案",
+        "fields": [
+          {
+            "name": "protocolNo",
+            "label": "方案编号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "sponsor",
+            "label": "申办方",
+            "type": "relation",
+            "relationEntity": "Sponsor"
+          },
+          {
+            "name": "phase",
+            "label": "分期",
+            "type": "select",
+            "options": [
+              {
+                "value": "Phase I",
+                "label": "I 期"
+              },
+              {
+                "value": "Phase II",
+                "label": "II 期"
+              },
+              {
+                "value": "Phase III",
+                "label": "III 期"
+              },
+              {
+                "value": "Phase IV",
+                "label": "IV 期"
+              }
+            ]
+          },
+          {
+            "name": "indication",
+            "label": "适应症",
+            "type": "text"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "protocolNo"
+      },
+      {
+        "name": "TrialSite",
+        "label": "研究中心",
+        "fields": [
+          {
+            "name": "siteName",
+            "label": "中心名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "protocol",
+            "label": "研究方案",
+            "type": "relation",
+            "relationEntity": "StudyProtocol"
+          },
+          {
+            "name": "principalInvestigator",
+            "label": "PI",
+            "type": "user"
+          },
+          {
+            "name": "siteStatus",
+            "label": "中心状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Startup",
+                "label": "启动中",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Recruiting",
+                "label": "招募中",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Active",
+                "label": "进行中",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 60
+              },
+              {
+                "value": "Closed",
+                "label": "已关闭",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Startup",
+                "to": "Recruiting",
+                "label": "启动招募"
+              },
+              {
+                "from": "Recruiting",
+                "to": "Active",
+                "label": "进入执行"
+              },
+              {
+                "from": "Active",
+                "to": "Closed",
+                "label": "中心关闭",
+                "terminalType": "completed"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "siteName",
+        "stateField": "siteStatus"
+      },
+      {
+        "name": "Participant",
+        "label": "受试者",
+        "fields": [
+          {
+            "name": "subjectNo",
+            "label": "受试者编号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "site",
+            "label": "研究中心",
+            "type": "relation",
+            "relationEntity": "TrialSite"
+          },
+          {
+            "name": "cohort",
+            "label": "队列",
+            "type": "select",
+            "options": [
+              {
+                "value": "A",
+                "label": "A 组"
+              },
+              {
+                "value": "B",
+                "label": "B 组"
+              },
+              {
+                "value": "C",
+                "label": "C 组"
+              },
+              {
+                "value": "Dose escalation",
+                "label": "剂量递增组"
+              }
+            ]
+          },
+          {
+            "name": "enrolledAt",
+            "label": "入组日期",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Pre-screening",
+                "label": "预筛选",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Screening",
+                "label": "筛选中",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Randomized",
+                "label": "已随机",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Completed",
+                "label": "已完成",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Withdrawn",
+                "label": "已退出",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Pre-screening",
+                "to": "Screening",
+                "label": "进入筛选"
+              },
+              {
+                "from": "Screening",
+                "to": "Randomized",
+                "label": "随机入组"
+              },
+              {
+                "from": "Randomized",
+                "to": "Completed",
+                "label": "完成试验",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Screening",
+                "to": "Withdrawn",
+                "label": "退出试验",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Randomized",
+                "to": "Withdrawn",
+                "label": "退出试验",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Pre-screening",
+                "to": "Withdrawn",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "subjectNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_Participant_approval_policy",
+            "label": "受试者审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_Participant_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "VisitSchedule",
+        "label": "访视排程",
+        "fields": [
+          {
+            "name": "visitNo",
+            "label": "访视编号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "participant",
+            "label": "受试者",
+            "type": "relation",
+            "relationEntity": "Participant"
+          },
+          {
+            "name": "visitType",
+            "label": "访视类型",
+            "type": "select",
+            "options": [
+              {
+                "value": "Screening",
+                "label": "筛选访视"
+              },
+              {
+                "value": "Baseline",
+                "label": "基线访视"
+              },
+              {
+                "value": "Treatment",
+                "label": "治疗访视"
+              },
+              {
+                "value": "Follow-up",
+                "label": "随访"
+              },
+              {
+                "value": "Unscheduled",
+                "label": "非计划访视"
+              }
+            ]
+          },
+          {
+            "name": "plannedDate",
+            "label": "计划日期",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Planned",
+                "label": "已计划",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Confirmed",
+                "label": "已确认",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Completed",
+                "label": "已完成",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Missed",
+                "label": "已错过",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Planned",
+                "to": "Confirmed",
+                "label": "确认访视"
+              },
+              {
+                "from": "Confirmed",
+                "to": "Completed",
+                "label": "完成访视",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Planned",
+                "to": "Missed",
+                "label": "访视缺失",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Confirmed",
+                "to": "Missed",
+                "label": "访视缺失",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "visitNo",
+        "stateField": "status"
+      },
+      {
+        "name": "DrugKit",
+        "label": "试验药物",
+        "fields": [
+          {
+            "name": "kitNo",
+            "label": "药物包号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "protocol",
+            "label": "研究方案",
+            "type": "relation",
+            "relationEntity": "StudyProtocol"
+          },
+          {
+            "name": "participant",
+            "label": "受试者",
+            "type": "relation",
+            "relationEntity": "Participant"
+          },
+          {
+            "name": "expiryDate",
+            "label": "有效期",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Available",
+                "label": "可用",
+                "color": "green",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Assigned",
+                "label": "已分配",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Dispensed",
+                "label": "已发放",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Returned",
+                "label": "已退回",
+                "color": "gray",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Quarantined",
+                "label": "已隔离",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Available",
+                "to": "Assigned",
+                "label": "分配药物"
+              },
+              {
+                "from": "Assigned",
+                "to": "Dispensed",
+                "label": "发药"
+              },
+              {
+                "from": "Dispensed",
+                "to": "Returned",
+                "label": "回收药物",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Available",
+                "to": "Quarantined",
+                "label": "隔离药物",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Assigned",
+                "to": "Quarantined",
+                "label": "隔离药物",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Dispensed",
+                "to": "Quarantined",
+                "label": "隔离药物",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Assigned",
+                "to": "Available",
+                "label": "流转到Available"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "kitNo",
+        "stateField": "status"
+      },
+      {
+        "name": "AdverseEvent",
+        "label": "AE 安全事件",
+        "fields": [
+          {
+            "name": "eventNo",
+            "label": "事件编号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "participant",
+            "label": "受试者",
+            "type": "relation",
+            "relationEntity": "Participant"
+          },
+          {
+            "name": "severity",
+            "label": "严重度",
+            "type": "status",
+            "options": [
+              {
+                "value": "Mild",
+                "label": "轻度"
+              },
+              {
+                "value": "Moderate",
+                "label": "中度"
+              },
+              {
+                "value": "Severe",
+                "label": "重度"
+              },
+              {
+                "value": "Life-threatening",
+                "label": "危及生命"
+              }
+            ]
+          },
+          {
+            "name": "reportedAt",
+            "label": "报告时间",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Draft",
+                "label": "草稿",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Medical review",
+                "label": "医学审核",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Reported",
+                "label": "已上报",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Closed",
+                "label": "已关闭",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Escalated SAE",
+                "label": "已升级 SAE",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Draft",
+                "to": "Medical review",
+                "label": "医学审核"
+              },
+              {
+                "from": "Medical review",
+                "to": "Reported",
+                "label": "上报 AE"
+              },
+              {
+                "from": "Reported",
+                "to": "Closed",
+                "label": "关闭事件",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Draft",
+                "to": "Escalated SAE",
+                "label": "升级 SAE",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Medical review",
+                "to": "Escalated SAE",
+                "label": "升级 SAE",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Reported",
+                "to": "Escalated SAE",
+                "label": "升级 SAE",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "eventNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_AdverseEvent_approval_policy",
+            "label": "AE 安全事件审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_AdverseEvent_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "MonitoringQuery",
+        "label": "监查 Query",
+        "fields": [
+          {
+            "name": "queryNo",
+            "label": "Query 编号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "participant",
+            "label": "受试者",
+            "type": "relation",
+            "relationEntity": "Participant"
+          },
+          {
+            "name": "queryType",
+            "label": "类型",
+            "type": "select",
+            "options": [
+              {
+                "value": "Source data",
+                "label": "源数据"
+              },
+              {
+                "value": "Eligibility",
+                "label": "入排标准"
+              },
+              {
+                "value": "Safety",
+                "label": "安全性"
+              },
+              {
+                "value": "Drug accountability",
+                "label": "试验药物核算"
+              },
+              {
+                "value": "Lab value",
+                "label": "实验室数值"
+              }
+            ]
+          },
+          {
+            "name": "owner",
+            "label": "负责人",
+            "type": "user"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Open",
+                "label": "待回复",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Answered",
+                "label": "已回复",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Verified",
+                "label": "已核实",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Reopened",
+                "label": "已重开",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Open",
+                "to": "Answered",
+                "label": "回复 Query"
+              },
+              {
+                "from": "Answered",
+                "to": "Verified",
+                "label": "监查确认",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Answered",
+                "to": "Reopened",
+                "label": "重新打开",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Open",
+                "to": "Reopened",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "queryNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_MonitoringQuery_approval_policy",
+            "label": "监查 Query审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_MonitoringQuery_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "LabResult",
+        "label": "实验室结果",
+        "fields": [
+          {
+            "name": "resultNo",
+            "label": "结果编号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "participant",
+            "label": "受试者",
+            "type": "relation",
+            "relationEntity": "Participant"
+          },
+          {
+            "name": "visit",
+            "label": "访视",
+            "type": "relation",
+            "relationEntity": "VisitSchedule"
+          },
+          {
+            "name": "testName",
+            "label": "检测项",
+            "type": "text"
+          },
+          {
+            "name": "resultFlag",
+            "label": "结果标记",
+            "type": "status",
+            "options": [
+              {
+                "value": "Normal",
+                "label": "正常"
+              },
+              {
+                "value": "High",
+                "label": "偏高"
+              },
+              {
+                "value": "Low",
+                "label": "偏低"
+              },
+              {
+                "value": "Critical",
+                "label": "危急值"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "resultNo"
+      },
+      {
+        "name": "AuditLog",
+        "label": "审计日志",
+        "fields": [
+          {
+            "name": "message",
+            "label": "事件",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "level",
+            "label": "级别",
+            "type": "status",
+            "options": [
+              {
+                "value": "info",
+                "label": "信息"
+              },
+              {
+                "value": "warn",
+                "label": "警告"
+              },
+              {
+                "value": "error",
+                "label": "错误"
+              }
+            ]
+          },
+          {
+            "name": "actor",
+            "label": "操作者",
+            "type": "user"
+          },
+          {
+            "name": "source",
+            "label": "来源",
+            "type": "select",
+            "options": [
+              {
+                "value": "participant",
+                "label": "受试者"
+              },
+              {
+                "value": "visit",
+                "label": "访视"
+              },
+              {
+                "value": "drug",
+                "label": "试验药物"
+              },
+              {
+                "value": "safety",
+                "label": "安全事件"
+              },
+              {
+                "value": "query",
+                "label": "监查 Query"
+              },
+              {
+                "value": "lab",
+                "label": "实验室结果"
+              }
+            ]
+          },
+          {
+            "name": "detail",
+            "label": "详情",
+            "type": "richText"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "createdAt",
+            "label": "发生时间",
+            "type": "createdTime"
+          }
+        ],
+        "primaryField": "message",
+        "stateField": "level"
+      }
+    ],
+    "relationships": [
+      {
+        "sourceEntity": "StudyProtocol",
+        "sourceField": "sponsor",
+        "targetEntity": "Sponsor",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "TrialSite",
+        "sourceField": "protocol",
+        "targetEntity": "StudyProtocol",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "Participant",
+        "sourceField": "site",
+        "targetEntity": "TrialSite",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "VisitSchedule",
+        "sourceField": "participant",
+        "targetEntity": "Participant",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "DrugKit",
+        "sourceField": "protocol",
+        "targetEntity": "StudyProtocol",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "DrugKit",
+        "sourceField": "participant",
+        "targetEntity": "Participant",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "AdverseEvent",
+        "sourceField": "participant",
+        "targetEntity": "Participant",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "MonitoringQuery",
+        "sourceField": "participant",
+        "targetEntity": "Participant",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "LabResult",
+        "sourceField": "participant",
+        "targetEntity": "Participant",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "LabResult",
+        "sourceField": "visit",
+        "targetEntity": "VisitSchedule",
+        "type": "relation"
+      }
+    ],
+    "actions": [
+      {
+        "entity": "Participant",
+        "id": "submit_Participant_approval_policy",
+        "label": "受试者审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_Participant_approval_policy"
+      },
+      {
+        "entity": "AdverseEvent",
+        "id": "submit_AdverseEvent_approval_policy",
+        "label": "AE 安全事件审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_AdverseEvent_approval_policy"
+      },
+      {
+        "entity": "MonitoringQuery",
+        "id": "submit_MonitoringQuery_approval_policy",
+        "label": "监查 Query审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_MonitoringQuery_approval_policy"
+      }
+    ],
+    "queries": [],
+    "roles": {
+      "defaultRole": "operator",
+      "roles": {
+        "admin": {
+          "label": "管理员",
+          "access": "*"
+        },
+        "manager": {
+          "label": "经理",
+          "entities": {
+            "Sponsor": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "StudyProtocol": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "TrialSite": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "Participant": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "VisitSchedule": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "DrugKit": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AdverseEvent": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "MonitoringQuery": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "LabResult": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "operator": {
+          "label": "业务人员",
+          "entities": {
+            "Sponsor": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "StudyProtocol": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "TrialSite": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "Participant": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "VisitSchedule": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "DrugKit": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "AdverseEvent": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "MonitoringQuery": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "LabResult": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "AuditLog": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            }
+          }
+        },
+        "auditor": {
+          "label": "审计员",
+          "entities": {
+            "Sponsor": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "StudyProtocol": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "TrialSite": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "Participant": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "VisitSchedule": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "DrugKit": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "AdverseEvent": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "MonitoringQuery": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "LabResult": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "tenant_admin": {
+          "label": "租户管理员",
+          "entities": {
+            "Sponsor": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "StudyProtocol": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "TrialSite": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "Participant": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "VisitSchedule": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "DrugKit": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AdverseEvent": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "MonitoringQuery": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "LabResult": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "super_admin": {
+          "label": "超级管理员",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "Sponsor_tenant_scope": {
+          "type": "sharing",
+          "entity": "Sponsor",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "StudyProtocol_tenant_scope": {
+          "type": "sharing",
+          "entity": "StudyProtocol",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "TrialSite_tenant_scope": {
+          "type": "sharing",
+          "entity": "TrialSite",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "Participant_tenant_scope": {
+          "type": "sharing",
+          "entity": "Participant",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "VisitSchedule_tenant_scope": {
+          "type": "sharing",
+          "entity": "VisitSchedule",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "DrugKit_tenant_scope": {
+          "type": "sharing",
+          "entity": "DrugKit",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "AdverseEvent_tenant_scope": {
+          "type": "sharing",
+          "entity": "AdverseEvent",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "MonitoringQuery_tenant_scope": {
+          "type": "sharing",
+          "entity": "MonitoringQuery",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "LabResult_tenant_scope": {
+          "type": "sharing",
+          "entity": "LabResult",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "AuditLog_tenant_scope": {
+          "type": "sharing",
+          "entity": "AuditLog",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        }
+      },
+      "assignment": {
+        "Sponsor_assign_current_user": {
+          "type": "assignment",
+          "label": "申办方 owner assignment",
+          "entity": "Sponsor",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "owner": "$user.id"
+            }
+          }
+        },
+        "TrialSite_assign_current_user": {
+          "type": "assignment",
+          "label": "研究中心 owner assignment",
+          "entity": "TrialSite",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "principalInvestigator": "$user.id"
+            }
+          }
+        },
+        "MonitoringQuery_assign_current_user": {
+          "type": "assignment",
+          "label": "监查 Query owner assignment",
+          "entity": "MonitoringQuery",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "owner": "$user.id"
+            }
+          }
+        },
+        "AuditLog_assign_current_user": {
+          "type": "assignment",
+          "label": "审计日志 owner assignment",
+          "entity": "AuditLog",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "actor": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {
+        "adverse-event-board_admin_visibility": {
+          "type": "visibility",
+          "label": "AE 安全事件看板 visibility",
+          "roles": [
+            "admin"
+          ],
+          "condition": "user.role == \"admin\"",
+          "effect": {
+            "view": "adverse-event-board",
+            "visible": true
+          }
+        },
+        "clinicaltrial-audit-log_admin_visibility": {
+          "type": "visibility",
+          "label": "审计日志 visibility",
+          "roles": [
+            "admin"
+          ],
+          "condition": "user.role == \"admin\"",
+          "effect": {
+            "view": "clinicaltrial-audit-log",
+            "visible": true
+          }
+        }
+      },
+      "approval": {
+        "Participant_approval_policy": {
+          "type": "approval",
+          "label": "受试者审批规则",
+          "entity": "Participant",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "approvedState": "Completed"
+          }
+        },
+        "AdverseEvent_approval_policy": {
+          "type": "approval",
+          "label": "AE 安全事件审批规则",
+          "entity": "AdverseEvent",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "triggerStates": [
+              "Medical review"
+            ],
+            "approvedState": "Closed"
+          }
+        },
+        "MonitoringQuery_approval_policy": {
+          "type": "approval",
+          "label": "监查 Query审批规则",
+          "entity": "MonitoringQuery",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status"
+          }
+        }
+      },
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_Sponsor_assign_current_user",
+        "label": "申办方 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "Sponsor",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "owner": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_TrialSite_assign_current_user",
+        "label": "研究中心 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "TrialSite",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "principalInvestigator": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_MonitoringQuery_assign_current_user",
+        "label": "监查 Query owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "MonitoringQuery",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "owner": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_AuditLog_assign_current_user",
+        "label": "审计日志 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "AuditLog",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "actor": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_Participant_approval_policy",
+        "label": "受试者 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "Participant",
+          "actionId": "submit_Participant_approval_policy",
+          "label": "受试者 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_Participant_approval_policy",
+            "policyId": "policy_Participant_approval_policy",
+            "requiredApprovals": 1
+          },
+          {
+            "id": "mark_approved",
+            "type": "set_state",
+            "field": "status",
+            "to": "Completed"
+          }
+        ]
+      },
+      {
+        "id": "rule_AdverseEvent_approval_policy",
+        "label": "AE 安全事件 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "AdverseEvent",
+          "actionId": "submit_AdverseEvent_approval_policy",
+          "label": "AE 安全事件 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_AdverseEvent_approval_policy",
+            "policyId": "policy_AdverseEvent_approval_policy",
+            "requiredApprovals": 1
+          },
+          {
+            "id": "mark_approved",
+            "type": "set_state",
+            "field": "status",
+            "to": "Closed"
+          }
+        ]
+      },
+      {
+        "id": "rule_MonitoringQuery_approval_policy",
+        "label": "监查 Query approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "MonitoringQuery",
+          "actionId": "submit_MonitoringQuery_approval_policy",
+          "label": "监查 Query approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_MonitoringQuery_approval_policy",
+            "policyId": "policy_MonitoringQuery_approval_policy",
+            "requiredApprovals": 1
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "clinicaltrial-command-center",
+        "type": "CompositeView",
+        "title": "临床试验运营中心",
+        "children": [
+          {
+            "inline": {
+              "id": "clinicaltrial-kpi",
+              "type": "StatsGridView",
+              "title": "中心指标",
+              "entity": "Participant",
+              "columns": 3,
+              "stats": [
+                {
+                  "label": "受试者",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "user-check"
+                },
+                {
+                  "label": "访视",
+                  "entity": "VisitSchedule",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "calendar-clock"
+                },
+                {
+                  "label": "Query",
+                  "entity": "MonitoringQuery",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "message-square-warning"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "clinical-sla-monitor",
+              "type": "SLAMonitorView",
+              "title": "访视 SLA 监控",
+              "entity": "VisitSchedule",
+              "summaryFields": [
+                "tenant"
+              ],
+              "titleField": "visitNo",
+              "dueField": "plannedDate",
+              "categoryField": "visitType",
+              "sourceField": "participant",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "clinical-risk-radar",
+              "type": "RiskRadarView",
+              "title": "AE 安全风险雷达",
+              "entity": "AdverseEvent",
+              "summaryFields": [
+                "tenant"
+              ],
+              "titleField": "eventNo",
+              "dateField": "reportedAt",
+              "priorityField": "severity",
+              "sourceField": "participant",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "clinical-approval-center",
+              "type": "ApprovalCenterView",
+              "title": "监查 Query 审批",
+              "entity": "MonitoringQuery",
+              "summaryFields": [
+                "tenant"
+              ],
+              "titleField": "queryNo",
+              "categoryField": "queryType",
+              "sourceField": "participant",
+              "statusField": "status",
+              "ownerField": "owner"
+            }
+          },
+          {
+            "inline": {
+              "id": "clinicaltrial-tabs",
+              "type": "TabContainerView",
+              "title": "试验对象",
+              "tabs": [
+                {
+                  "label": "受试者",
+                  "icon": "user-check",
+                  "inline": {
+                    "id": "participant-list",
+                    "type": "EntityList",
+                    "title": "受试者",
+                    "entity": "Participant",
+                    "columns": [
+                      "subjectNo",
+                      "site",
+                      "cohort",
+                      "enrolledAt",
+                      "status"
+                    ],
+                    "filters": [
+                      "cohort",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "review"
+                    ]
+                  }
+                },
+                {
+                  "label": "访视",
+                  "icon": "calendar-clock",
+                  "inline": {
+                    "id": "visit-list",
+                    "type": "EntityList",
+                    "title": "访视排程",
+                    "entity": "VisitSchedule",
+                    "columns": [
+                      "visitNo",
+                      "participant",
+                      "visitType",
+                      "plannedDate",
+                      "status"
+                    ],
+                    "filters": [
+                      "visitType",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "药物",
+                  "icon": "pill",
+                  "inline": {
+                    "id": "drug-kit-list-inline",
+                    "type": "EntityList",
+                    "title": "试验药物",
+                    "entity": "DrugKit",
+                    "columns": [
+                      "kitNo",
+                      "protocol",
+                      "participant",
+                      "expiryDate",
+                      "status"
+                    ],
+                    "filters": [
+                      "status",
+                      "expiryDate"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "安全",
+                  "icon": "shield-alert",
+                  "inline": {
+                    "id": "adverse-event-list",
+                    "type": "EntityList",
+                    "title": "AE 安全事件",
+                    "entity": "AdverseEvent",
+                    "columns": [
+                      "eventNo",
+                      "participant",
+                      "severity",
+                      "reportedAt",
+                      "status"
+                    ],
+                    "filters": [
+                      "severity",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "review"
+                    ]
+                  }
+                },
+                {
+                  "label": "Query",
+                  "icon": "message-square-warning",
+                  "inline": {
+                    "id": "monitoring-query-list",
+                    "type": "EntityList",
+                    "title": "监查 Query",
+                    "entity": "MonitoringQuery",
+                    "columns": [
+                      "queryNo",
+                      "participant",
+                      "queryType",
+                      "owner",
+                      "status"
+                    ],
+                    "filters": [
+                      "queryType",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "clinical-sponsor-workspace",
+        "type": "CompositeView",
+        "title": "申办方与临床中心协同工作台",
+        "children": [
+          {
+            "inline": {
+              "id": "clinical-customer-360",
+              "type": "Customer360View",
+              "title": "申办方 360",
+              "entity": "Sponsor",
+              "summaryFields": [
+                "tenant"
+              ],
+              "targetField": "contact",
+              "subjectField": "name",
+              "ownerField": "owner"
+            }
+          },
+          {
+            "inline": {
+              "id": "clinical-account-plan",
+              "type": "AccountPlanView",
+              "title": "申办方合作计划",
+              "entity": "Sponsor",
+              "summaryFields": [
+                "tenant"
+              ],
+              "targetField": "contact",
+              "subjectField": "name",
+              "ownerField": "owner"
+            }
+          },
+          {
+            "inline": {
+              "id": "clinical-partner-pipeline",
+              "type": "PartnerPipelineView",
+              "title": "临床中心伙伴管道",
+              "entity": "TrialSite",
+              "summaryFields": [
+                "tenant"
+              ],
+              "stageField": "siteStatus",
+              "sourceField": "protocol",
+              "subjectField": "siteName",
+              "statusField": "siteStatus",
+              "ownerField": "principalInvestigator"
+            }
+          },
+          {
+            "inline": {
+              "id": "clinical-opportunity-stage",
+              "type": "OpportunityStageView",
+              "title": "中心启动阶段",
+              "entity": "TrialSite",
+              "summaryFields": [
+                "tenant"
+              ],
+              "stageField": "siteStatus",
+              "sourceField": "protocol",
+              "subjectField": "siteName",
+              "statusField": "siteStatus",
+              "ownerField": "principalInvestigator"
+            }
+          },
+          {
+            "inline": {
+              "id": "clinical-customer-success",
+              "type": "CustomerSuccessView",
+              "title": "受试者入组健康度",
+              "entity": "Participant",
+              "summaryFields": [
+                "tenant"
+              ],
+              "dateField": "enrolledAt",
+              "categoryField": "cohort",
+              "sourceField": "site",
+              "subjectField": "subjectNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "clinical-sales-cadence",
+              "type": "SalesCadenceView",
+              "title": "受试者访视节奏",
+              "entity": "VisitSchedule",
+              "summaryFields": [
+                "tenant"
+              ],
+              "dateField": "plannedDate",
+              "categoryField": "visitType",
+              "sourceField": "participant",
+              "subjectField": "visitNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "clinical-contract-renewal",
+              "type": "ContractRenewalView",
+              "title": "试验药物到期管理",
+              "entity": "DrugKit",
+              "summaryFields": [
+                "tenant"
+              ],
+              "dateField": "expiryDate",
+              "targetField": "participant",
+              "sourceField": "protocol",
+              "subjectField": "kitNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "clinical-service-console",
+              "type": "ServiceConsoleView",
+              "title": "监查质疑服务台",
+              "entity": "MonitoringQuery",
+              "summaryFields": [
+                "tenant"
+              ],
+              "categoryField": "queryType",
+              "sourceField": "participant",
+              "subjectField": "queryNo",
+              "statusField": "status",
+              "ownerField": "owner"
+            }
+          },
+          {
+            "inline": {
+              "id": "clinical-activity-timeline",
+              "type": "ActivityTimelineView",
+              "title": "临床试验审计时间线",
+              "entity": "AuditLog",
+              "summaryFields": [
+                "tenant"
+              ],
+              "descriptionField": "detail",
+              "dateField": "createdAt",
+              "categoryField": "source",
+              "subjectField": "message",
+              "statusField": "level",
+              "ownerField": "actor"
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "participant-board",
+        "type": "KanbanBoard",
+        "title": "受试者入组看板",
+        "entity": "Participant",
+        "actions": [
+          "create",
+          "update",
+          "review"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "site",
+          "cohort",
+          "enrolledAt"
+        ]
+      },
+      {
+        "id": "visit-calendar",
+        "type": "CalendarView",
+        "title": "访视日历",
+        "entity": "VisitSchedule",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "titleField": "visitNo",
+        "dateField": "plannedDate",
+        "colorField": "status"
+      },
+      {
+        "id": "drug-kit-list",
+        "type": "EntityList",
+        "title": "试验药物台账",
+        "entity": "DrugKit",
+        "columns": [
+          "kitNo",
+          "protocol",
+          "participant",
+          "expiryDate",
+          "status"
+        ],
+        "filters": [
+          "status",
+          "expiryDate"
+        ],
+        "actions": [
+          "export",
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "adverse-event-board",
+        "type": "KanbanBoard",
+        "title": "AE 安全事件看板",
+        "entity": "AdverseEvent",
+        "actions": [
+          "create",
+          "update",
+          "review"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "participant",
+          "severity",
+          "reportedAt"
+        ]
+      },
+      {
+        "id": "monitoring-query-board",
+        "type": "KanbanBoard",
+        "title": "监查 Query 看板",
+        "entity": "MonitoringQuery",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "participant",
+          "queryType",
+          "owner"
+        ]
+      },
+      {
+        "id": "lab-result-list",
+        "type": "EntityList",
+        "title": "实验室结果",
+        "entity": "LabResult",
+        "columns": [
+          "resultNo",
+          "participant",
+          "visit",
+          "testName",
+          "resultFlag"
+        ],
+        "filters": [
+          "testName",
+          "resultFlag"
+        ],
+        "actions": [
+          "export",
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "clinicaltrial-audit-log",
+        "type": "LogView",
+        "title": "审计日志",
+        "entity": "AuditLog",
+        "timestampField": "createdAt",
+        "messageField": "message",
+        "levelField": "level",
+        "sourceField": "source",
+        "userField": "actor",
+        "detailField": "detail"
+      },
+      {
+        "id": "clinicaltrial-agent",
+        "type": "AgentPanel",
+        "title": "临床试验助手",
+        "suggestions": [
+          {
+            "id": "visit-risk",
+            "title": "识别访视风险",
+            "description": "汇总即将逾期、缺失和非计划访视",
+            "actionLabel": "查看访视"
+          },
+          {
+            "id": "safety-review",
+            "title": "复核安全事件",
+            "description": "按严重度、上报时间和 SAE 升级状态排序",
+            "actionLabel": "查看 AE"
+          },
+          {
+            "id": "query-closeout",
+            "title": "关闭监查 Query",
+            "description": "关联源数据、药物责任和实验室异常 query",
+            "actionLabel": "查看 Query"
+          }
+        ]
+      },
+      {
+        "id": "clinical-trial-site-operations--enterprise--record-highlights",
+        "type": "RecordHighlightsView",
+        "title": "Record highlights",
+        "entity": "Sponsor",
+        "summaryFields": [
+          "name",
+          "contact",
+          "owner",
+          "tenant"
+        ]
+      },
+      {
+        "id": "clinical-trial-site-operations--enterprise--global-search",
+        "type": "GlobalSearchView",
+        "title": "Global search",
+        "entity": "Sponsor",
+        "summaryFields": [
+          "name",
+          "contact",
+          "owner",
+          "tenant"
+        ]
+      },
+      {
+        "id": "clinical-trial-site-operations--enterprise--quick-action-bar",
+        "type": "QuickActionBarView",
+        "title": "Quick actions",
+        "entity": "Sponsor",
+        "summaryFields": [
+          "name",
+          "contact",
+          "owner",
+          "tenant"
+        ]
+      },
+      {
+        "id": "clinical-trial-site-operations--enterprise--airecord-summary",
+        "type": "AIRecordSummaryView",
+        "title": "AI record summary",
+        "entity": "Sponsor",
+        "summaryFields": [
+          "name",
+          "contact",
+          "owner",
+          "tenant"
+        ]
+      },
+      {
+        "id": "clinical-trial-site-operations--enterprise--approval-panel",
+        "type": "ApprovalPanelView",
+        "title": "Approval panel",
+        "entity": "Sponsor",
+        "summaryFields": [
+          "name",
+          "contact",
+          "owner",
+          "tenant"
+        ]
+      },
+      {
+        "id": "clinical-trial-site-operations--enterprise--bulk-edit",
+        "type": "BulkEditView",
+        "title": "Bulk edit",
+        "entity": "Sponsor",
+        "summaryFields": [
+          "name",
+          "contact",
+          "owner",
+          "tenant"
+        ]
+      },
+      {
+        "id": "clinical-trial-site-operations--enterprise--import-wizard",
+        "type": "ImportWizardView",
+        "title": "Import wizard",
+        "entity": "Sponsor",
+        "summaryFields": [
+          "name",
+          "contact",
+          "owner",
+          "tenant"
+        ]
+      },
+      {
+        "id": "clinical-trial-site-operations--enterprise--process-timeline",
+        "type": "ProcessTimelineView",
+        "title": "Process timeline",
+        "entity": "Sponsor",
+        "summaryFields": [
+          "name",
+          "contact",
+          "owner",
+          "tenant"
+        ]
+      },
+      {
+        "id": "clinical-trial-site-operations--enterprise--data-quality",
+        "type": "DataQualityView",
+        "title": "Data quality",
+        "entity": "Sponsor",
+        "summaryFields": [
+          "name",
+          "contact",
+          "owner",
+          "tenant"
+        ]
+      },
+      {
+        "id": "clinical-trial-site-operations--enterprise--quick-actions",
+        "type": "QuickActionsView",
+        "title": "Quick actions",
+        "entity": "Sponsor",
+        "summaryFields": [
+          "name",
+          "contact",
+          "owner",
+          "tenant"
+        ]
+      },
+      {
+        "id": "sponsor-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "申办方管理",
+        "entity": "Sponsor",
+        "columns": [
+          "name",
+          "contact",
+          "owner",
+          "tenant"
+        ],
+        "search": [
+          "name",
+          "contact",
+          "tenant"
+        ],
+        "filters": [],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "study-protocol-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "研究方案管理",
+        "entity": "StudyProtocol",
+        "columns": [
+          "protocolNo",
+          "sponsor",
+          "phase",
+          "indication",
+          "tenant"
+        ],
+        "search": [
+          "protocolNo",
+          "indication",
+          "tenant"
+        ],
+        "filters": [
+          "phase"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "trial-site-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "研究中心管理",
+        "entity": "TrialSite",
+        "columns": [
+          "siteName",
+          "protocol",
+          "principalInvestigator",
+          "siteStatus",
+          "tenant"
+        ],
+        "search": [
+          "siteName",
+          "tenant"
+        ],
+        "filters": [
+          "siteStatus"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "临床试验运营中心",
+        "view": "clinicaltrial-command-center",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "申办方与临床中心协同工作台",
+        "view": "clinical-sponsor-workspace",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "受试者入组看板",
+        "view": "participant-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "访视日历",
+        "view": "visit-calendar",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "试验药物台账",
+        "view": "drug-kit-list",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "AE 安全事件看板",
+        "view": "adverse-event-board",
+        "roles": [
+          "admin",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "监查 Query 看板",
+        "view": "monitoring-query-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "实验室结果",
+        "view": "lab-result-list",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      }
+    ]
+  }
+}

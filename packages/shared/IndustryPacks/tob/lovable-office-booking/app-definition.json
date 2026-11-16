@@ -1,0 +1,955 @@
+{
+  "name": "混合办公预订地图",
+  "description": "工位、会议室、车位、储物柜预订与团队在场协调工作台",
+  "category": "project",
+  "archetype": "tob-scheduler",
+  "requiredKeywords": [
+    "deskflow",
+    "flux",
+    "工位预订",
+    "desk booking",
+    "会议室预订",
+    "混合办公"
+  ],
+  "keywords": [
+    "楼层",
+    "办公资源",
+    "会议室",
+    "车位",
+    "团队在场",
+    "日历",
+    "地图",
+    "预订"
+  ],
+  "prioritySignals": [
+    "flux desk booking",
+    "deskflow",
+    "interactive floor maps",
+    "desk booking"
+  ],
+  "negativeKeywords": [
+    "官网",
+    "网站",
+    "落地页",
+    "landing page",
+    "portfolio"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "lovable-office-booking",
+  "audience": "tob",
+  "app": {
+    "id": "lovable_office_booking",
+    "name": "混合办公预订地图",
+    "subtitle": "工位、会议室、车位、储物柜预订与团队在场协调工作台",
+    "layout": "sidebar-left",
+    "theme": "minimal",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email",
+        "google"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "WorkspaceResource",
+        "label": "办公资源",
+        "fields": [
+          {
+            "name": "name",
+            "label": "资源名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "owner",
+            "label": "负责人",
+            "type": "user"
+          },
+          {
+            "name": "priority",
+            "label": "优先级",
+            "type": "select",
+            "options": [
+              "高",
+              "中",
+              "低"
+            ]
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "待处理",
+                "label": "待处理",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "进行中",
+                "label": "进行中",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "待复核",
+                "label": "待复核",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 60
+              },
+              {
+                "value": "已完成",
+                "label": "已完成",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              }
+            ],
+            "transitions": [
+              {
+                "from": "待处理",
+                "to": "进行中",
+                "label": "开始处理"
+              },
+              {
+                "from": "进行中",
+                "to": "待复核",
+                "label": "提交复核"
+              },
+              {
+                "from": "待复核",
+                "to": "已完成",
+                "label": "确认完成",
+                "terminalType": "completed"
+              }
+            ]
+          },
+          {
+            "name": "dueDate",
+            "label": "截止日期",
+            "type": "date"
+          },
+          {
+            "name": "notes",
+            "label": "备注",
+            "type": "richText"
+          },
+          {
+            "name": "resourceType",
+            "label": "类型",
+            "type": "select",
+            "options": [
+              "工位",
+              "会议室",
+              "车位",
+              "储物柜"
+            ]
+          },
+          {
+            "name": "floor",
+            "label": "楼层",
+            "type": "select",
+            "options": [
+              "1F",
+              "2F",
+              "3F",
+              "4F"
+            ]
+          },
+          {
+            "name": "zone",
+            "label": "区域",
+            "type": "select",
+            "options": [
+              "安静区",
+              "协作区",
+              "窗边区",
+              "访客区"
+            ]
+          },
+          {
+            "name": "cover",
+            "label": "图片",
+            "type": "image"
+          }
+        ],
+        "primaryField": "name",
+        "stateField": "status"
+      },
+      {
+        "name": "ResourceBooking",
+        "label": "资源预订",
+        "fields": [
+          {
+            "name": "bookingTitle",
+            "label": "预订说明",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "owner",
+            "label": "负责人",
+            "type": "user"
+          },
+          {
+            "name": "priority",
+            "label": "优先级",
+            "type": "select",
+            "options": [
+              "高",
+              "中",
+              "低"
+            ]
+          },
+          {
+            "name": "status",
+            "label": "预订状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "待确认",
+                "label": "待确认",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "已确认",
+                "label": "已确认",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "已取消",
+                "label": "已取消",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "待确认",
+                "to": "已确认",
+                "label": "确认预订",
+                "terminalType": "completed"
+              },
+              {
+                "from": "待确认",
+                "to": "已取消",
+                "label": "取消预订",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "dueDate",
+            "label": "截止日期",
+            "type": "date"
+          },
+          {
+            "name": "notes",
+            "label": "备注",
+            "type": "richText"
+          },
+          {
+            "name": "resource",
+            "label": "资源",
+            "type": "relation",
+            "relationEntity": "WorkspaceResource"
+          },
+          {
+            "name": "booker",
+            "label": "预订人",
+            "type": "user"
+          },
+          {
+            "name": "bookingDate",
+            "label": "日期",
+            "type": "date"
+          },
+          {
+            "name": "timeSlot",
+            "label": "时段",
+            "type": "text"
+          }
+        ],
+        "primaryField": "bookingTitle",
+        "stateField": "status"
+      },
+      {
+        "name": "TeamPresence",
+        "label": "团队在场",
+        "fields": [
+          {
+            "name": "memberName",
+            "label": "成员",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "owner",
+            "label": "负责人",
+            "type": "user"
+          },
+          {
+            "name": "priority",
+            "label": "优先级",
+            "type": "select",
+            "options": [
+              "高",
+              "中",
+              "低"
+            ]
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "待处理",
+                "label": "待处理",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "进行中",
+                "label": "进行中",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "待复核",
+                "label": "待复核",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 60
+              },
+              {
+                "value": "已完成",
+                "label": "已完成",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              }
+            ],
+            "transitions": [
+              {
+                "from": "待处理",
+                "to": "进行中",
+                "label": "开始处理"
+              },
+              {
+                "from": "进行中",
+                "to": "待复核",
+                "label": "提交复核"
+              },
+              {
+                "from": "待复核",
+                "to": "已完成",
+                "label": "确认完成",
+                "terminalType": "completed"
+              }
+            ]
+          },
+          {
+            "name": "dueDate",
+            "label": "截止日期",
+            "type": "date"
+          },
+          {
+            "name": "notes",
+            "label": "备注",
+            "type": "richText"
+          },
+          {
+            "name": "team",
+            "label": "团队",
+            "type": "select",
+            "options": [
+              "产品",
+              "设计",
+              "工程",
+              "销售"
+            ]
+          },
+          {
+            "name": "location",
+            "label": "位置",
+            "type": "text"
+          },
+          {
+            "name": "checkinDate",
+            "label": "日期",
+            "type": "date"
+          }
+        ],
+        "primaryField": "memberName",
+        "stateField": "status"
+      }
+    ],
+    "relationships": [
+      {
+        "sourceEntity": "ResourceBooking",
+        "sourceField": "resource",
+        "targetEntity": "WorkspaceResource",
+        "type": "relation"
+      }
+    ],
+    "actions": [],
+    "queries": [],
+    "roles": {
+      "defaultRole": "operator",
+      "roles": {
+        "admin": {
+          "label": "管理员",
+          "access": "*"
+        },
+        "manager": {
+          "label": "经理",
+          "entities": {
+            "WorkspaceResource": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ResourceBooking": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "TeamPresence": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "operator": {
+          "label": "业务人员",
+          "entities": {
+            "WorkspaceResource": {
+              "read": "record.owner == user.id",
+              "create": true,
+              "update": "record.owner == user.id",
+              "delete": false
+            },
+            "ResourceBooking": {
+              "read": "record.owner == user.id",
+              "create": true,
+              "update": "record.owner == user.id",
+              "delete": false
+            },
+            "TeamPresence": {
+              "read": "record.owner == user.id",
+              "create": true,
+              "update": "record.owner == user.id",
+              "delete": false
+            }
+          }
+        },
+        "auditor": {
+          "label": "审计员",
+          "entities": {
+            "WorkspaceResource": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "ResourceBooking": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "TeamPresence": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "super_admin": {
+          "label": "超级管理员",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "WorkspaceResource_owner_scope": {
+          "type": "sharing",
+          "entity": "WorkspaceResource",
+          "roles": [
+            "operator"
+          ],
+          "actions": [
+            "read",
+            "update"
+          ],
+          "condition": "record.owner == user.id"
+        },
+        "ResourceBooking_owner_scope": {
+          "type": "sharing",
+          "entity": "ResourceBooking",
+          "roles": [
+            "operator"
+          ],
+          "actions": [
+            "read",
+            "update"
+          ],
+          "condition": "record.owner == user.id"
+        },
+        "TeamPresence_owner_scope": {
+          "type": "sharing",
+          "entity": "TeamPresence",
+          "roles": [
+            "operator"
+          ],
+          "actions": [
+            "read",
+            "update"
+          ],
+          "condition": "record.owner == user.id"
+        }
+      },
+      "assignment": {
+        "WorkspaceResource_assign_current_user": {
+          "type": "assignment",
+          "label": "办公资源 owner assignment",
+          "entity": "WorkspaceResource",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "owner": "$user.id"
+            }
+          }
+        },
+        "ResourceBooking_assign_current_user": {
+          "type": "assignment",
+          "label": "资源预订 owner assignment",
+          "entity": "ResourceBooking",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "owner": "$user.id"
+            }
+          }
+        },
+        "TeamPresence_assign_current_user": {
+          "type": "assignment",
+          "label": "团队在场 owner assignment",
+          "entity": "TeamPresence",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "owner": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {},
+      "approval": {},
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_WorkspaceResource_assign_current_user",
+        "label": "办公资源 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "WorkspaceResource",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "owner": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_ResourceBooking_assign_current_user",
+        "label": "资源预订 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "ResourceBooking",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "owner": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_TeamPresence_assign_current_user",
+        "label": "团队在场 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "TeamPresence",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "owner": "$user.id"
+            }
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "resource-gallery",
+        "type": "GalleryView",
+        "title": "资源地图卡片",
+        "entity": "WorkspaceResource",
+        "columns": 3,
+        "badgeField": "resourceType",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "titleField": "name",
+        "coverField": "cover",
+        "subtitleField": "zone",
+        "visibleFields": [
+          "floor",
+          "status"
+        ]
+      },
+      {
+        "id": "booking-calendar",
+        "type": "CalendarView",
+        "title": "预订日历",
+        "entity": "ResourceBooking",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "titleField": "bookingTitle",
+        "dateField": "bookingDate",
+        "colorField": "status",
+        "defaultScale": "week"
+      },
+      {
+        "id": "booking-view",
+        "type": "BookingView",
+        "title": "快速预订",
+        "entity": "ResourceBooking",
+        "timeField": "timeSlot",
+        "dateField": "bookingDate",
+        "serviceField": "resource",
+        "statusField": "status",
+        "providerField": "booker"
+      },
+      {
+        "id": "lovable-office-booking-agent",
+        "type": "AgentPanel",
+        "title": "AI 助手",
+        "suggestions": [
+          {
+            "id": "summarize",
+            "title": "总结当前工作区",
+            "description": "根据表格、看板和状态生成本周摘要。"
+          },
+          {
+            "id": "next-actions",
+            "title": "生成下一步动作",
+            "description": "识别阻塞项、负责人和优先级。"
+          },
+          {
+            "id": "draft-update",
+            "title": "生成对外更新",
+            "description": "把内部状态整理成客户、团队或管理层可读的说明。"
+          }
+        ]
+      },
+      {
+        "id": "lovable-office-booking--enterprise--record-highlights",
+        "type": "RecordHighlightsView",
+        "title": "Record highlights",
+        "entity": "WorkspaceResource",
+        "summaryFields": [
+          "name",
+          "owner",
+          "priority",
+          "status"
+        ]
+      },
+      {
+        "id": "lovable-office-booking--enterprise--global-search",
+        "type": "GlobalSearchView",
+        "title": "Global search",
+        "entity": "WorkspaceResource",
+        "summaryFields": [
+          "name",
+          "owner",
+          "priority",
+          "status"
+        ]
+      },
+      {
+        "id": "lovable-office-booking--enterprise--quick-action-bar",
+        "type": "QuickActionBarView",
+        "title": "Quick actions",
+        "entity": "WorkspaceResource",
+        "summaryFields": [
+          "name",
+          "owner",
+          "priority",
+          "status"
+        ]
+      },
+      {
+        "id": "lovable-office-booking--enterprise--airecord-summary",
+        "type": "AIRecordSummaryView",
+        "title": "AI record summary",
+        "entity": "WorkspaceResource",
+        "summaryFields": [
+          "name",
+          "owner",
+          "priority",
+          "status"
+        ]
+      },
+      {
+        "id": "lovable-office-booking--enterprise--approval-panel",
+        "type": "ApprovalPanelView",
+        "title": "Approval panel",
+        "entity": "WorkspaceResource",
+        "summaryFields": [
+          "name",
+          "owner",
+          "priority",
+          "status"
+        ]
+      },
+      {
+        "id": "lovable-office-booking--enterprise--bulk-edit",
+        "type": "BulkEditView",
+        "title": "Bulk edit",
+        "entity": "WorkspaceResource",
+        "summaryFields": [
+          "name",
+          "owner",
+          "priority",
+          "status"
+        ]
+      },
+      {
+        "id": "lovable-office-booking--enterprise--import-wizard",
+        "type": "ImportWizardView",
+        "title": "Import wizard",
+        "entity": "WorkspaceResource",
+        "summaryFields": [
+          "name",
+          "owner",
+          "priority",
+          "status"
+        ]
+      },
+      {
+        "id": "lovable-office-booking--enterprise--workload",
+        "type": "WorkloadView",
+        "title": "Workload",
+        "entity": "WorkspaceResource",
+        "summaryFields": [
+          "name",
+          "owner",
+          "priority",
+          "status"
+        ]
+      },
+      {
+        "id": "lovable-office-booking--enterprise--milestone-tracker",
+        "type": "MilestoneTrackerView",
+        "title": "Milestones",
+        "entity": "WorkspaceResource",
+        "summaryFields": [
+          "name",
+          "owner",
+          "priority",
+          "status"
+        ]
+      },
+      {
+        "id": "lovable-office-booking--enterprise--dependency-map",
+        "type": "DependencyMapView",
+        "title": "Dependencies",
+        "entity": "WorkspaceResource",
+        "summaryFields": [
+          "name",
+          "owner",
+          "priority",
+          "status"
+        ]
+      },
+      {
+        "id": "workspace-resource-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "办公资源管理",
+        "entity": "WorkspaceResource",
+        "columns": [
+          "name",
+          "owner",
+          "priority",
+          "status",
+          "dueDate",
+          "notes"
+        ],
+        "search": [
+          "name"
+        ],
+        "filters": [
+          "priority",
+          "status",
+          "resourceType"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "resource-booking-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "资源预订管理",
+        "entity": "ResourceBooking",
+        "columns": [
+          "bookingTitle",
+          "owner",
+          "priority",
+          "status",
+          "dueDate",
+          "notes"
+        ],
+        "search": [
+          "bookingTitle",
+          "timeSlot"
+        ],
+        "filters": [
+          "priority",
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "team-presence-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "团队在场管理",
+        "entity": "TeamPresence",
+        "columns": [
+          "memberName",
+          "owner",
+          "priority",
+          "status",
+          "dueDate",
+          "notes"
+        ],
+        "search": [
+          "memberName",
+          "location"
+        ],
+        "filters": [
+          "priority",
+          "status",
+          "team"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "资源地图卡片",
+        "view": "resource-gallery",
+        "roles": [
+          "admin",
+          "manager",
+          "operator"
+        ]
+      },
+      {
+        "label": "预订日历",
+        "view": "booking-calendar",
+        "roles": [
+          "admin",
+          "manager",
+          "operator"
+        ]
+      },
+      {
+        "label": "快速预订",
+        "view": "booking-view",
+        "roles": [
+          "admin",
+          "manager",
+          "operator"
+        ]
+      },
+      {
+        "label": "AI 助手",
+        "view": "lovable-office-booking-agent",
+        "roles": [
+          "admin",
+          "manager",
+          "operator"
+        ]
+      }
+    ]
+  }
+}

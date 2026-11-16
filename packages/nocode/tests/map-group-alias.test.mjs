@@ -1,0 +1,9 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import * as projection from '../template-fragment/structures/map-features.ts';
+const config={geometryField:'shape',groupField:'region'};const fields=['shape','region'];
+const rows=[{id:'a',region:'Coastal survey',shape:{type:'Point',coordinates:[1,2]}},{id:'b',region:'region-8',shape:{type:'LineString',coordinates:[[1,2],[3,4]]}}];
+const aliases=targets=>projection.mapGroupAliases?.(targets,'title')??new Map();
+test('authorized region identity and unique title make one group without mutating source rows',()=>{const before=JSON.stringify(rows),a=aliases([{id:'region-8',title:'Coastal survey'}]);const result=projection.mappedGeoJSON(rows,config,fields,[],a);assert.deepEqual(result.groups,['region-8']);assert.equal(projection.mappedGeoJSON(rows,config,fields,['region-8'],a).features.length,0);assert.equal(JSON.stringify(rows),before);});
+test('same title on different records is not an identity; unresolved value stays independent',()=>{const a=aliases([{id:'r1',title:'Shared'},{id:'r2',title:'Shared'}]);const data=['r1','r2','Shared'].map((region,i)=>({...rows[0],id:String(i),region}));assert.deepEqual(projection.mappedGeoJSON(data,config,fields,[],a).groups,['r1','r2','Shared']);});
+test('no authorized target records or unreadable group does not introduce relation metadata',()=>{assert.deepEqual(projection.mappedGeoJSON(rows,config,fields,[],aliases([])).groups,['Coastal survey','region-8']);assert.deepEqual(projection.mappedGeoJSON(rows,config,['shape'],[],aliases([{id:'region-8',title:'Coastal survey'}])).groups,[]);});
+test('another records id takes priority over a matching label; empty and duplicate ids do not forge aliases',()=>{const a=aliases([{id:'r1',title:'r2'},{id:'r2',title:'Other'},{id:'',title:'Empty'}]);assert.equal(a.get('r2'),'r2');assert.equal(a.has('Empty'),false);});

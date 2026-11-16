@@ -1,0 +1,2269 @@
+{
+  "name": "农业巡检病虫害",
+  "description": "面向农场、林业和农业技术服务团队的田块巡检、病虫害观察、无人机航线、处置计划和传感器监测工作台",
+  "category": "custom",
+  "archetype": "tob-scheduler",
+  "requiredKeywords": [
+    "农业巡检",
+    "田块",
+    "病虫害",
+    "样地",
+    "无人机",
+    "林业巡检",
+    "crop scouting",
+    "farm inspection",
+    "pest observation",
+    "drone flight"
+  ],
+  "keywords": [
+    "农场",
+    "作物",
+    "地块",
+    "处置",
+    "农药",
+    "施肥",
+    "传感器",
+    "墒情",
+    "航线",
+    "plot",
+    "field",
+    "crop",
+    "treatment",
+    "sensor",
+    "soil moisture",
+    "route"
+  ],
+  "prioritySignals": [
+    "农业巡检",
+    "病虫害",
+    "田块巡检",
+    "无人机航线",
+    "forest inspection",
+    "crop scouting",
+    "pest observation"
+  ],
+  "negativeKeywords": [
+    "图书馆",
+    "政务",
+    "考试排课",
+    "维修工单",
+    "实验室",
+    "KOL"
+  ],
+  "primaryGoals": [
+    "schedule field inspections and drone flights",
+    "track pest observations, treatments, and sensor alerts"
+  ],
+  "conversionActions": [
+    "assign inspection",
+    "record pest observation",
+    "approve treatment"
+  ],
+  "modulePacks": [
+    "proof",
+    "booking"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "agriculture-inspection",
+  "audience": "tob",
+  "app": {
+    "id": "agriculture_inspection",
+    "name": "农业巡检病虫害",
+    "layout": "sidebar-left",
+    "theme": "default",
+    "primaryColor": "#15803d",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "Farm",
+        "label": "农场",
+        "fields": [
+          {
+            "name": "name",
+            "label": "农场名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "region",
+            "label": "区域",
+            "type": "text"
+          },
+          {
+            "name": "manager",
+            "label": "负责人",
+            "type": "user"
+          },
+          {
+            "name": "areaHectares",
+            "label": "面积(公顷)",
+            "type": "number"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "name"
+      },
+      {
+        "name": "FieldPlot",
+        "label": "田块",
+        "fields": [
+          {
+            "name": "farm",
+            "label": "农场",
+            "type": "relation",
+            "required": true,
+            "relationEntity": "Farm"
+          },
+          {
+            "name": "name",
+            "label": "田块名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "cropType",
+            "label": "作物",
+            "type": "select",
+            "options": [
+              "Corn",
+              "Rice",
+              "Wheat",
+              "Soybean",
+              "Orchard",
+              "Forest"
+            ]
+          },
+          {
+            "name": "latitude",
+            "label": "纬度",
+            "type": "number"
+          },
+          {
+            "name": "longitude",
+            "label": "经度",
+            "type": "number"
+          },
+          {
+            "name": "areaHectares",
+            "label": "面积(公顷)",
+            "type": "number"
+          },
+          {
+            "name": "growthStage",
+            "label": "生育期",
+            "type": "select",
+            "options": [
+              "Seedling",
+              "Vegetative",
+              "Flowering",
+              "Fruiting",
+              "Harvest"
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "name"
+      },
+      {
+        "name": "CropCycle",
+        "label": "种植周期",
+        "fields": [
+          {
+            "name": "cycleName",
+            "label": "周期名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "plot",
+            "label": "田块",
+            "type": "relation",
+            "relationEntity": "FieldPlot"
+          },
+          {
+            "name": "cropType",
+            "label": "作物",
+            "type": "select",
+            "options": [
+              "Corn",
+              "Rice",
+              "Wheat",
+              "Soybean",
+              "Orchard",
+              "Forest"
+            ]
+          },
+          {
+            "name": "plantingDate",
+            "label": "播种日期",
+            "type": "date"
+          },
+          {
+            "name": "expectedHarvest",
+            "label": "预计收获",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              "Planning",
+              "Growing",
+              "Harvesting",
+              "Closed"
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "cycleName",
+        "stateField": "status"
+      },
+      {
+        "name": "InspectionTask",
+        "label": "巡检任务",
+        "fields": [
+          {
+            "name": "taskNo",
+            "label": "任务号",
+            "type": "autonumber"
+          },
+          {
+            "name": "plot",
+            "label": "田块",
+            "type": "relation",
+            "required": true,
+            "relationEntity": "FieldPlot"
+          },
+          {
+            "name": "inspector",
+            "label": "巡检员",
+            "type": "user"
+          },
+          {
+            "name": "plannedDate",
+            "label": "计划日期",
+            "type": "date"
+          },
+          {
+            "name": "routeName",
+            "label": "路线",
+            "type": "text"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Planned",
+                "label": "Planned",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "In field",
+                "label": "In field",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Observation logged",
+                "label": "Observation logged",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Completed",
+                "label": "Completed",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Cancelled",
+                "label": "Cancelled",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Planned",
+                "to": "In field",
+                "label": "开始巡检"
+              },
+              {
+                "from": "In field",
+                "to": "Observation logged",
+                "label": "记录观察"
+              },
+              {
+                "from": "Observation logged",
+                "to": "Completed",
+                "label": "完成巡检",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Planned",
+                "to": "Cancelled",
+                "label": "取消巡检",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "In field",
+                "to": "Cancelled",
+                "label": "取消巡检",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Observation logged",
+                "to": "Cancelled",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "taskNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_InspectionTask_approval_policy",
+            "label": "巡检任务审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_InspectionTask_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "PestObservation",
+        "label": "病虫害观察",
+        "fields": [
+          {
+            "name": "title",
+            "label": "观察标题",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "task",
+            "label": "巡检任务",
+            "type": "relation",
+            "relationEntity": "InspectionTask"
+          },
+          {
+            "name": "plot",
+            "label": "田块",
+            "type": "relation",
+            "relationEntity": "FieldPlot"
+          },
+          {
+            "name": "pestType",
+            "label": "病虫害类型",
+            "type": "select",
+            "options": [
+              "Aphid",
+              "Rust",
+              "Blight",
+              "Borer",
+              "Weed",
+              "Unknown"
+            ]
+          },
+          {
+            "name": "severity",
+            "label": "严重度",
+            "type": "status",
+            "options": [
+              "Low",
+              "Medium",
+              "High",
+              "Critical"
+            ]
+          },
+          {
+            "name": "photo",
+            "label": "现场照片",
+            "type": "image"
+          },
+          {
+            "name": "observedAt",
+            "label": "观察时间",
+            "type": "date"
+          },
+          {
+            "name": "notes",
+            "label": "备注",
+            "type": "richText"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "title",
+        "stateField": "severity",
+        "actions": [
+          {
+            "id": "submit_PestObservation_approval_policy",
+            "label": "病虫害观察审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_PestObservation_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "DroneFlight",
+        "label": "无人机航线",
+        "fields": [
+          {
+            "name": "flightNo",
+            "label": "航线编号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "plot",
+            "label": "田块",
+            "type": "relation",
+            "relationEntity": "FieldPlot"
+          },
+          {
+            "name": "pilot",
+            "label": "飞手",
+            "type": "user"
+          },
+          {
+            "name": "flightDate",
+            "label": "飞行日期",
+            "type": "date"
+          },
+          {
+            "name": "missionType",
+            "label": "任务类型",
+            "type": "select",
+            "options": [
+              "RGB survey",
+              "NDVI",
+              "Thermal",
+              "Spray verification"
+            ]
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Planned",
+                "label": "Planned",
+                "color": "#94a3b8",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Flying",
+                "label": "Flying"
+              },
+              {
+                "value": "Processed",
+                "label": "Processed"
+              },
+              {
+                "value": "Failed",
+                "label": "Failed",
+                "color": "#e11d48",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Planned",
+                "to": "Flying",
+                "label": "流转到Flying"
+              },
+              {
+                "from": "Flying",
+                "to": "Processed",
+                "label": "流转到Processed"
+              },
+              {
+                "from": "Planned",
+                "to": "Failed",
+                "label": "标记失败",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Flying",
+                "to": "Failed",
+                "label": "标记失败",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Processed",
+                "to": "Failed",
+                "label": "标记失败",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "imageUrl",
+            "label": "航拍图",
+            "type": "image"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "flightNo",
+        "stateField": "status"
+      },
+      {
+        "name": "TreatmentPlan",
+        "label": "处置计划",
+        "fields": [
+          {
+            "name": "planName",
+            "label": "计划名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "observation",
+            "label": "关联观察",
+            "type": "relation",
+            "relationEntity": "PestObservation"
+          },
+          {
+            "name": "method",
+            "label": "处置方式",
+            "type": "select",
+            "options": [
+              "Spray",
+              "Biological control",
+              "Irrigation",
+              "Manual removal",
+              "Monitor only"
+            ]
+          },
+          {
+            "name": "owner",
+            "label": "负责人",
+            "type": "user"
+          },
+          {
+            "name": "scheduledDate",
+            "label": "计划日期",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Draft",
+                "label": "Draft",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Approved",
+                "label": "Approved",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "In progress",
+                "label": "In progress",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Done",
+                "label": "Done",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Rejected",
+                "label": "Rejected",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Draft",
+                "to": "Approved",
+                "label": "批准处置"
+              },
+              {
+                "from": "Approved",
+                "to": "In progress",
+                "label": "开始处置"
+              },
+              {
+                "from": "In progress",
+                "to": "Done",
+                "label": "完成处置",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Draft",
+                "to": "Rejected",
+                "label": "拒绝方案",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Rejected",
+                "to": "Draft",
+                "label": "重新打开到Draft"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "planName",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_TreatmentPlan_approval_policy",
+            "label": "处置计划审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_TreatmentPlan_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "SensorReading",
+        "label": "传感器读数",
+        "fields": [
+          {
+            "name": "sensorNo",
+            "label": "传感器编号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "plot",
+            "label": "田块",
+            "type": "relation",
+            "relationEntity": "FieldPlot"
+          },
+          {
+            "name": "readingType",
+            "label": "读数类型",
+            "type": "select",
+            "options": [
+              "Soil moisture",
+              "Temperature",
+              "Humidity",
+              "Rainfall"
+            ]
+          },
+          {
+            "name": "value",
+            "label": "数值",
+            "type": "number"
+          },
+          {
+            "name": "unit",
+            "label": "单位",
+            "type": "text"
+          },
+          {
+            "name": "readingAt",
+            "label": "采集时间",
+            "type": "date"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "sensorNo"
+      },
+      {
+        "name": "AuditLog",
+        "label": "审计日志",
+        "fields": [
+          {
+            "name": "message",
+            "label": "事件",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "level",
+            "label": "级别",
+            "type": "status",
+            "options": [
+              "info",
+              "warn",
+              "error"
+            ]
+          },
+          {
+            "name": "actor",
+            "label": "操作者",
+            "type": "user"
+          },
+          {
+            "name": "source",
+            "label": "来源",
+            "type": "select",
+            "options": [
+              "inspection",
+              "pest",
+              "drone",
+              "treatment",
+              "sensor"
+            ]
+          },
+          {
+            "name": "detail",
+            "label": "详情",
+            "type": "richText"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "createdAt",
+            "label": "发生时间",
+            "type": "createdTime"
+          }
+        ],
+        "primaryField": "message",
+        "stateField": "level"
+      }
+    ],
+    "relationships": [
+      {
+        "sourceEntity": "FieldPlot",
+        "sourceField": "farm",
+        "targetEntity": "Farm",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "CropCycle",
+        "sourceField": "plot",
+        "targetEntity": "FieldPlot",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "InspectionTask",
+        "sourceField": "plot",
+        "targetEntity": "FieldPlot",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "PestObservation",
+        "sourceField": "task",
+        "targetEntity": "InspectionTask",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "PestObservation",
+        "sourceField": "plot",
+        "targetEntity": "FieldPlot",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "DroneFlight",
+        "sourceField": "plot",
+        "targetEntity": "FieldPlot",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "TreatmentPlan",
+        "sourceField": "observation",
+        "targetEntity": "PestObservation",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "SensorReading",
+        "sourceField": "plot",
+        "targetEntity": "FieldPlot",
+        "type": "relation"
+      }
+    ],
+    "actions": [
+      {
+        "entity": "InspectionTask",
+        "id": "submit_InspectionTask_approval_policy",
+        "label": "巡检任务审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_InspectionTask_approval_policy"
+      },
+      {
+        "entity": "PestObservation",
+        "id": "submit_PestObservation_approval_policy",
+        "label": "病虫害观察审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_PestObservation_approval_policy"
+      },
+      {
+        "entity": "TreatmentPlan",
+        "id": "submit_TreatmentPlan_approval_policy",
+        "label": "处置计划审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_TreatmentPlan_approval_policy"
+      }
+    ],
+    "queries": [],
+    "roles": {
+      "defaultRole": "operator",
+      "roles": {
+        "admin": {
+          "label": "管理员",
+          "access": "*"
+        },
+        "manager": {
+          "label": "经理",
+          "entities": {
+            "Farm": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "FieldPlot": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "CropCycle": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "InspectionTask": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "PestObservation": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "DroneFlight": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "TreatmentPlan": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "SensorReading": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "operator": {
+          "label": "业务人员",
+          "entities": {
+            "Farm": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "FieldPlot": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "CropCycle": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "InspectionTask": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "PestObservation": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "DroneFlight": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "TreatmentPlan": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "SensorReading": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "AuditLog": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            }
+          }
+        },
+        "auditor": {
+          "label": "审计员",
+          "entities": {
+            "Farm": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "FieldPlot": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "CropCycle": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "InspectionTask": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "PestObservation": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "DroneFlight": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "TreatmentPlan": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "SensorReading": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "tenant_admin": {
+          "label": "租户管理员",
+          "entities": {
+            "Farm": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "FieldPlot": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "CropCycle": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "InspectionTask": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "PestObservation": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "DroneFlight": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "TreatmentPlan": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "SensorReading": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "super_admin": {
+          "label": "超级管理员",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "Farm_tenant_scope": {
+          "type": "sharing",
+          "entity": "Farm",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "FieldPlot_tenant_scope": {
+          "type": "sharing",
+          "entity": "FieldPlot",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "CropCycle_tenant_scope": {
+          "type": "sharing",
+          "entity": "CropCycle",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "InspectionTask_tenant_scope": {
+          "type": "sharing",
+          "entity": "InspectionTask",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "PestObservation_tenant_scope": {
+          "type": "sharing",
+          "entity": "PestObservation",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "DroneFlight_tenant_scope": {
+          "type": "sharing",
+          "entity": "DroneFlight",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "TreatmentPlan_tenant_scope": {
+          "type": "sharing",
+          "entity": "TreatmentPlan",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "SensorReading_tenant_scope": {
+          "type": "sharing",
+          "entity": "SensorReading",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "AuditLog_tenant_scope": {
+          "type": "sharing",
+          "entity": "AuditLog",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        }
+      },
+      "assignment": {
+        "Farm_assign_current_user": {
+          "type": "assignment",
+          "label": "农场 owner assignment",
+          "entity": "Farm",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "manager": "$user.id"
+            }
+          }
+        },
+        "InspectionTask_assign_current_user": {
+          "type": "assignment",
+          "label": "巡检任务 owner assignment",
+          "entity": "InspectionTask",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "inspector": "$user.id"
+            }
+          }
+        },
+        "DroneFlight_assign_current_user": {
+          "type": "assignment",
+          "label": "无人机航线 owner assignment",
+          "entity": "DroneFlight",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "pilot": "$user.id"
+            }
+          }
+        },
+        "TreatmentPlan_assign_current_user": {
+          "type": "assignment",
+          "label": "处置计划 owner assignment",
+          "entity": "TreatmentPlan",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "owner": "$user.id"
+            }
+          }
+        },
+        "AuditLog_assign_current_user": {
+          "type": "assignment",
+          "label": "审计日志 owner assignment",
+          "entity": "AuditLog",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "actor": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {
+        "agri-audit-log_admin_visibility": {
+          "type": "visibility",
+          "label": "审计日志 visibility",
+          "roles": [
+            "admin"
+          ],
+          "condition": "user.role == \"admin\"",
+          "effect": {
+            "view": "agri-audit-log",
+            "visible": true
+          }
+        }
+      },
+      "approval": {
+        "InspectionTask_approval_policy": {
+          "type": "approval",
+          "label": "巡检任务审批规则",
+          "entity": "InspectionTask",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "approvedState": "Completed"
+          }
+        },
+        "PestObservation_approval_policy": {
+          "type": "approval",
+          "label": "病虫害观察审批规则",
+          "entity": "PestObservation",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "severity"
+          }
+        },
+        "TreatmentPlan_approval_policy": {
+          "type": "approval",
+          "label": "处置计划审批规则",
+          "entity": "TreatmentPlan",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "approvedState": "Approved"
+          }
+        }
+      },
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_Farm_assign_current_user",
+        "label": "农场 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "Farm",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "manager": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_InspectionTask_assign_current_user",
+        "label": "巡检任务 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "InspectionTask",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "inspector": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_DroneFlight_assign_current_user",
+        "label": "无人机航线 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "DroneFlight",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "pilot": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_TreatmentPlan_assign_current_user",
+        "label": "处置计划 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "TreatmentPlan",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "owner": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_AuditLog_assign_current_user",
+        "label": "审计日志 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "AuditLog",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "actor": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_InspectionTask_approval_policy",
+        "label": "巡检任务 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "InspectionTask",
+          "actionId": "submit_InspectionTask_approval_policy",
+          "label": "巡检任务 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_InspectionTask_approval_policy",
+            "policyId": "policy_InspectionTask_approval_policy",
+            "requiredApprovals": 1
+          },
+          {
+            "id": "mark_approved",
+            "type": "set_state",
+            "field": "status",
+            "to": "Completed"
+          }
+        ]
+      },
+      {
+        "id": "rule_PestObservation_approval_policy",
+        "label": "病虫害观察 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "PestObservation",
+          "actionId": "submit_PestObservation_approval_policy",
+          "label": "病虫害观察 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_PestObservation_approval_policy",
+            "policyId": "policy_PestObservation_approval_policy",
+            "requiredApprovals": 1
+          }
+        ]
+      },
+      {
+        "id": "rule_TreatmentPlan_approval_policy",
+        "label": "处置计划 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "TreatmentPlan",
+          "actionId": "submit_TreatmentPlan_approval_policy",
+          "label": "处置计划 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_TreatmentPlan_approval_policy",
+            "policyId": "policy_TreatmentPlan_approval_policy",
+            "requiredApprovals": 1
+          },
+          {
+            "id": "mark_approved",
+            "type": "set_state",
+            "field": "status",
+            "to": "Approved"
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "agri-command-center",
+        "type": "CompositeView",
+        "title": "农业巡检中心",
+        "children": [
+          {
+            "inline": {
+              "id": "agri-kpi",
+              "type": "StatsGridView",
+              "title": "巡检指标",
+              "entity": "InspectionTask",
+              "columns": 3,
+              "stats": [
+                {
+                  "label": "巡检任务",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "🌱"
+                },
+                {
+                  "label": "病虫害观察",
+                  "entity": "PestObservation",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "🔎"
+                },
+                {
+                  "label": "无人机航线",
+                  "entity": "DroneFlight",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "🛰️"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "agri-sla-monitor",
+              "type": "SLAMonitorView",
+              "title": "巡检任务 SLA",
+              "entity": "InspectionTask",
+              "summaryFields": [
+                "plot",
+                "tenant"
+              ],
+              "dueField": "plannedDate",
+              "categoryField": "routeName",
+              "sourceField": "plot",
+              "subjectField": "taskNo",
+              "statusField": "status",
+              "ownerField": "inspector"
+            }
+          },
+          {
+            "inline": {
+              "id": "agri-risk-radar",
+              "type": "RiskRadarView",
+              "title": "病虫害风险雷达",
+              "entity": "PestObservation",
+              "summaryFields": [
+                "task",
+                "tenant"
+              ],
+              "dateField": "observedAt",
+              "priorityField": "severity",
+              "categoryField": "pestType",
+              "sourceField": "plot",
+              "subjectField": "title",
+              "statusField": "severity"
+            }
+          },
+          {
+            "inline": {
+              "id": "agri-task-triage",
+              "type": "TaskTriageView",
+              "title": "处置计划分流",
+              "entity": "TreatmentPlan",
+              "summaryFields": [
+                "observation",
+                "tenant"
+              ],
+              "dueField": "scheduledDate",
+              "categoryField": "method",
+              "sourceField": "observation",
+              "subjectField": "planName",
+              "statusField": "status",
+              "ownerField": "owner"
+            }
+          },
+          {
+            "inline": {
+              "id": "agri-tabs",
+              "type": "TabContainerView",
+              "title": "农业对象",
+              "tabs": [
+                {
+                  "label": "田块",
+                  "icon": "map",
+                  "inline": {
+                    "id": "plot-list",
+                    "type": "EntityList",
+                    "title": "田块台账",
+                    "entity": "FieldPlot",
+                    "columns": [
+                      "farm",
+                      "name",
+                      "cropType",
+                      "areaHectares",
+                      "growthStage"
+                    ],
+                    "filters": [
+                      "cropType",
+                      "growthStage"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "export"
+                    ]
+                  }
+                },
+                {
+                  "label": "巡检",
+                  "icon": "calendar",
+                  "inline": {
+                    "id": "inspection-list",
+                    "type": "EntityList",
+                    "title": "巡检任务",
+                    "entity": "InspectionTask",
+                    "columns": [
+                      "taskNo",
+                      "plot",
+                      "inspector",
+                      "plannedDate",
+                      "routeName",
+                      "status"
+                    ],
+                    "filters": [
+                      "status",
+                      "inspector"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "assign"
+                    ]
+                  }
+                },
+                {
+                  "label": "病虫害",
+                  "icon": "alert",
+                  "inline": {
+                    "id": "pest-list",
+                    "type": "EntityList",
+                    "title": "病虫害观察",
+                    "entity": "PestObservation",
+                    "columns": [
+                      "title",
+                      "plot",
+                      "pestType",
+                      "severity",
+                      "observedAt"
+                    ],
+                    "filters": [
+                      "severity",
+                      "pestType"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "review"
+                    ]
+                  }
+                },
+                {
+                  "label": "无人机",
+                  "icon": "plane",
+                  "inline": {
+                    "id": "drone-list",
+                    "type": "EntityList",
+                    "title": "无人机航线",
+                    "entity": "DroneFlight",
+                    "columns": [
+                      "flightNo",
+                      "plot",
+                      "pilot",
+                      "flightDate",
+                      "missionType",
+                      "status"
+                    ],
+                    "filters": [
+                      "status",
+                      "missionType"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "field-map",
+        "type": "MapView",
+        "title": "田块地图",
+        "entity": "FieldPlot",
+        "titleField": "name",
+        "descriptionField": "cropType",
+        "categoryField": "growthStage",
+        "latField": "latitude",
+        "lngField": "longitude"
+      },
+      {
+        "id": "inspection-calendar",
+        "type": "CalendarView",
+        "title": "巡检日历",
+        "entity": "InspectionTask",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "titleField": "plot",
+        "dateField": "plannedDate",
+        "colorField": "status"
+      },
+      {
+        "id": "inspection-board",
+        "type": "KanbanBoard",
+        "title": "巡检流程",
+        "entity": "InspectionTask",
+        "actions": [
+          "assign",
+          "update",
+          "review"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "plot",
+          "inspector",
+          "plannedDate",
+          "routeName"
+        ]
+      },
+      {
+        "id": "pest-gallery",
+        "type": "GalleryView",
+        "title": "病虫害影像库",
+        "entity": "PestObservation",
+        "columns": 3,
+        "badgeField": "severity",
+        "actions": [
+          "create",
+          "update",
+          "review"
+        ],
+        "titleField": "title",
+        "coverField": "photo",
+        "subtitleField": "plot",
+        "visibleFields": [
+          "pestType",
+          "observedAt"
+        ]
+      },
+      {
+        "id": "drone-flight-board",
+        "type": "KanbanBoard",
+        "title": "无人机任务",
+        "entity": "DroneFlight",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "plot",
+          "pilot",
+          "flightDate",
+          "missionType"
+        ]
+      },
+      {
+        "id": "treatment-board",
+        "type": "KanbanBoard",
+        "title": "处置计划",
+        "entity": "TreatmentPlan",
+        "actions": [
+          "create",
+          "update",
+          "approve"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "observation",
+          "method",
+          "owner",
+          "scheduledDate"
+        ]
+      },
+      {
+        "id": "sensor-dashboard",
+        "type": "ChartView",
+        "title": "传感器分析",
+        "charts": [
+          {
+            "id": "inspection-status",
+            "chartType": "funnel",
+            "title": "巡检状态",
+            "entity": "InspectionTask",
+            "xField": "status",
+            "aggregate": "count"
+          },
+          {
+            "id": "pest-severity",
+            "chartType": "donut",
+            "title": "病虫害严重度",
+            "entity": "PestObservation",
+            "xField": "severity",
+            "aggregate": "count"
+          },
+          {
+            "id": "sensor-type",
+            "chartType": "line",
+            "title": "传感器读数",
+            "entity": "SensorReading",
+            "xField": "readingAt",
+            "yField": "value",
+            "aggregate": "average"
+          }
+        ]
+      },
+      {
+        "id": "agri-audit-log",
+        "type": "LogView",
+        "title": "审计日志",
+        "entity": "AuditLog",
+        "timestampField": "createdAt",
+        "messageField": "message",
+        "levelField": "level",
+        "sourceField": "source",
+        "userField": "actor",
+        "detailField": "detail"
+      },
+      {
+        "id": "agri-agent",
+        "type": "AgentPanel",
+        "title": "农业助手",
+        "suggestions": [
+          {
+            "id": "route-plan",
+            "title": "生成巡检路线",
+            "description": "按田块风险、距离和天气生成巡检顺序",
+            "actionLabel": "生成路线"
+          },
+          {
+            "id": "pest-alert",
+            "title": "病虫害风险汇总",
+            "description": "汇总高严重度观察和待处置计划",
+            "actionLabel": "查看风险"
+          },
+          {
+            "id": "drone-window",
+            "title": "无人机窗口检查",
+            "description": "检查航线状态和待处理影像",
+            "actionLabel": "查看航线"
+          }
+        ]
+      },
+      {
+        "id": "agriculture-inspection--enterprise--record-highlights",
+        "type": "RecordHighlightsView",
+        "title": "Record highlights",
+        "entity": "Farm",
+        "summaryFields": [
+          "name",
+          "region",
+          "manager",
+          "areaHectares"
+        ]
+      },
+      {
+        "id": "agriculture-inspection--enterprise--global-search",
+        "type": "GlobalSearchView",
+        "title": "Global search",
+        "entity": "Farm",
+        "summaryFields": [
+          "name",
+          "region",
+          "manager",
+          "areaHectares"
+        ]
+      },
+      {
+        "id": "agriculture-inspection--enterprise--quick-action-bar",
+        "type": "QuickActionBarView",
+        "title": "Quick actions",
+        "entity": "Farm",
+        "summaryFields": [
+          "name",
+          "region",
+          "manager",
+          "areaHectares"
+        ]
+      },
+      {
+        "id": "agriculture-inspection--enterprise--airecord-summary",
+        "type": "AIRecordSummaryView",
+        "title": "AI record summary",
+        "entity": "Farm",
+        "summaryFields": [
+          "name",
+          "region",
+          "manager",
+          "areaHectares"
+        ]
+      },
+      {
+        "id": "agriculture-inspection--enterprise--approval-panel",
+        "type": "ApprovalPanelView",
+        "title": "Approval panel",
+        "entity": "Farm",
+        "summaryFields": [
+          "name",
+          "region",
+          "manager",
+          "areaHectares"
+        ]
+      },
+      {
+        "id": "agriculture-inspection--enterprise--bulk-edit",
+        "type": "BulkEditView",
+        "title": "Bulk edit",
+        "entity": "Farm",
+        "summaryFields": [
+          "name",
+          "region",
+          "manager",
+          "areaHectares"
+        ]
+      },
+      {
+        "id": "agriculture-inspection--enterprise--import-wizard",
+        "type": "ImportWizardView",
+        "title": "Import wizard",
+        "entity": "Farm",
+        "summaryFields": [
+          "name",
+          "region",
+          "manager",
+          "areaHectares"
+        ]
+      },
+      {
+        "id": "agriculture-inspection--enterprise--process-timeline",
+        "type": "ProcessTimelineView",
+        "title": "Process timeline",
+        "entity": "Farm",
+        "summaryFields": [
+          "name",
+          "region",
+          "manager",
+          "areaHectares"
+        ]
+      },
+      {
+        "id": "agriculture-inspection--enterprise--data-quality",
+        "type": "DataQualityView",
+        "title": "Data quality",
+        "entity": "Farm",
+        "summaryFields": [
+          "name",
+          "region",
+          "manager",
+          "areaHectares"
+        ]
+      },
+      {
+        "id": "agriculture-inspection--enterprise--quick-actions",
+        "type": "QuickActionsView",
+        "title": "Quick actions",
+        "entity": "Farm",
+        "summaryFields": [
+          "name",
+          "region",
+          "manager",
+          "areaHectares"
+        ]
+      },
+      {
+        "id": "farm-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "农场管理",
+        "entity": "Farm",
+        "columns": [
+          "name",
+          "region",
+          "manager",
+          "areaHectares",
+          "tenant"
+        ],
+        "search": [
+          "name",
+          "region",
+          "tenant"
+        ],
+        "filters": [],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "crop-cycle-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "种植周期管理",
+        "entity": "CropCycle",
+        "columns": [
+          "cycleName",
+          "plot",
+          "cropType",
+          "plantingDate",
+          "expectedHarvest",
+          "status"
+        ],
+        "search": [
+          "cycleName",
+          "tenant"
+        ],
+        "filters": [
+          "cropType",
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "treatment-plan-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "处置计划管理",
+        "entity": "TreatmentPlan",
+        "columns": [
+          "planName",
+          "observation",
+          "method",
+          "owner",
+          "scheduledDate",
+          "status"
+        ],
+        "search": [
+          "planName",
+          "tenant"
+        ],
+        "filters": [
+          "method",
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "sensor-reading-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "传感器读数管理",
+        "entity": "SensorReading",
+        "columns": [
+          "sensorNo",
+          "plot",
+          "readingType",
+          "value",
+          "unit",
+          "readingAt"
+        ],
+        "search": [
+          "sensorNo",
+          "unit",
+          "tenant"
+        ],
+        "filters": [
+          "readingType"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "农业巡检中心",
+        "view": "agri-command-center",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "田块地图",
+        "view": "field-map",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "巡检日历",
+        "view": "inspection-calendar",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "巡检流程",
+        "view": "inspection-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "病虫害影像库",
+        "view": "pest-gallery",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "无人机任务",
+        "view": "drone-flight-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "处置计划",
+        "view": "treatment-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "传感器分析",
+        "view": "sensor-dashboard",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      }
+    ]
+  }
+}

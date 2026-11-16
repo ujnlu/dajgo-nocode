@@ -1,0 +1,2066 @@
+{
+  "name": "半导体 Fab 设备维护",
+  "description": "面向半导体晶圆厂设备、工艺和制造团队的机台资产、PM 工单、告警事件、晶圆批次、备件、校准和审计工作台",
+  "category": "custom",
+  "archetype": "tob-dashboard",
+  "requiredKeywords": [
+    "半导体",
+    "晶圆厂",
+    "Fab",
+    "机台",
+    "设备维护",
+    "晶圆批次",
+    "semiconductor",
+    "fab",
+    "wafer lot",
+    "tool maintenance",
+    "equipment pm"
+  ],
+  "keywords": [
+    "光刻",
+    "刻蚀",
+    "薄膜",
+    "良率",
+    "停机",
+    "告警",
+    "预防保养",
+    "校准",
+    "备件",
+    "tool asset",
+    "alarm event",
+    "spare part",
+    "calibration",
+    "yield",
+    "洁净室设备矩阵叠加 PM 窗、报警瀑布与晶圆在制批次"
+  ],
+  "prioritySignals": [
+    "半导体 Fab",
+    "晶圆厂",
+    "机台维护",
+    "semiconductor fab",
+    "equipment PM"
+  ],
+  "negativeKeywords": [
+    "光伏电站",
+    "啤酒厂",
+    "轨道车辆段",
+    "实验室 LIMS",
+    "电子商务"
+  ],
+  "primaryGoals": [
+    "manage fab tool assets, preventive maintenance orders, alarm events, wafer lots, spare parts, and calibration records",
+    "connect equipment availability, lot risk, and maintenance evidence for semiconductor operations"
+  ],
+  "conversionActions": [
+    "schedule PM",
+    "triage alarm event",
+    "reserve spare part"
+  ],
+  "modulePacks": [
+    "proof",
+    "booking"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "semiconductor-fab-maintenance",
+  "audience": "tob",
+  "app": {
+    "id": "semiconductor_fab_maintenance",
+    "name": "半导体 Fab 设备维护",
+    "layout": "mixed",
+    "theme": "dark",
+    "primaryColor": "#7c3aed",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "FabArea",
+        "label": "Fab 区域",
+        "fields": [
+          {
+            "name": "areaName",
+            "label": "区域名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "bay",
+            "label": "Bay",
+            "type": "text"
+          },
+          {
+            "name": "processModule",
+            "label": "工艺模块",
+            "type": "select",
+            "options": [
+              "Lithography",
+              "Etch",
+              "Thin film",
+              "CMP",
+              "Metrology"
+            ]
+          },
+          {
+            "name": "owner",
+            "label": "负责人",
+            "type": "user"
+          },
+          {
+            "name": "tenant",
+            "label": "厂区",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "areaName"
+      },
+      {
+        "name": "ToolAsset",
+        "label": "机台资产",
+        "fields": [
+          {
+            "name": "toolId",
+            "label": "机台号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "area",
+            "label": "Fab 区域",
+            "type": "relation",
+            "relationEntity": "FabArea"
+          },
+          {
+            "name": "toolType",
+            "label": "机台类型",
+            "type": "select",
+            "options": [
+              "Scanner",
+              "Etcher",
+              "CVD",
+              "PVD",
+              "Metrology"
+            ]
+          },
+          {
+            "name": "oee",
+            "label": "OEE",
+            "type": "percent"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Available",
+                "label": "Available",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "PM due",
+                "label": "PM due",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Down",
+                "label": "Down",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              },
+              {
+                "value": "Engineering",
+                "label": "Engineering",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 90
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Available",
+                "to": "PM due",
+                "label": "生成 PM"
+              },
+              {
+                "from": "Available",
+                "to": "Down",
+                "label": "登记停机",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "PM due",
+                "to": "Down",
+                "label": "登记停机",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Down",
+                "to": "Engineering",
+                "label": "工程调试"
+              },
+              {
+                "from": "PM due",
+                "to": "Available",
+                "label": "恢复可用",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Engineering",
+                "to": "Available",
+                "label": "恢复可用",
+                "terminalType": "completed"
+              },
+              {
+                "from": "PM due",
+                "to": "Engineering",
+                "label": "开始处理"
+              },
+              {
+                "from": "Engineering",
+                "to": "Down",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "厂区",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "toolId",
+        "stateField": "status"
+      },
+      {
+        "name": "PMWorkOrder",
+        "label": "PM 工单",
+        "fields": [
+          {
+            "name": "orderNo",
+            "label": "工单号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "tool",
+            "label": "机台",
+            "type": "relation",
+            "relationEntity": "ToolAsset"
+          },
+          {
+            "name": "pmType",
+            "label": "PM 类型",
+            "type": "select",
+            "options": [
+              "Daily",
+              "Weekly",
+              "Chamber clean",
+              "Qualification"
+            ]
+          },
+          {
+            "name": "scheduledDate",
+            "label": "计划日期",
+            "type": "date"
+          },
+          {
+            "name": "engineer",
+            "label": "设备工程师",
+            "type": "user"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Planned",
+                "label": "Planned",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Released",
+                "label": "Released",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Executing",
+                "label": "Executing",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Qualified",
+                "label": "Qualified",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Failed qual",
+                "label": "Failed qual",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Planned",
+                "to": "Released",
+                "label": "下发 PM"
+              },
+              {
+                "from": "Released",
+                "to": "Executing",
+                "label": "开始保养"
+              },
+              {
+                "from": "Executing",
+                "to": "Qualified",
+                "label": "复机合格",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Executing",
+                "to": "Failed qual",
+                "label": "复机失败",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Planned",
+                "to": "Failed qual",
+                "label": "标记失败",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Released",
+                "to": "Failed qual",
+                "label": "标记失败",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "厂区",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "orderNo",
+        "stateField": "status"
+      },
+      {
+        "name": "AlarmEvent",
+        "label": "告警事件",
+        "fields": [
+          {
+            "name": "alarmNo",
+            "label": "告警号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "tool",
+            "label": "机台",
+            "type": "relation",
+            "relationEntity": "ToolAsset"
+          },
+          {
+            "name": "alarmCode",
+            "label": "告警代码",
+            "type": "text"
+          },
+          {
+            "name": "severity",
+            "label": "严重度",
+            "type": "status",
+            "options": [
+              "Info",
+              "Warning",
+              "Critical"
+            ]
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "New",
+                "label": "New",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Triaged",
+                "label": "Triaged",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Fixing",
+                "label": "Fixing",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 60
+              },
+              {
+                "value": "Resolved",
+                "label": "Resolved",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              }
+            ],
+            "transitions": [
+              {
+                "from": "New",
+                "to": "Triaged",
+                "label": "完成分诊"
+              },
+              {
+                "from": "Triaged",
+                "to": "Fixing",
+                "label": "开始处理"
+              },
+              {
+                "from": "Fixing",
+                "to": "Resolved",
+                "label": "关闭告警",
+                "terminalType": "completed"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "厂区",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "alarmNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_AlarmEvent_approval_policy",
+            "label": "告警事件审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_AlarmEvent_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "WaferLot",
+        "label": "晶圆批次",
+        "fields": [
+          {
+            "name": "lotNo",
+            "label": "批次号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "currentTool",
+            "label": "当前机台",
+            "type": "relation",
+            "relationEntity": "ToolAsset"
+          },
+          {
+            "name": "product",
+            "label": "产品",
+            "type": "text"
+          },
+          {
+            "name": "waferCount",
+            "label": "片数",
+            "type": "number"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Queued",
+                "label": "Queued",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Processing",
+                "label": "Processing",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Hold",
+                "label": "Hold",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 60
+              },
+              {
+                "value": "Completed",
+                "label": "Completed",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Queued",
+                "to": "Processing",
+                "label": "开始过站"
+              },
+              {
+                "from": "Processing",
+                "to": "Hold",
+                "label": "暂停批次"
+              },
+              {
+                "from": "Processing",
+                "to": "Completed",
+                "label": "批次完成",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Hold",
+                "to": "Completed",
+                "label": "批次完成",
+                "terminalType": "completed"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "厂区",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "lotNo",
+        "stateField": "status"
+      },
+      {
+        "name": "SparePart",
+        "label": "备件",
+        "fields": [
+          {
+            "name": "partNo",
+            "label": "备件号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "partName",
+            "label": "备件名称",
+            "type": "text"
+          },
+          {
+            "name": "toolType",
+            "label": "适用机型",
+            "type": "select",
+            "options": [
+              "Scanner",
+              "Etcher",
+              "CVD",
+              "PVD",
+              "Metrology"
+            ]
+          },
+          {
+            "name": "quantity",
+            "label": "库存数量",
+            "type": "number"
+          },
+          {
+            "name": "minStock",
+            "label": "安全库存",
+            "type": "number"
+          },
+          {
+            "name": "tenant",
+            "label": "厂区",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "partNo"
+      },
+      {
+        "name": "CalibrationRecord",
+        "label": "校准记录",
+        "fields": [
+          {
+            "name": "calibrationNo",
+            "label": "校准号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "tool",
+            "label": "机台",
+            "type": "relation",
+            "relationEntity": "ToolAsset"
+          },
+          {
+            "name": "calibrationDate",
+            "label": "校准日期",
+            "type": "date"
+          },
+          {
+            "name": "result",
+            "label": "结果",
+            "type": "status",
+            "options": [
+              "Planned",
+              "Pass",
+              "Drift alert",
+              "Fail"
+            ]
+          },
+          {
+            "name": "engineer",
+            "label": "工程师",
+            "type": "user"
+          },
+          {
+            "name": "tenant",
+            "label": "厂区",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "calibrationNo"
+      },
+      {
+        "name": "AuditLog",
+        "label": "审计日志",
+        "fields": [
+          {
+            "name": "message",
+            "label": "事件",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "level",
+            "label": "级别",
+            "type": "status",
+            "options": [
+              "info",
+              "warn",
+              "error"
+            ]
+          },
+          {
+            "name": "actor",
+            "label": "操作者",
+            "type": "user"
+          },
+          {
+            "name": "source",
+            "label": "来源",
+            "type": "select",
+            "options": [
+              "tool",
+              "pm",
+              "alarm",
+              "lot",
+              "spare"
+            ]
+          },
+          {
+            "name": "detail",
+            "label": "详情",
+            "type": "richText"
+          },
+          {
+            "name": "tenant",
+            "label": "厂区",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "createdAt",
+            "label": "发生时间",
+            "type": "createdTime"
+          }
+        ],
+        "primaryField": "message",
+        "stateField": "level"
+      }
+    ],
+    "relationships": [
+      {
+        "sourceEntity": "ToolAsset",
+        "sourceField": "area",
+        "targetEntity": "FabArea",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "PMWorkOrder",
+        "sourceField": "tool",
+        "targetEntity": "ToolAsset",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "AlarmEvent",
+        "sourceField": "tool",
+        "targetEntity": "ToolAsset",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "WaferLot",
+        "sourceField": "currentTool",
+        "targetEntity": "ToolAsset",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "CalibrationRecord",
+        "sourceField": "tool",
+        "targetEntity": "ToolAsset",
+        "type": "relation"
+      }
+    ],
+    "actions": [
+      {
+        "entity": "AlarmEvent",
+        "id": "submit_AlarmEvent_approval_policy",
+        "label": "告警事件审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_AlarmEvent_approval_policy"
+      }
+    ],
+    "queries": [],
+    "roles": {
+      "defaultRole": "operator",
+      "roles": {
+        "admin": {
+          "label": "管理员",
+          "access": "*"
+        },
+        "manager": {
+          "label": "经理",
+          "entities": {
+            "FabArea": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ToolAsset": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "PMWorkOrder": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AlarmEvent": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "WaferLot": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "SparePart": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "CalibrationRecord": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "operator": {
+          "label": "业务人员",
+          "entities": {
+            "FabArea": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "ToolAsset": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "PMWorkOrder": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "AlarmEvent": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "WaferLot": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "SparePart": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "CalibrationRecord": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "AuditLog": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            }
+          }
+        },
+        "auditor": {
+          "label": "审计员",
+          "entities": {
+            "FabArea": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "ToolAsset": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "PMWorkOrder": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "AlarmEvent": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "WaferLot": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "SparePart": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "CalibrationRecord": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "tenant_admin": {
+          "label": "租户管理员",
+          "entities": {
+            "FabArea": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ToolAsset": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "PMWorkOrder": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AlarmEvent": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "WaferLot": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "SparePart": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "CalibrationRecord": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "super_admin": {
+          "label": "超级管理员",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "FabArea_tenant_scope": {
+          "type": "sharing",
+          "entity": "FabArea",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "ToolAsset_tenant_scope": {
+          "type": "sharing",
+          "entity": "ToolAsset",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "PMWorkOrder_tenant_scope": {
+          "type": "sharing",
+          "entity": "PMWorkOrder",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "AlarmEvent_tenant_scope": {
+          "type": "sharing",
+          "entity": "AlarmEvent",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "WaferLot_tenant_scope": {
+          "type": "sharing",
+          "entity": "WaferLot",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "SparePart_tenant_scope": {
+          "type": "sharing",
+          "entity": "SparePart",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "CalibrationRecord_tenant_scope": {
+          "type": "sharing",
+          "entity": "CalibrationRecord",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "AuditLog_tenant_scope": {
+          "type": "sharing",
+          "entity": "AuditLog",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        }
+      },
+      "assignment": {
+        "FabArea_assign_current_user": {
+          "type": "assignment",
+          "label": "Fab 区域 owner assignment",
+          "entity": "FabArea",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "owner": "$user.id"
+            }
+          }
+        },
+        "PMWorkOrder_assign_current_user": {
+          "type": "assignment",
+          "label": "PM 工单 owner assignment",
+          "entity": "PMWorkOrder",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "engineer": "$user.id"
+            }
+          }
+        },
+        "CalibrationRecord_assign_current_user": {
+          "type": "assignment",
+          "label": "校准记录 owner assignment",
+          "entity": "CalibrationRecord",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "engineer": "$user.id"
+            }
+          }
+        },
+        "AuditLog_assign_current_user": {
+          "type": "assignment",
+          "label": "审计日志 owner assignment",
+          "entity": "AuditLog",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "actor": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {
+        "fab-audit-log_admin_visibility": {
+          "type": "visibility",
+          "label": "审计日志 visibility",
+          "roles": [
+            "admin"
+          ],
+          "condition": "user.role == \"admin\"",
+          "effect": {
+            "view": "fab-audit-log",
+            "visible": true
+          }
+        }
+      },
+      "approval": {
+        "AlarmEvent_approval_policy": {
+          "type": "approval",
+          "label": "告警事件审批规则",
+          "entity": "AlarmEvent",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status"
+          }
+        }
+      },
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_FabArea_assign_current_user",
+        "label": "Fab 区域 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "FabArea",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "owner": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_PMWorkOrder_assign_current_user",
+        "label": "PM 工单 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "PMWorkOrder",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "engineer": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_CalibrationRecord_assign_current_user",
+        "label": "校准记录 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "CalibrationRecord",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "engineer": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_AuditLog_assign_current_user",
+        "label": "审计日志 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "AuditLog",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "actor": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_AlarmEvent_approval_policy",
+        "label": "告警事件 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "AlarmEvent",
+          "actionId": "submit_AlarmEvent_approval_policy",
+          "label": "告警事件 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_AlarmEvent_approval_policy",
+            "policyId": "policy_AlarmEvent_approval_policy",
+            "requiredApprovals": 1
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "fab-command-center",
+        "type": "CompositeView",
+        "title": "Fab 设备中心",
+        "children": [
+          {
+            "inline": {
+              "id": "fab-kpi",
+              "type": "StatsGridView",
+              "title": "设备指标",
+              "entity": "ToolAsset",
+              "columns": 3,
+              "stats": [
+                {
+                  "label": "机台资产",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "cpu"
+                },
+                {
+                  "label": "PM 工单",
+                  "entity": "PMWorkOrder",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "calendar-clock"
+                },
+                {
+                  "label": "告警事件",
+                  "entity": "AlarmEvent",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "alert-triangle"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "fab-resource-utilization",
+              "type": "ResourceUtilizationView",
+              "title": "设备资源利用",
+              "entity": "ToolAsset",
+              "summaryFields": [
+                "tenant"
+              ],
+              "titleField": "toolId",
+              "scoreField": "oee",
+              "categoryField": "toolType",
+              "sourceField": "area",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "fab-sla-monitor",
+              "type": "SLAMonitorView",
+              "title": "PM 工单 SLA",
+              "entity": "PMWorkOrder",
+              "summaryFields": [
+                "tenant"
+              ],
+              "titleField": "orderNo",
+              "dateField": "scheduledDate",
+              "categoryField": "pmType",
+              "sourceField": "tool",
+              "statusField": "status",
+              "ownerField": "engineer"
+            }
+          },
+          {
+            "inline": {
+              "id": "fab-anomaly-detection",
+              "type": "AnomalyDetectionView",
+              "title": "设备告警异常检测",
+              "entity": "AlarmEvent",
+              "summaryFields": [
+                "tenant"
+              ],
+              "titleField": "alarmNo",
+              "priorityField": "severity",
+              "categoryField": "alarmCode",
+              "sourceField": "tool",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "fab-tabs",
+              "type": "TabContainerView",
+              "title": "Fab 对象",
+              "tabs": [
+                {
+                  "label": "机台",
+                  "icon": "cpu",
+                  "inline": {
+                    "id": "tool-list",
+                    "type": "EntityList",
+                    "title": "机台资产",
+                    "entity": "ToolAsset",
+                    "columns": [
+                      "toolId",
+                      "area",
+                      "toolType",
+                      "oee",
+                      "status"
+                    ],
+                    "filters": [
+                      "toolType",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "PM",
+                  "icon": "calendar-clock",
+                  "inline": {
+                    "id": "pm-list",
+                    "type": "EntityList",
+                    "title": "PM 工单",
+                    "entity": "PMWorkOrder",
+                    "columns": [
+                      "orderNo",
+                      "tool",
+                      "pmType",
+                      "scheduledDate",
+                      "status"
+                    ],
+                    "filters": [
+                      "pmType",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "告警",
+                  "icon": "alert-triangle",
+                  "inline": {
+                    "id": "alarm-list",
+                    "type": "EntityList",
+                    "title": "告警事件",
+                    "entity": "AlarmEvent",
+                    "columns": [
+                      "alarmNo",
+                      "tool",
+                      "alarmCode",
+                      "severity",
+                      "status"
+                    ],
+                    "filters": [
+                      "severity",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "review"
+                    ]
+                  }
+                },
+                {
+                  "label": "批次",
+                  "icon": "layers",
+                  "inline": {
+                    "id": "wafer-lot-tab-list",
+                    "type": "EntityList",
+                    "title": "晶圆批次",
+                    "entity": "WaferLot",
+                    "columns": [
+                      "lotNo",
+                      "currentTool",
+                      "product",
+                      "waferCount",
+                      "status"
+                    ],
+                    "filters": [
+                      "status",
+                      "product"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "备件",
+                  "icon": "package",
+                  "inline": {
+                    "id": "spare-part-tab-list",
+                    "type": "EntityList",
+                    "title": "备件",
+                    "entity": "SparePart",
+                    "columns": [
+                      "partNo",
+                      "partName",
+                      "toolType",
+                      "quantity",
+                      "minStock"
+                    ],
+                    "filters": [
+                      "toolType"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "fab-equipment-workspace",
+        "type": "CompositeView",
+        "title": "Fab 设备与维修服务工作台",
+        "children": [
+          {
+            "inline": {
+              "id": "fab-customer-360",
+              "type": "Customer360View",
+              "title": "Fab 区域 360",
+              "entity": "FabArea",
+              "summaryFields": [
+                "tenant"
+              ],
+              "groupField": "bay",
+              "categoryField": "processModule",
+              "subjectField": "areaName",
+              "ownerField": "owner"
+            }
+          },
+          {
+            "inline": {
+              "id": "fab-account-plan",
+              "type": "AccountPlanView",
+              "title": "Fab 区域运营计划",
+              "entity": "FabArea",
+              "summaryFields": [
+                "tenant"
+              ],
+              "groupField": "bay",
+              "categoryField": "processModule",
+              "subjectField": "areaName",
+              "ownerField": "owner"
+            }
+          },
+          {
+            "inline": {
+              "id": "fab-customer-success",
+              "type": "CustomerSuccessView",
+              "title": "机台运行健康度",
+              "entity": "ToolAsset",
+              "summaryFields": [
+                "tenant"
+              ],
+              "scoreField": "oee",
+              "categoryField": "toolType",
+              "sourceField": "area",
+              "subjectField": "toolId",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "fab-sales-cadence",
+              "type": "SalesCadenceView",
+              "title": "预防性维护节奏",
+              "entity": "PMWorkOrder",
+              "summaryFields": [
+                "tenant"
+              ],
+              "dateField": "scheduledDate",
+              "categoryField": "pmType",
+              "sourceField": "tool",
+              "subjectField": "orderNo",
+              "statusField": "status",
+              "ownerField": "engineer"
+            }
+          },
+          {
+            "inline": {
+              "id": "fab-service-console",
+              "type": "ServiceConsoleView",
+              "title": "设备告警服务台",
+              "entity": "AlarmEvent",
+              "summaryFields": [
+                "tenant"
+              ],
+              "priorityField": "severity",
+              "categoryField": "alarmCode",
+              "sourceField": "tool",
+              "subjectField": "alarmNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "fab-contract-renewal",
+              "type": "ContractRenewalView",
+              "title": "设备校准到期管理",
+              "entity": "CalibrationRecord",
+              "summaryFields": [
+                "tenant"
+              ],
+              "dateField": "calibrationDate",
+              "sourceField": "tool",
+              "subjectField": "calibrationNo",
+              "statusField": "result",
+              "ownerField": "engineer"
+            }
+          },
+          {
+            "inline": {
+              "id": "fab-knowledge-suggestion",
+              "type": "KnowledgeSuggestionView",
+              "title": "设备告警知识建议",
+              "entity": "AlarmEvent",
+              "summaryFields": [
+                "tenant"
+              ],
+              "priorityField": "severity",
+              "categoryField": "alarmCode",
+              "sourceField": "tool",
+              "subjectField": "alarmNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "fab-activity-timeline",
+              "type": "ActivityTimelineView",
+              "title": "Fab 维修审计时间线",
+              "entity": "AuditLog",
+              "summaryFields": [
+                "tenant"
+              ],
+              "descriptionField": "detail",
+              "dateField": "createdAt",
+              "categoryField": "source",
+              "subjectField": "message",
+              "statusField": "level",
+              "ownerField": "actor"
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "tool-inventory",
+        "type": "InventoryView",
+        "title": "机台资产",
+        "entity": "ToolAsset",
+        "categoryField": "toolType",
+        "nameField": "toolId",
+        "quantityField": "status",
+        "skuField": "toolId",
+        "locationField": "area"
+      },
+      {
+        "id": "pm-calendar",
+        "type": "CalendarView",
+        "title": "PM 日历",
+        "entity": "PMWorkOrder",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "titleField": "orderNo",
+        "dateField": "scheduledDate",
+        "colorField": "status"
+      },
+      {
+        "id": "pm-board",
+        "type": "KanbanBoard",
+        "title": "PM 工单看板",
+        "entity": "PMWorkOrder",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "tool",
+          "pmType",
+          "engineer"
+        ]
+      },
+      {
+        "id": "alarm-board",
+        "type": "KanbanBoard",
+        "title": "告警事件看板",
+        "entity": "AlarmEvent",
+        "actions": [
+          "create",
+          "update",
+          "review"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "tool",
+          "alarmCode",
+          "severity"
+        ]
+      },
+      {
+        "id": "wafer-lot-list",
+        "type": "EntityList",
+        "title": "晶圆批次",
+        "entity": "WaferLot",
+        "columns": [
+          "lotNo",
+          "currentTool",
+          "product",
+          "waferCount",
+          "status"
+        ],
+        "filters": [
+          "status",
+          "product"
+        ],
+        "actions": [
+          "export",
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "spare-part-inventory",
+        "type": "InventoryView",
+        "title": "备件库存",
+        "entity": "SparePart",
+        "categoryField": "toolType",
+        "nameField": "partName",
+        "quantityField": "quantity",
+        "minStockField": "minStock",
+        "skuField": "partNo"
+      },
+      {
+        "id": "calibration-calendar",
+        "type": "CalendarView",
+        "title": "校准日历",
+        "entity": "CalibrationRecord",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "titleField": "calibrationNo",
+        "dateField": "calibrationDate",
+        "colorField": "result"
+      },
+      {
+        "id": "fab-audit-log",
+        "type": "LogView",
+        "title": "审计日志",
+        "entity": "AuditLog",
+        "timestampField": "createdAt",
+        "messageField": "message",
+        "levelField": "level",
+        "sourceField": "source",
+        "userField": "actor",
+        "detailField": "detail"
+      },
+      {
+        "id": "fab-agent",
+        "type": "AgentPanel",
+        "title": "Fab 设备助手",
+        "suggestions": [
+          {
+            "id": "pm-risk",
+            "title": "识别 PM 冲突",
+            "description": "检查 PM 到期、关键批次和机台状态冲突",
+            "actionLabel": "查看 PM"
+          },
+          {
+            "id": "alarm-impact",
+            "title": "评估告警影响",
+            "description": "按机台、严重度和晶圆批次识别停机影响",
+            "actionLabel": "查看告警"
+          },
+          {
+            "id": "spare-shortage",
+            "title": "追踪备件短缺",
+            "description": "汇总低于安全库存的备件和关联 PM",
+            "actionLabel": "查看备件"
+          }
+        ]
+      },
+      {
+        "id": "semiconductor-fab-maintenance--enterprise--record-highlights",
+        "type": "RecordHighlightsView",
+        "title": "Record highlights",
+        "entity": "FabArea",
+        "summaryFields": [
+          "areaName",
+          "bay",
+          "processModule",
+          "owner"
+        ]
+      },
+      {
+        "id": "semiconductor-fab-maintenance--enterprise--global-search",
+        "type": "GlobalSearchView",
+        "title": "Global search",
+        "entity": "FabArea",
+        "summaryFields": [
+          "areaName",
+          "bay",
+          "processModule",
+          "owner"
+        ]
+      },
+      {
+        "id": "semiconductor-fab-maintenance--enterprise--quick-action-bar",
+        "type": "QuickActionBarView",
+        "title": "Quick actions",
+        "entity": "FabArea",
+        "summaryFields": [
+          "areaName",
+          "bay",
+          "processModule",
+          "owner"
+        ]
+      },
+      {
+        "id": "semiconductor-fab-maintenance--enterprise--airecord-summary",
+        "type": "AIRecordSummaryView",
+        "title": "AI record summary",
+        "entity": "FabArea",
+        "summaryFields": [
+          "areaName",
+          "bay",
+          "processModule",
+          "owner"
+        ]
+      },
+      {
+        "id": "semiconductor-fab-maintenance--enterprise--approval-panel",
+        "type": "ApprovalPanelView",
+        "title": "Approval panel",
+        "entity": "FabArea",
+        "summaryFields": [
+          "areaName",
+          "bay",
+          "processModule",
+          "owner"
+        ]
+      },
+      {
+        "id": "semiconductor-fab-maintenance--enterprise--bulk-edit",
+        "type": "BulkEditView",
+        "title": "Bulk edit",
+        "entity": "FabArea",
+        "summaryFields": [
+          "areaName",
+          "bay",
+          "processModule",
+          "owner"
+        ]
+      },
+      {
+        "id": "semiconductor-fab-maintenance--enterprise--import-wizard",
+        "type": "ImportWizardView",
+        "title": "Import wizard",
+        "entity": "FabArea",
+        "summaryFields": [
+          "areaName",
+          "bay",
+          "processModule",
+          "owner"
+        ]
+      },
+      {
+        "id": "semiconductor-fab-maintenance--enterprise--process-timeline",
+        "type": "ProcessTimelineView",
+        "title": "Process timeline",
+        "entity": "FabArea",
+        "summaryFields": [
+          "areaName",
+          "bay",
+          "processModule",
+          "owner"
+        ]
+      },
+      {
+        "id": "semiconductor-fab-maintenance--enterprise--data-quality",
+        "type": "DataQualityView",
+        "title": "Data quality",
+        "entity": "FabArea",
+        "summaryFields": [
+          "areaName",
+          "bay",
+          "processModule",
+          "owner"
+        ]
+      },
+      {
+        "id": "semiconductor-fab-maintenance--enterprise--quick-actions",
+        "type": "QuickActionsView",
+        "title": "Quick actions",
+        "entity": "FabArea",
+        "summaryFields": [
+          "areaName",
+          "bay",
+          "processModule",
+          "owner"
+        ]
+      },
+      {
+        "id": "fab-area-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "Fab 区域管理",
+        "entity": "FabArea",
+        "columns": [
+          "areaName",
+          "bay",
+          "processModule",
+          "owner",
+          "tenant"
+        ],
+        "search": [
+          "areaName",
+          "bay",
+          "tenant"
+        ],
+        "filters": [
+          "processModule"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "calibration-record-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "校准记录管理",
+        "entity": "CalibrationRecord",
+        "columns": [
+          "calibrationNo",
+          "tool",
+          "calibrationDate",
+          "result",
+          "engineer",
+          "tenant"
+        ],
+        "search": [
+          "calibrationNo",
+          "tenant"
+        ],
+        "filters": [
+          "result"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "Fab 设备中心",
+        "view": "fab-command-center",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "Fab 设备与维修服务工作台",
+        "view": "fab-equipment-workspace",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "机台资产",
+        "view": "tool-inventory",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "PM 日历",
+        "view": "pm-calendar",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "PM 工单看板",
+        "view": "pm-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "告警事件看板",
+        "view": "alarm-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "晶圆批次",
+        "view": "wafer-lot-list",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "备件库存",
+        "view": "spare-part-inventory",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      }
+    ]
+  }
+}

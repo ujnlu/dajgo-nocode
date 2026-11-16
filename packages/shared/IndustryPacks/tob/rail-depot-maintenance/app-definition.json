@@ -1,0 +1,1910 @@
+{
+  "name": "轨道车辆段检修",
+  "description": "面向轨道交通车辆段、检修基地和运维公司的一列一档、检修计划、工位工包、缺陷报告、备件库存和试运行放行工作台",
+  "category": "custom",
+  "archetype": "tob-scheduler",
+  "requiredKeywords": [
+    "轨道交通",
+    "车辆段",
+    "检修",
+    "架修",
+    "试运行",
+    "列车",
+    "rail depot",
+    "rolling stock",
+    "maintenance",
+    "overhaul"
+  ],
+  "keywords": [
+    "动车组",
+    "车底",
+    "工位",
+    "转向架",
+    "受电弓",
+    "缺陷",
+    "调车",
+    "上线",
+    "depot",
+    "bogie",
+    "pantograph",
+    "test run",
+    "列车放行主线与检修工包证据"
+  ],
+  "prioritySignals": [
+    "车辆段检修",
+    "架修试运行",
+    "轨道交通检修",
+    "rail depot maintenance",
+    "rolling stock overhaul"
+  ],
+  "negativeKeywords": [
+    "物流运输",
+    "矿山",
+    "影院",
+    "港口",
+    "自来水"
+  ],
+  "primaryGoals": [
+    "coordinate trainsets, maintenance plans, work bays, work packages, defects, test runs, and spare parts",
+    "keep depot release decisions auditable and schedule-aware"
+  ],
+  "conversionActions": [
+    "schedule overhaul",
+    "assign work package",
+    "release trainset"
+  ],
+  "modulePacks": [
+    "booking",
+    "proof"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "rail-depot-maintenance",
+  "audience": "tob",
+  "app": {
+    "id": "rail_depot_maintenance",
+    "name": "轨道车辆段检修",
+    "layout": "sidebar-left",
+    "theme": "dark",
+    "primaryColor": "#e5a833",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "Trainset",
+        "label": "列车编组",
+        "fields": [
+          {
+            "name": "trainNo",
+            "label": "车号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "photo",
+            "label": "列车照片",
+            "type": "image"
+          },
+          {
+            "name": "model",
+            "label": "车型",
+            "type": "select",
+            "options": [
+              "A 型车",
+              "B 型车",
+              "动车组",
+              "地铁列车",
+              "轻轨列车"
+            ]
+          },
+          {
+            "name": "mileageKm",
+            "label": "累计里程",
+            "type": "number"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              "运营中",
+              "检修到期",
+              "在段",
+              "试运行",
+              "已放行"
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "运营单位",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "trainNo",
+        "stateField": "status"
+      },
+      {
+        "name": "MaintenancePlan",
+        "label": "检修计划",
+        "fields": [
+          {
+            "name": "planNo",
+            "label": "计划号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "trainset",
+            "label": "列车编组",
+            "type": "relation",
+            "relationEntity": "Trainset"
+          },
+          {
+            "name": "maintenanceLevel",
+            "label": "修程",
+            "type": "select",
+            "options": [
+              "A 修",
+              "B 修",
+              "C 修",
+              "架修"
+            ]
+          },
+          {
+            "name": "dueDate",
+            "label": "计划日期",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Planned",
+                "label": "待入段",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "In depot",
+                "label": "已入段",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "In overhaul",
+                "label": "检修中",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 36
+              },
+              {
+                "value": "Testing",
+                "label": "试运行",
+                "color": "purple",
+                "category": "active",
+                "doneRatio": 54
+              },
+              {
+                "value": "Released",
+                "label": "已放行",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Deferred",
+                "label": "已延期",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Planned",
+                "to": "In depot",
+                "label": "入段"
+              },
+              {
+                "from": "In depot",
+                "to": "In overhaul",
+                "label": "开始检修"
+              },
+              {
+                "from": "In overhaul",
+                "to": "Testing",
+                "label": "转试运行"
+              },
+              {
+                "from": "Testing",
+                "to": "Released",
+                "label": "上线放行",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Planned",
+                "to": "Deferred",
+                "label": "延期检修",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "In depot",
+                "to": "Deferred",
+                "label": "延期检修",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "In overhaul",
+                "to": "Deferred",
+                "label": "取消",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Testing",
+                "to": "Deferred",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "运营单位",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "planNo",
+        "stateField": "status"
+      },
+      {
+        "name": "WorkBay",
+        "label": "检修工位",
+        "fields": [
+          {
+            "name": "bayNo",
+            "label": "工位号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "bayType",
+            "label": "工位类型",
+            "type": "select",
+            "options": [
+              "检查",
+              "转向架",
+              "受电弓",
+              "电气",
+              "试验"
+            ]
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "可用",
+                "label": "可用",
+                "color": "#94a3b8",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "占用中",
+                "label": "占用中",
+                "color": "#d97706",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "已锁定",
+                "label": "已锁定"
+              },
+              {
+                "value": "维护中",
+                "label": "维护中",
+                "color": "#d97706",
+                "category": "active",
+                "doneRatio": 90
+              }
+            ],
+            "transitions": [
+              {
+                "from": "可用",
+                "to": "占用中",
+                "label": "开始处理"
+              },
+              {
+                "from": "占用中",
+                "to": "可用",
+                "label": "流转到可用"
+              },
+              {
+                "from": "可用",
+                "to": "维护中",
+                "label": "开始处理"
+              },
+              {
+                "from": "维护中",
+                "to": "可用",
+                "label": "流转到可用"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "运营单位",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "bayNo",
+        "stateField": "status"
+      },
+      {
+        "name": "WorkPackage",
+        "label": "检修工包",
+        "fields": [
+          {
+            "name": "packageNo",
+            "label": "工包号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "plan",
+            "label": "检修计划",
+            "type": "relation",
+            "relationEntity": "MaintenancePlan"
+          },
+          {
+            "name": "workBay",
+            "label": "工位",
+            "type": "relation",
+            "relationEntity": "WorkBay"
+          },
+          {
+            "name": "systemArea",
+            "label": "系统部位",
+            "type": "select",
+            "options": [
+              "转向架",
+              "制动",
+              "车门",
+              "受电弓",
+              "空调",
+              "信号"
+            ]
+          },
+          {
+            "name": "owner",
+            "label": "负责人",
+            "type": "user"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Queued",
+                "label": "Queued",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Assigned",
+                "label": "Assigned",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Working",
+                "label": "Working",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 36
+              },
+              {
+                "value": "QA",
+                "label": "QA",
+                "color": "purple",
+                "category": "active",
+                "doneRatio": 54
+              },
+              {
+                "value": "Closed",
+                "label": "Closed",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Blocked",
+                "label": "Blocked",
+                "color": "red",
+                "category": "active",
+                "doneRatio": 90
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Queued",
+                "to": "Assigned",
+                "label": "分配工包"
+              },
+              {
+                "from": "Assigned",
+                "to": "Working",
+                "label": "开始作业"
+              },
+              {
+                "from": "Working",
+                "to": "QA",
+                "label": "提交质检"
+              },
+              {
+                "from": "QA",
+                "to": "Closed",
+                "label": "关闭工包",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Assigned",
+                "to": "Blocked",
+                "label": "标记阻塞"
+              },
+              {
+                "from": "Working",
+                "to": "Blocked",
+                "label": "标记阻塞"
+              },
+              {
+                "from": "Blocked",
+                "to": "Working",
+                "label": "恢复作业"
+              },
+              {
+                "from": "Closed",
+                "to": "Blocked",
+                "label": "暂停"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "运营单位",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "packageNo",
+        "stateField": "status"
+      },
+      {
+        "name": "DefectReport",
+        "label": "缺陷报告",
+        "fields": [
+          {
+            "name": "defectNo",
+            "label": "缺陷号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "trainset",
+            "label": "列车编组",
+            "type": "relation",
+            "relationEntity": "Trainset"
+          },
+          {
+            "name": "systemArea",
+            "label": "系统部位",
+            "type": "select",
+            "options": [
+              "Bogie",
+              "Pantograph",
+              "Brake",
+              "Door",
+              "Signal",
+              "Interior"
+            ]
+          },
+          {
+            "name": "severity",
+            "label": "严重度",
+            "type": "status",
+            "options": [
+              "Low",
+              "Medium",
+              "High",
+              "Critical"
+            ]
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              "Open",
+              "Assigned",
+              "Rectified",
+              "Verified",
+              "Deferred"
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "运营单位",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "defectNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_DefectReport_approval_policy",
+            "label": "缺陷报告审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_DefectReport_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "TestRun",
+        "label": "试运行",
+        "fields": [
+          {
+            "name": "runNo",
+            "label": "试运号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "trainset",
+            "label": "列车编组",
+            "type": "relation",
+            "relationEntity": "Trainset"
+          },
+          {
+            "name": "runDate",
+            "label": "试运日期",
+            "type": "date"
+          },
+          {
+            "name": "route",
+            "label": "试运线路",
+            "type": "text"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              "待试运",
+              "试运中",
+              "通过",
+              "未通过",
+              "已取消"
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "运营单位",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "runNo",
+        "stateField": "status"
+      },
+      {
+        "name": "SparePart",
+        "label": "备件",
+        "fields": [
+          {
+            "name": "partNo",
+            "label": "备件号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "name",
+            "label": "备件名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "category",
+            "label": "类别",
+            "type": "select",
+            "options": [
+              "Bogie",
+              "Brake",
+              "Door",
+              "Electrical",
+              "Consumable"
+            ]
+          },
+          {
+            "name": "stockQty",
+            "label": "库存数量",
+            "type": "number"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              "Available",
+              "Low stock",
+              "Reserved",
+              "Blocked"
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "运营单位",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "partNo",
+        "stateField": "status"
+      },
+      {
+        "name": "AuditLog",
+        "label": "审计日志",
+        "fields": [
+          {
+            "name": "message",
+            "label": "事件",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "level",
+            "label": "级别",
+            "type": "status",
+            "options": [
+              "info",
+              "warn",
+              "error"
+            ]
+          },
+          {
+            "name": "actor",
+            "label": "操作者",
+            "type": "user"
+          },
+          {
+            "name": "source",
+            "label": "来源",
+            "type": "select",
+            "options": [
+              "plan",
+              "work-package",
+              "defect",
+              "test-run",
+              "spare-part"
+            ]
+          },
+          {
+            "name": "detail",
+            "label": "详情",
+            "type": "richText"
+          },
+          {
+            "name": "tenant",
+            "label": "运营单位",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "createdAt",
+            "label": "发生时间",
+            "type": "createdTime"
+          }
+        ],
+        "primaryField": "message",
+        "stateField": "level"
+      }
+    ],
+    "relationships": [
+      {
+        "sourceEntity": "MaintenancePlan",
+        "sourceField": "trainset",
+        "targetEntity": "Trainset",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "WorkPackage",
+        "sourceField": "plan",
+        "targetEntity": "MaintenancePlan",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "WorkPackage",
+        "sourceField": "workBay",
+        "targetEntity": "WorkBay",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "DefectReport",
+        "sourceField": "trainset",
+        "targetEntity": "Trainset",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "TestRun",
+        "sourceField": "trainset",
+        "targetEntity": "Trainset",
+        "type": "relation"
+      }
+    ],
+    "actions": [
+      {
+        "entity": "DefectReport",
+        "id": "submit_DefectReport_approval_policy",
+        "label": "缺陷报告审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_DefectReport_approval_policy"
+      }
+    ],
+    "queries": [],
+    "roles": {
+      "defaultRole": "operator",
+      "roles": {
+        "admin": {
+          "label": "管理员",
+          "access": "*"
+        },
+        "manager": {
+          "label": "经理",
+          "entities": {
+            "Trainset": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "MaintenancePlan": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "WorkBay": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "WorkPackage": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "DefectReport": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "TestRun": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "SparePart": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "operator": {
+          "label": "业务人员",
+          "entities": {
+            "Trainset": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "MaintenancePlan": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "WorkBay": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "WorkPackage": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "DefectReport": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "TestRun": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "SparePart": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "AuditLog": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            }
+          }
+        },
+        "auditor": {
+          "label": "审计员",
+          "entities": {
+            "Trainset": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "MaintenancePlan": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "WorkBay": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "WorkPackage": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "DefectReport": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "TestRun": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "SparePart": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "tenant_admin": {
+          "label": "租户管理员",
+          "entities": {
+            "Trainset": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "MaintenancePlan": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "WorkBay": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "WorkPackage": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "DefectReport": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "TestRun": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "SparePart": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "super_admin": {
+          "label": "超级管理员",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "Trainset_tenant_scope": {
+          "type": "sharing",
+          "entity": "Trainset",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "MaintenancePlan_tenant_scope": {
+          "type": "sharing",
+          "entity": "MaintenancePlan",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "WorkBay_tenant_scope": {
+          "type": "sharing",
+          "entity": "WorkBay",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "WorkPackage_tenant_scope": {
+          "type": "sharing",
+          "entity": "WorkPackage",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "DefectReport_tenant_scope": {
+          "type": "sharing",
+          "entity": "DefectReport",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "TestRun_tenant_scope": {
+          "type": "sharing",
+          "entity": "TestRun",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "SparePart_tenant_scope": {
+          "type": "sharing",
+          "entity": "SparePart",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "AuditLog_tenant_scope": {
+          "type": "sharing",
+          "entity": "AuditLog",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        }
+      },
+      "assignment": {
+        "WorkPackage_assign_current_user": {
+          "type": "assignment",
+          "label": "检修工包 owner assignment",
+          "entity": "WorkPackage",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "owner": "$user.id"
+            }
+          }
+        },
+        "AuditLog_assign_current_user": {
+          "type": "assignment",
+          "label": "审计日志 owner assignment",
+          "entity": "AuditLog",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "actor": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {
+        "rail-audit-log_admin_visibility": {
+          "type": "visibility",
+          "label": "审计日志 visibility",
+          "roles": [
+            "admin"
+          ],
+          "condition": "user.role == \"admin\"",
+          "effect": {
+            "view": "rail-audit-log",
+            "visible": true
+          }
+        }
+      },
+      "approval": {
+        "DefectReport_approval_policy": {
+          "type": "approval",
+          "label": "缺陷报告审批规则",
+          "entity": "DefectReport",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status"
+          }
+        }
+      },
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_WorkPackage_assign_current_user",
+        "label": "检修工包 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "WorkPackage",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "owner": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_AuditLog_assign_current_user",
+        "label": "审计日志 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "AuditLog",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "actor": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_DefectReport_approval_policy",
+        "label": "缺陷报告 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "DefectReport",
+          "actionId": "submit_DefectReport_approval_policy",
+          "label": "缺陷报告 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_DefectReport_approval_policy",
+            "policyId": "policy_DefectReport_approval_policy",
+            "requiredApprovals": 1
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "rail-command-center",
+        "type": "CompositeView",
+        "title": "车辆段检修中心",
+        "children": [
+          {
+            "inline": {
+              "id": "trainset-depot-gallery",
+              "type": "GalleryView",
+              "title": "在段列车与检修现场",
+              "entity": "Trainset",
+              "columns": 2,
+              "badgeField": "status",
+              "titleField": "trainNo",
+              "coverField": "photo",
+              "subtitleField": "model",
+              "visibleFields": [
+                "mileageKm"
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "work-bay-floor",
+              "type": "EntityList",
+              "variant": "cards",
+              "title": "检修工位占用",
+              "entity": "WorkBay",
+              "columns": [
+                "bayNo",
+                "bayType",
+                "status",
+                "tenant"
+              ],
+              "filters": [
+                "bayType",
+                "status"
+              ],
+              "actions": [
+                "create",
+                "update"
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "maintenance-stage-board",
+              "type": "KanbanBoard",
+              "title": "列车检修阶段",
+              "entity": "MaintenancePlan",
+              "actions": [
+                "create",
+                "update"
+              ],
+              "stateField": "status",
+              "cardFields": [
+                "trainset",
+                "maintenanceLevel",
+                "dueDate"
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "rail-release-tracker",
+              "type": "ReleaseTrackerView",
+              "title": "检修放行追踪",
+              "entity": "MaintenancePlan",
+              "summaryFields": [
+                "trainset",
+                "tenant"
+              ],
+              "dueField": "dueDate",
+              "categoryField": "maintenanceLevel",
+              "sourceField": "trainset",
+              "subjectField": "planNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "rail-tabs",
+              "type": "TabContainerView",
+              "title": "检修对象",
+              "tabs": [
+                {
+                  "label": "计划",
+                  "icon": "calendar-days",
+                  "inline": {
+                    "id": "maintenance-plan-list",
+                    "type": "EntityList",
+                    "title": "检修计划",
+                    "entity": "MaintenancePlan",
+                    "columns": [
+                      "planNo",
+                      "trainset",
+                      "maintenanceLevel",
+                      "dueDate",
+                      "status"
+                    ],
+                    "filters": [
+                      "maintenanceLevel",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "列车",
+                  "icon": "train",
+                  "inline": {
+                    "id": "trainset-list",
+                    "type": "EntityList",
+                    "title": "列车编组",
+                    "entity": "Trainset",
+                    "columns": [
+                      "trainNo",
+                      "model",
+                      "mileageKm",
+                      "status"
+                    ],
+                    "filters": [
+                      "model",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "export"
+                    ]
+                  }
+                },
+                {
+                  "label": "工包",
+                  "icon": "wrench",
+                  "inline": {
+                    "id": "work-package-list",
+                    "type": "EntityList",
+                    "title": "检修工包",
+                    "entity": "WorkPackage",
+                    "columns": [
+                      "packageNo",
+                      "plan",
+                      "workBay",
+                      "systemArea",
+                      "status"
+                    ],
+                    "filters": [
+                      "systemArea",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "缺陷",
+                  "icon": "alert-triangle",
+                  "inline": {
+                    "id": "defect-list",
+                    "type": "EntityList",
+                    "title": "缺陷报告",
+                    "entity": "DefectReport",
+                    "columns": [
+                      "defectNo",
+                      "trainset",
+                      "systemArea",
+                      "severity",
+                      "status"
+                    ],
+                    "filters": [
+                      "severity",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "review"
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "rail-risk-radar",
+              "type": "RiskRadarView",
+              "title": "车辆缺陷风险",
+              "entity": "DefectReport",
+              "summaryFields": [
+                "trainset",
+                "tenant"
+              ],
+              "priorityField": "severity",
+              "categoryField": "systemArea",
+              "sourceField": "trainset",
+              "subjectField": "defectNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "rail-resource-utilization",
+              "type": "ResourceUtilizationView",
+              "title": "检修工位利用率",
+              "entity": "WorkBay",
+              "summaryFields": [
+                "tenant"
+              ],
+              "groupField": "status",
+              "categoryField": "bayType",
+              "subjectField": "bayNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "rail-kpi",
+              "type": "StatsGridView",
+              "title": "检修指标",
+              "entity": "MaintenancePlan",
+              "columns": 3,
+              "stats": [
+                {
+                  "label": "在段计划",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "train"
+                },
+                {
+                  "label": "工包",
+                  "entity": "WorkPackage",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "wrench"
+                },
+                {
+                  "label": "缺陷",
+                  "entity": "DefectReport",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "alert-triangle"
+                }
+              ]
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "maintenance-calendar",
+        "type": "CalendarView",
+        "title": "检修排程",
+        "entity": "MaintenancePlan",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "titleField": "planNo",
+        "dateField": "dueDate",
+        "colorField": "status"
+      },
+      {
+        "id": "work-package-board",
+        "type": "KanbanBoard",
+        "title": "检修工包看板",
+        "entity": "WorkPackage",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "plan",
+          "workBay",
+          "systemArea",
+          "owner"
+        ]
+      },
+      {
+        "id": "work-bay-inventory",
+        "type": "InventoryView",
+        "title": "工位占用",
+        "entity": "WorkBay",
+        "categoryField": "bayType",
+        "nameField": "bayNo",
+        "quantityField": "status",
+        "skuField": "bayNo",
+        "locationField": "status"
+      },
+      {
+        "id": "defect-board",
+        "type": "KanbanBoard",
+        "title": "缺陷处置",
+        "entity": "DefectReport",
+        "actions": [
+          "create",
+          "update",
+          "review"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "trainset",
+          "systemArea",
+          "severity"
+        ]
+      },
+      {
+        "id": "test-run-calendar",
+        "type": "CalendarView",
+        "title": "试运行日历",
+        "entity": "TestRun",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "titleField": "runNo",
+        "dateField": "runDate",
+        "colorField": "status"
+      },
+      {
+        "id": "spare-part-inventory",
+        "type": "InventoryView",
+        "title": "备件库存",
+        "entity": "SparePart",
+        "categoryField": "category",
+        "nameField": "name",
+        "quantityField": "stockQty",
+        "skuField": "partNo",
+        "locationField": "status"
+      },
+      {
+        "id": "rail-analytics",
+        "type": "ChartView",
+        "title": "检修分析",
+        "charts": [
+          {
+            "id": "plan-status",
+            "chartType": "bar",
+            "title": "计划状态",
+            "entity": "MaintenancePlan",
+            "xField": "status",
+            "yField": "planNo",
+            "aggregate": "count"
+          },
+          {
+            "id": "defect-severity",
+            "chartType": "bar",
+            "title": "缺陷严重度",
+            "entity": "DefectReport",
+            "xField": "severity",
+            "yField": "defectNo",
+            "aggregate": "count"
+          }
+        ]
+      },
+      {
+        "id": "rail-audit-log",
+        "type": "LogView",
+        "title": "审计日志",
+        "entity": "AuditLog",
+        "timestampField": "createdAt",
+        "messageField": "message",
+        "levelField": "level",
+        "sourceField": "source",
+        "userField": "actor",
+        "detailField": "detail"
+      },
+      {
+        "id": "rail-agent",
+        "type": "AgentPanel",
+        "title": "车辆段助手",
+        "suggestions": [
+          {
+            "id": "overhaul-plan",
+            "title": "整理架修计划",
+            "description": "按到期日期、修程和工位占用生成检修队列",
+            "actionLabel": "查看排程"
+          },
+          {
+            "id": "defect-risk",
+            "title": "汇总关键缺陷",
+            "description": "聚合转向架、受电弓和高严重度缺陷",
+            "actionLabel": "查看缺陷"
+          },
+          {
+            "id": "release-readiness",
+            "title": "检查上线条件",
+            "description": "核对工包关闭、缺陷验证和试运行结果",
+            "actionLabel": "查看试运"
+          }
+        ]
+      },
+      {
+        "id": "rail-depot-maintenance--enterprise--record-highlights",
+        "type": "RecordHighlightsView",
+        "title": "Record highlights",
+        "entity": "Trainset",
+        "summaryFields": [
+          "trainNo",
+          "photo",
+          "model",
+          "mileageKm"
+        ]
+      },
+      {
+        "id": "rail-depot-maintenance--enterprise--global-search",
+        "type": "GlobalSearchView",
+        "title": "Global search",
+        "entity": "Trainset",
+        "summaryFields": [
+          "trainNo",
+          "photo",
+          "model",
+          "mileageKm"
+        ]
+      },
+      {
+        "id": "rail-depot-maintenance--enterprise--quick-action-bar",
+        "type": "QuickActionBarView",
+        "title": "Quick actions",
+        "entity": "Trainset",
+        "summaryFields": [
+          "trainNo",
+          "photo",
+          "model",
+          "mileageKm"
+        ]
+      },
+      {
+        "id": "rail-depot-maintenance--enterprise--airecord-summary",
+        "type": "AIRecordSummaryView",
+        "title": "AI record summary",
+        "entity": "Trainset",
+        "summaryFields": [
+          "trainNo",
+          "photo",
+          "model",
+          "mileageKm"
+        ]
+      },
+      {
+        "id": "rail-depot-maintenance--enterprise--approval-panel",
+        "type": "ApprovalPanelView",
+        "title": "Approval panel",
+        "entity": "Trainset",
+        "summaryFields": [
+          "trainNo",
+          "photo",
+          "model",
+          "mileageKm"
+        ]
+      },
+      {
+        "id": "rail-depot-maintenance--enterprise--bulk-edit",
+        "type": "BulkEditView",
+        "title": "Bulk edit",
+        "entity": "Trainset",
+        "summaryFields": [
+          "trainNo",
+          "photo",
+          "model",
+          "mileageKm"
+        ]
+      },
+      {
+        "id": "rail-depot-maintenance--enterprise--import-wizard",
+        "type": "ImportWizardView",
+        "title": "Import wizard",
+        "entity": "Trainset",
+        "summaryFields": [
+          "trainNo",
+          "photo",
+          "model",
+          "mileageKm"
+        ]
+      },
+      {
+        "id": "rail-depot-maintenance--enterprise--process-timeline",
+        "type": "ProcessTimelineView",
+        "title": "Process timeline",
+        "entity": "Trainset",
+        "summaryFields": [
+          "trainNo",
+          "photo",
+          "model",
+          "mileageKm"
+        ]
+      },
+      {
+        "id": "rail-depot-maintenance--enterprise--data-quality",
+        "type": "DataQualityView",
+        "title": "Data quality",
+        "entity": "Trainset",
+        "summaryFields": [
+          "trainNo",
+          "photo",
+          "model",
+          "mileageKm"
+        ]
+      },
+      {
+        "id": "rail-depot-maintenance--enterprise--quick-actions",
+        "type": "QuickActionsView",
+        "title": "Quick actions",
+        "entity": "Trainset",
+        "summaryFields": [
+          "trainNo",
+          "photo",
+          "model",
+          "mileageKm"
+        ]
+      },
+      {
+        "id": "test-run-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "试运行管理",
+        "entity": "TestRun",
+        "columns": [
+          "runNo",
+          "trainset",
+          "runDate",
+          "route",
+          "status",
+          "tenant"
+        ],
+        "search": [
+          "runNo",
+          "route",
+          "tenant"
+        ],
+        "filters": [
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "spare-part-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "备件管理",
+        "entity": "SparePart",
+        "columns": [
+          "partNo",
+          "name",
+          "category",
+          "stockQty",
+          "status",
+          "tenant"
+        ],
+        "search": [
+          "partNo",
+          "name",
+          "tenant"
+        ],
+        "filters": [
+          "category",
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "车辆段检修中心",
+        "view": "rail-command-center",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "检修排程",
+        "view": "maintenance-calendar",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "检修工包看板",
+        "view": "work-package-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "工位占用",
+        "view": "work-bay-inventory",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "缺陷处置",
+        "view": "defect-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "试运行日历",
+        "view": "test-run-calendar",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "备件库存",
+        "view": "spare-part-inventory",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "检修分析",
+        "view": "rail-analytics",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      }
+    ]
+  }
+}

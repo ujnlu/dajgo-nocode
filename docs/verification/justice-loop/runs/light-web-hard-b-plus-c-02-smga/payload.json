@@ -1,0 +1,771 @@
+{
+  "name": "SMGA — Carte des crues",
+  "subtitle": "Observations de crues du Syndicat Mixte Garonne Amont : carte interactive, filtres commune / cours d'eau / année, dépôt d'observation",
+  "audience": "tob",
+  "locale": "fr-FR",
+  "entities": [
+    {
+      "name": "Commune",
+      "label": "Commune",
+      "requestTerm": "市镇",
+      "primaryField": "name",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Nom affiché",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "insee",
+          "label": "Code INSEE",
+          "type": "text",
+          "validation": {
+            "pattern": "^[0-9]{5}$"
+          }
+        },
+        {
+          "name": "aliases",
+          "label": "Noms fusionnés (doublons du menu)",
+          "type": "longText"
+        },
+        {
+          "name": "source",
+          "label": "Origine de l'entrée",
+          "type": "select",
+          "required": true,
+          "options": [
+            "Observatoire des crues",
+            "Saisie visiteur",
+            "Import historique"
+          ]
+        },
+        {
+          "name": "observationCount",
+          "label": "Observations",
+          "type": "number",
+          "rollup": {
+            "entity": "Observation",
+            "via": "commune",
+            "aggregate": "count"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Watercourse",
+      "label": "Cours d'eau / secteur",
+      "requestTerm": "水道",
+      "primaryField": "name",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Nom",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "kind",
+          "label": "Type",
+          "type": "select",
+          "required": true,
+          "options": [
+            "Cours d'eau",
+            "Secteur"
+          ]
+        },
+        {
+          "name": "source",
+          "label": "Origine de l'entrée",
+          "type": "select",
+          "required": true,
+          "options": [
+            "Observatoire des crues",
+            "Saisie visiteur",
+            "Secteur prédéfini"
+          ]
+        },
+        {
+          "name": "observationCount",
+          "label": "Observations",
+          "type": "number",
+          "rollup": {
+            "entity": "Observation",
+            "via": "watercourse",
+            "aggregate": "count"
+          }
+        }
+      ]
+    },
+    {
+      "name": "FloodYear",
+      "label": "Année de crue",
+      "requestTerm": "洪水年份",
+      "primaryField": "label",
+      "fields": [
+        {
+          "name": "label",
+          "label": "Année",
+          "type": "text",
+          "required": true,
+          "validation": {
+            "pattern": "^(18|19|20)[0-9]{2}$"
+          }
+        },
+        {
+          "name": "eventName",
+          "label": "Épisode",
+          "type": "text"
+        },
+        {
+          "name": "source",
+          "label": "Origine de l'entrée",
+          "type": "select",
+          "required": true,
+          "options": [
+            "Observatoire des crues",
+            "Saisie visiteur",
+            "Import historique"
+          ]
+        },
+        {
+          "name": "observationCount",
+          "label": "Observations",
+          "type": "number",
+          "rollup": {
+            "entity": "Observation",
+            "via": "floodYear",
+            "aggregate": "count"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Observation",
+      "label": "Observation de crue",
+      "requestTerm": "观测记录",
+      "primaryField": "code",
+      "stateField": "status",
+      "fields": [
+        {
+          "name": "code",
+          "label": "Référence",
+          "type": "text",
+          "sourceType": "autonumber",
+          "autonumberFormat": {
+            "prefix": "OBS",
+            "date": "YYYY",
+            "padding": 4,
+            "separator": "-"
+          }
+        },
+        {
+          "name": "commune",
+          "label": "Commune",
+          "type": "relation",
+          "relationEntity": "Commune",
+          "required": true
+        },
+        {
+          "name": "watercourse",
+          "label": "Cours d'eau / secteur",
+          "type": "relation",
+          "relationEntity": "Watercourse",
+          "required": true
+        },
+        {
+          "name": "floodYear",
+          "label": "Année de crue",
+          "type": "relation",
+          "relationEntity": "FloodYear",
+          "required": true
+        },
+        {
+          "name": "observerName",
+          "label": "Observateur (« Anonyme » si dépôt anonyme)",
+          "type": "text",
+          "filledBy": "server"
+        },
+        {
+          "name": "anonymous",
+          "label": "Observation anonyme",
+          "type": "boolean"
+        },
+        {
+          "name": "description",
+          "label": "Description",
+          "type": "longText",
+          "required": true
+        },
+        {
+          "name": "longitude",
+          "label": "Longitude",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": -1,
+            "max": 3
+          }
+        },
+        {
+          "name": "latitude",
+          "label": "Latitude",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": 42,
+            "max": 45
+          }
+        },
+        {
+          "name": "geometry",
+          "label": "Géométrie",
+          "type": "text",
+          "valueTemplate": "{\"type\":\"Point\",\"coordinates\":[{{ $record.longitude }},{{ $record.latitude }}]}"
+        },
+        {
+          "name": "photo",
+          "label": "Photo (référence du fichier)",
+          "type": "text"
+        },
+        {
+          "name": "videoUrl",
+          "label": "Vidéo",
+          "type": "url"
+        },
+        {
+          "name": "documentUrl",
+          "label": "Document",
+          "type": "url"
+        },
+        {
+          "name": "origin",
+          "label": "Provenance",
+          "type": "select",
+          "required": true,
+          "options": [
+            "Import historique",
+            "Saisie visiteur"
+          ]
+        },
+        {
+          "name": "submittedAt",
+          "label": "Déposée le",
+          "type": "datetime",
+          "required": true
+        },
+        {
+          "name": "status",
+          "label": "État",
+          "type": "select",
+          "required": true,
+          "options": [
+            {
+              "value": "Publiée",
+              "category": "positive"
+            },
+            {
+              "value": "À vérifier",
+              "category": "pending"
+            },
+            {
+              "value": "Rejetée",
+              "category": "negative"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "À vérifier",
+              "to": "Publiée",
+              "label": "Publier sur la carte",
+              "allowedRoles": [
+                "gestionnaire"
+              ],
+              "sideEffects": {
+                "publishedAt": "{{ $now }}"
+              }
+            },
+            {
+              "from": "À vérifier",
+              "to": "Rejetée",
+              "label": "Rejeter",
+              "allowedRoles": [
+                "gestionnaire"
+              ],
+              "requireFields": [
+                "moderationNote"
+              ]
+            },
+            {
+              "from": "Publiée",
+              "to": "À vérifier",
+              "label": "Remettre en vérification",
+              "allowedRoles": [
+                "gestionnaire"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "publishedAt",
+          "label": "Publiée le",
+          "type": "datetime",
+          "filledBy": "transition"
+        },
+        {
+          "name": "moderationNote",
+          "label": "Motif de modération",
+          "type": "longText"
+        }
+      ]
+    },
+    {
+      "name": "Boundary",
+      "label": "Périmètre SMGA",
+      "requestTerm": "区域边界",
+      "primaryField": "name",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Nom du périmètre",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "geometry",
+          "label": "Contour (GeoJSON)",
+          "type": "longText",
+          "required": true
+        },
+        {
+          "name": "kind",
+          "label": "Type",
+          "type": "select",
+          "required": true,
+          "options": [
+            "Périmètre du syndicat",
+            "Sous-bassin"
+          ]
+        },
+        {
+          "name": "note",
+          "label": "Note",
+          "type": "longText"
+        }
+      ]
+    },
+    {
+      "name": "ImportBatch",
+      "label": "Import de formulaires",
+      "requestTerm": "数据导入",
+      "primaryField": "code",
+      "stateField": "status",
+      "fields": [
+        {
+          "name": "code",
+          "label": "Référence",
+          "type": "text",
+          "sourceType": "autonumber",
+          "autonumberFormat": {
+            "prefix": "IMP",
+            "date": "YYYYMM",
+            "padding": 3,
+            "separator": "-"
+          }
+        },
+        {
+          "name": "sourceName",
+          "label": "Source",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "rowsDeclared",
+          "label": "Lignes annoncées",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": 1
+          }
+        },
+        {
+          "name": "importedBy",
+          "label": "Importé par",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "importedAt",
+          "label": "Importé le",
+          "type": "datetime",
+          "required": true
+        },
+        {
+          "name": "status",
+          "label": "État",
+          "type": "select",
+          "required": true,
+          "options": [
+            {
+              "value": "En cours",
+              "category": "pending"
+            },
+            {
+              "value": "Terminé",
+              "category": "positive"
+            },
+            {
+              "value": "Échoué",
+              "category": "negative"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "En cours",
+              "to": "Terminé",
+              "label": "Clore l'import",
+              "allowedRoles": [
+                "gestionnaire"
+              ],
+              "sideEffects": {
+                "finishedAt": "{{ $now }}"
+              }
+            },
+            {
+              "from": "En cours",
+              "to": "Échoué",
+              "label": "Signaler un échec",
+              "allowedRoles": [
+                "gestionnaire"
+              ],
+              "requireFields": [
+                "report"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "finishedAt",
+          "label": "Terminé le",
+          "type": "datetime",
+          "filledBy": "transition"
+        },
+        {
+          "name": "report",
+          "label": "Compte rendu",
+          "type": "longText"
+        }
+      ]
+    }
+  ],
+  "roles": {
+    "defaultRole": "visiteur",
+    "roles": {
+      "gestionnaire": {
+        "label": "Gestionnaire SMGA",
+        "access": "*"
+      },
+      "visiteur": {
+        "label": "Visiteur",
+        "entities": {
+          "Commune": {
+            "read": true,
+            "create": true
+          },
+          "Watercourse": {
+            "read": true,
+            "create": true
+          },
+          "FloodYear": {
+            "read": true,
+            "create": true
+          },
+          "Observation": {
+            "read": "record.status == \"Publiée\"",
+            "create": true
+          },
+          "Boundary": {
+            "read": true
+          }
+        }
+      }
+    }
+  },
+  "views": [
+    {
+      "id": "dashboard",
+      "type": "Dashboard",
+      "title": "Tableau de bord",
+      "entity": "Observation"
+    },
+    {
+      "id": "flood-map",
+      "type": "Map",
+      "title": "Carte des crues",
+      "entity": "Observation",
+      "map": {
+        "geometryField": "geometry",
+        "labelField": "code",
+        "categoryField": "commune",
+        "statusField": "status",
+        "clusterThreshold": 4,
+        "groupField": "watercourse",
+        "statuses": [
+          {
+            "value": "Publiée",
+            "color": "#2563eb",
+            "shape": "circle"
+          },
+          {
+            "value": "À vérifier",
+            "color": "#f59e0b",
+            "shape": "triangle"
+          },
+          {
+            "value": "Rejetée",
+            "color": "#6b7280",
+            "shape": "square"
+          }
+        ]
+      }
+    },
+    {
+      "id": "boundary-map",
+      "type": "Map",
+      "title": "Périmètre du syndicat",
+      "entity": "Boundary",
+      "map": {
+        "geometryField": "geometry",
+        "labelField": "name",
+        "categoryField": "kind"
+      }
+    },
+    {
+      "id": "observations",
+      "type": "EntityList",
+      "title": "Observations",
+      "entity": "Observation",
+      "columns": [
+        "code",
+        "commune",
+        "watercourse",
+        "floodYear",
+        "observerName",
+        "description",
+        "origin",
+        "submittedAt",
+        "status"
+      ],
+      "pageSize": 10
+    },
+    {
+      "id": "submit",
+      "type": "EntityForm",
+      "title": "Déposer une observation",
+      "entity": "Observation",
+      "route": "/deposer"
+    },
+    {
+      "id": "communes",
+      "type": "EntityList",
+      "title": "Communes",
+      "entity": "Commune",
+      "columns": [
+        "name",
+        "insee",
+        "aliases",
+        "source",
+        "observationCount"
+      ]
+    },
+    {
+      "id": "watercourses",
+      "type": "EntityList",
+      "title": "Cours d'eau / secteurs",
+      "entity": "Watercourse",
+      "columns": [
+        "name",
+        "kind",
+        "source",
+        "observationCount"
+      ]
+    },
+    {
+      "id": "years",
+      "type": "EntityList",
+      "title": "Années de crue",
+      "entity": "FloodYear",
+      "columns": [
+        "label",
+        "eventName",
+        "source",
+        "observationCount"
+      ]
+    },
+    {
+      "id": "imports",
+      "type": "EntityList",
+      "title": "Imports de formulaires",
+      "entity": "ImportBatch",
+      "columns": [
+        "code",
+        "sourceName",
+        "rowsDeclared",
+        "importedBy",
+        "importedAt",
+        "status",
+        "finishedAt"
+      ],
+      "roles": [
+        "gestionnaire"
+      ]
+    },
+    {
+      "id": "stats",
+      "type": "ChartView",
+      "title": "Répartition des observations",
+      "entity": "Observation",
+      "charts": [
+        {
+          "id": "by-commune",
+          "type": "bar",
+          "title": "Observations par commune",
+          "groupBy": "commune",
+          "aggregate": "count"
+        },
+        {
+          "id": "by-year",
+          "type": "bar",
+          "title": "Observations par année de crue",
+          "groupBy": "floodYear",
+          "aggregate": "count"
+        },
+        {
+          "id": "by-origin",
+          "type": "bar",
+          "title": "Import historique vs saisie visiteur",
+          "groupBy": "origin",
+          "aggregate": "count"
+        }
+      ]
+    }
+  ],
+  "navigation": [
+    {
+      "view": "dashboard",
+      "label": "Tableau de bord"
+    },
+    {
+      "view": "flood-map",
+      "label": "Carte des crues",
+      "group": "Carte"
+    },
+    {
+      "view": "boundary-map",
+      "label": "Périmètre du syndicat",
+      "group": "Carte"
+    },
+    {
+      "view": "observations",
+      "label": "Observations",
+      "group": "Observations"
+    },
+    {
+      "view": "submit",
+      "label": "Déposer une observation",
+      "group": "Observations"
+    },
+    {
+      "view": "communes",
+      "label": "Communes",
+      "group": "Filtres"
+    },
+    {
+      "view": "watercourses",
+      "label": "Cours d'eau / secteurs",
+      "group": "Filtres"
+    },
+    {
+      "view": "years",
+      "label": "Années de crue",
+      "group": "Filtres"
+    },
+    {
+      "view": "stats",
+      "label": "Répartition",
+      "group": "Filtres"
+    },
+    {
+      "view": "imports",
+      "label": "Imports de formulaires",
+      "group": "Administration",
+      "roles": [
+        "gestionnaire"
+      ]
+    }
+  ],
+  "roleLandingViews": {
+    "gestionnaire": "dashboard",
+    "visiteur": "dashboard"
+  },
+  "evalAccess": {
+    "passcode": "EvalOnly!2026",
+    "accounts": [
+      {
+        "identifier": "eval.role1@example.test",
+        "role": "gestionnaire"
+      },
+      {
+        "identifier": "eval.role2@example.test",
+        "role": "visiteur"
+      }
+    ]
+  },
+  "actions": [
+    {
+      "id": "publish",
+      "label": "Publier sur la carte",
+      "entity": "Observation",
+      "type": "run_workflow",
+      "workflow": "publish-observation",
+      "roles": [
+        "gestionnaire"
+      ]
+    }
+  ],
+  "workflows": [
+    {
+      "id": "publish-observation",
+      "label": "Publication d'une observation",
+      "enabled": true,
+      "trigger": {
+        "type": "record_command",
+        "entity": "Observation",
+        "actionId": "publish",
+        "label": "Publier sur la carte"
+      },
+      "steps": [
+        {
+          "id": "set",
+          "type": "set_state",
+          "field": "status",
+          "to": "Publiée"
+        },
+        {
+          "id": "notify",
+          "type": "notify",
+          "integration": "inapp",
+          "title": "Observation publiée",
+          "body": "L'observation $record.code est visible sur la carte des crues."
+        }
+      ]
+    }
+  ],
+  "integrations": [
+    {
+      "id": "inapp",
+      "kind": "in_app",
+      "label": "Notifications internes"
+    }
+  ]
+}

@@ -1,0 +1,3008 @@
+{
+  "name": "仓储 WMS 履约",
+  "description": "面向仓库运营、仓配履约和库存控制团队的仓库、库位、入库预约、库存批次、拣货波次、出库订单、盘点和异常处理工作台",
+  "category": "custom",
+  "archetype": "tob-workspace",
+  "requiredKeywords": [
+    "WMS",
+    "仓储",
+    "仓库",
+    "库位",
+    "拣货",
+    "出库",
+    "warehouse",
+    "warehouse management",
+    "fulfillment",
+    "pick wave"
+  ],
+  "keywords": [
+    "入库预约",
+    "ASN",
+    "库存批次",
+    "波次",
+    "复核",
+    "盘点",
+    "库内异常",
+    "inbound appointment",
+    "inventory lot",
+    "outbound order",
+    "cycle count",
+    "warehouse exception",
+    "库位巷道图推动入库、库存、波次、拣选与发运传送带"
+  ],
+  "prioritySignals": [
+    "WMS",
+    "仓储 WMS",
+    "仓配履约",
+    "拣货波次",
+    "warehouse fulfillment"
+  ],
+  "negativeKeywords": [
+    "冷链园区",
+    "温区",
+    "预冷",
+    "物流运输",
+    "汽配",
+    "汽配询价",
+    "汽车配件",
+    "零售商品"
+  ],
+  "primaryGoals": [
+    "manage warehouses, storage locations, inbound appointments, inventory lots, pick waves, pick tasks, outbound orders, cycle counts, and exceptions",
+    "make warehouse execution and inventory accuracy visible from one WMS desk"
+  ],
+  "conversionActions": [
+    "schedule inbound",
+    "release pick wave",
+    "resolve warehouse exception"
+  ],
+  "modulePacks": [
+    "proof",
+    "booking"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "warehouse-wms-fulfillment",
+  "audience": "tob",
+  "app": {
+    "id": "warehouse_wms_fulfillment",
+    "name": "仓储 WMS 履约",
+    "layout": "mixed",
+    "theme": "minimal",
+    "primaryColor": "#047857",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "Warehouse",
+        "label": "仓库",
+        "fields": [
+          {
+            "name": "name",
+            "label": "仓库名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "warehouseCode",
+            "label": "仓库编码",
+            "type": "text"
+          },
+          {
+            "name": "city",
+            "label": "城市",
+            "type": "text"
+          },
+          {
+            "name": "manager",
+            "label": "仓库经理",
+            "type": "user"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "name"
+      },
+      {
+        "name": "StorageLocation",
+        "label": "库位",
+        "fields": [
+          {
+            "name": "locationCode",
+            "label": "库位编码",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "warehouse",
+            "label": "仓库",
+            "type": "relation",
+            "relationEntity": "Warehouse"
+          },
+          {
+            "name": "zone",
+            "label": "库区",
+            "type": "select",
+            "options": [
+              "Receiving",
+              "Bulk",
+              "Pick face",
+              "Packing",
+              "Return"
+            ]
+          },
+          {
+            "name": "capacity",
+            "label": "容量",
+            "type": "number"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              "Available",
+              "Occupied",
+              "Blocked",
+              "Counting"
+            ]
+          },
+          {
+            "name": "modelNodeId",
+            "label": "空间节点 ID",
+            "type": "text",
+            "required": true,
+            "unique": true
+          },
+          {
+            "name": "sceneX",
+            "label": "场景 X 坐标",
+            "type": "number",
+            "required": true
+          },
+          {
+            "name": "sceneY",
+            "label": "场景 Y 坐标",
+            "type": "number",
+            "required": true
+          },
+          {
+            "name": "sceneZ",
+            "label": "场景 Z 坐标",
+            "type": "number",
+            "required": true
+          },
+          {
+            "name": "occupancyStatus",
+            "label": "占用状态",
+            "type": "status",
+            "required": true,
+            "options": [
+              {
+                "value": "free",
+                "label": "空闲",
+                "color": "green",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "occupied",
+                "label": "占用",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "reserved",
+                "label": "预留",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "blocked",
+                "label": "封锁",
+                "color": "gray",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              },
+              {
+                "value": "alert",
+                "label": "告警",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "id": "reserve-location",
+                "from": "free",
+                "to": "reserved",
+                "label": "预留库位",
+                "allowedRoles": [
+                  "admin",
+                  "manager",
+                  "operator",
+                  "tenant_admin"
+                ]
+              },
+              {
+                "id": "release-location",
+                "from": "reserved",
+                "to": "free",
+                "label": "释放库位",
+                "allowedRoles": [
+                  "admin",
+                  "manager",
+                  "operator",
+                  "tenant_admin"
+                ]
+              },
+              {
+                "id": "block-location",
+                "from": "*",
+                "to": "blocked",
+                "label": "封锁库位",
+                "allowedRoles": [
+                  "admin",
+                  "manager",
+                  "operator",
+                  "tenant_admin"
+                ],
+                "confirmMessage": "封锁后该库位将停止参与上架与拣货分配。",
+                "terminalType": "terminated",
+                "condition": {
+                  "field": "occupancyStatus",
+                  "operator": "!=",
+                  "value": "blocked"
+                }
+              },
+              {
+                "from": "free",
+                "to": "occupied",
+                "label": "开始处理"
+              },
+              {
+                "from": "occupied",
+                "to": "reserved",
+                "label": "开始处理"
+              },
+              {
+                "from": "free",
+                "to": "blocked",
+                "label": "搁置",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "occupied",
+                "to": "blocked",
+                "label": "搁置",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "reserved",
+                "to": "blocked",
+                "label": "搁置",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "locationCode",
+        "stateField": "occupancyStatus",
+        "actions": [
+          {
+            "id": "reserve-storage-location",
+            "label": "预留库位",
+            "type": "run_workflow",
+            "icon": "check",
+            "showWhen": {
+              "field": "occupancyStatus",
+              "values": [
+                "free"
+              ]
+            },
+            "workflowId": "reserve-storage-location-flow"
+          },
+          {
+            "id": "release-storage-location",
+            "label": "释放库位",
+            "type": "run_workflow",
+            "icon": "arrow-right",
+            "showWhen": {
+              "field": "occupancyStatus",
+              "values": [
+                "reserved"
+              ]
+            },
+            "workflowId": "release-storage-location-flow"
+          },
+          {
+            "id": "block-storage-location",
+            "label": "封锁库位",
+            "type": "run_workflow",
+            "icon": "check",
+            "showWhen": {
+              "field": "occupancyStatus",
+              "values": [
+                "free",
+                "occupied",
+                "reserved",
+                "alert"
+              ]
+            },
+            "workflowId": "block-storage-location-flow"
+          },
+          {
+            "id": "open-storage-location-pick-tasks",
+            "label": "查看拣货任务",
+            "type": "run_workflow",
+            "icon": "arrow-right",
+            "workflowId": "open-storage-location-pick-task-flow"
+          }
+        ]
+      },
+      {
+        "name": "InboundAppointment",
+        "label": "入库预约",
+        "fields": [
+          {
+            "name": "appointmentNo",
+            "label": "预约号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "warehouse",
+            "label": "仓库",
+            "type": "relation",
+            "relationEntity": "Warehouse"
+          },
+          {
+            "name": "supplier",
+            "label": "供应商",
+            "type": "text"
+          },
+          {
+            "name": "dockTime",
+            "label": "预约时间",
+            "type": "date"
+          },
+          {
+            "name": "palletCount",
+            "label": "托盘数",
+            "type": "number"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Booked",
+                "label": "Booked",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Arrived",
+                "label": "Arrived",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Receiving",
+                "label": "Receiving",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Putaway completed",
+                "label": "Putaway completed",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Rejected",
+                "label": "Rejected",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Booked",
+                "to": "Arrived",
+                "label": "车辆到仓"
+              },
+              {
+                "from": "Arrived",
+                "to": "Receiving",
+                "label": "开始收货"
+              },
+              {
+                "from": "Receiving",
+                "to": "Putaway completed",
+                "label": "上架完成",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Arrived",
+                "to": "Rejected",
+                "label": "拒收",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Receiving",
+                "to": "Rejected",
+                "label": "拒收",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Booked",
+                "to": "Rejected",
+                "label": "拒绝",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "appointmentNo",
+        "stateField": "status"
+      },
+      {
+        "name": "InventoryLot",
+        "label": "库存批次",
+        "fields": [
+          {
+            "name": "lotNo",
+            "label": "批次号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "warehouse",
+            "label": "仓库",
+            "type": "relation",
+            "relationEntity": "Warehouse"
+          },
+          {
+            "name": "location",
+            "label": "库位",
+            "type": "relation",
+            "relationEntity": "StorageLocation"
+          },
+          {
+            "name": "sku",
+            "label": "SKU",
+            "type": "text"
+          },
+          {
+            "name": "quantity",
+            "label": "库存数量",
+            "type": "number"
+          },
+          {
+            "name": "lotStatus",
+            "label": "批次状态",
+            "type": "status",
+            "options": [
+              "Available",
+              "Reserved",
+              "Hold",
+              "Damaged"
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "lotNo"
+      },
+      {
+        "name": "PickWave",
+        "label": "拣货波次",
+        "fields": [
+          {
+            "name": "waveNo",
+            "label": "波次号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "warehouse",
+            "label": "仓库",
+            "type": "relation",
+            "relationEntity": "Warehouse"
+          },
+          {
+            "name": "waveType",
+            "label": "波次类型",
+            "type": "select",
+            "options": [
+              "Single order",
+              "Batch",
+              "Zone",
+              "Priority"
+            ]
+          },
+          {
+            "name": "orderCount",
+            "label": "订单数",
+            "type": "number"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Planned",
+                "label": "Planned",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Released",
+                "label": "Released",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Picking",
+                "label": "Picking",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Packed",
+                "label": "Packed",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Blocked",
+                "label": "Blocked",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Planned",
+                "to": "Released",
+                "label": "释放波次"
+              },
+              {
+                "from": "Released",
+                "to": "Picking",
+                "label": "开始拣货"
+              },
+              {
+                "from": "Picking",
+                "to": "Packed",
+                "label": "复核打包",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Released",
+                "to": "Blocked",
+                "label": "波次阻塞",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Picking",
+                "to": "Blocked",
+                "label": "波次阻塞",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Planned",
+                "to": "Blocked",
+                "label": "搁置",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "waveNo",
+        "stateField": "status"
+      },
+      {
+        "name": "PickTask",
+        "label": "拣货任务",
+        "fields": [
+          {
+            "name": "taskNo",
+            "label": "任务号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "wave",
+            "label": "拣货波次",
+            "type": "relation",
+            "relationEntity": "PickWave"
+          },
+          {
+            "name": "location",
+            "label": "库位",
+            "type": "relation",
+            "relationEntity": "StorageLocation"
+          },
+          {
+            "name": "sku",
+            "label": "SKU",
+            "type": "text"
+          },
+          {
+            "name": "picker",
+            "label": "拣货员",
+            "type": "user"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Todo",
+                "label": "Todo",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Picking",
+                "label": "Picking",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Checked",
+                "label": "Checked",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Short",
+                "label": "Short",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Todo",
+                "to": "Picking",
+                "label": "领取任务"
+              },
+              {
+                "from": "Picking",
+                "to": "Checked",
+                "label": "拣货复核",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Picking",
+                "to": "Short",
+                "label": "登记短拣",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Todo",
+                "to": "Short",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "taskNo",
+        "stateField": "status"
+      },
+      {
+        "name": "OutboundOrder",
+        "label": "出库订单",
+        "fields": [
+          {
+            "name": "orderNo",
+            "label": "订单号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "warehouse",
+            "label": "仓库",
+            "type": "relation",
+            "relationEntity": "Warehouse"
+          },
+          {
+            "name": "customer",
+            "label": "客户",
+            "type": "text"
+          },
+          {
+            "name": "shipDate",
+            "label": "发运日期",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Allocated",
+                "label": "Allocated",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Picking",
+                "label": "Picking",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Packed",
+                "label": "Packed",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Shipped",
+                "label": "Shipped",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Exception",
+                "label": "Exception",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Allocated",
+                "to": "Picking",
+                "label": "进入拣货"
+              },
+              {
+                "from": "Picking",
+                "to": "Packed",
+                "label": "打包完成"
+              },
+              {
+                "from": "Packed",
+                "to": "Shipped",
+                "label": "交接发运",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Allocated",
+                "to": "Exception",
+                "label": "出库异常",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Picking",
+                "to": "Exception",
+                "label": "出库异常",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Packed",
+                "to": "Exception",
+                "label": "出库异常",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "orderNo",
+        "stateField": "status"
+      },
+      {
+        "name": "CycleCount",
+        "label": "循环盘点",
+        "fields": [
+          {
+            "name": "countNo",
+            "label": "盘点单号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "warehouse",
+            "label": "仓库",
+            "type": "relation",
+            "relationEntity": "Warehouse"
+          },
+          {
+            "name": "location",
+            "label": "库位",
+            "type": "relation",
+            "relationEntity": "StorageLocation"
+          },
+          {
+            "name": "countDate",
+            "label": "盘点日期",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Planned",
+                "label": "Planned",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Counting",
+                "label": "Counting",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Reconciled",
+                "label": "Reconciled",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Variance",
+                "label": "Variance",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Planned",
+                "to": "Counting",
+                "label": "开始盘点"
+              },
+              {
+                "from": "Counting",
+                "to": "Reconciled",
+                "label": "差异已调平",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Counting",
+                "to": "Variance",
+                "label": "登记差异",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Planned",
+                "to": "Variance",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "countNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_CycleCount_approval_policy",
+            "label": "循环盘点审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_CycleCount_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "ExceptionCase",
+        "label": "库内异常",
+        "fields": [
+          {
+            "name": "caseNo",
+            "label": "异常号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "warehouse",
+            "label": "仓库",
+            "type": "relation",
+            "relationEntity": "Warehouse"
+          },
+          {
+            "name": "exceptionType",
+            "label": "异常类型",
+            "type": "select",
+            "options": [
+              "Short pick",
+              "Damage",
+              "Location mismatch",
+              "Late carrier",
+              "System hold"
+            ]
+          },
+          {
+            "name": "owner",
+            "label": "负责人",
+            "type": "user"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Open",
+                "label": "Open",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Investigating",
+                "label": "Investigating",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Resolved",
+                "label": "Resolved",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Escalated",
+                "label": "Escalated",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Open",
+                "to": "Investigating",
+                "label": "开始排查"
+              },
+              {
+                "from": "Investigating",
+                "to": "Resolved",
+                "label": "异常关闭",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Investigating",
+                "to": "Escalated",
+                "label": "升级处理",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Open",
+                "to": "Escalated",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "caseNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_ExceptionCase_approval_policy",
+            "label": "库内异常审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_ExceptionCase_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "AuditLog",
+        "label": "审计日志",
+        "fields": [
+          {
+            "name": "message",
+            "label": "事件",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "level",
+            "label": "级别",
+            "type": "status",
+            "options": [
+              "info",
+              "warn",
+              "error"
+            ]
+          },
+          {
+            "name": "actor",
+            "label": "操作者",
+            "type": "user"
+          },
+          {
+            "name": "source",
+            "label": "来源",
+            "type": "select",
+            "options": [
+              "inbound",
+              "inventory",
+              "pick",
+              "outbound",
+              "count",
+              "exception"
+            ]
+          },
+          {
+            "name": "detail",
+            "label": "详情",
+            "type": "richText"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "createdAt",
+            "label": "发生时间",
+            "type": "createdTime"
+          }
+        ],
+        "primaryField": "message",
+        "stateField": "level"
+      }
+    ],
+    "relationships": [
+      {
+        "sourceEntity": "StorageLocation",
+        "sourceField": "warehouse",
+        "targetEntity": "Warehouse",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "InboundAppointment",
+        "sourceField": "warehouse",
+        "targetEntity": "Warehouse",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "InventoryLot",
+        "sourceField": "warehouse",
+        "targetEntity": "Warehouse",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "InventoryLot",
+        "sourceField": "location",
+        "targetEntity": "StorageLocation",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "PickWave",
+        "sourceField": "warehouse",
+        "targetEntity": "Warehouse",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "PickTask",
+        "sourceField": "wave",
+        "targetEntity": "PickWave",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "PickTask",
+        "sourceField": "location",
+        "targetEntity": "StorageLocation",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "OutboundOrder",
+        "sourceField": "warehouse",
+        "targetEntity": "Warehouse",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "CycleCount",
+        "sourceField": "warehouse",
+        "targetEntity": "Warehouse",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "CycleCount",
+        "sourceField": "location",
+        "targetEntity": "StorageLocation",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "ExceptionCase",
+        "sourceField": "warehouse",
+        "targetEntity": "Warehouse",
+        "type": "relation"
+      }
+    ],
+    "actions": [
+      {
+        "entity": "StorageLocation",
+        "id": "reserve-storage-location",
+        "label": "预留库位",
+        "type": "run_workflow",
+        "icon": "check",
+        "showWhen": {
+          "field": "occupancyStatus",
+          "values": [
+            "free"
+          ]
+        },
+        "workflowId": "reserve-storage-location-flow"
+      },
+      {
+        "entity": "StorageLocation",
+        "id": "release-storage-location",
+        "label": "释放库位",
+        "type": "run_workflow",
+        "icon": "arrow-right",
+        "showWhen": {
+          "field": "occupancyStatus",
+          "values": [
+            "reserved"
+          ]
+        },
+        "workflowId": "release-storage-location-flow"
+      },
+      {
+        "entity": "StorageLocation",
+        "id": "block-storage-location",
+        "label": "封锁库位",
+        "type": "run_workflow",
+        "icon": "check",
+        "showWhen": {
+          "field": "occupancyStatus",
+          "values": [
+            "free",
+            "occupied",
+            "reserved",
+            "alert"
+          ]
+        },
+        "workflowId": "block-storage-location-flow"
+      },
+      {
+        "entity": "StorageLocation",
+        "id": "open-storage-location-pick-tasks",
+        "label": "查看拣货任务",
+        "type": "run_workflow",
+        "icon": "arrow-right",
+        "workflowId": "open-storage-location-pick-task-flow"
+      },
+      {
+        "entity": "CycleCount",
+        "id": "submit_CycleCount_approval_policy",
+        "label": "循环盘点审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_CycleCount_approval_policy"
+      },
+      {
+        "entity": "ExceptionCase",
+        "id": "submit_ExceptionCase_approval_policy",
+        "label": "库内异常审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_ExceptionCase_approval_policy"
+      }
+    ],
+    "queries": [],
+    "roles": {
+      "defaultRole": "operator",
+      "roles": {
+        "admin": {
+          "label": "管理员",
+          "access": "*"
+        },
+        "manager": {
+          "label": "经理",
+          "entities": {
+            "Warehouse": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "StorageLocation": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false,
+              "actions": [
+                "reserve-storage-location",
+                "release-storage-location",
+                "block-storage-location",
+                "open-storage-location-pick-tasks"
+              ],
+              "transitions": [
+                "reserve-location",
+                "release-location",
+                "block-location"
+              ]
+            },
+            "InboundAppointment": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": true,
+              "delete": false
+            },
+            "InventoryLot": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "PickWave": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": true,
+              "delete": false
+            },
+            "PickTask": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": true,
+              "delete": false
+            },
+            "OutboundOrder": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": true,
+              "delete": false
+            },
+            "CycleCount": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": true,
+              "delete": false
+            },
+            "ExceptionCase": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "operator": {
+          "label": "业务人员",
+          "entities": {
+            "Warehouse": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "StorageLocation": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false,
+              "actions": [
+                "reserve-storage-location",
+                "release-storage-location",
+                "block-storage-location",
+                "open-storage-location-pick-tasks"
+              ],
+              "transitions": [
+                "reserve-location",
+                "release-location",
+                "block-location"
+              ]
+            },
+            "InboundAppointment": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "transitions": true,
+              "delete": false
+            },
+            "InventoryLot": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "PickWave": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "transitions": true,
+              "delete": false
+            },
+            "PickTask": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "transitions": true,
+              "delete": false
+            },
+            "OutboundOrder": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "transitions": true,
+              "delete": false
+            },
+            "CycleCount": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "transitions": true,
+              "delete": false
+            },
+            "ExceptionCase": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "transitions": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            }
+          }
+        },
+        "auditor": {
+          "label": "审计员",
+          "entities": {
+            "Warehouse": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "StorageLocation": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false,
+              "actions": false,
+              "transitions": false
+            },
+            "InboundAppointment": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "InventoryLot": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "PickWave": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "PickTask": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "OutboundOrder": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "CycleCount": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "ExceptionCase": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "tenant_admin": {
+          "label": "租户管理员",
+          "entities": {
+            "Warehouse": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "StorageLocation": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false,
+              "actions": [
+                "reserve-storage-location",
+                "release-storage-location",
+                "block-storage-location",
+                "open-storage-location-pick-tasks"
+              ],
+              "transitions": [
+                "reserve-location",
+                "release-location",
+                "block-location"
+              ]
+            },
+            "InboundAppointment": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": true,
+              "delete": false
+            },
+            "InventoryLot": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "PickWave": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": true,
+              "delete": false
+            },
+            "PickTask": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": true,
+              "delete": false
+            },
+            "OutboundOrder": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": true,
+              "delete": false
+            },
+            "CycleCount": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": true,
+              "delete": false
+            },
+            "ExceptionCase": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "super_admin": {
+          "label": "超级管理员",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "Warehouse_tenant_scope": {
+          "type": "sharing",
+          "entity": "Warehouse",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "StorageLocation_tenant_scope": {
+          "type": "sharing",
+          "entity": "StorageLocation",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "InboundAppointment_tenant_scope": {
+          "type": "sharing",
+          "entity": "InboundAppointment",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "InventoryLot_tenant_scope": {
+          "type": "sharing",
+          "entity": "InventoryLot",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "PickWave_tenant_scope": {
+          "type": "sharing",
+          "entity": "PickWave",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "PickTask_tenant_scope": {
+          "type": "sharing",
+          "entity": "PickTask",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "OutboundOrder_tenant_scope": {
+          "type": "sharing",
+          "entity": "OutboundOrder",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "CycleCount_tenant_scope": {
+          "type": "sharing",
+          "entity": "CycleCount",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "ExceptionCase_tenant_scope": {
+          "type": "sharing",
+          "entity": "ExceptionCase",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "AuditLog_tenant_scope": {
+          "type": "sharing",
+          "entity": "AuditLog",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        }
+      },
+      "assignment": {
+        "Warehouse_assign_current_user": {
+          "type": "assignment",
+          "label": "仓库 owner assignment",
+          "entity": "Warehouse",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "manager": "$user.id"
+            }
+          }
+        },
+        "PickTask_assign_current_user": {
+          "type": "assignment",
+          "label": "拣货任务 owner assignment",
+          "entity": "PickTask",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "picker": "$user.id"
+            }
+          }
+        },
+        "ExceptionCase_assign_current_user": {
+          "type": "assignment",
+          "label": "库内异常 owner assignment",
+          "entity": "ExceptionCase",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "owner": "$user.id"
+            }
+          }
+        },
+        "AuditLog_assign_current_user": {
+          "type": "assignment",
+          "label": "审计日志 owner assignment",
+          "entity": "AuditLog",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "actor": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {
+        "wms-audit-log_admin_visibility": {
+          "type": "visibility",
+          "label": "审计日志 visibility",
+          "roles": [
+            "admin"
+          ],
+          "condition": "user.role == \"admin\"",
+          "effect": {
+            "view": "wms-audit-log",
+            "visible": true
+          }
+        }
+      },
+      "approval": {
+        "CycleCount_approval_policy": {
+          "type": "approval",
+          "label": "循环盘点审批规则",
+          "entity": "CycleCount",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status"
+          }
+        },
+        "ExceptionCase_approval_policy": {
+          "type": "approval",
+          "label": "库内异常审批规则",
+          "entity": "ExceptionCase",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status"
+          }
+        }
+      },
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_Warehouse_assign_current_user",
+        "label": "仓库 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "Warehouse",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "manager": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_PickTask_assign_current_user",
+        "label": "拣货任务 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "PickTask",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "picker": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_ExceptionCase_assign_current_user",
+        "label": "库内异常 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "ExceptionCase",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "owner": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_AuditLog_assign_current_user",
+        "label": "审计日志 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "AuditLog",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "actor": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_CycleCount_approval_policy",
+        "label": "循环盘点 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "CycleCount",
+          "actionId": "submit_CycleCount_approval_policy",
+          "label": "循环盘点 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_CycleCount_approval_policy",
+            "policyId": "policy_CycleCount_approval_policy",
+            "requiredApprovals": 1
+          }
+        ]
+      },
+      {
+        "id": "rule_ExceptionCase_approval_policy",
+        "label": "库内异常 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "ExceptionCase",
+          "actionId": "submit_ExceptionCase_approval_policy",
+          "label": "库内异常 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_ExceptionCase_approval_policy",
+            "policyId": "policy_ExceptionCase_approval_policy",
+            "requiredApprovals": 1
+          }
+        ]
+      },
+      {
+        "id": "reserve-storage-location-flow",
+        "label": "预留仓储库位",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "StorageLocation",
+          "actionId": "reserve-storage-location",
+          "label": "预留库位"
+        },
+        "steps": [
+          {
+            "id": "reserve-location-state",
+            "type": "set_state",
+            "field": "occupancyStatus",
+            "to": "reserved",
+            "transitionLabel": "预留库位"
+          }
+        ]
+      },
+      {
+        "id": "release-storage-location-flow",
+        "label": "释放仓储库位",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "StorageLocation",
+          "actionId": "release-storage-location",
+          "label": "释放库位"
+        },
+        "steps": [
+          {
+            "id": "release-location-state",
+            "type": "set_state",
+            "field": "occupancyStatus",
+            "to": "free",
+            "transitionLabel": "释放库位"
+          }
+        ]
+      },
+      {
+        "id": "block-storage-location-flow",
+        "label": "封锁仓储库位",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "StorageLocation",
+          "actionId": "block-storage-location",
+          "label": "封锁库位"
+        },
+        "steps": [
+          {
+            "id": "block-location-state",
+            "type": "set_state",
+            "field": "occupancyStatus",
+            "to": "blocked",
+            "transitionLabel": "封锁库位"
+          }
+        ]
+      },
+      {
+        "id": "open-storage-location-pick-task-flow",
+        "label": "查看库位拣货任务",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "StorageLocation",
+          "actionId": "open-storage-location-pick-tasks",
+          "label": "查看拣货任务"
+        },
+        "steps": [
+          {
+            "id": "open-pick-task-board",
+            "type": "navigate_view",
+            "targetView": "pick-task-board"
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "wms-command-center",
+        "type": "CompositeView",
+        "title": "WMS 履约中心",
+        "children": [
+          {
+            "inline": {
+              "id": "wms-kpi",
+              "type": "StatsGridView",
+              "title": "仓库指标",
+              "entity": "OutboundOrder",
+              "columns": 3,
+              "stats": [
+                {
+                  "label": "出库订单",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "package-check"
+                },
+                {
+                  "label": "拣货任务",
+                  "entity": "PickTask",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "scan-line"
+                },
+                {
+                  "label": "库存件数",
+                  "entity": "InventoryLot",
+                  "aggregation": "sum",
+                  "field": "quantity",
+                  "format": "number",
+                  "icon": "boxes"
+                }
+              ]
+            }
+          },
+          {
+            "viewId": "warehouse-spatial-zone-filter"
+          },
+          {
+            "viewId": "warehouse-spatial-status-legend"
+          },
+          {
+            "viewId": "warehouse-spatial-twin"
+          },
+          {
+            "viewId": "warehouse-spatial-location-summary"
+          },
+          {
+            "inline": {
+              "id": "wms-resource-utilization",
+              "type": "ResourceUtilizationView",
+              "title": "库位资源利用",
+              "entity": "StorageLocation",
+              "summaryFields": [
+                "tenant"
+              ],
+              "titleField": "locationCode",
+              "categoryField": "zone",
+              "valueField": "capacity",
+              "sourceField": "warehouse",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "wms-sla-monitor",
+              "type": "SLAMonitorView",
+              "title": "出库 SLA 监控",
+              "entity": "OutboundOrder",
+              "summaryFields": [
+                "customer",
+                "tenant"
+              ],
+              "titleField": "orderNo",
+              "dateField": "shipDate",
+              "sourceField": "warehouse",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "wms-anomaly-detection",
+              "type": "AnomalyDetectionView",
+              "title": "库内异常检测",
+              "entity": "ExceptionCase",
+              "summaryFields": [
+                "tenant"
+              ],
+              "titleField": "caseNo",
+              "categoryField": "exceptionType",
+              "sourceField": "warehouse",
+              "statusField": "status",
+              "ownerField": "owner"
+            }
+          },
+          {
+            "inline": {
+              "id": "wms-tabs",
+              "type": "TabContainerView",
+              "title": "仓配对象",
+              "tabs": [
+                {
+                  "label": "入库",
+                  "icon": "calendar-plus",
+                  "inline": {
+                    "id": "inbound-list",
+                    "type": "EntityList",
+                    "title": "入库预约",
+                    "entity": "InboundAppointment",
+                    "columns": [
+                      "appointmentNo",
+                      "warehouse",
+                      "supplier",
+                      "dockTime",
+                      "palletCount",
+                      "status"
+                    ],
+                    "filters": [
+                      "status",
+                      "dockTime"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "库存",
+                  "icon": "boxes",
+                  "inline": {
+                    "id": "inventory-lot-list-inline",
+                    "type": "EntityList",
+                    "title": "库存批次",
+                    "entity": "InventoryLot",
+                    "columns": [
+                      "lotNo",
+                      "warehouse",
+                      "location",
+                      "sku",
+                      "quantity",
+                      "lotStatus"
+                    ],
+                    "filters": [
+                      "lotStatus",
+                      "sku"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "export"
+                    ]
+                  }
+                },
+                {
+                  "label": "拣货",
+                  "icon": "scan-line",
+                  "inline": {
+                    "id": "pick-wave-list",
+                    "type": "EntityList",
+                    "title": "拣货波次",
+                    "entity": "PickWave",
+                    "columns": [
+                      "waveNo",
+                      "warehouse",
+                      "waveType",
+                      "orderCount",
+                      "status"
+                    ],
+                    "filters": [
+                      "waveType",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "出库",
+                  "icon": "truck",
+                  "inline": {
+                    "id": "outbound-list",
+                    "type": "EntityList",
+                    "title": "出库订单",
+                    "entity": "OutboundOrder",
+                    "columns": [
+                      "orderNo",
+                      "warehouse",
+                      "customer",
+                      "shipDate",
+                      "status"
+                    ],
+                    "filters": [
+                      "status",
+                      "shipDate"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "异常",
+                  "icon": "triangle-alert",
+                  "inline": {
+                    "id": "exception-list",
+                    "type": "EntityList",
+                    "title": "库内异常",
+                    "entity": "ExceptionCase",
+                    "columns": [
+                      "caseNo",
+                      "warehouse",
+                      "exceptionType",
+                      "owner",
+                      "status"
+                    ],
+                    "filters": [
+                      "exceptionType",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "review"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "warehouse-spatial-zone-filter",
+        "type": "QueryControlView",
+        "title": "库区筛选"
+      },
+      {
+        "id": "warehouse-spatial-status-legend",
+        "type": "ChartView",
+        "title": "库位状态图例",
+        "entity": "StorageLocation",
+        "charts": [
+          {
+            "id": "warehouse-occupancy-status",
+            "chartType": "donut",
+            "title": "空闲 · 占用 · 预留 · 封锁 · 告警",
+            "entity": "StorageLocation",
+            "xField": "occupancyStatus",
+            "aggregate": "count"
+          }
+        ]
+      },
+      {
+        "id": "warehouse-spatial-twin",
+        "type": "SandboxedEmbedView",
+        "title": "库区空间调度",
+        "description": "按库区定位空闲、占用、预留、封锁与告警库位；选择节点后查看库位摘要，并通过正式工作流执行授权调度。",
+        "entity": "StorageLocation"
+      },
+      {
+        "id": "warehouse-spatial-location-summary",
+        "type": "EntityDetail",
+        "title": "选中库位摘要",
+        "entity": "StorageLocation",
+        "fields": [
+          "locationCode",
+          "warehouse",
+          "zone",
+          "occupancyStatus",
+          "capacity",
+          "modelNodeId",
+          "sceneX",
+          "sceneY",
+          "sceneZ"
+        ]
+      },
+      {
+        "id": "wms-customer-partner-workspace",
+        "type": "CompositeView",
+        "title": "客户履约与供应伙伴工作台",
+        "children": [
+          {
+            "inline": {
+              "id": "wms-customer-360",
+              "type": "Customer360View",
+              "title": "出库客户 360",
+              "entity": "OutboundOrder",
+              "summaryFields": [
+                "orderNo",
+                "tenant"
+              ],
+              "dateField": "shipDate",
+              "sourceField": "warehouse",
+              "subjectField": "customer",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "wms-account-plan",
+              "type": "AccountPlanView",
+              "title": "仓配经营计划",
+              "entity": "Warehouse",
+              "summaryFields": [
+                "tenant"
+              ],
+              "categoryField": "city",
+              "sourceField": "warehouseCode",
+              "subjectField": "name",
+              "ownerField": "manager"
+            }
+          },
+          {
+            "inline": {
+              "id": "wms-lead-routing",
+              "type": "LeadRoutingView",
+              "title": "供应商入库分流",
+              "entity": "InboundAppointment",
+              "summaryFields": [
+                "tenant"
+              ],
+              "dateField": "dockTime",
+              "targetField": "warehouse",
+              "valueField": "palletCount",
+              "sourceField": "supplier",
+              "subjectField": "appointmentNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "wms-partner-pipeline",
+              "type": "PartnerPipelineView",
+              "title": "供应商入库管道",
+              "entity": "InboundAppointment",
+              "summaryFields": [
+                "tenant"
+              ],
+              "dateField": "dockTime",
+              "targetField": "warehouse",
+              "stageField": "status",
+              "valueField": "palletCount",
+              "sourceField": "supplier",
+              "subjectField": "appointmentNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "wms-sales-cadence",
+              "type": "SalesCadenceView",
+              "title": "客户出库交付节奏",
+              "entity": "OutboundOrder",
+              "summaryFields": [
+                "tenant"
+              ],
+              "dateField": "shipDate",
+              "targetField": "warehouse",
+              "sourceField": "customer",
+              "subjectField": "orderNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "wms-service-console",
+              "type": "ServiceConsoleView",
+              "title": "仓储异常服务台",
+              "entity": "ExceptionCase",
+              "summaryFields": [
+                "tenant"
+              ],
+              "categoryField": "exceptionType",
+              "sourceField": "warehouse",
+              "subjectField": "caseNo",
+              "statusField": "status",
+              "ownerField": "owner"
+            }
+          },
+          {
+            "inline": {
+              "id": "wms-territory-board",
+              "type": "TerritoryBoardView",
+              "title": "仓配服务版图",
+              "entity": "Warehouse",
+              "summaryFields": [
+                "warehouseCode",
+                "tenant"
+              ],
+              "groupField": "city",
+              "categoryField": "city",
+              "subjectField": "name",
+              "ownerField": "manager"
+            }
+          },
+          {
+            "inline": {
+              "id": "wms-activity-timeline",
+              "type": "ActivityTimelineView",
+              "title": "仓储履约审计时间线",
+              "entity": "AuditLog",
+              "summaryFields": [
+                "tenant"
+              ],
+              "descriptionField": "detail",
+              "dateField": "createdAt",
+              "categoryField": "source",
+              "subjectField": "message",
+              "statusField": "level",
+              "ownerField": "actor"
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "warehouse-location-list",
+        "type": "EntityList",
+        "title": "仓库库位",
+        "entity": "StorageLocation",
+        "columns": [
+          "locationCode",
+          "warehouse",
+          "zone",
+          "capacity",
+          "occupancyStatus"
+        ],
+        "filters": [
+          "zone",
+          "occupancyStatus"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "inbound-calendar",
+        "type": "CalendarView",
+        "title": "入库预约日历",
+        "entity": "InboundAppointment",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "titleField": "appointmentNo",
+        "dateField": "dockTime",
+        "colorField": "status"
+      },
+      {
+        "id": "inbound-board",
+        "type": "KanbanBoard",
+        "title": "入库预约看板",
+        "entity": "InboundAppointment",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "warehouse",
+          "supplier",
+          "dockTime",
+          "palletCount"
+        ]
+      },
+      {
+        "id": "inventory-lot-list",
+        "type": "EntityList",
+        "title": "库存批次",
+        "entity": "InventoryLot",
+        "columns": [
+          "lotNo",
+          "warehouse",
+          "location",
+          "sku",
+          "quantity",
+          "lotStatus"
+        ],
+        "filters": [
+          "lotStatus",
+          "sku"
+        ],
+        "actions": [
+          "export",
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "pick-wave-board",
+        "type": "KanbanBoard",
+        "title": "拣货波次看板",
+        "entity": "PickWave",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "warehouse",
+          "waveType",
+          "orderCount"
+        ]
+      },
+      {
+        "id": "pick-task-board",
+        "type": "EntityList",
+        "title": "拣货任务队列",
+        "entity": "PickTask",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "columns": [
+          "taskNo",
+          "wave",
+          "location",
+          "sku",
+          "picker",
+          "status"
+        ],
+        "filters": [
+          "status",
+          "picker"
+        ]
+      },
+      {
+        "id": "outbound-order-board",
+        "type": "KanbanBoard",
+        "title": "出库订单看板",
+        "entity": "OutboundOrder",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "warehouse",
+          "customer",
+          "shipDate"
+        ]
+      },
+      {
+        "id": "cycle-count-board",
+        "type": "KanbanBoard",
+        "title": "循环盘点看板",
+        "entity": "CycleCount",
+        "actions": [
+          "create",
+          "update",
+          "review"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "warehouse",
+          "location",
+          "countDate"
+        ]
+      },
+      {
+        "id": "exception-case-board",
+        "type": "KanbanBoard",
+        "title": "库内异常看板",
+        "entity": "ExceptionCase",
+        "actions": [
+          "create",
+          "update",
+          "review"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "warehouse",
+          "exceptionType",
+          "owner"
+        ]
+      },
+      {
+        "id": "wms-audit-log",
+        "type": "LogView",
+        "title": "审计日志",
+        "entity": "AuditLog",
+        "timestampField": "createdAt",
+        "messageField": "message",
+        "levelField": "level",
+        "sourceField": "source",
+        "userField": "actor",
+        "detailField": "detail"
+      },
+      {
+        "id": "wms-agent",
+        "type": "AgentPanel",
+        "title": "WMS 履约助手",
+        "suggestions": [
+          {
+            "id": "wave-blocker",
+            "title": "识别波次阻塞",
+            "description": "汇总短拣、库位不符和出库异常",
+            "actionLabel": "查看拣货"
+          },
+          {
+            "id": "inbound-dock",
+            "title": "安排入库月台",
+            "description": "按预约时间、托盘数和收货状态排序入库计划",
+            "actionLabel": "查看入库"
+          },
+          {
+            "id": "count-variance",
+            "title": "跟进库存差异",
+            "description": "关联库存批次、盘点单和库内异常",
+            "actionLabel": "查看盘点"
+          }
+        ]
+      },
+      {
+        "id": "warehouse-wms-fulfillment--enterprise--record-highlights",
+        "type": "RecordHighlightsView",
+        "title": "Record highlights",
+        "entity": "Warehouse",
+        "summaryFields": [
+          "name",
+          "warehouseCode",
+          "city",
+          "manager"
+        ]
+      },
+      {
+        "id": "warehouse-wms-fulfillment--enterprise--global-search",
+        "type": "GlobalSearchView",
+        "title": "Global search",
+        "entity": "Warehouse",
+        "summaryFields": [
+          "name",
+          "warehouseCode",
+          "city",
+          "manager"
+        ]
+      },
+      {
+        "id": "warehouse-wms-fulfillment--enterprise--quick-action-bar",
+        "type": "QuickActionBarView",
+        "title": "Quick actions",
+        "entity": "Warehouse",
+        "summaryFields": [
+          "name",
+          "warehouseCode",
+          "city",
+          "manager"
+        ]
+      },
+      {
+        "id": "warehouse-wms-fulfillment--enterprise--airecord-summary",
+        "type": "AIRecordSummaryView",
+        "title": "AI record summary",
+        "entity": "Warehouse",
+        "summaryFields": [
+          "name",
+          "warehouseCode",
+          "city",
+          "manager"
+        ]
+      },
+      {
+        "id": "warehouse-wms-fulfillment--enterprise--approval-panel",
+        "type": "ApprovalPanelView",
+        "title": "Approval panel",
+        "entity": "Warehouse",
+        "summaryFields": [
+          "name",
+          "warehouseCode",
+          "city",
+          "manager"
+        ]
+      },
+      {
+        "id": "warehouse-wms-fulfillment--enterprise--bulk-edit",
+        "type": "BulkEditView",
+        "title": "Bulk edit",
+        "entity": "Warehouse",
+        "summaryFields": [
+          "name",
+          "warehouseCode",
+          "city",
+          "manager"
+        ]
+      },
+      {
+        "id": "warehouse-wms-fulfillment--enterprise--import-wizard",
+        "type": "ImportWizardView",
+        "title": "Import wizard",
+        "entity": "Warehouse",
+        "summaryFields": [
+          "name",
+          "warehouseCode",
+          "city",
+          "manager"
+        ]
+      },
+      {
+        "id": "warehouse-wms-fulfillment--enterprise--process-timeline",
+        "type": "ProcessTimelineView",
+        "title": "Process timeline",
+        "entity": "Warehouse",
+        "summaryFields": [
+          "name",
+          "warehouseCode",
+          "city",
+          "manager"
+        ]
+      },
+      {
+        "id": "warehouse-wms-fulfillment--enterprise--data-quality",
+        "type": "DataQualityView",
+        "title": "Data quality",
+        "entity": "Warehouse",
+        "summaryFields": [
+          "name",
+          "warehouseCode",
+          "city",
+          "manager"
+        ]
+      },
+      {
+        "id": "warehouse-wms-fulfillment--enterprise--quick-actions",
+        "type": "QuickActionsView",
+        "title": "Quick actions",
+        "entity": "Warehouse",
+        "summaryFields": [
+          "name",
+          "warehouseCode",
+          "city",
+          "manager"
+        ]
+      },
+      {
+        "id": "warehouse-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "仓库管理",
+        "entity": "Warehouse",
+        "columns": [
+          "name",
+          "warehouseCode",
+          "city",
+          "manager",
+          "tenant"
+        ],
+        "search": [
+          "name",
+          "warehouseCode",
+          "city",
+          "tenant"
+        ],
+        "filters": [],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "pick-task-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "拣货任务管理",
+        "entity": "PickTask",
+        "columns": [
+          "taskNo",
+          "wave",
+          "location",
+          "sku",
+          "picker",
+          "status"
+        ],
+        "search": [
+          "taskNo",
+          "sku",
+          "tenant"
+        ],
+        "filters": [
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "cycle-count-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "循环盘点管理",
+        "entity": "CycleCount",
+        "columns": [
+          "countNo",
+          "warehouse",
+          "location",
+          "countDate",
+          "status",
+          "tenant"
+        ],
+        "search": [
+          "countNo",
+          "tenant"
+        ],
+        "filters": [
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "WMS 履约中心",
+        "view": "wms-command-center",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin",
+          "auditor",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "客户履约与供应伙伴工作台",
+        "view": "wms-customer-partner-workspace",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin",
+          "auditor",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "仓库库位",
+        "view": "warehouse-location-list",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin",
+          "auditor",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "入库预约日历",
+        "view": "inbound-calendar",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin",
+          "auditor",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "入库预约看板",
+        "view": "inbound-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin",
+          "auditor",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "库存批次",
+        "view": "inventory-lot-list",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin",
+          "auditor",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "拣货波次看板",
+        "view": "pick-wave-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin",
+          "auditor",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "拣货任务看板",
+        "view": "pick-task-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin",
+          "auditor",
+          "super_admin"
+        ]
+      }
+    ]
+  }
+}

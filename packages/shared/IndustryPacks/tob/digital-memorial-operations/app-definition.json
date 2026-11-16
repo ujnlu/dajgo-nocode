@@ -1,0 +1,818 @@
+{
+  "name": "数字纪念馆管理后台",
+  "description": "公墓数字纪念馆的管理端：仪表盘统计、逝者档案维护、照片留言记忆的审阅与删除。",
+  "category": "custom",
+  "archetype": "tob-dashboard",
+  "requiredKeywords": [
+    "数字纪念馆",
+    "纪念馆",
+    "悼念",
+    "逝者",
+    "公墓",
+    "缅怀",
+    "管理后台",
+    "memorial",
+    "tribute"
+  ],
+  "keywords": [
+    "数字纪念馆",
+    "纪念馆",
+    "悼念",
+    "逝者",
+    "公墓",
+    "缅怀",
+    "管理后台",
+    "memorial",
+    "tribute",
+    "逝者管理",
+    "照片管理",
+    "评论管理",
+    "记忆管理",
+    "仪表盘",
+    "蜡烛",
+    "鲜花",
+    "墓穴编号",
+    "删除不当内容",
+    "数字纪念与公墓悼念服务",
+    "digital-memorial-tribute"
+  ],
+  "prioritySignals": [
+    "数字纪念馆",
+    "纪念馆",
+    "悼念",
+    "逝者",
+    "公墓"
+  ],
+  "negativeKeywords": [
+    "通用空白模板",
+    "个人作品集"
+  ],
+  "primaryGoals": [
+    "维护逝者档案并自动生成链接标识与二维码",
+    "监控照片、留言、记忆、蜡烛鲜花与访问统计",
+    "删除不当照片、留言与记忆"
+  ],
+  "conversionActions": [
+    "新增或编辑逝者档案",
+    "查看运营仪表盘",
+    "删除不当内容"
+  ],
+  "modulePacks": [
+    "proof"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "digital-memorial-operations",
+  "audience": "tob",
+  "app": {
+    "id": "digital_memorial_operations",
+    "name": "数字纪念馆管理后台",
+    "subtitle": "管理逝者档案、照片、留言与记忆，掌握悼念互动与访问统计。",
+    "locale": "zh-CN",
+    "layout": "mixed",
+    "theme": "minimal",
+    "primaryColor": "#435449",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "MemorialDeceased",
+        "label": "逝者纪念档案",
+        "fields": [
+          {
+            "name": "fullName",
+            "label": "逝者全名",
+            "type": "text",
+            "required": true,
+            "minLength": 2,
+            "maxLength": 80
+          },
+          {
+            "name": "slug",
+            "label": "纪念馆链接标识",
+            "type": "text",
+            "required": true,
+            "unique": true,
+            "minLength": 2,
+            "maxLength": 120,
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          {
+            "name": "mainPhoto",
+            "label": "主照片",
+            "type": "image"
+          },
+          {
+            "name": "birthDate",
+            "label": "出生日期",
+            "type": "date"
+          },
+          {
+            "name": "deathDate",
+            "label": "去世日期",
+            "type": "date",
+            "required": true
+          },
+          {
+            "name": "familyMessage",
+            "label": "家庭留言",
+            "type": "richText"
+          },
+          {
+            "name": "memorialText",
+            "label": "生平与记忆文本",
+            "type": "richText"
+          },
+          {
+            "name": "youtubeUrl",
+            "label": "纪念视频（YouTube 链接）",
+            "type": "url"
+          },
+          {
+            "name": "graveNumber",
+            "label": "墓穴编号",
+            "type": "text",
+            "required": true,
+            "minLength": 1,
+            "maxLength": 40
+          },
+          {
+            "name": "qrCodeUrl",
+            "label": "纪念馆二维码",
+            "type": "url",
+            "readOnly": true
+          },
+          {
+            "name": "visitCount",
+            "label": "访问量",
+            "type": "number",
+            "min": 0,
+            "readOnly": true
+          },
+          {
+            "name": "status",
+            "label": "纪念馆状态",
+            "type": "status",
+            "required": true,
+            "options": [
+              {
+                "value": "draft",
+                "label": "筹备中",
+                "color": "#64748b",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "published",
+                "label": "已开放",
+                "color": "#4f6b5a",
+                "category": "active",
+                "doneRatio": 60
+              },
+              {
+                "value": "archived",
+                "label": "已归档",
+                "color": "#94a3b8",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              }
+            ],
+            "transitions": [
+              {
+                "from": "draft",
+                "to": "published",
+                "label": "开放纪念馆",
+                "action": "publish_memorial"
+              },
+              {
+                "from": "published",
+                "to": "archived",
+                "label": "归档纪念馆",
+                "action": "archive_memorial",
+                "terminalType": "completed"
+              }
+            ]
+          }
+        ],
+        "primaryField": "fullName",
+        "stateField": "status",
+        "ui": {
+          "compactFields": [
+            "fullName",
+            "graveNumber",
+            "deathDate",
+            "status"
+          ],
+          "searchFields": [
+            "fullName",
+            "graveNumber",
+            "slug"
+          ]
+        },
+        "actions": [
+          {
+            "id": "create_memorial_profile",
+            "label": "新增逝者档案",
+            "type": "create",
+            "icon": "user-plus"
+          }
+        ]
+      },
+      {
+        "name": "MemorialPhoto",
+        "label": "纪念照片",
+        "fields": [
+          {
+            "name": "deceased",
+            "label": "所属纪念馆",
+            "type": "relation",
+            "required": true,
+            "relationEntity": "MemorialDeceased"
+          },
+          {
+            "name": "image",
+            "label": "照片",
+            "type": "image",
+            "required": true
+          },
+          {
+            "name": "caption",
+            "label": "照片说明",
+            "type": "text",
+            "maxLength": 200
+          },
+          {
+            "name": "submitterName",
+            "label": "提交人姓名",
+            "type": "text",
+            "required": true,
+            "dataClassification": "pii",
+            "minLength": 2,
+            "maxLength": 80
+          },
+          {
+            "name": "submitterCity",
+            "label": "所在城市",
+            "type": "text",
+            "maxLength": 80
+          },
+          {
+            "name": "relationship",
+            "label": "与逝者关系",
+            "type": "text",
+            "maxLength": 40
+          },
+          {
+            "name": "submittedAt",
+            "label": "提交时间",
+            "type": "createdTime",
+            "readOnly": true
+          }
+        ],
+        "primaryField": "submitterName",
+        "ui": {
+          "compactFields": [
+            "submitterName",
+            "submitterCity",
+            "submittedAt"
+          ],
+          "searchFields": [
+            "submitterName",
+            "caption"
+          ]
+        },
+        "actions": [
+          {
+            "id": "remove_memorial_photo",
+            "label": "删除照片",
+            "type": "delete",
+            "icon": "trash-2"
+          }
+        ]
+      },
+      {
+        "name": "MemorialMemory",
+        "label": "追忆记忆",
+        "fields": [
+          {
+            "name": "deceased",
+            "label": "所属纪念馆",
+            "type": "relation",
+            "required": true,
+            "relationEntity": "MemorialDeceased"
+          },
+          {
+            "name": "submitterName",
+            "label": "提交人姓名",
+            "type": "text",
+            "required": true,
+            "dataClassification": "pii",
+            "minLength": 2,
+            "maxLength": 80
+          },
+          {
+            "name": "submitterCity",
+            "label": "所在城市",
+            "type": "text",
+            "maxLength": 80
+          },
+          {
+            "name": "memoryText",
+            "label": "记忆内容",
+            "type": "richText",
+            "required": true
+          },
+          {
+            "name": "submittedAt",
+            "label": "提交时间",
+            "type": "createdTime",
+            "readOnly": true
+          }
+        ],
+        "primaryField": "submitterName",
+        "ui": {
+          "compactFields": [
+            "submitterName",
+            "submitterCity",
+            "submittedAt"
+          ],
+          "searchFields": [
+            "submitterName"
+          ]
+        },
+        "actions": [
+          {
+            "id": "remove_memorial_memory",
+            "label": "删除记忆",
+            "type": "delete",
+            "icon": "trash-2"
+          }
+        ]
+      },
+      {
+        "name": "MemorialComment",
+        "label": "悼念留言",
+        "fields": [
+          {
+            "name": "deceased",
+            "label": "所属纪念馆",
+            "type": "relation",
+            "required": true,
+            "relationEntity": "MemorialDeceased"
+          },
+          {
+            "name": "submitterName",
+            "label": "留言人姓名",
+            "type": "text",
+            "required": true,
+            "dataClassification": "pii",
+            "minLength": 2,
+            "maxLength": 80
+          },
+          {
+            "name": "submitterCity",
+            "label": "所在城市",
+            "type": "text",
+            "maxLength": 80
+          },
+          {
+            "name": "content",
+            "label": "留言内容",
+            "type": "richText",
+            "required": true
+          },
+          {
+            "name": "submittedAt",
+            "label": "留言时间",
+            "type": "createdTime",
+            "readOnly": true
+          }
+        ],
+        "primaryField": "submitterName",
+        "ui": {
+          "compactFields": [
+            "submitterName",
+            "submitterCity",
+            "submittedAt"
+          ],
+          "searchFields": [
+            "submitterName"
+          ]
+        },
+        "actions": [
+          {
+            "id": "remove_memorial_comment",
+            "label": "删除留言",
+            "type": "delete",
+            "icon": "trash-2"
+          }
+        ]
+      },
+      {
+        "name": "MemorialTribute",
+        "label": "蜡烛与鲜花",
+        "fields": [
+          {
+            "name": "deceased",
+            "label": "所属纪念馆",
+            "type": "relation",
+            "required": true,
+            "relationEntity": "MemorialDeceased"
+          },
+          {
+            "name": "kind",
+            "label": "悼念方式",
+            "type": "select",
+            "required": true,
+            "options": [
+              "蜡烛",
+              "鲜花"
+            ]
+          },
+          {
+            "name": "submittedAt",
+            "label": "悼念时间",
+            "type": "createdTime",
+            "readOnly": true
+          }
+        ],
+        "primaryField": "kind",
+        "ui": {
+          "compactFields": [
+            "kind",
+            "submittedAt"
+          ],
+          "searchFields": []
+        }
+      }
+    ],
+    "relationships": [
+      {
+        "sourceEntity": "MemorialPhoto",
+        "sourceField": "deceased",
+        "targetEntity": "MemorialDeceased",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "MemorialMemory",
+        "sourceField": "deceased",
+        "targetEntity": "MemorialDeceased",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "MemorialComment",
+        "sourceField": "deceased",
+        "targetEntity": "MemorialDeceased",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "MemorialTribute",
+        "sourceField": "deceased",
+        "targetEntity": "MemorialDeceased",
+        "type": "relation"
+      }
+    ],
+    "actions": [
+      {
+        "entity": "MemorialDeceased",
+        "id": "create_memorial_profile",
+        "label": "新增逝者档案",
+        "type": "create",
+        "icon": "user-plus"
+      },
+      {
+        "entity": "MemorialPhoto",
+        "id": "remove_memorial_photo",
+        "label": "删除照片",
+        "type": "delete",
+        "icon": "trash-2"
+      },
+      {
+        "entity": "MemorialComment",
+        "id": "remove_memorial_comment",
+        "label": "删除留言",
+        "type": "delete",
+        "icon": "trash-2"
+      },
+      {
+        "entity": "MemorialMemory",
+        "id": "remove_memorial_memory",
+        "label": "删除记忆",
+        "type": "delete",
+        "icon": "trash-2"
+      }
+    ],
+    "queries": [],
+    "roles": {
+      "defaultRole": "admin",
+      "roles": {
+        "admin": {
+          "label": "管理员",
+          "access": "*"
+        },
+        "content_manager": {
+          "label": "内容管理员",
+          "entities": {
+            "MemorialDeceased": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "MemorialPhoto": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": true
+            },
+            "MemorialMemory": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": true
+            },
+            "MemorialComment": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": true
+            },
+            "MemorialTribute": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {},
+      "assignment": {},
+      "visibility": {},
+      "approval": {},
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [],
+    "views": [
+      {
+        "id": "digital-memorial-operations-dashboard",
+        "type": "Dashboard",
+        "title": "纪念馆运营仪表盘",
+        "description": "总逝者数、照片、留言、记忆、蜡烛鲜花与访问量一览，附最新登记。",
+        "entity": "MemorialDeceased",
+        "metrics": [
+          {
+            "id": "digital-memorial-operations-metric-deceased",
+            "label": "逝者纪念馆",
+            "entity": "MemorialDeceased",
+            "aggregate": "count",
+            "trend": "+3.1%"
+          },
+          {
+            "id": "digital-memorial-operations-metric-photos",
+            "label": "纪念照片",
+            "entity": "MemorialPhoto",
+            "aggregate": "count",
+            "trend": "+8.6%"
+          },
+          {
+            "id": "digital-memorial-operations-metric-comments",
+            "label": "悼念留言",
+            "entity": "MemorialComment",
+            "aggregate": "count",
+            "trend": "+6.2%"
+          },
+          {
+            "id": "digital-memorial-operations-metric-memories",
+            "label": "追忆记忆",
+            "entity": "MemorialMemory",
+            "aggregate": "count",
+            "trend": "+4.4%"
+          },
+          {
+            "id": "digital-memorial-operations-metric-tributes",
+            "label": "蜡烛与鲜花",
+            "entity": "MemorialTribute",
+            "aggregate": "count",
+            "trend": "+12.9%"
+          }
+        ],
+        "charts": [
+          {
+            "id": "digital-memorial-operations-chart-tributes",
+            "chartType": "donut",
+            "title": "悼念方式分布",
+            "entity": "MemorialTribute",
+            "xField": "kind",
+            "aggregate": "count"
+          },
+          {
+            "id": "digital-memorial-operations-chart-status",
+            "chartType": "donut",
+            "title": "纪念馆状态分布",
+            "entity": "MemorialDeceased",
+            "xField": "status",
+            "aggregate": "count"
+          }
+        ]
+      },
+      {
+        "id": "digital-memorial-operations-deceased",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "逝者管理",
+        "entity": "MemorialDeceased",
+        "columns": [
+          "fullName",
+          "graveNumber",
+          "birthDate",
+          "deathDate",
+          "status"
+        ],
+        "search": [
+          "fullName",
+          "graveNumber",
+          "slug"
+        ],
+        "filters": [
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "digital-memorial-operations-deceased-form",
+        "type": "EntityForm",
+        "title": "新增逝者档案",
+        "description": "登记逝者信息并指定纪念馆链接标识（小写字母、数字与连字符）。",
+        "entity": "MemorialDeceased",
+        "actions": [
+          "create"
+        ],
+        "fields": [
+          "fullName",
+          "slug",
+          "mainPhoto",
+          "birthDate",
+          "deathDate",
+          "familyMessage",
+          "memorialText",
+          "youtubeUrl",
+          "graveNumber"
+        ],
+        "mode": "create",
+        "successTarget": {
+          "viewId": "digital-memorial-operations-deceased",
+          "mode": "next"
+        }
+      },
+      {
+        "id": "digital-memorial-operations-workflow",
+        "type": "KanbanBoard",
+        "title": "纪念馆发布工作台",
+        "entity": "MemorialDeceased",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "states": [
+          "draft",
+          "published",
+          "archived"
+        ],
+        "cardFields": [
+          "fullName",
+          "graveNumber",
+          "deathDate"
+        ]
+      },
+      {
+        "id": "digital-memorial-operations-detail",
+        "type": "EntityDetail",
+        "title": "逝者档案详情",
+        "entity": "MemorialDeceased",
+        "actions": [
+          "update"
+        ],
+        "fields": [
+          "fullName",
+          "slug",
+          "mainPhoto",
+          "birthDate",
+          "deathDate",
+          "familyMessage",
+          "memorialText",
+          "youtubeUrl",
+          "graveNumber",
+          "qrCodeUrl",
+          "visitCount",
+          "status"
+        ]
+      },
+      {
+        "id": "digital-memorial-operations-photos",
+        "type": "EntityList",
+        "variant": "cards",
+        "title": "照片管理",
+        "description": "查看访客上传的照片并删除不当内容。",
+        "entity": "MemorialPhoto",
+        "columns": [
+          "submitterName",
+          "submitterCity",
+          "submittedAt"
+        ],
+        "search": [
+          "submitterName",
+          "caption"
+        ],
+        "filters": [],
+        "actions": [
+          "delete"
+        ]
+      },
+      {
+        "id": "digital-memorial-operations-comments",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "评论管理",
+        "description": "查看悼念留言并删除不当内容。",
+        "entity": "MemorialComment",
+        "columns": [
+          "submitterName",
+          "submitterCity",
+          "submittedAt"
+        ],
+        "search": [
+          "submitterName"
+        ],
+        "filters": [],
+        "actions": [
+          "delete"
+        ]
+      },
+      {
+        "id": "digital-memorial-operations-memories",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "记忆管理",
+        "description": "查看访客提交的记忆并删除不当内容。",
+        "entity": "MemorialMemory",
+        "columns": [
+          "submitterName",
+          "submitterCity",
+          "submittedAt"
+        ],
+        "search": [
+          "submitterName"
+        ],
+        "filters": [],
+        "actions": [
+          "delete"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "仪表盘",
+        "viewId": "digital-memorial-operations-dashboard"
+      },
+      {
+        "label": "逝者",
+        "viewId": "digital-memorial-operations-deceased"
+      },
+      {
+        "label": "新增逝者",
+        "viewId": "digital-memorial-operations-deceased-form"
+      },
+      {
+        "label": "发布工作台",
+        "viewId": "digital-memorial-operations-workflow"
+      },
+      {
+        "label": "照片",
+        "viewId": "digital-memorial-operations-photos"
+      },
+      {
+        "label": "评论",
+        "viewId": "digital-memorial-operations-comments"
+      },
+      {
+        "label": "记忆",
+        "viewId": "digital-memorial-operations-memories"
+      }
+    ]
+  }
+}

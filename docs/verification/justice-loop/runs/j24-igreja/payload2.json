@@ -1,0 +1,129 @@
+{
+  "name": "Igreja Gestão",
+  "subtitle": "Membros, tesouraria e novos convertidos da igreja em um só lugar",
+  "audience": "tob",
+  "locale": "pt-BR",
+  "currency": "BRL",
+  "entities": [
+    { "name": "Member", "label": "Membro", "requestTerm": ["成员数据", "成员"], "primaryField": "nome",
+      "fields": [
+        { "name": "nome", "label": "Nome completo", "type": "text", "required": true },
+        { "name": "foto", "label": "Foto", "type": "image" },
+        { "name": "telefone", "label": "Telefone (WhatsApp)", "type": "text" },
+        { "name": "endereco", "label": "Endereço", "type": "text" },
+        { "name": "dataNascimento", "label": "Data de nascimento", "type": "date" },
+        { "name": "dataBatismo", "label": "Data de batismo", "type": "date" },
+        { "name": "ministerio", "label": "Ministério", "type": "text", "options": ["Louvor", "Intercessão", "Crianças", "Jovens", "Diaconia", "Recepção"] },
+        { "name": "observacoes", "label": "Observações", "type": "longText" },
+        { "name": "totalContribuicoes", "label": "Total contribuído", "type": "currency", "derived": true,
+          "rollup": { "entity": "FinancialRecord", "via": "membro", "aggregate": "sum", "field": "valor" } }
+      ] },
+    { "name": "NewBeliever", "label": "Novo convertido", "requestTerm": ["新信徒"], "primaryField": "nome",
+      "fields": [
+        { "name": "nome", "label": "Nome completo", "type": "text", "required": true },
+        { "name": "foto", "label": "Foto", "type": "image" },
+        { "name": "telefone", "label": "Telefone (WhatsApp)", "type": "text" },
+        { "name": "situacao", "label": "Situação", "type": "status", "required": true,
+          "options": [ { "value": "congregado", "label": "Congregado", "category": "pending" }, { "value": "membro", "label": "Membro", "category": "positive" } ],
+          "transitions": [ { "from": "congregado", "to": "membro", "label": "Registrar batismo", "sideEffects": { "dataBatismo": "{{ $now }}" } } ] },
+        { "name": "dataConversao", "label": "Data de conversão", "type": "date", "required": true },
+        { "name": "dataBatismo", "label": "Data de batismo", "type": "date" },
+        { "name": "responsavel", "label": "Responsável pelo acompanhamento", "type": "text" },
+        { "name": "proximoContato", "label": "Próximo contato", "type": "date" },
+        { "name": "observacoes", "label": "Observações", "type": "longText" }
+      ] },
+    { "name": "FinancialRecord", "label": "Lançamento financeiro", "requestTerm": ["财务记录", "财务"], "primaryField": "descricao",
+      "fields": [
+        { "name": "descricao", "label": "Descrição", "type": "text", "required": true },
+        { "name": "tipo", "label": "Tipo", "type": "text", "required": true, "options": ["Dízimo", "Oferta", "Oferta especial", "Despesa"] },
+        { "name": "valor", "label": "Valor", "type": "currency", "required": true, "validation": { "min": 0 } },
+        { "name": "data", "label": "Data", "type": "date", "required": true },
+        { "name": "meioPagamento", "label": "Meio de pagamento", "type": "text", "required": true, "options": ["PIX", "Dinheiro", "Cartão", "Transferência"] },
+        { "name": "anonimo", "label": "Contribuição anônima", "type": "boolean" },
+        { "name": "membro", "label": "Membro", "type": "relation", "relationEntity": "Member" },
+        { "name": "comprovante", "label": "Comprovante", "type": "file" },
+        { "name": "observacoes", "label": "Observações", "type": "longText" }
+      ] },
+    { "name": "Message", "label": "Mensagem WhatsApp", "requestTerm": ["消息", "WhatsApp"], "primaryField": "titulo",
+      "fields": [
+        { "name": "titulo", "label": "Título", "type": "text", "required": true },
+        { "name": "conteudo", "label": "Conteúdo", "type": "longText" },
+        { "name": "publico", "label": "Público", "type": "text", "required": true, "options": ["Todos os membros", "Somente membros", "Somente congregados", "Membro específico"] },
+        { "name": "destinatario", "label": "Destinatário", "type": "relation", "relationEntity": "Member" },
+        { "name": "agendadaPara", "label": "Agendada para", "type": "datetime" },
+        { "name": "status", "label": "Status", "type": "status", "required": true,
+          "options": [ { "value": "rascunho", "label": "Rascunho", "category": "info" }, { "value": "enviada", "label": "Enviada", "category": "positive" }, { "value": "cancelada", "label": "Cancelada", "category": "neutral" } ],
+          "transitions": [ { "from": "rascunho", "to": "enviada", "label": "Marcar como enviada", "sideEffects": { "enviadaEm": "{{ $now }}" } }, { "from": "rascunho", "to": "cancelada", "label": "Cancelar" } ] },
+        { "name": "enviadaEm", "label": "Enviada em", "type": "datetime" }
+      ] }
+  ],
+  "roles": { "defaultRole": "secretario", "roles": {
+    "pastor": { "label": "Pastor", "entities": {
+      "Member": { "read": true, "create": true, "update": true, "delete": true, "transitions": true, "actions": true },
+      "NewBeliever": { "read": true, "create": true, "update": true, "delete": true, "transitions": true, "actions": true },
+      "Message": { "read": true, "create": true, "update": true, "delete": true, "transitions": true, "actions": true },
+      "FinancialRecord": { "read": true } } },
+    "tesoureiro": { "label": "Tesoureiro", "entities": {
+      "Member": { "read": true },
+      "FinancialRecord": { "read": true, "create": true, "update": true, "delete": true, "transitions": true, "actions": true },
+      "Message": { "read": true } } },
+    "secretario": { "label": "Secretário(a)", "entities": {
+      "Member": { "read": true, "create": true, "update": true, "delete": true, "transitions": true, "actions": true },
+      "NewBeliever": { "read": true, "create": true, "update": true, "delete": true, "transitions": true, "actions": true },
+      "Message": { "read": true, "create": true, "update": true, "delete": true, "transitions": true, "actions": true } } } } },
+  "views": [
+    { "id": "dashboard", "route": "/dashboard", "title": "Painel da igreja", "type": "Dashboard",
+      "entities": ["Member", "NewBeliever", "FinancialRecord", "Message"],
+      "metrics": [
+        { "id": "membros", "label": "Membros", "entity": "Member", "aggregate": "count" },
+        { "id": "congregados", "label": "Novos convertidos", "entity": "NewBeliever", "aggregate": "count" },
+        { "id": "arrecadado", "label": "Total arrecadado", "entity": "FinancialRecord", "field": "valor", "aggregate": "sum" },
+        { "id": "mensagens", "label": "Mensagens WhatsApp", "entity": "Message", "aggregate": "count" } ] },
+    { "id": "membros", "title": "Membros", "type": "EntityList", "entity": "Member", "actions": ["create", "update", "delete"],
+      "columns": ["nome", "telefone", "ministerio", "dataBatismo", "totalContribuicoes"], "filterFields": ["ministerio"] },
+    { "id": "novos-convertidos", "title": "Novos convertidos", "type": "EntityList", "entity": "NewBeliever", "actions": ["create", "update", "delete"],
+      "columns": ["nome", "situacao", "dataConversao", "responsavel"], "colorField": "situacao", "filterFields": ["situacao"] },
+    { "id": "financeiro", "title": "Tesouraria", "type": "EntityList", "entity": "FinancialRecord", "actions": ["create", "update", "delete"],
+      "columns": ["descricao", "tipo", "valor", "data", "meioPagamento", "anonimo", "membro"], "filterFields": ["tipo", "meioPagamento", "data"] },
+    { "id": "mensagens", "title": "Mensagens WhatsApp", "type": "EntityList", "entity": "Message", "actions": ["create", "update", "delete"],
+      "columns": ["titulo", "publico", "destinatario", "status", "enviadaEm"], "colorField": "status", "filterFields": ["status", "publico"] },
+    { "id": "relatorios", "title": "Relatórios", "type": "Chart", "entity": "FinancialRecord",
+      "charts": [
+        { "id": "por-tipo", "title": "Arrecadação por tipo", "entity": "FinancialRecord", "xField": "tipo", "yField": "valor", "chartType": "bar", "aggregate": "sum" },
+        { "id": "por-meio", "title": "Arrecadação por meio de pagamento", "entity": "FinancialRecord", "xField": "meioPagamento", "yField": "valor", "chartType": "donut", "aggregate": "sum" },
+        { "id": "anonimas", "title": "Contribuições anônimas × identificadas", "entity": "FinancialRecord", "xField": "anonimo", "yField": "valor", "chartType": "pie", "aggregate": "sum" } ] }
+  ],
+  "navigation": [
+    { "label": "Painel", "view": "dashboard", "group": "Igreja" },
+    { "label": "Membros", "view": "membros", "group": "Pessoas" },
+    { "label": "Novos convertidos", "view": "novos-convertidos", "group": "Pessoas" },
+    { "label": "Tesouraria", "view": "financeiro", "group": "Tesouraria" },
+    { "label": "Relatórios", "view": "relatorios", "group": "Tesouraria" },
+    { "label": "Mensagens WhatsApp", "view": "mensagens", "group": "Comunicação" }
+  ],
+  "roleLandingViews": { "pastor": "dashboard", "tesoureiro": "dashboard", "secretario": "dashboard" },
+  "actions": [ { "id": "send-whatsapp", "label": "Enviar pelo WhatsApp", "entity": "Message", "type": "run_workflow", "workflowId": "send-whatsapp" } ],
+  "workflows": [
+    { "id": "send-whatsapp", "label": "Enviar mensagem pelo WhatsApp", "enabled": true,
+      "trigger": { "type": "record_command", "entity": "Message", "actionId": "send-whatsapp", "label": "Enviar pelo WhatsApp" },
+      "steps": [
+        { "id": "notify", "type": "notify", "integration": "whatsapp", "title": "{{titulo}}", "body": "{{conteudo}}" },
+        { "id": "mark-sent", "type": "set_state", "field": "status", "to": "enviada" },
+        { "id": "stamp", "type": "update_record", "values": { "enviadaEm": "{{ $now }}" } } ] },
+    { "id": "baptism-to-member", "label": "Batismo cria o registro de membro", "enabled": true,
+      "trigger": { "type": "record_transitioned", "entity": "NewBeliever", "field": "situacao", "to": "membro" },
+      "steps": [ { "id": "create-member", "type": "create_record", "entity": "Member",
+        "values": { "nome": "$record.nome", "telefone": "$record.telefone", "dataBatismo": "$record.dataBatismo", "observacoes": "Recebido por batismo; acompanhamento de $record.responsavel" } } ] }
+  ],
+  "integrations": [ { "id": "whatsapp", "kind": "webhook", "label": "WhatsApp (API de mensagens)", "config": { "urlEnv": "WHATSAPP_WEBHOOK_URL" } } ],
+  "documents": [ { "id": "recibo", "entity": "FinancialRecord", "label": "Recibo de contribuição", "kind": "receipt",
+    "fields": [ { "label": "Descrição", "field": "descricao" }, { "label": "Tipo", "field": "tipo" }, { "label": "Valor", "field": "valor", "currency": "BRL" }, { "label": "Data", "field": "data" }, { "label": "Meio de pagamento", "field": "meioPagamento" }, { "label": "Membro", "field": "membro" } ] } ],
+  "entityPresentation": [
+    { "entityName": "Member", "preferredPattern": "People directory with contribution total and ministry", "rationale": "A church looks people up by name and ministry" },
+    { "entityName": "NewBeliever", "preferredPattern": "Follow-up list with lifecycle badge and next contact", "rationale": "A congregado is followed up until baptism turns them into a member" },
+    { "entityName": "FinancialRecord", "preferredPattern": "Ledger table with period totals and payment channel", "rationale": "Tithes and offerings are read as a ledger, anonymous PIX entries included" },
+    { "entityName": "Message", "preferredPattern": "Outbox list with send status and audience", "rationale": "Messages are drafted, then sent to a chosen audience" } ],
+  "evalAccess": { "passcode": "EvalOnly!2026", "loginPath": "/login", "accounts": [
+    { "identifier": "eval.role1@example.test", "role": "pastor" }, { "identifier": "pastor@example.test", "role": "pastor" },
+    { "identifier": "treasurer@example.test", "role": "tesoureiro" }, { "identifier": "secretary@example.test", "role": "secretario" } ] }
+}

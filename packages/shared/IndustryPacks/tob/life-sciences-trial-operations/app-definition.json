@@ -1,0 +1,716 @@
+{
+  "name": "生命科学试验运营台",
+  "description": "管理研究项目、受试者预筛选、知情同意和入组里程碑。",
+  "category": "healthcare",
+  "archetype": "tob-pipeline",
+  "requiredKeywords": [
+    "生命科学研究",
+    "life-sciences-biotech",
+    "生命科学",
+    "生物科技",
+    "研究项目",
+    "受试者入组",
+    "life sciences",
+    "biotech"
+  ],
+  "keywords": [
+    "生命科学研究",
+    "life-sciences-biotech",
+    "生命科学",
+    "生物科技",
+    "研究项目",
+    "受试者入组",
+    "life sciences",
+    "biotech",
+    "运营后台",
+    "业务受理",
+    "状态机",
+    "operations",
+    "预筛选知情同意与入组证据时间线"
+  ],
+  "prioritySignals": [
+    "生命科学研究",
+    "life-sciences-biotech",
+    "生命科学",
+    "生物科技",
+    "研究项目"
+  ],
+  "negativeKeywords": [
+    "药房零售",
+    "医院手术排班"
+  ],
+  "primaryGoals": [
+    "运营研究项目",
+    "受理并推进研究参与登记",
+    "监控状态和业务量"
+  ],
+  "conversionActions": [
+    "新建研究项目",
+    "推进研究参与登记",
+    "查看运营分析"
+  ],
+  "modulePacks": [
+    "proof"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "life-sciences-trial-operations",
+  "audience": "tob",
+  "app": {
+    "id": "life_sciences_trial_operations",
+    "name": "生命科学试验运营台",
+    "subtitle": "管理研究项目、受试者预筛选、知情同意和入组里程碑。",
+    "locale": "zh-CN",
+    "layout": "sidebar-right",
+    "theme": "minimal",
+    "primaryColor": "#6c63d8",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "ResearchProgram",
+        "label": "研究项目",
+        "fields": [
+          {
+            "name": "name",
+            "label": "研究项目名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "phase",
+            "label": "研究阶段",
+            "type": "select",
+            "options": [
+              "I 期",
+              "II 期",
+              "III 期",
+              "观察性研究"
+            ]
+          },
+          {
+            "name": "description",
+            "label": "研究说明",
+            "type": "richText"
+          },
+          {
+            "name": "image",
+            "label": "研究图片",
+            "type": "image"
+          },
+          {
+            "name": "conditionArea",
+            "label": "研究领域",
+            "type": "text"
+          },
+          {
+            "name": "siteCity",
+            "label": "研究中心城市",
+            "type": "text"
+          },
+          {
+            "name": "targetParticipants",
+            "label": "目标人数",
+            "type": "number"
+          }
+        ],
+        "primaryField": "name",
+        "ui": {
+          "compactFields": [
+            "name",
+            "phase"
+          ],
+          "searchFields": [
+            "name",
+            "description"
+          ]
+        }
+      },
+      {
+        "name": "TrialEnrollment",
+        "label": "研究参与登记",
+        "fields": [
+          {
+            "name": "enrollmentNo",
+            "label": "业务编号",
+            "type": "text",
+            "required": true,
+            "unique": true,
+            "minLength": 6,
+            "maxLength": 40,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{5,39}$"
+          },
+          {
+            "name": "ownerId",
+            "label": "归属用户 ID",
+            "type": "text",
+            "required": true,
+            "readOnly": true
+          },
+          {
+            "name": "customerName",
+            "label": "参与者",
+            "type": "text",
+            "required": true,
+            "dataClassification": "pii",
+            "minLength": 2,
+            "maxLength": 80,
+            "pattern": "^(?![0-9]+$).{2,80}$"
+          },
+          {
+            "name": "email",
+            "label": "联系邮箱",
+            "type": "email",
+            "required": true,
+            "dataClassification": "pii",
+            "maxLength": 254,
+            "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"
+          },
+          {
+            "name": "phone",
+            "label": "联系电话",
+            "type": "phone",
+            "dataClassification": "pii",
+            "minLength": 7,
+            "maxLength": 20,
+            "pattern": "^\\+?[0-9][0-9 ()-]{6,19}$"
+          },
+          {
+            "name": "offering",
+            "label": "意向研究",
+            "type": "relation",
+            "required": true,
+            "relationEntity": "ResearchProgram"
+          },
+          {
+            "name": "birthYear",
+            "label": "出生年份",
+            "type": "number",
+            "required": true,
+            "dataClassification": "restricted"
+          },
+          {
+            "name": "preferredSite",
+            "label": "优先研究中心",
+            "type": "text"
+          },
+          {
+            "name": "consentToContact",
+            "label": "同意研究团队联系",
+            "type": "boolean",
+            "required": true
+          },
+          {
+            "name": "status",
+            "label": "处理状态",
+            "type": "status",
+            "required": true,
+            "options": [
+              {
+                "value": "interested",
+                "label": "意向登记",
+                "color": "#818cf8",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "pre_screen",
+                "label": "预筛选",
+                "color": "#a855f7",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "consented",
+                "label": "已知情同意",
+                "color": "#06b6d4",
+                "category": "active",
+                "doneRatio": 60
+              },
+              {
+                "value": "enrolled",
+                "label": "已入组",
+                "color": "#22c55e",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              }
+            ],
+            "transitions": [
+              {
+                "from": "interested",
+                "to": "pre_screen",
+                "label": "推进至预筛选",
+                "action": "advance_pre_screen"
+              },
+              {
+                "from": "pre_screen",
+                "to": "consented",
+                "label": "推进至已知情同意",
+                "action": "advance_consented"
+              },
+              {
+                "from": "consented",
+                "to": "enrolled",
+                "label": "推进至已入组",
+                "action": "advance_enrolled",
+                "terminalType": "completed"
+              }
+            ]
+          },
+          {
+            "name": "submittedAt",
+            "label": "提交时间",
+            "type": "createdTime",
+            "readOnly": true
+          }
+        ],
+        "primaryField": "enrollmentNo",
+        "stateField": "status",
+        "ui": {
+          "compactFields": [
+            "enrollmentNo",
+            "customerName",
+            "offering",
+            "status"
+          ],
+          "searchFields": [
+            "enrollmentNo",
+            "customerName",
+            "email",
+            "phone"
+          ]
+        }
+      }
+    ],
+    "relationships": [
+      {
+        "sourceEntity": "TrialEnrollment",
+        "sourceField": "offering",
+        "targetEntity": "ResearchProgram",
+        "type": "relation"
+      }
+    ],
+    "actions": [],
+    "queries": [],
+    "roles": {
+      "defaultRole": "operator",
+      "roles": {
+        "admin": {
+          "label": "管理员",
+          "access": "*"
+        },
+        "manager": {
+          "label": "经理",
+          "entities": {
+            "ResearchProgram": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "TrialEnrollment": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "operator": {
+          "label": "业务人员",
+          "entities": {
+            "ResearchProgram": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "TrialEnrollment": {
+              "read": "record.ownerId == user.id",
+              "create": true,
+              "update": "record.ownerId == user.id",
+              "delete": false
+            }
+          }
+        },
+        "auditor": {
+          "label": "审计员",
+          "entities": {
+            "ResearchProgram": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "TrialEnrollment": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "super_admin": {
+          "label": "超级管理员",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "TrialEnrollment_owner_scope": {
+          "type": "sharing",
+          "entity": "TrialEnrollment",
+          "roles": [
+            "operator"
+          ],
+          "actions": [
+            "read",
+            "update"
+          ],
+          "condition": "record.ownerId == user.id"
+        }
+      },
+      "assignment": {
+        "TrialEnrollment_assign_current_user": {
+          "type": "assignment",
+          "label": "研究参与登记 owner assignment",
+          "entity": "TrialEnrollment",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "ownerId": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {},
+      "approval": {},
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_TrialEnrollment_assign_current_user",
+        "label": "研究参与登记 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "TrialEnrollment",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "ownerId": "$user.id"
+            }
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "trial-enrollment-milestone-board",
+        "type": "KanbanBoard",
+        "title": "研究入组里程碑",
+        "entity": "TrialEnrollment",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "states": [
+          "interested",
+          "pre_screen",
+          "consented",
+          "enrolled"
+        ],
+        "cardFields": [
+          "enrollmentNo",
+          "customerName",
+          "offering",
+          "preferredSite"
+        ]
+      },
+      {
+        "id": "life-sciences-trial-operations-dashboard",
+        "type": "Dashboard",
+        "title": "生命科学研究运营总览",
+        "entity": "TrialEnrollment",
+        "metrics": [
+          {
+            "id": "life-sciences-trial-operations-requests",
+            "label": "研究参与登记",
+            "entity": "TrialEnrollment",
+            "aggregate": "count",
+            "trend": "+12.8%"
+          },
+          {
+            "id": "life-sciences-trial-operations-offerings",
+            "label": "研究项目",
+            "entity": "ResearchProgram",
+            "aggregate": "count",
+            "trend": "+4.2%"
+          }
+        ],
+        "charts": [
+          {
+            "id": "life-sciences-trial-operations-status-chart",
+            "chartType": "donut",
+            "title": "状态分布",
+            "entity": "TrialEnrollment",
+            "xField": "status",
+            "aggregate": "count"
+          }
+        ]
+      },
+      {
+        "id": "life-sciences-trial-operations-workflow",
+        "type": "KanbanBoard",
+        "title": "研究参与登记工作台",
+        "entity": "TrialEnrollment",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "states": [
+          "interested",
+          "pre_screen",
+          "consented",
+          "enrolled"
+        ],
+        "cardFields": [
+          "enrollmentNo",
+          "customerName",
+          "offering",
+          "submittedAt"
+        ]
+      },
+      {
+        "id": "life-sciences-trial-operations-submissions",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "研究参与登记",
+        "entity": "TrialEnrollment",
+        "columns": [
+          "enrollmentNo",
+          "customerName",
+          "offering",
+          "status",
+          "submittedAt"
+        ],
+        "search": [
+          "enrollmentNo",
+          "customerName",
+          "email",
+          "phone"
+        ],
+        "filters": [
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "life-sciences-trial-operations-catalog",
+        "type": "EntityList",
+        "variant": "cards",
+        "title": "研究项目管理",
+        "entity": "ResearchProgram",
+        "columns": [
+          "name",
+          "phase"
+        ],
+        "search": [
+          "name",
+          "description"
+        ],
+        "filters": [
+          "phase"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "life-sciences-trial-operations-detail",
+        "type": "EntityDetail",
+        "title": "研究参与登记详情",
+        "entity": "TrialEnrollment",
+        "actions": [
+          "update"
+        ],
+        "fields": [
+          "enrollmentNo",
+          "customerName",
+          "email",
+          "phone",
+          "offering",
+          "birthYear",
+          "preferredSite",
+          "consentToContact",
+          "status",
+          "submittedAt"
+        ]
+      },
+      {
+        "id": "life-sciences-trial-operations--enterprise--record-highlights",
+        "type": "RecordHighlightsView",
+        "title": "记录摘要",
+        "entity": "ResearchProgram",
+        "summaryFields": [
+          "name",
+          "phase",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "life-sciences-trial-operations--enterprise--global-search",
+        "type": "GlobalSearchView",
+        "title": "全局搜索",
+        "entity": "ResearchProgram",
+        "summaryFields": [
+          "name",
+          "phase",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "life-sciences-trial-operations--enterprise--quick-action-bar",
+        "type": "QuickActionBarView",
+        "title": "快捷操作",
+        "entity": "ResearchProgram",
+        "summaryFields": [
+          "name",
+          "phase",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "life-sciences-trial-operations--enterprise--airecord-summary",
+        "type": "AIRecordSummaryView",
+        "title": "智能记录摘要",
+        "entity": "ResearchProgram",
+        "summaryFields": [
+          "name",
+          "phase",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "life-sciences-trial-operations--enterprise--approval-panel",
+        "type": "ApprovalPanelView",
+        "title": "审批面板",
+        "entity": "ResearchProgram",
+        "summaryFields": [
+          "name",
+          "phase",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "life-sciences-trial-operations--enterprise--bulk-edit",
+        "type": "BulkEditView",
+        "title": "批量编辑",
+        "entity": "ResearchProgram",
+        "summaryFields": [
+          "name",
+          "phase",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "life-sciences-trial-operations--enterprise--import-wizard",
+        "type": "ImportWizardView",
+        "title": "导入向导",
+        "entity": "ResearchProgram",
+        "summaryFields": [
+          "name",
+          "phase",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "life-sciences-trial-operations--enterprise--incident-timeline",
+        "type": "IncidentTimelineView",
+        "title": "Care timeline",
+        "entity": "ResearchProgram",
+        "summaryFields": [
+          "name",
+          "phase",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "life-sciences-trial-operations--enterprise--resolution-checklist",
+        "type": "ResolutionChecklistView",
+        "title": "Care checklist",
+        "entity": "ResearchProgram",
+        "summaryFields": [
+          "name",
+          "phase",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "life-sciences-trial-operations--enterprise--service-appointment",
+        "type": "ServiceAppointmentView",
+        "title": "Appointments",
+        "entity": "ResearchProgram",
+        "summaryFields": [
+          "name",
+          "phase",
+          "description",
+          "image"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "研究入组里程碑",
+        "viewId": "trial-enrollment-milestone-board"
+      },
+      {
+        "label": "运营总览",
+        "viewId": "life-sciences-trial-operations-dashboard"
+      },
+      {
+        "label": "业务工作台",
+        "viewId": "life-sciences-trial-operations-workflow"
+      },
+      {
+        "label": "研究参与登记",
+        "viewId": "life-sciences-trial-operations-submissions"
+      },
+      {
+        "label": "研究项目",
+        "viewId": "life-sciences-trial-operations-catalog"
+      }
+    ]
+  }
+}

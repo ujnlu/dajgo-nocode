@@ -1,0 +1,2432 @@
+{
+  "name": "应急指挥事件处置",
+  "description": "面向应急管理、园区安全和城市运行指挥团队的事件接报、分级响应、派遣调度、资源保障、安置点、现场进展、对外通报和复盘总结工作台",
+  "category": "custom",
+  "archetype": "tob-dashboard",
+  "requiredKeywords": [
+    "应急",
+    "应急指挥",
+    "事件接报",
+    "分级响应",
+    "资源调度",
+    "emergency command",
+    "incident response"
+  ],
+  "keywords": [
+    "处置进展",
+    "现场上报",
+    "避难场所",
+    "物资队伍",
+    "对外通报",
+    "舆情",
+    "复盘",
+    "dispatch task",
+    "resource unit",
+    "shelter site",
+    "field update",
+    "public message",
+    "after action review",
+    "事件态势画布围绕指挥任务、资源、避难点与公众消息"
+  ],
+  "prioritySignals": [
+    "应急指挥",
+    "事件接报",
+    "分级响应",
+    "emergency command",
+    "incident response"
+  ],
+  "negativeKeywords": [
+    "IT 运维",
+    "IT incident",
+    "消防维保",
+    "安保巡检",
+    "活动策划"
+  ],
+  "primaryGoals": [
+    "manage command centers, incident reports, response levels, dispatch tasks, resource units, shelter sites, field updates, public messages, and after-action reviews",
+    "make emergency response command, resource dispatch, communications, and recovery review traceable"
+  ],
+  "conversionActions": [
+    "classify incident",
+    "dispatch response task",
+    "publish public message"
+  ],
+  "modulePacks": [
+    "proof",
+    "booking"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "emergency-incident-command",
+  "audience": "tob",
+  "app": {
+    "id": "emergency_incident_command",
+    "name": "应急指挥事件处置",
+    "layout": "mixed",
+    "theme": "dark",
+    "primaryColor": "#dc2626",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "CommandCenter",
+        "label": "指挥中心",
+        "fields": [
+          {
+            "name": "centerName",
+            "label": "中心名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "jurisdiction",
+            "label": "辖区",
+            "type": "text"
+          },
+          {
+            "name": "dutyOfficer",
+            "label": "值班长",
+            "type": "user"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "centerName"
+      },
+      {
+        "name": "ResponseLevel",
+        "label": "响应等级",
+        "fields": [
+          {
+            "name": "levelName",
+            "label": "等级名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "severity",
+            "label": "严重度",
+            "type": "status",
+            "options": [
+              "IV",
+              "III",
+              "II",
+              "I"
+            ]
+          },
+          {
+            "name": "activationRule",
+            "label": "启动规则",
+            "type": "richText"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "levelName"
+      },
+      {
+        "name": "IncidentReport",
+        "label": "事件接报",
+        "fields": [
+          {
+            "name": "incidentNo",
+            "label": "事件编号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "commandCenter",
+            "label": "指挥中心",
+            "type": "relation",
+            "relationEntity": "CommandCenter"
+          },
+          {
+            "name": "responseLevel",
+            "label": "响应等级",
+            "type": "relation",
+            "relationEntity": "ResponseLevel"
+          },
+          {
+            "name": "incidentType",
+            "label": "事件类型",
+            "type": "select",
+            "options": [
+              "Flood",
+              "Fire",
+              "Hazmat",
+              "Public safety",
+              "Utility outage"
+            ]
+          },
+          {
+            "name": "location",
+            "label": "地点",
+            "type": "text"
+          },
+          {
+            "name": "reportedAt",
+            "label": "接报时间",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Reported",
+                "label": "Reported",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Classified",
+                "label": "Classified",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Responding",
+                "label": "Responding",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Stabilized",
+                "label": "Stabilized",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Closed",
+                "label": "Closed",
+                "color": "gray",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Reported",
+                "to": "Classified",
+                "label": "事件分级"
+              },
+              {
+                "from": "Classified",
+                "to": "Responding",
+                "label": "启动响应"
+              },
+              {
+                "from": "Responding",
+                "to": "Stabilized",
+                "label": "态势稳定",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Stabilized",
+                "to": "Closed",
+                "label": "事件关闭",
+                "terminalType": "completed"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "incidentNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_IncidentReport_approval_policy",
+            "label": "事件接报审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_IncidentReport_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "DispatchTask",
+        "label": "派遣任务",
+        "fields": [
+          {
+            "name": "taskNo",
+            "label": "任务号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "incident",
+            "label": "事件",
+            "type": "relation",
+            "relationEntity": "IncidentReport"
+          },
+          {
+            "name": "taskType",
+            "label": "任务类型",
+            "type": "select",
+            "options": [
+              "Rescue",
+              "Traffic control",
+              "Evacuation",
+              "Utility repair",
+              "Medical support"
+            ]
+          },
+          {
+            "name": "owner",
+            "label": "责任单位",
+            "type": "user"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Queued",
+                "label": "Queued",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Dispatched",
+                "label": "Dispatched",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "On scene",
+                "label": "On scene",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Completed",
+                "label": "Completed",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Blocked",
+                "label": "Blocked",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Queued",
+                "to": "Dispatched",
+                "label": "派遣任务"
+              },
+              {
+                "from": "Dispatched",
+                "to": "On scene",
+                "label": "到达现场"
+              },
+              {
+                "from": "On scene",
+                "to": "Completed",
+                "label": "任务完成",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Queued",
+                "to": "Blocked",
+                "label": "任务受阻",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Dispatched",
+                "to": "Blocked",
+                "label": "任务受阻",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "On scene",
+                "to": "Blocked",
+                "label": "任务受阻",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "taskNo",
+        "stateField": "status"
+      },
+      {
+        "name": "ResourceUnit",
+        "label": "资源队伍",
+        "fields": [
+          {
+            "name": "unitName",
+            "label": "资源名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "unitType",
+            "label": "资源类型",
+            "type": "select",
+            "options": [
+              "Fire brigade",
+              "Medical team",
+              "Engineering crew",
+              "Shelter supplies",
+              "Transport fleet"
+            ]
+          },
+          {
+            "name": "capacity",
+            "label": "能力数量",
+            "type": "number"
+          },
+          {
+            "name": "location",
+            "label": "当前位置",
+            "type": "text"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Available",
+                "label": "Available",
+                "color": "green",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Assigned",
+                "label": "Assigned",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Deployed",
+                "label": "Deployed",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Released",
+                "label": "Released",
+                "color": "gray",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Unavailable",
+                "label": "Unavailable",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Available",
+                "to": "Assigned",
+                "label": "锁定资源"
+              },
+              {
+                "from": "Assigned",
+                "to": "Deployed",
+                "label": "资源出动"
+              },
+              {
+                "from": "Deployed",
+                "to": "Released",
+                "label": "释放资源",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Available",
+                "to": "Unavailable",
+                "label": "资源不可用",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Assigned",
+                "to": "Unavailable",
+                "label": "资源不可用",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Assigned",
+                "to": "Available",
+                "label": "流转到Available"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "unitName",
+        "stateField": "status"
+      },
+      {
+        "name": "ShelterSite",
+        "label": "安置点",
+        "fields": [
+          {
+            "name": "siteName",
+            "label": "安置点名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "address",
+            "label": "地址",
+            "type": "text"
+          },
+          {
+            "name": "capacity",
+            "label": "容量",
+            "type": "number"
+          },
+          {
+            "name": "currentOccupancy",
+            "label": "当前人数",
+            "type": "number"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Standby",
+                "label": "Standby",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Opening",
+                "label": "Opening",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Operating",
+                "label": "Operating",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 60
+              },
+              {
+                "value": "Closed",
+                "label": "Closed",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Standby",
+                "to": "Opening",
+                "label": "启动安置点"
+              },
+              {
+                "from": "Opening",
+                "to": "Operating",
+                "label": "接收群众"
+              },
+              {
+                "from": "Operating",
+                "to": "Closed",
+                "label": "关闭安置点",
+                "terminalType": "completed"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "siteName",
+        "stateField": "status"
+      },
+      {
+        "name": "FieldUpdate",
+        "label": "现场进展",
+        "fields": [
+          {
+            "name": "updateNo",
+            "label": "进展编号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "incident",
+            "label": "事件",
+            "type": "relation",
+            "relationEntity": "IncidentReport"
+          },
+          {
+            "name": "sourceUnit",
+            "label": "上报单位",
+            "type": "text"
+          },
+          {
+            "name": "updateTime",
+            "label": "上报时间",
+            "type": "date"
+          },
+          {
+            "name": "summary",
+            "label": "摘要",
+            "type": "richText"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "updateNo"
+      },
+      {
+        "name": "PublicMessage",
+        "label": "对外通报",
+        "fields": [
+          {
+            "name": "messageNo",
+            "label": "通报编号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "incident",
+            "label": "事件",
+            "type": "relation",
+            "relationEntity": "IncidentReport"
+          },
+          {
+            "name": "channel",
+            "label": "渠道",
+            "type": "select",
+            "options": [
+              "Press release",
+              "SMS",
+              "Social media",
+              "Website",
+              "Community broadcast"
+            ]
+          },
+          {
+            "name": "owner",
+            "label": "发布负责人",
+            "type": "user"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Draft",
+                "label": "Draft",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Reviewing",
+                "label": "Reviewing",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Published",
+                "label": "Published",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Held",
+                "label": "Held",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Draft",
+                "to": "Reviewing",
+                "label": "提交审核"
+              },
+              {
+                "from": "Reviewing",
+                "to": "Published",
+                "label": "发布通报",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Reviewing",
+                "to": "Held",
+                "label": "暂缓发布",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Draft",
+                "to": "Held",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "messageNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_PublicMessage_approval_policy",
+            "label": "对外通报审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_PublicMessage_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "AfterActionReview",
+        "label": "复盘总结",
+        "fields": [
+          {
+            "name": "reviewNo",
+            "label": "复盘编号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "incident",
+            "label": "事件",
+            "type": "relation",
+            "relationEntity": "IncidentReport"
+          },
+          {
+            "name": "owner",
+            "label": "复盘负责人",
+            "type": "user"
+          },
+          {
+            "name": "dueDate",
+            "label": "截止日期",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Not started",
+                "label": "Not started",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Collecting",
+                "label": "Collecting",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Reviewing",
+                "label": "Reviewing",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 60
+              },
+              {
+                "value": "Closed",
+                "label": "Closed",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Not started",
+                "to": "Collecting",
+                "label": "收集材料"
+              },
+              {
+                "from": "Collecting",
+                "to": "Reviewing",
+                "label": "组织复盘"
+              },
+              {
+                "from": "Reviewing",
+                "to": "Closed",
+                "label": "复盘归档",
+                "terminalType": "completed"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "reviewNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_AfterActionReview_approval_policy",
+            "label": "复盘总结审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_AfterActionReview_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "AuditLog",
+        "label": "审计日志",
+        "fields": [
+          {
+            "name": "message",
+            "label": "事件",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "level",
+            "label": "级别",
+            "type": "status",
+            "options": [
+              "info",
+              "warn",
+              "error"
+            ]
+          },
+          {
+            "name": "actor",
+            "label": "操作者",
+            "type": "user"
+          },
+          {
+            "name": "source",
+            "label": "来源",
+            "type": "select",
+            "options": [
+              "incident",
+              "dispatch",
+              "resource",
+              "shelter",
+              "field",
+              "public-message",
+              "review"
+            ]
+          },
+          {
+            "name": "detail",
+            "label": "详情",
+            "type": "richText"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "createdAt",
+            "label": "发生时间",
+            "type": "createdTime"
+          }
+        ],
+        "primaryField": "message",
+        "stateField": "level",
+        "actions": [
+          {
+            "id": "submit_AuditLog_approval_policy",
+            "label": "审计日志审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_AuditLog_approval_policy"
+          }
+        ]
+      }
+    ],
+    "relationships": [
+      {
+        "sourceEntity": "IncidentReport",
+        "sourceField": "commandCenter",
+        "targetEntity": "CommandCenter",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "IncidentReport",
+        "sourceField": "responseLevel",
+        "targetEntity": "ResponseLevel",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "DispatchTask",
+        "sourceField": "incident",
+        "targetEntity": "IncidentReport",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "FieldUpdate",
+        "sourceField": "incident",
+        "targetEntity": "IncidentReport",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "PublicMessage",
+        "sourceField": "incident",
+        "targetEntity": "IncidentReport",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "AfterActionReview",
+        "sourceField": "incident",
+        "targetEntity": "IncidentReport",
+        "type": "relation"
+      }
+    ],
+    "actions": [
+      {
+        "entity": "IncidentReport",
+        "id": "submit_IncidentReport_approval_policy",
+        "label": "事件接报审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_IncidentReport_approval_policy"
+      },
+      {
+        "entity": "PublicMessage",
+        "id": "submit_PublicMessage_approval_policy",
+        "label": "对外通报审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_PublicMessage_approval_policy"
+      },
+      {
+        "entity": "AfterActionReview",
+        "id": "submit_AfterActionReview_approval_policy",
+        "label": "复盘总结审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_AfterActionReview_approval_policy"
+      },
+      {
+        "entity": "AuditLog",
+        "id": "submit_AuditLog_approval_policy",
+        "label": "审计日志审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_AuditLog_approval_policy"
+      }
+    ],
+    "queries": [],
+    "roles": {
+      "defaultRole": "operator",
+      "roles": {
+        "admin": {
+          "label": "管理员",
+          "access": "*"
+        },
+        "manager": {
+          "label": "经理",
+          "entities": {
+            "CommandCenter": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ResponseLevel": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "IncidentReport": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "DispatchTask": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ResourceUnit": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ShelterSite": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "FieldUpdate": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "PublicMessage": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AfterActionReview": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "operator": {
+          "label": "业务人员",
+          "entities": {
+            "CommandCenter": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "ResponseLevel": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "IncidentReport": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "DispatchTask": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "ResourceUnit": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "ShelterSite": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "FieldUpdate": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "PublicMessage": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "AfterActionReview": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "AuditLog": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            }
+          }
+        },
+        "auditor": {
+          "label": "审计员",
+          "entities": {
+            "CommandCenter": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "ResponseLevel": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "IncidentReport": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "DispatchTask": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "ResourceUnit": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "ShelterSite": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "FieldUpdate": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "PublicMessage": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "AfterActionReview": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "tenant_admin": {
+          "label": "租户管理员",
+          "entities": {
+            "CommandCenter": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ResponseLevel": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "IncidentReport": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "DispatchTask": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ResourceUnit": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ShelterSite": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "FieldUpdate": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "PublicMessage": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AfterActionReview": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "super_admin": {
+          "label": "超级管理员",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "CommandCenter_tenant_scope": {
+          "type": "sharing",
+          "entity": "CommandCenter",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "ResponseLevel_tenant_scope": {
+          "type": "sharing",
+          "entity": "ResponseLevel",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "IncidentReport_tenant_scope": {
+          "type": "sharing",
+          "entity": "IncidentReport",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "DispatchTask_tenant_scope": {
+          "type": "sharing",
+          "entity": "DispatchTask",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "ResourceUnit_tenant_scope": {
+          "type": "sharing",
+          "entity": "ResourceUnit",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "ShelterSite_tenant_scope": {
+          "type": "sharing",
+          "entity": "ShelterSite",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "FieldUpdate_tenant_scope": {
+          "type": "sharing",
+          "entity": "FieldUpdate",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "PublicMessage_tenant_scope": {
+          "type": "sharing",
+          "entity": "PublicMessage",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "AfterActionReview_tenant_scope": {
+          "type": "sharing",
+          "entity": "AfterActionReview",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "AuditLog_tenant_scope": {
+          "type": "sharing",
+          "entity": "AuditLog",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        }
+      },
+      "assignment": {
+        "CommandCenter_assign_current_user": {
+          "type": "assignment",
+          "label": "指挥中心 owner assignment",
+          "entity": "CommandCenter",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "dutyOfficer": "$user.id"
+            }
+          }
+        },
+        "DispatchTask_assign_current_user": {
+          "type": "assignment",
+          "label": "派遣任务 owner assignment",
+          "entity": "DispatchTask",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "owner": "$user.id"
+            }
+          }
+        },
+        "PublicMessage_assign_current_user": {
+          "type": "assignment",
+          "label": "对外通报 owner assignment",
+          "entity": "PublicMessage",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "owner": "$user.id"
+            }
+          }
+        },
+        "AfterActionReview_assign_current_user": {
+          "type": "assignment",
+          "label": "复盘总结 owner assignment",
+          "entity": "AfterActionReview",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "owner": "$user.id"
+            }
+          }
+        },
+        "AuditLog_assign_current_user": {
+          "type": "assignment",
+          "label": "审计日志 owner assignment",
+          "entity": "AuditLog",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "actor": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {
+        "emergency-audit-log_admin_visibility": {
+          "type": "visibility",
+          "label": "审计日志 visibility",
+          "roles": [
+            "admin"
+          ],
+          "condition": "user.role == \"admin\"",
+          "effect": {
+            "view": "emergency-audit-log",
+            "visible": true
+          }
+        }
+      },
+      "approval": {
+        "IncidentReport_approval_policy": {
+          "type": "approval",
+          "label": "事件接报审批规则",
+          "entity": "IncidentReport",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "approvedState": "Closed"
+          }
+        },
+        "PublicMessage_approval_policy": {
+          "type": "approval",
+          "label": "对外通报审批规则",
+          "entity": "PublicMessage",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "triggerStates": [
+              "Reviewing"
+            ]
+          }
+        },
+        "AfterActionReview_approval_policy": {
+          "type": "approval",
+          "label": "复盘总结审批规则",
+          "entity": "AfterActionReview",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "triggerStates": [
+              "Reviewing"
+            ],
+            "approvedState": "Closed"
+          }
+        },
+        "AuditLog_approval_policy": {
+          "type": "approval",
+          "label": "审计日志审批规则",
+          "entity": "AuditLog",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "level"
+          }
+        }
+      },
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_CommandCenter_assign_current_user",
+        "label": "指挥中心 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "CommandCenter",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "dutyOfficer": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_DispatchTask_assign_current_user",
+        "label": "派遣任务 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "DispatchTask",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "owner": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_PublicMessage_assign_current_user",
+        "label": "对外通报 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "PublicMessage",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "owner": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_AfterActionReview_assign_current_user",
+        "label": "复盘总结 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "AfterActionReview",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "owner": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_AuditLog_assign_current_user",
+        "label": "审计日志 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "AuditLog",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "actor": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_IncidentReport_approval_policy",
+        "label": "事件接报 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "IncidentReport",
+          "actionId": "submit_IncidentReport_approval_policy",
+          "label": "事件接报 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_IncidentReport_approval_policy",
+            "policyId": "policy_IncidentReport_approval_policy",
+            "requiredApprovals": 1
+          },
+          {
+            "id": "mark_approved",
+            "type": "set_state",
+            "field": "status",
+            "to": "Closed"
+          }
+        ]
+      },
+      {
+        "id": "rule_PublicMessage_approval_policy",
+        "label": "对外通报 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "PublicMessage",
+          "actionId": "submit_PublicMessage_approval_policy",
+          "label": "对外通报 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_PublicMessage_approval_policy",
+            "policyId": "policy_PublicMessage_approval_policy",
+            "requiredApprovals": 1
+          }
+        ]
+      },
+      {
+        "id": "rule_AfterActionReview_approval_policy",
+        "label": "复盘总结 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "AfterActionReview",
+          "actionId": "submit_AfterActionReview_approval_policy",
+          "label": "复盘总结 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_AfterActionReview_approval_policy",
+            "policyId": "policy_AfterActionReview_approval_policy",
+            "requiredApprovals": 1
+          },
+          {
+            "id": "mark_approved",
+            "type": "set_state",
+            "field": "status",
+            "to": "Closed"
+          }
+        ]
+      },
+      {
+        "id": "rule_AuditLog_approval_policy",
+        "label": "审计日志 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "AuditLog",
+          "actionId": "submit_AuditLog_approval_policy",
+          "label": "审计日志 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_AuditLog_approval_policy",
+            "policyId": "policy_AuditLog_approval_policy",
+            "requiredApprovals": 1
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "emergency-command-center",
+        "type": "CompositeView",
+        "title": "应急指挥中心",
+        "children": [
+          {
+            "inline": {
+              "id": "emergency-kpi",
+              "type": "StatsGridView",
+              "title": "应急处置指标",
+              "entity": "IncidentReport",
+              "columns": 3,
+              "stats": [
+                {
+                  "label": "事件接报",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "radio"
+                },
+                {
+                  "label": "派遣任务",
+                  "entity": "DispatchTask",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "send"
+                },
+                {
+                  "label": "资源队伍",
+                  "entity": "ResourceUnit",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "shield"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "emergency-task-triage",
+              "type": "TaskTriageView",
+              "title": "派遣任务分流",
+              "entity": "DispatchTask",
+              "summaryFields": [
+                "tenant"
+              ],
+              "titleField": "taskNo",
+              "categoryField": "taskType",
+              "sourceField": "incident",
+              "statusField": "status",
+              "ownerField": "owner"
+            }
+          },
+          {
+            "inline": {
+              "id": "emergency-resource-utilization",
+              "type": "ResourceUtilizationView",
+              "title": "应急资源利用",
+              "entity": "ResourceUnit",
+              "summaryFields": [
+                "tenant"
+              ],
+              "titleField": "unitName",
+              "categoryField": "unitType",
+              "valueField": "capacity",
+              "sourceField": "location",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "emergency-sla-monitor",
+              "type": "SLAMonitorView",
+              "title": "事件响应 SLA",
+              "entity": "IncidentReport",
+              "summaryFields": [
+                "location",
+                "tenant"
+              ],
+              "titleField": "incidentNo",
+              "dateField": "reportedAt",
+              "priorityField": "responseLevel",
+              "categoryField": "incidentType",
+              "sourceField": "commandCenter",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "emergency-tabs",
+              "type": "TabContainerView",
+              "title": "处置对象",
+              "tabs": [
+                {
+                  "label": "事件",
+                  "icon": "radio",
+                  "inline": {
+                    "id": "incident-report-list",
+                    "type": "EntityList",
+                    "title": "事件接报",
+                    "entity": "IncidentReport",
+                    "columns": [
+                      "incidentNo",
+                      "responseLevel",
+                      "incidentType",
+                      "location",
+                      "reportedAt",
+                      "status"
+                    ],
+                    "filters": [
+                      "incidentType",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "review"
+                    ]
+                  }
+                },
+                {
+                  "label": "派遣",
+                  "icon": "send",
+                  "inline": {
+                    "id": "dispatch-task-list",
+                    "type": "EntityList",
+                    "title": "派遣任务",
+                    "entity": "DispatchTask",
+                    "columns": [
+                      "taskNo",
+                      "incident",
+                      "taskType",
+                      "owner",
+                      "status"
+                    ],
+                    "filters": [
+                      "taskType",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "资源",
+                  "icon": "shield",
+                  "inline": {
+                    "id": "resource-unit-list-inline",
+                    "type": "EntityList",
+                    "title": "资源队伍",
+                    "entity": "ResourceUnit",
+                    "columns": [
+                      "unitName",
+                      "unitType",
+                      "capacity",
+                      "location",
+                      "status"
+                    ],
+                    "filters": [
+                      "unitType",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "通报",
+                  "icon": "megaphone",
+                  "inline": {
+                    "id": "public-message-list",
+                    "type": "EntityList",
+                    "title": "对外通报",
+                    "entity": "PublicMessage",
+                    "columns": [
+                      "messageNo",
+                      "incident",
+                      "channel",
+                      "owner",
+                      "status"
+                    ],
+                    "filters": [
+                      "channel",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "review"
+                    ]
+                  }
+                },
+                {
+                  "label": "复盘",
+                  "icon": "clipboard-list",
+                  "inline": {
+                    "id": "after-action-review-list",
+                    "type": "EntityList",
+                    "title": "复盘总结",
+                    "entity": "AfterActionReview",
+                    "columns": [
+                      "reviewNo",
+                      "incident",
+                      "owner",
+                      "dueDate",
+                      "status"
+                    ],
+                    "filters": [
+                      "dueDate",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "incident-report-board",
+        "type": "KanbanBoard",
+        "title": "事件接报看板",
+        "entity": "IncidentReport",
+        "actions": [
+          "create",
+          "update",
+          "review"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "responseLevel",
+          "incidentType",
+          "location",
+          "reportedAt"
+        ]
+      },
+      {
+        "id": "dispatch-task-board",
+        "type": "KanbanBoard",
+        "title": "派遣任务看板",
+        "entity": "DispatchTask",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "incident",
+          "taskType",
+          "owner"
+        ]
+      },
+      {
+        "id": "resource-unit-list",
+        "type": "EntityList",
+        "title": "资源队伍",
+        "entity": "ResourceUnit",
+        "columns": [
+          "unitName",
+          "unitType",
+          "capacity",
+          "location",
+          "status"
+        ],
+        "filters": [
+          "unitType",
+          "status"
+        ],
+        "actions": [
+          "export",
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "shelter-site-list",
+        "type": "EntityList",
+        "title": "安置点",
+        "entity": "ShelterSite",
+        "columns": [
+          "siteName",
+          "address",
+          "capacity",
+          "currentOccupancy",
+          "status"
+        ],
+        "filters": [
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "field-update-list",
+        "type": "EntityList",
+        "title": "现场进展",
+        "entity": "FieldUpdate",
+        "columns": [
+          "updateNo",
+          "incident",
+          "sourceUnit",
+          "updateTime",
+          "summary"
+        ],
+        "filters": [
+          "sourceUnit",
+          "updateTime"
+        ],
+        "actions": [
+          "export",
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "public-message-board",
+        "type": "KanbanBoard",
+        "title": "对外通报看板",
+        "entity": "PublicMessage",
+        "actions": [
+          "create",
+          "update",
+          "review"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "incident",
+          "channel",
+          "owner"
+        ]
+      },
+      {
+        "id": "after-action-review-board",
+        "type": "KanbanBoard",
+        "title": "复盘总结看板",
+        "entity": "AfterActionReview",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "incident",
+          "owner",
+          "dueDate"
+        ]
+      },
+      {
+        "id": "emergency-audit-log",
+        "type": "LogView",
+        "title": "审计日志",
+        "entity": "AuditLog",
+        "timestampField": "createdAt",
+        "messageField": "message",
+        "levelField": "level",
+        "sourceField": "source",
+        "userField": "actor",
+        "detailField": "detail"
+      },
+      {
+        "id": "emergency-agent",
+        "type": "AgentPanel",
+        "title": "应急指挥助手",
+        "suggestions": [
+          {
+            "id": "incident-priority",
+            "title": "校准响应等级",
+            "description": "按事件类型、地点和现场进展检查分级是否匹配",
+            "actionLabel": "查看事件"
+          },
+          {
+            "id": "resource-gap",
+            "title": "识别资源缺口",
+            "description": "汇总派遣任务、队伍状态和安置点容量",
+            "actionLabel": "查看资源"
+          },
+          {
+            "id": "message-review",
+            "title": "复核对外通报",
+            "description": "检查通报审核、现场进展和复盘材料一致性",
+            "actionLabel": "查看通报"
+          }
+        ]
+      },
+      {
+        "id": "emergency-incident-command--enterprise--record-highlights",
+        "type": "RecordHighlightsView",
+        "title": "Record highlights",
+        "entity": "CommandCenter",
+        "summaryFields": [
+          "centerName",
+          "jurisdiction",
+          "dutyOfficer",
+          "tenant"
+        ]
+      },
+      {
+        "id": "emergency-incident-command--enterprise--global-search",
+        "type": "GlobalSearchView",
+        "title": "Global search",
+        "entity": "CommandCenter",
+        "summaryFields": [
+          "centerName",
+          "jurisdiction",
+          "dutyOfficer",
+          "tenant"
+        ]
+      },
+      {
+        "id": "emergency-incident-command--enterprise--quick-action-bar",
+        "type": "QuickActionBarView",
+        "title": "Quick actions",
+        "entity": "CommandCenter",
+        "summaryFields": [
+          "centerName",
+          "jurisdiction",
+          "dutyOfficer",
+          "tenant"
+        ]
+      },
+      {
+        "id": "emergency-incident-command--enterprise--airecord-summary",
+        "type": "AIRecordSummaryView",
+        "title": "AI record summary",
+        "entity": "CommandCenter",
+        "summaryFields": [
+          "centerName",
+          "jurisdiction",
+          "dutyOfficer",
+          "tenant"
+        ]
+      },
+      {
+        "id": "emergency-incident-command--enterprise--approval-panel",
+        "type": "ApprovalPanelView",
+        "title": "Approval panel",
+        "entity": "CommandCenter",
+        "summaryFields": [
+          "centerName",
+          "jurisdiction",
+          "dutyOfficer",
+          "tenant"
+        ]
+      },
+      {
+        "id": "emergency-incident-command--enterprise--bulk-edit",
+        "type": "BulkEditView",
+        "title": "Bulk edit",
+        "entity": "CommandCenter",
+        "summaryFields": [
+          "centerName",
+          "jurisdiction",
+          "dutyOfficer",
+          "tenant"
+        ]
+      },
+      {
+        "id": "emergency-incident-command--enterprise--import-wizard",
+        "type": "ImportWizardView",
+        "title": "Import wizard",
+        "entity": "CommandCenter",
+        "summaryFields": [
+          "centerName",
+          "jurisdiction",
+          "dutyOfficer",
+          "tenant"
+        ]
+      },
+      {
+        "id": "emergency-incident-command--enterprise--process-timeline",
+        "type": "ProcessTimelineView",
+        "title": "Process timeline",
+        "entity": "CommandCenter",
+        "summaryFields": [
+          "centerName",
+          "jurisdiction",
+          "dutyOfficer",
+          "tenant"
+        ]
+      },
+      {
+        "id": "emergency-incident-command--enterprise--data-quality",
+        "type": "DataQualityView",
+        "title": "Data quality",
+        "entity": "CommandCenter",
+        "summaryFields": [
+          "centerName",
+          "jurisdiction",
+          "dutyOfficer",
+          "tenant"
+        ]
+      },
+      {
+        "id": "emergency-incident-command--enterprise--quick-actions",
+        "type": "QuickActionsView",
+        "title": "Quick actions",
+        "entity": "CommandCenter",
+        "summaryFields": [
+          "centerName",
+          "jurisdiction",
+          "dutyOfficer",
+          "tenant"
+        ]
+      },
+      {
+        "id": "command-center-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "指挥中心管理",
+        "entity": "CommandCenter",
+        "columns": [
+          "centerName",
+          "jurisdiction",
+          "dutyOfficer",
+          "tenant"
+        ],
+        "search": [
+          "centerName",
+          "jurisdiction",
+          "tenant"
+        ],
+        "filters": [],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "response-level-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "响应等级管理",
+        "entity": "ResponseLevel",
+        "columns": [
+          "levelName",
+          "severity",
+          "activationRule",
+          "tenant"
+        ],
+        "search": [
+          "levelName",
+          "tenant"
+        ],
+        "filters": [
+          "severity"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "应急指挥中心",
+        "view": "emergency-command-center",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "事件接报看板",
+        "view": "incident-report-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "派遣任务看板",
+        "view": "dispatch-task-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "资源队伍",
+        "view": "resource-unit-list",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "安置点",
+        "view": "shelter-site-list",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "现场进展",
+        "view": "field-update-list",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "对外通报看板",
+        "view": "public-message-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "复盘总结看板",
+        "view": "after-action-review-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      }
+    ]
+  }
+}

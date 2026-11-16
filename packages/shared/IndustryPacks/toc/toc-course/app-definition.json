@@ -1,0 +1,522 @@
+{
+  "name": "Private course-fit request",
+  "description": "A London-focused learning-intent request without claims about a real course, tutor, syllabus, cohort, price or outcome.",
+  "category": "toc-service",
+  "archetype": "toc-brand",
+  "requiredKeywords": [
+    "course",
+    "learning",
+    "academy",
+    "training",
+    "cohort",
+    "education",
+    "skills"
+  ],
+  "keywords": [
+    "learning intent",
+    "course fit",
+    "private request",
+    "London"
+  ],
+  "primaryGoals": [
+    "Frame learning intent",
+    "Gather verification questions",
+    "Record an authorised response"
+  ],
+  "conversionActions": [
+    "Request a course-fit review"
+  ],
+  "modulePacks": [
+    "editorial",
+    "story"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "toc-course",
+  "audience": "toc",
+  "app": {
+    "id": "toc_course",
+    "name": "MARGIN NOTES",
+    "subtitle": "Private course-fit review · fictional London demonstration",
+    "locale": "en-GB",
+    "layout": "top-nav",
+    "theme": "default",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": false
+    },
+    "entities": [
+      {
+        "name": "CourseFitRequest",
+        "label": "Course-fit request",
+        "primaryField": "customerName",
+        "stateField": "status",
+        "fields": [
+          {
+            "name": "customerName",
+            "label": "Contact name",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "phone",
+            "label": "Phone",
+            "type": "phone",
+            "required": true
+          },
+          {
+            "name": "serviceName",
+            "label": "Learning intention",
+            "type": "select",
+            "required": true,
+            "options": [
+              "Explore a subject",
+              "Build a practical skill",
+              "Prepare a portfolio",
+              "Change direction",
+              "Open question"
+            ]
+          },
+          {
+            "name": "preferredDate",
+            "label": "Preferred response date",
+            "type": "date"
+          },
+          {
+            "name": "preferredTime",
+            "label": "Preferred response time",
+            "type": "select",
+            "options": [
+              "Morning",
+              "Afternoon",
+              "Evening",
+              "To discuss"
+            ]
+          },
+          {
+            "name": "partySize",
+            "label": "Prospective learners",
+            "type": "number",
+            "min": 1,
+            "max": 10
+          },
+          {
+            "name": "note",
+            "label": "Current context, access needs and questions",
+            "type": "richText"
+          },
+          {
+            "name": "ownerId",
+            "label": "Request owner",
+            "type": "user",
+            "readOnly": true
+          },
+          {
+            "name": "status",
+            "label": "Request status",
+            "type": "status",
+            "options": [
+              {
+                "value": "Ready for review",
+                "label": "Ready for review",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Fit review started",
+                "label": "Fit review started",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 40
+              },
+              {
+                "value": "Response recorded",
+                "label": "Response recorded",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Request withdrawn",
+                "label": "Request withdrawn",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Ready for review",
+                "to": "Fit review started",
+                "label": "Start fit review"
+              },
+              {
+                "from": "Fit review started",
+                "to": "Response recorded",
+                "label": "Record response",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Ready for review",
+                "to": "Request withdrawn",
+                "label": "Withdraw request",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Fit review started",
+                "to": "Request withdrawn",
+                "label": "Withdraw request",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "submittedAt",
+            "label": "Submitted at",
+            "type": "createdTime"
+          }
+        ]
+      }
+    ],
+    "relationships": [],
+    "actions": [],
+    "queries": [],
+    "roles": {
+      "defaultRole": "visitor",
+      "roles": {
+        "visitor": {
+          "label": "Visitor",
+          "entities": {
+            "CourseFitRequest": {
+              "read": false,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "member": {
+          "label": "Learner",
+          "entities": {
+            "CourseFitRequest": {
+              "read": "record.ownerId == user.id",
+              "create": true,
+              "update": "record.ownerId == user.id",
+              "delete": false,
+              "transitions": [
+                "Withdraw request"
+              ],
+              "fields": {
+                "ownerId": "readonly",
+                "status": "readonly",
+                "submittedAt": "readonly"
+              },
+              "scope": "own",
+              "ownerField": "ownerId"
+            }
+          }
+        },
+        "content_manager": {
+          "label": "Learning desk",
+          "entities": {
+            "CourseFitRequest": {
+              "read": true,
+              "create": false,
+              "update": true,
+              "delete": false,
+              "transitions": [
+                "Start fit review",
+                "Record response",
+                "Withdraw request"
+              ]
+            }
+          }
+        },
+        "admin": {
+          "label": "Administrator",
+          "entities": {
+            "CourseFitRequest": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false,
+              "transitions": [
+                "Start fit review",
+                "Record response",
+                "Withdraw request"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "CourseFitRequest_member_submission": {
+          "type": "sharing",
+          "entity": "CourseFitRequest",
+          "roles": [
+            "member"
+          ],
+          "actions": [
+            "create"
+          ],
+          "condition": "true"
+        },
+        "CourseFitRequest_member_owner_scope": {
+          "type": "sharing",
+          "entity": "CourseFitRequest",
+          "roles": [
+            "member"
+          ],
+          "actions": [
+            "read",
+            "update"
+          ],
+          "condition": "record.ownerId == user.id"
+        }
+      },
+      "assignment": {
+        "CourseFitRequest_assign_current_user": {
+          "type": "assignment",
+          "label": "Assign to signed-in learner",
+          "entity": "CourseFitRequest",
+          "roles": [
+            "member"
+          ],
+          "effect": {
+            "set": {
+              "ownerId": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {},
+      "approval": {},
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_CourseFitRequest_assign_current_user",
+        "label": "Assign to signed-in learner",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "CourseFitRequest",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "ownerId": "$user.id"
+            }
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "course-home",
+        "type": "PageSection",
+        "title": "Learning margin",
+        "sections": [
+          {
+            "type": "hero",
+            "badge": "FICTIONAL DEMONSTRATION · VERIFY FIRST",
+            "title": "Annotate the learning decision before choosing a course",
+            "subtitle": "MARGIN NOTES is a fictional London identity demonstrating a private course-fit request. No course, tutor, syllabus, cohort date, seat, price, certificate, career outcome, review, address or payment method is verified.",
+            "actions": [
+              {
+                "label": "Draft a course-fit request",
+                "targetView": "course-fit-request"
+              }
+            ],
+            "style": "light"
+          },
+          {
+            "type": "features",
+            "title": "Four notes worth making first",
+            "subtitle": "A syllabus margin organises questions without presenting a curriculum or promising an outcome.",
+            "columns": 2,
+            "items": [
+              {
+                "title": "Intent",
+                "description": "Write the task, skill or subject you want to explore in your own words.",
+                "icon": "edit"
+              },
+              {
+                "title": "Evidence",
+                "description": "Ask how teaching, feedback, assessment and accessibility would actually work.",
+                "icon": "search"
+              },
+              {
+                "title": "Constraints",
+                "description": "Record time, format, access and support needs before comparing options.",
+                "icon": "clock"
+              },
+              {
+                "title": "Terms",
+                "description": "Verify the real tutor, syllabus, dates, price, policies and certificate separately.",
+                "icon": "shield"
+              }
+            ]
+          },
+          {
+            "type": "process",
+            "title": "What the request actually does",
+            "items": [
+              {
+                "title": "1 · Draft",
+                "description": "The form stores your private learning context and response preference.",
+                "icon": "edit"
+              },
+              {
+                "title": "2 · Review",
+                "description": "An authorised learning-desk role may record progress and a response.",
+                "icon": "message"
+              },
+              {
+                "title": "3 · Verify",
+                "description": "A real course, tutor, syllabus, cohort, price, terms and suitability remain to be checked elsewhere.",
+                "icon": "check"
+              }
+            ]
+          },
+          {
+            "type": "cta",
+            "title": "Create a private learning brief",
+            "subtitle": "Submitting this form does not enrol you, reserve a seat, take payment, issue a certificate or promise a career outcome.",
+            "actions": [
+              {
+                "label": "Open the private brief",
+                "targetView": "course-fit-request"
+              }
+            ],
+            "style": "accent"
+          }
+        ]
+      },
+      {
+        "id": "course-fit-request",
+        "type": "EntityForm",
+        "title": "Draft a course-fit request",
+        "description": "Your private request begins as Ready for review.",
+        "entity": "CourseFitRequest",
+        "mode": "create",
+        "fields": [
+          "customerName",
+          "phone",
+          "serviceName",
+          "preferredDate",
+          "preferredTime",
+          "partySize",
+          "note"
+        ],
+        "actions": [
+          "create"
+        ],
+        "roles": [
+          "member"
+        ]
+      },
+      {
+        "id": "my-course-fit-requests",
+        "type": "EntityList",
+        "variant": "cards",
+        "title": "My course-fit requests",
+        "authRequired": true,
+        "entity": "CourseFitRequest",
+        "columns": [
+          "serviceName",
+          "preferredDate",
+          "preferredTime",
+          "partySize",
+          "status",
+          "submittedAt"
+        ],
+        "search": [
+          "serviceName",
+          "note"
+        ],
+        "filters": [
+          "status"
+        ],
+        "where": "record.ownerId == user.id",
+        "actions": []
+      },
+      {
+        "id": "course-fit-queue",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "Course-fit review queue",
+        "authRequired": true,
+        "entity": "CourseFitRequest",
+        "columns": [
+          "customerName",
+          "phone",
+          "serviceName",
+          "preferredDate",
+          "preferredTime",
+          "partySize",
+          "status",
+          "submittedAt"
+        ],
+        "search": [
+          "customerName",
+          "phone",
+          "serviceName"
+        ],
+        "filters": [
+          "status"
+        ],
+        "actions": []
+      }
+    ],
+    "navigation": [
+      {
+        "label": "Learning margin",
+        "view": "course-home",
+        "roles": [
+          "visitor",
+          "member",
+          "content_manager",
+          "admin"
+        ]
+      },
+      {
+        "label": "New fit request",
+        "view": "course-fit-request",
+        "roles": [
+          "member"
+        ]
+      },
+      {
+        "label": "My requests",
+        "view": "my-course-fit-requests",
+        "roles": [
+          "member",
+          "admin"
+        ]
+      },
+      {
+        "label": "Review queue",
+        "view": "course-fit-queue",
+        "roles": [
+          "content_manager",
+          "admin"
+        ]
+      }
+    ]
+  }
+}

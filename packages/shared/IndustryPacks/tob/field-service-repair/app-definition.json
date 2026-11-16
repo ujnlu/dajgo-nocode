@@ -1,0 +1,3592 @@
+{
+  "name": "现场服务维修工单",
+  "description": "面向设备售后、汽修和外勤维修团队的工单调度平台，覆盖客户资产、技师派工、备件、质保、上门记录和发票",
+  "category": "custom",
+  "archetype": "tob-scheduler",
+  "requiredKeywords": [
+    "现场服务",
+    "维修工单",
+    "维修单",
+    "售后工单",
+    "备件",
+    "质保",
+    "车架号",
+    "field service",
+    "repair order",
+    "service dispatch",
+    "work order"
+  ],
+  "keywords": [
+    "技师",
+    "派工",
+    "客户资产",
+    "设备",
+    "车辆",
+    "VIN",
+    "vin",
+    "配件",
+    "库存",
+    "上门",
+    "保修",
+    "发票",
+    "服务合同",
+    "SLA",
+    "sla",
+    "technician",
+    "spare parts",
+    "warranty",
+    "asset",
+    "visit",
+    "invoice"
+  ],
+  "prioritySignals": [
+    "现场服务",
+    "维修工单",
+    "维修单",
+    "售后工单",
+    "备件质保",
+    "field service",
+    "repair order",
+    "service dispatch"
+  ],
+  "negativeKeywords": [
+    "实验室",
+    "LIMS",
+    "KOL",
+    "旅游预订",
+    "保险理赔",
+    "AI credits",
+    "FiveM"
+  ],
+  "primaryGoals": [
+    "dispatch technicians and track service work orders",
+    "manage spare parts, warranty claims, visits, and invoicing"
+  ],
+  "conversionActions": [
+    "dispatch work order",
+    "reserve spare part",
+    "approve warranty claim"
+  ],
+  "modulePacks": [
+    "proof",
+    "commerce",
+    "booking"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "field-service-repair",
+  "audience": "tob",
+  "app": {
+    "id": "field_service_repair",
+    "name": "现场服务维修工单",
+    "layout": "sidebar-left",
+    "theme": "default",
+    "primaryColor": "#ea580c",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "Customer",
+        "label": "客户",
+        "fields": [
+          {
+            "name": "name",
+            "label": "客户名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "contactName",
+            "label": "联系人",
+            "type": "text"
+          },
+          {
+            "name": "phone",
+            "label": "电话",
+            "type": "phone"
+          },
+          {
+            "name": "email",
+            "label": "邮箱",
+            "type": "email"
+          },
+          {
+            "name": "serviceTier",
+            "label": "服务等级",
+            "type": "select",
+            "options": [
+              "Standard",
+              "Priority",
+              "SLA Plus"
+            ]
+          },
+          {
+            "name": "status",
+            "label": "客户状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Onboarding",
+                "label": "Onboarding"
+              },
+              {
+                "value": "Healthy",
+                "label": "Healthy"
+              },
+              {
+                "value": "Watch",
+                "label": "Watch"
+              },
+              {
+                "value": "At risk",
+                "label": "At risk"
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Onboarding",
+                "to": "Healthy",
+                "label": "完成启用"
+              },
+              {
+                "from": "Healthy",
+                "to": "Watch",
+                "label": "标记关注"
+              },
+              {
+                "from": "Watch",
+                "to": "Healthy",
+                "label": "恢复健康"
+              },
+              {
+                "from": "Onboarding",
+                "to": "At risk",
+                "label": "标记高风险"
+              },
+              {
+                "from": "Healthy",
+                "to": "At risk",
+                "label": "标记高风险"
+              },
+              {
+                "from": "Watch",
+                "to": "At risk",
+                "label": "标记高风险"
+              },
+              {
+                "from": "At risk",
+                "to": "Healthy",
+                "label": "恢复健康"
+              }
+            ]
+          },
+          {
+            "name": "healthScore",
+            "label": "客户健康分",
+            "type": "number"
+          },
+          {
+            "name": "annualValue",
+            "label": "年度服务价值",
+            "type": "currency",
+            "currencySymbol": "$"
+          },
+          {
+            "name": "renewalDate",
+            "label": "服务续约日期",
+            "type": "date"
+          },
+          {
+            "name": "successPlan",
+            "label": "客户成功计划",
+            "type": "richText"
+          },
+          {
+            "name": "owner",
+            "label": "客户成功经理",
+            "type": "user"
+          },
+          {
+            "name": "tenant",
+            "label": "服务组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "name",
+        "stateField": "status"
+      },
+      {
+        "name": "CustomerAsset",
+        "label": "客户资产",
+        "fields": [
+          {
+            "name": "customer",
+            "label": "客户",
+            "type": "relation",
+            "required": true,
+            "relationEntity": "Customer"
+          },
+          {
+            "name": "assetName",
+            "label": "资产名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "assetType",
+            "label": "资产类型",
+            "type": "select",
+            "options": [
+              "Vehicle",
+              "Industrial machine",
+              "HVAC",
+              "Agriculture equipment",
+              "Appliance"
+            ]
+          },
+          {
+            "name": "serialNo",
+            "label": "序列号",
+            "type": "text"
+          },
+          {
+            "name": "vin",
+            "label": "车架号/VIN",
+            "type": "text"
+          },
+          {
+            "name": "installDate",
+            "label": "安装日期",
+            "type": "date"
+          },
+          {
+            "name": "warrantyUntil",
+            "label": "质保到期",
+            "type": "date"
+          },
+          {
+            "name": "location",
+            "label": "位置",
+            "type": "text"
+          },
+          {
+            "name": "tenant",
+            "label": "服务组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "assetName"
+      },
+      {
+        "name": "Technician",
+        "label": "技师",
+        "fields": [
+          {
+            "name": "name",
+            "label": "姓名",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "skillSet",
+            "label": "技能",
+            "type": "multiSelect",
+            "options": [
+              "Electrical",
+              "Mechanical",
+              "Diagnostics",
+              "HVAC",
+              "Vehicle repair"
+            ]
+          },
+          {
+            "name": "phone",
+            "label": "电话",
+            "type": "phone"
+          },
+          {
+            "name": "region",
+            "label": "区域",
+            "type": "select",
+            "options": [
+              "North",
+              "South",
+              "East",
+              "West"
+            ]
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Available",
+                "label": "Available",
+                "color": "#94a3b8",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Assigned",
+                "label": "Assigned",
+                "color": "#d97706",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Off duty",
+                "label": "Off duty"
+              },
+              {
+                "value": "Blocked",
+                "label": "Blocked",
+                "color": "#d97706",
+                "category": "active",
+                "doneRatio": 90
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Available",
+                "to": "Assigned",
+                "label": "分配"
+              },
+              {
+                "from": "Assigned",
+                "to": "Available",
+                "label": "流转到Available"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "服务组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "name",
+        "stateField": "status"
+      },
+      {
+        "name": "ServiceTicket",
+        "label": "服务请求",
+        "fields": [
+          {
+            "name": "ticketNo",
+            "label": "请求号",
+            "type": "autonumber"
+          },
+          {
+            "name": "customer",
+            "label": "客户",
+            "type": "relation",
+            "required": true,
+            "relationEntity": "Customer"
+          },
+          {
+            "name": "asset",
+            "label": "客户资产",
+            "type": "relation",
+            "relationEntity": "CustomerAsset"
+          },
+          {
+            "name": "issueType",
+            "label": "问题类型",
+            "type": "select",
+            "options": [
+              "Breakdown",
+              "Preventive maintenance",
+              "Inspection",
+              "Warranty",
+              "Installation"
+            ]
+          },
+          {
+            "name": "priority",
+            "label": "优先级",
+            "type": "select",
+            "options": [
+              "P0",
+              "P1",
+              "P2",
+              "P3"
+            ]
+          },
+          {
+            "name": "description",
+            "label": "问题描述",
+            "type": "richText"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "New",
+                "label": "New",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Triaged",
+                "label": "Triaged",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Work order created",
+                "label": "Work order created",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Resolved",
+                "label": "Resolved",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Cancelled",
+                "label": "Cancelled",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "New",
+                "to": "Triaged",
+                "label": "完成分诊",
+                "requireFields": [
+                  "issueType",
+                  "priority"
+                ]
+              },
+              {
+                "from": "Triaged",
+                "to": "Work order created",
+                "label": "生成工单"
+              },
+              {
+                "from": "Work order created",
+                "to": "Resolved",
+                "label": "确认解决",
+                "terminalType": "completed"
+              },
+              {
+                "from": "New",
+                "to": "Cancelled",
+                "label": "取消请求",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Triaged",
+                "to": "Cancelled",
+                "label": "取消请求",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Work order created",
+                "to": "Cancelled",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "owner",
+            "label": "客服负责人",
+            "type": "user"
+          },
+          {
+            "name": "dueAt",
+            "label": "SLA 到期",
+            "type": "date"
+          },
+          {
+            "name": "rootCause",
+            "label": "根因判断",
+            "type": "text"
+          },
+          {
+            "name": "resolution",
+            "label": "解决方案",
+            "type": "richText"
+          },
+          {
+            "name": "tenant",
+            "label": "服务组织",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "createdAt",
+            "label": "创建时间",
+            "type": "createdTime"
+          }
+        ],
+        "primaryField": "ticketNo",
+        "stateField": "status"
+      },
+      {
+        "name": "WorkOrder",
+        "label": "维修工单",
+        "fields": [
+          {
+            "name": "workOrderNo",
+            "label": "工单号",
+            "type": "autonumber"
+          },
+          {
+            "name": "ticket",
+            "label": "服务请求",
+            "type": "relation",
+            "required": true,
+            "relationEntity": "ServiceTicket"
+          },
+          {
+            "name": "technician",
+            "label": "技师",
+            "type": "relation",
+            "relationEntity": "Technician"
+          },
+          {
+            "name": "scheduledDate",
+            "label": "计划日期",
+            "type": "date"
+          },
+          {
+            "name": "slaDue",
+            "label": "SLA 截止",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Ready to dispatch",
+                "label": "Ready to dispatch",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Assigned",
+                "label": "Assigned",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "On site",
+                "label": "On site",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 36
+              },
+              {
+                "value": "Waiting parts",
+                "label": "Waiting parts",
+                "color": "orange",
+                "category": "active",
+                "doneRatio": 54
+              },
+              {
+                "value": "Completed",
+                "label": "Completed",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Cannot complete",
+                "label": "Cannot complete",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Ready to dispatch",
+                "to": "Assigned",
+                "label": "派工",
+                "requireFields": [
+                  "technician",
+                  "scheduledDate"
+                ]
+              },
+              {
+                "from": "Assigned",
+                "to": "On site",
+                "label": "到达现场"
+              },
+              {
+                "from": "On site",
+                "to": "Waiting parts",
+                "label": "等待备件"
+              },
+              {
+                "from": "On site",
+                "to": "Completed",
+                "label": "完成工单",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Waiting parts",
+                "to": "Completed",
+                "label": "完成工单",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Ready to dispatch",
+                "to": "Cannot complete",
+                "label": "无法完成",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Assigned",
+                "to": "Cannot complete",
+                "label": "无法完成",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "On site",
+                "to": "Cannot complete",
+                "label": "无法完成",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Waiting parts",
+                "to": "Cannot complete",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "服务组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "workOrderNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_WorkOrder_approval_policy",
+            "label": "维修工单审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_WorkOrder_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "ServiceVisit",
+        "label": "上门记录",
+        "fields": [
+          {
+            "name": "visitNo",
+            "label": "上门编号",
+            "type": "autonumber"
+          },
+          {
+            "name": "workOrder",
+            "label": "维修工单",
+            "type": "relation",
+            "required": true,
+            "relationEntity": "WorkOrder"
+          },
+          {
+            "name": "technician",
+            "label": "技师",
+            "type": "relation",
+            "relationEntity": "Technician"
+          },
+          {
+            "name": "visitDate",
+            "label": "上门日期",
+            "type": "date"
+          },
+          {
+            "name": "latitude",
+            "label": "纬度",
+            "type": "number"
+          },
+          {
+            "name": "longitude",
+            "label": "经度",
+            "type": "number"
+          },
+          {
+            "name": "notes",
+            "label": "记录",
+            "type": "richText"
+          },
+          {
+            "name": "status",
+            "label": "上门结果",
+            "type": "status",
+            "options": [
+              "Scheduled",
+              "On site",
+              "Completed",
+              "Follow-up required"
+            ]
+          },
+          {
+            "name": "customerSignature",
+            "label": "客户签名",
+            "type": "file"
+          },
+          {
+            "name": "tenant",
+            "label": "服务组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "visitNo"
+      },
+      {
+        "name": "SparePart",
+        "label": "备件",
+        "fields": [
+          {
+            "name": "name",
+            "label": "备件名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "sku",
+            "label": "SKU",
+            "type": "text"
+          },
+          {
+            "name": "category",
+            "label": "分类",
+            "type": "select",
+            "options": [
+              "Electrical",
+              "Mechanical",
+              "Consumable",
+              "Vehicle part"
+            ]
+          },
+          {
+            "name": "stockOnHand",
+            "label": "现有库存",
+            "type": "number"
+          },
+          {
+            "name": "minStock",
+            "label": "最低库存",
+            "type": "number"
+          },
+          {
+            "name": "warehouse",
+            "label": "仓库",
+            "type": "text"
+          },
+          {
+            "name": "unitPrice",
+            "label": "单价",
+            "type": "currency",
+            "currencySymbol": "$"
+          },
+          {
+            "name": "tenant",
+            "label": "服务组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "name"
+      },
+      {
+        "name": "PartUsage",
+        "label": "备件使用",
+        "fields": [
+          {
+            "name": "usageNo",
+            "label": "使用编号",
+            "type": "autonumber"
+          },
+          {
+            "name": "workOrder",
+            "label": "维修工单",
+            "type": "relation",
+            "relationEntity": "WorkOrder"
+          },
+          {
+            "name": "part",
+            "label": "备件",
+            "type": "relation",
+            "relationEntity": "SparePart"
+          },
+          {
+            "name": "quantity",
+            "label": "数量",
+            "type": "number"
+          },
+          {
+            "name": "billable",
+            "label": "可收费",
+            "type": "boolean"
+          },
+          {
+            "name": "tenant",
+            "label": "服务组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "usageNo"
+      },
+      {
+        "name": "WarrantyClaim",
+        "label": "质保索赔",
+        "fields": [
+          {
+            "name": "claimNo",
+            "label": "索赔号",
+            "type": "autonumber"
+          },
+          {
+            "name": "ticket",
+            "label": "服务请求",
+            "type": "relation",
+            "relationEntity": "ServiceTicket"
+          },
+          {
+            "name": "asset",
+            "label": "客户资产",
+            "type": "relation",
+            "relationEntity": "CustomerAsset"
+          },
+          {
+            "name": "claimAmount",
+            "label": "索赔金额",
+            "type": "currency",
+            "currencySymbol": "$"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Submitted",
+                "label": "Submitted",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Reviewing",
+                "label": "Reviewing",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Approved",
+                "label": "Approved",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Rejected",
+                "label": "Rejected",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Submitted",
+                "to": "Reviewing",
+                "label": "开始审核"
+              },
+              {
+                "from": "Reviewing",
+                "to": "Approved",
+                "label": "批准质保",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Submitted",
+                "to": "Rejected",
+                "label": "拒绝质保",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Reviewing",
+                "to": "Rejected",
+                "label": "拒绝质保",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "reviewer",
+            "label": "审核人",
+            "type": "user"
+          },
+          {
+            "name": "tenant",
+            "label": "服务组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "claimNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_WarrantyClaim_approval_policy",
+            "label": "质保索赔审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_WarrantyClaim_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "Invoice",
+        "label": "发票",
+        "fields": [
+          {
+            "name": "invoiceNo",
+            "label": "发票号",
+            "type": "autonumber"
+          },
+          {
+            "name": "customer",
+            "label": "客户",
+            "type": "relation",
+            "relationEntity": "Customer"
+          },
+          {
+            "name": "ticket",
+            "label": "服务请求",
+            "type": "relation",
+            "relationEntity": "ServiceTicket"
+          },
+          {
+            "name": "amount",
+            "label": "金额",
+            "type": "currency",
+            "currencySymbol": "$"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Draft",
+                "label": "Draft",
+                "color": "#94a3b8",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Sent",
+                "label": "Sent"
+              },
+              {
+                "value": "Paid",
+                "label": "Paid",
+                "color": "#10b981",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Voided",
+                "label": "Voided"
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Draft",
+                "to": "Sent",
+                "label": "流转到Sent"
+              },
+              {
+                "from": "Sent",
+                "to": "Paid",
+                "label": "确认入账",
+                "postFunctions": [
+                  {
+                    "type": "set_field",
+                    "config": {
+                      "field": "issuedAt",
+                      "value": "$now"
+                    }
+                  }
+                ],
+                "terminalType": "completed"
+              },
+              {
+                "from": "Paid",
+                "to": "Voided",
+                "label": "流转到Voided"
+              }
+            ]
+          },
+          {
+            "name": "issuedAt",
+            "label": "开票日期",
+            "type": "date"
+          },
+          {
+            "name": "tenant",
+            "label": "服务组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "invoiceNo",
+        "stateField": "status"
+      },
+      {
+        "name": "ServiceContract",
+        "label": "服务合同",
+        "fields": [
+          {
+            "name": "contractNo",
+            "label": "合同号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "customer",
+            "label": "客户",
+            "type": "relation",
+            "relationEntity": "Customer"
+          },
+          {
+            "name": "tier",
+            "label": "服务等级",
+            "type": "select",
+            "options": [
+              "Standard",
+              "Priority",
+              "SLA Plus"
+            ]
+          },
+          {
+            "name": "status",
+            "label": "续约状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Active",
+                "label": "Active",
+                "color": "#d97706",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Reviewing",
+                "label": "Reviewing"
+              },
+              {
+                "value": "Renewing",
+                "label": "Renewing"
+              },
+              {
+                "value": "At risk",
+                "label": "At risk"
+              },
+              {
+                "value": "Expired",
+                "label": "Expired"
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Active",
+                "to": "Reviewing",
+                "label": "启动续约评估"
+              },
+              {
+                "from": "Reviewing",
+                "to": "Renewing",
+                "label": "进入续约谈判"
+              },
+              {
+                "from": "Reviewing",
+                "to": "At risk",
+                "label": "标记续约风险"
+              },
+              {
+                "from": "Renewing",
+                "to": "At risk",
+                "label": "标记续约风险"
+              },
+              {
+                "from": "At risk",
+                "to": "Renewing",
+                "label": "恢复续约谈判"
+              },
+              {
+                "from": "Active",
+                "to": "Expired",
+                "label": "合同到期",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Reviewing",
+                "to": "Expired",
+                "label": "合同到期",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Renewing",
+                "to": "Expired",
+                "label": "合同到期",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "At risk",
+                "to": "Expired",
+                "label": "合同到期",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "annualValue",
+            "label": "年度合同价值",
+            "type": "currency",
+            "currencySymbol": "$"
+          },
+          {
+            "name": "startDate",
+            "label": "开始日期",
+            "type": "date"
+          },
+          {
+            "name": "endDate",
+            "label": "到期日期",
+            "type": "date"
+          },
+          {
+            "name": "renewalRisk",
+            "label": "续约风险",
+            "type": "select",
+            "options": [
+              "Low",
+              "Medium",
+              "High"
+            ]
+          },
+          {
+            "name": "owner",
+            "label": "续约负责人",
+            "type": "user"
+          },
+          {
+            "name": "notes",
+            "label": "续约计划",
+            "type": "richText"
+          },
+          {
+            "name": "tenant",
+            "label": "服务组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "contractNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_ServiceContract_approval_policy",
+            "label": "服务合同审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_ServiceContract_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "KnowledgeArticle",
+        "label": "维修知识文章",
+        "fields": [
+          {
+            "name": "title",
+            "label": "标题",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "category",
+            "label": "类别",
+            "type": "select",
+            "options": [
+              "Diagnostics",
+              "Mechanical",
+              "Electrical",
+              "Warranty",
+              "Safety"
+            ]
+          },
+          {
+            "name": "summary",
+            "label": "解决摘要",
+            "type": "richText"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Draft",
+                "label": "Draft",
+                "color": "#94a3b8",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Reviewed",
+                "label": "Reviewed",
+                "color": "#10b981",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Published",
+                "label": "Published",
+                "color": "#10b981",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Draft",
+                "to": "Reviewed",
+                "label": "提交评审",
+                "postFunctions": [
+                  {
+                    "type": "set_field",
+                    "config": {
+                      "field": "updatedAt",
+                      "value": "$now"
+                    }
+                  }
+                ],
+                "terminalType": "completed"
+              },
+              {
+                "from": "Reviewed",
+                "to": "Published",
+                "label": "发布文章",
+                "postFunctions": [
+                  {
+                    "type": "set_field",
+                    "config": {
+                      "field": "updatedAt",
+                      "value": "$now"
+                    }
+                  }
+                ],
+                "terminalType": "completed"
+              },
+              {
+                "from": "Reviewed",
+                "to": "Draft",
+                "label": "退回修改",
+                "postFunctions": [
+                  {
+                    "type": "set_field",
+                    "config": {
+                      "field": "updatedAt",
+                      "value": "$now"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "confidence",
+            "label": "匹配置信分",
+            "type": "number"
+          },
+          {
+            "name": "helpfulness",
+            "label": "帮助度",
+            "type": "number"
+          },
+          {
+            "name": "updatedAt",
+            "label": "更新时间",
+            "type": "date"
+          }
+        ],
+        "primaryField": "title",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_KnowledgeArticle_approval_policy",
+            "label": "维修知识文章审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_KnowledgeArticle_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "AuditLog",
+        "label": "审计日志",
+        "fields": [
+          {
+            "name": "message",
+            "label": "事件",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "level",
+            "label": "级别",
+            "type": "status",
+            "options": [
+              "info",
+              "warn",
+              "error"
+            ]
+          },
+          {
+            "name": "actor",
+            "label": "操作者",
+            "type": "user"
+          },
+          {
+            "name": "source",
+            "label": "来源",
+            "type": "select",
+            "options": [
+              "ticket",
+              "dispatch",
+              "parts",
+              "warranty",
+              "invoice"
+            ]
+          },
+          {
+            "name": "detail",
+            "label": "详情",
+            "type": "richText"
+          },
+          {
+            "name": "tenant",
+            "label": "服务组织",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "createdAt",
+            "label": "发生时间",
+            "type": "createdTime"
+          }
+        ],
+        "primaryField": "message",
+        "stateField": "level"
+      }
+    ],
+    "relationships": [
+      {
+        "sourceEntity": "CustomerAsset",
+        "sourceField": "customer",
+        "targetEntity": "Customer",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "ServiceTicket",
+        "sourceField": "customer",
+        "targetEntity": "Customer",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "ServiceTicket",
+        "sourceField": "asset",
+        "targetEntity": "CustomerAsset",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "WorkOrder",
+        "sourceField": "ticket",
+        "targetEntity": "ServiceTicket",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "WorkOrder",
+        "sourceField": "technician",
+        "targetEntity": "Technician",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "ServiceVisit",
+        "sourceField": "workOrder",
+        "targetEntity": "WorkOrder",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "ServiceVisit",
+        "sourceField": "technician",
+        "targetEntity": "Technician",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "PartUsage",
+        "sourceField": "workOrder",
+        "targetEntity": "WorkOrder",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "PartUsage",
+        "sourceField": "part",
+        "targetEntity": "SparePart",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "WarrantyClaim",
+        "sourceField": "ticket",
+        "targetEntity": "ServiceTicket",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "WarrantyClaim",
+        "sourceField": "asset",
+        "targetEntity": "CustomerAsset",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "Invoice",
+        "sourceField": "customer",
+        "targetEntity": "Customer",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "Invoice",
+        "sourceField": "ticket",
+        "targetEntity": "ServiceTicket",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "ServiceContract",
+        "sourceField": "customer",
+        "targetEntity": "Customer",
+        "type": "relation"
+      }
+    ],
+    "actions": [
+      {
+        "entity": "WorkOrder",
+        "id": "submit_WorkOrder_approval_policy",
+        "label": "维修工单审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_WorkOrder_approval_policy"
+      },
+      {
+        "entity": "WarrantyClaim",
+        "id": "submit_WarrantyClaim_approval_policy",
+        "label": "质保索赔审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_WarrantyClaim_approval_policy"
+      },
+      {
+        "entity": "ServiceContract",
+        "id": "submit_ServiceContract_approval_policy",
+        "label": "服务合同审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_ServiceContract_approval_policy"
+      },
+      {
+        "entity": "KnowledgeArticle",
+        "id": "submit_KnowledgeArticle_approval_policy",
+        "label": "维修知识文章审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_KnowledgeArticle_approval_policy"
+      }
+    ],
+    "queries": [],
+    "roles": {
+      "defaultRole": "operator",
+      "roles": {
+        "admin": {
+          "label": "管理员",
+          "inherits": "manager",
+          "entities": {
+            "ServiceTicket": {
+              "create": false,
+              "update": false,
+              "transitions": []
+            },
+            "WorkOrder": {
+              "create": false,
+              "update": false,
+              "transitions": []
+            },
+            "CustomerAsset": {
+              "create": false,
+              "update": false
+            }
+          }
+        },
+        "manager": {
+          "label": "经理",
+          "entities": {
+            "Customer": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false,
+              "transitions": [
+                "完成启用",
+                "标记关注",
+                "恢复健康",
+                "标记高风险"
+              ]
+            },
+            "CustomerAsset": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "Technician": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false,
+              "transitions": [
+                "分配",
+                "流转到Available"
+              ]
+            },
+            "ServiceTicket": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false,
+              "transitions": [
+                "完成分诊",
+                "生成工单",
+                "确认解决",
+                "取消请求",
+                "取消"
+              ]
+            },
+            "WorkOrder": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false,
+              "transitions": [
+                "派工",
+                "到达现场",
+                "等待备件",
+                "完成工单",
+                "无法完成",
+                "取消"
+              ]
+            },
+            "ServiceVisit": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "SparePart": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "PartUsage": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "WarrantyClaim": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false,
+              "transitions": [
+                "开始审核",
+                "批准质保",
+                "拒绝质保"
+              ]
+            },
+            "Invoice": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false,
+              "transitions": [
+                "流转到Sent",
+                "确认入账",
+                "流转到Voided"
+              ]
+            },
+            "ServiceContract": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false,
+              "transitions": [
+                "启动续约评估",
+                "进入续约谈判",
+                "标记续约风险",
+                "恢复续约谈判",
+                "合同到期"
+              ]
+            },
+            "KnowledgeArticle": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false,
+              "transitions": [
+                "提交评审",
+                "发布文章",
+                "退回修改"
+              ]
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "operator": {
+          "label": "业务人员",
+          "entities": {
+            "Customer": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false,
+              "transitions": [
+                "完成启用",
+                "标记关注",
+                "恢复健康",
+                "标记高风险"
+              ]
+            },
+            "CustomerAsset": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "Technician": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false,
+              "transitions": [
+                "分配",
+                "流转到Available"
+              ]
+            },
+            "ServiceTicket": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false,
+              "transitions": [
+                "完成分诊",
+                "生成工单",
+                "确认解决",
+                "取消请求",
+                "取消"
+              ]
+            },
+            "WorkOrder": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false,
+              "transitions": [
+                "派工",
+                "到达现场",
+                "等待备件",
+                "完成工单",
+                "无法完成",
+                "取消"
+              ]
+            },
+            "ServiceVisit": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "SparePart": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "PartUsage": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "WarrantyClaim": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false,
+              "transitions": [
+                "开始审核",
+                "批准质保",
+                "拒绝质保"
+              ]
+            },
+            "Invoice": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false,
+              "transitions": [
+                "流转到Sent",
+                "确认入账",
+                "流转到Voided"
+              ]
+            },
+            "ServiceContract": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false,
+              "transitions": [
+                "启动续约评估",
+                "进入续约谈判",
+                "标记续约风险",
+                "恢复续约谈判",
+                "合同到期"
+              ]
+            },
+            "KnowledgeArticle": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false,
+              "transitions": [
+                "提交评审",
+                "发布文章",
+                "退回修改"
+              ]
+            },
+            "AuditLog": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            }
+          }
+        },
+        "auditor": {
+          "label": "审计员",
+          "entities": {
+            "Customer": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "CustomerAsset": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "Technician": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "ServiceTicket": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "WorkOrder": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "ServiceVisit": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "SparePart": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "PartUsage": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "WarrantyClaim": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "Invoice": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "ServiceContract": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "KnowledgeArticle": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "tenant_admin": {
+          "label": "租户管理员",
+          "entities": {
+            "Customer": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false,
+              "transitions": [
+                "完成启用",
+                "标记关注",
+                "恢复健康",
+                "标记高风险"
+              ]
+            },
+            "CustomerAsset": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "Technician": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false,
+              "transitions": [
+                "分配",
+                "流转到Available"
+              ]
+            },
+            "ServiceTicket": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false,
+              "transitions": [
+                "完成分诊",
+                "生成工单",
+                "确认解决",
+                "取消请求",
+                "取消"
+              ]
+            },
+            "WorkOrder": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false,
+              "transitions": [
+                "派工",
+                "到达现场",
+                "等待备件",
+                "完成工单",
+                "无法完成",
+                "取消"
+              ]
+            },
+            "ServiceVisit": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "SparePart": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "PartUsage": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "WarrantyClaim": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false,
+              "transitions": [
+                "开始审核",
+                "批准质保",
+                "拒绝质保"
+              ]
+            },
+            "Invoice": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false,
+              "transitions": [
+                "流转到Sent",
+                "确认入账",
+                "流转到Voided"
+              ]
+            },
+            "ServiceContract": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false,
+              "transitions": [
+                "启动续约评估",
+                "进入续约谈判",
+                "标记续约风险",
+                "恢复续约谈判",
+                "合同到期"
+              ]
+            },
+            "KnowledgeArticle": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false,
+              "transitions": [
+                "提交评审",
+                "发布文章",
+                "退回修改"
+              ]
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "super_admin": {
+          "label": "超级管理员",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "Customer_tenant_scope": {
+          "type": "sharing",
+          "entity": "Customer",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "CustomerAsset_tenant_scope": {
+          "type": "sharing",
+          "entity": "CustomerAsset",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "Technician_tenant_scope": {
+          "type": "sharing",
+          "entity": "Technician",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "ServiceTicket_tenant_scope": {
+          "type": "sharing",
+          "entity": "ServiceTicket",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "WorkOrder_tenant_scope": {
+          "type": "sharing",
+          "entity": "WorkOrder",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "ServiceVisit_tenant_scope": {
+          "type": "sharing",
+          "entity": "ServiceVisit",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "SparePart_tenant_scope": {
+          "type": "sharing",
+          "entity": "SparePart",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "PartUsage_tenant_scope": {
+          "type": "sharing",
+          "entity": "PartUsage",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "WarrantyClaim_tenant_scope": {
+          "type": "sharing",
+          "entity": "WarrantyClaim",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "Invoice_tenant_scope": {
+          "type": "sharing",
+          "entity": "Invoice",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "ServiceContract_tenant_scope": {
+          "type": "sharing",
+          "entity": "ServiceContract",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "AuditLog_tenant_scope": {
+          "type": "sharing",
+          "entity": "AuditLog",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        }
+      },
+      "assignment": {
+        "Customer_assign_current_user": {
+          "type": "assignment",
+          "label": "客户 owner assignment",
+          "entity": "Customer",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "owner": "$user.id"
+            }
+          }
+        },
+        "ServiceTicket_assign_current_user": {
+          "type": "assignment",
+          "label": "服务请求 owner assignment",
+          "entity": "ServiceTicket",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "owner": "$user.id"
+            }
+          }
+        },
+        "WarrantyClaim_assign_current_user": {
+          "type": "assignment",
+          "label": "质保索赔 owner assignment",
+          "entity": "WarrantyClaim",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "reviewer": "$user.id"
+            }
+          }
+        },
+        "ServiceContract_assign_current_user": {
+          "type": "assignment",
+          "label": "服务合同 owner assignment",
+          "entity": "ServiceContract",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "owner": "$user.id"
+            }
+          }
+        },
+        "AuditLog_assign_current_user": {
+          "type": "assignment",
+          "label": "审计日志 owner assignment",
+          "entity": "AuditLog",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "actor": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {
+        "service-audit-log_admin_visibility": {
+          "type": "visibility",
+          "label": "审计日志 visibility",
+          "roles": [
+            "admin"
+          ],
+          "condition": "user.role == \"admin\"",
+          "effect": {
+            "view": "service-audit-log",
+            "visible": true
+          }
+        }
+      },
+      "approval": {
+        "WorkOrder_approval_policy": {
+          "type": "approval",
+          "label": "维修工单审批规则",
+          "entity": "WorkOrder",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "approvedState": "Completed"
+          }
+        },
+        "WarrantyClaim_approval_policy": {
+          "type": "approval",
+          "label": "质保索赔审批规则",
+          "entity": "WarrantyClaim",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "triggerStates": [
+              "Submitted"
+            ],
+            "approvedState": "Approved"
+          }
+        },
+        "ServiceContract_approval_policy": {
+          "type": "approval",
+          "label": "服务合同审批规则",
+          "entity": "ServiceContract",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "triggerStates": [
+              "Reviewing"
+            ]
+          }
+        },
+        "KnowledgeArticle_approval_policy": {
+          "type": "approval",
+          "label": "维修知识文章审批规则",
+          "entity": "KnowledgeArticle",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "triggerStates": [
+              "Reviewed"
+            ]
+          }
+        }
+      },
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_Customer_assign_current_user",
+        "label": "客户 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "Customer",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "owner": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_ServiceTicket_assign_current_user",
+        "label": "服务请求 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "ServiceTicket",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "owner": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_WarrantyClaim_assign_current_user",
+        "label": "质保索赔 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "WarrantyClaim",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "reviewer": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_ServiceContract_assign_current_user",
+        "label": "服务合同 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "ServiceContract",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "owner": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_AuditLog_assign_current_user",
+        "label": "审计日志 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "AuditLog",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "actor": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_WorkOrder_approval_policy",
+        "label": "维修工单 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "WorkOrder",
+          "actionId": "submit_WorkOrder_approval_policy",
+          "label": "维修工单 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_WorkOrder_approval_policy",
+            "policyId": "policy_WorkOrder_approval_policy",
+            "requiredApprovals": 1
+          },
+          {
+            "id": "mark_approved",
+            "type": "set_state",
+            "field": "status",
+            "to": "Completed"
+          }
+        ]
+      },
+      {
+        "id": "rule_WarrantyClaim_approval_policy",
+        "label": "质保索赔 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "WarrantyClaim",
+          "actionId": "submit_WarrantyClaim_approval_policy",
+          "label": "质保索赔 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_WarrantyClaim_approval_policy",
+            "policyId": "policy_WarrantyClaim_approval_policy",
+            "requiredApprovals": 1
+          },
+          {
+            "id": "mark_approved",
+            "type": "set_state",
+            "field": "status",
+            "to": "Approved"
+          }
+        ]
+      },
+      {
+        "id": "rule_ServiceContract_approval_policy",
+        "label": "服务合同 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "ServiceContract",
+          "actionId": "submit_ServiceContract_approval_policy",
+          "label": "服务合同 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_ServiceContract_approval_policy",
+            "policyId": "policy_ServiceContract_approval_policy",
+            "requiredApprovals": 1
+          }
+        ]
+      },
+      {
+        "id": "rule_KnowledgeArticle_approval_policy",
+        "label": "维修知识文章 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "KnowledgeArticle",
+          "actionId": "submit_KnowledgeArticle_approval_policy",
+          "label": "维修知识文章 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_KnowledgeArticle_approval_policy",
+            "policyId": "policy_KnowledgeArticle_approval_policy",
+            "requiredApprovals": 1
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "service-command-center",
+        "type": "CompositeView",
+        "title": "服务运营中心",
+        "children": [
+          {
+            "inline": {
+              "id": "service-kpi",
+              "type": "StatsGridView",
+              "title": "服务指标",
+              "entity": "ServiceTicket",
+              "columns": 3,
+              "stats": [
+                {
+                  "label": "服务请求",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "🛠️"
+                },
+                {
+                  "label": "维修工单",
+                  "entity": "WorkOrder",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "📋"
+                },
+                {
+                  "label": "备件库存",
+                  "entity": "SparePart",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "📦"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "service-sla-monitor",
+              "type": "SLAMonitorView",
+              "title": "维修工单 SLA",
+              "entity": "WorkOrder",
+              "summaryFields": [
+                "ticket",
+                "tenant"
+              ],
+              "dateField": "scheduledDate",
+              "dueField": "slaDue",
+              "sourceField": "ticket",
+              "subjectField": "workOrderNo",
+              "statusField": "status",
+              "ownerField": "technician"
+            }
+          },
+          {
+            "inline": {
+              "id": "service-task-triage",
+              "type": "TaskTriageView",
+              "title": "服务单分流",
+              "entity": "ServiceTicket",
+              "summaryFields": [
+                "customer",
+                "asset",
+                "tenant"
+              ],
+              "descriptionField": "description",
+              "dateField": "createdAt",
+              "priorityField": "priority",
+              "categoryField": "issueType",
+              "subjectField": "ticketNo",
+              "statusField": "status",
+              "ownerField": "owner"
+            }
+          },
+          {
+            "inline": {
+              "id": "service-resource-utilization",
+              "type": "ResourceUtilizationView",
+              "title": "技师资源利用率",
+              "entity": "Technician",
+              "summaryFields": [
+                "phone",
+                "tenant"
+              ],
+              "groupField": "region",
+              "categoryField": "skillSet",
+              "subjectField": "name",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "service-tabs",
+              "type": "TabContainerView",
+              "title": "服务对象",
+              "tabs": [
+                {
+                  "label": "工单",
+                  "icon": "clipboard",
+                  "inline": {
+                    "id": "ticket-list",
+                    "type": "EntityList",
+                    "title": "服务请求",
+                    "entity": "ServiceTicket",
+                    "columns": [
+                      "ticketNo",
+                      "customer",
+                      "asset",
+                      "issueType",
+                      "priority",
+                      "status",
+                      "owner"
+                    ],
+                    "filters": [
+                      "status",
+                      "priority",
+                      "issueType"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "export"
+                    ]
+                  }
+                },
+                {
+                  "label": "资产",
+                  "icon": "truck",
+                  "inline": {
+                    "id": "asset-list",
+                    "type": "EntityList",
+                    "title": "客户资产",
+                    "entity": "CustomerAsset",
+                    "columns": [
+                      "customer",
+                      "assetName",
+                      "assetType",
+                      "serialNo",
+                      "vin",
+                      "warrantyUntil",
+                      "location"
+                    ],
+                    "filters": [
+                      "assetType",
+                      "customer"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "export"
+                    ]
+                  }
+                },
+                {
+                  "label": "备件",
+                  "icon": "box",
+                  "inline": {
+                    "id": "part-list",
+                    "type": "EntityList",
+                    "title": "备件台账",
+                    "entity": "SparePart",
+                    "columns": [
+                      "name",
+                      "sku",
+                      "category",
+                      "stockOnHand",
+                      "minStock",
+                      "warehouse",
+                      "unitPrice"
+                    ],
+                    "filters": [
+                      "category",
+                      "warehouse"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "export"
+                    ]
+                  }
+                },
+                {
+                  "label": "质保",
+                  "icon": "shield",
+                  "inline": {
+                    "id": "warranty-list",
+                    "type": "EntityList",
+                    "title": "质保索赔",
+                    "entity": "WarrantyClaim",
+                    "columns": [
+                      "claimNo",
+                      "ticket",
+                      "asset",
+                      "claimAmount",
+                      "status",
+                      "reviewer"
+                    ],
+                    "filters": [
+                      "status",
+                      "reviewer"
+                    ],
+                    "actions": [
+                      "update",
+                      "approve",
+                      "export"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "field-service-customer-workspace",
+        "type": "CompositeView",
+        "title": "客户成功与服务工作台",
+        "children": [
+          {
+            "inline": {
+              "id": "field-customer-360",
+              "type": "Customer360View",
+              "title": "服务客户 360",
+              "entity": "Customer",
+              "summaryFields": [
+                "contactName",
+                "phone",
+                "email"
+              ],
+              "descriptionField": "successPlan",
+              "dateField": "renewalDate",
+              "scoreField": "healthScore",
+              "categoryField": "serviceTier",
+              "valueField": "annualValue",
+              "subjectField": "name",
+              "statusField": "status",
+              "ownerField": "owner"
+            }
+          },
+          {
+            "inline": {
+              "id": "field-account-plan",
+              "type": "AccountPlanView",
+              "title": "重点客户服务计划",
+              "entity": "Customer",
+              "summaryFields": [
+                "contactName"
+              ],
+              "descriptionField": "successPlan",
+              "dateField": "renewalDate",
+              "scoreField": "healthScore",
+              "categoryField": "serviceTier",
+              "valueField": "annualValue",
+              "subjectField": "name",
+              "statusField": "status",
+              "ownerField": "owner"
+            }
+          },
+          {
+            "inline": {
+              "id": "field-customer-success",
+              "type": "CustomerSuccessView",
+              "title": "客户服务健康度",
+              "entity": "Customer",
+              "summaryFields": [
+                "contactName"
+              ],
+              "descriptionField": "successPlan",
+              "dateField": "renewalDate",
+              "scoreField": "healthScore",
+              "categoryField": "serviceTier",
+              "valueField": "annualValue",
+              "subjectField": "name",
+              "statusField": "status",
+              "ownerField": "owner"
+            }
+          },
+          {
+            "inline": {
+              "id": "field-service-console",
+              "type": "ServiceConsoleView",
+              "title": "现场服务控制台",
+              "entity": "ServiceTicket",
+              "summaryFields": [
+                "customer",
+                "asset",
+                "rootCause",
+                "resolution"
+              ],
+              "descriptionField": "description",
+              "dateField": "createdAt",
+              "priorityField": "priority",
+              "dueField": "dueAt",
+              "categoryField": "issueType",
+              "subjectField": "ticketNo",
+              "statusField": "status",
+              "ownerField": "owner"
+            }
+          },
+          {
+            "inline": {
+              "id": "field-activity-timeline",
+              "type": "ActivityTimelineView",
+              "title": "上门服务时间线",
+              "entity": "ServiceVisit",
+              "summaryFields": [
+                "workOrder",
+                "customerSignature"
+              ],
+              "descriptionField": "notes",
+              "dateField": "visitDate",
+              "subjectField": "visitNo",
+              "statusField": "status",
+              "ownerField": "technician"
+            }
+          },
+          {
+            "inline": {
+              "id": "field-contract-renewal",
+              "type": "ContractRenewalView",
+              "title": "服务合同续约",
+              "entity": "ServiceContract",
+              "summaryFields": [
+                "customer",
+                "tier",
+                "startDate"
+              ],
+              "descriptionField": "notes",
+              "dateField": "endDate",
+              "categoryField": "renewalRisk",
+              "valueField": "annualValue",
+              "subjectField": "contractNo",
+              "statusField": "status",
+              "ownerField": "owner"
+            }
+          },
+          {
+            "inline": {
+              "id": "field-knowledge-suggestions",
+              "type": "KnowledgeSuggestionView",
+              "title": "维修方案推荐",
+              "entity": "KnowledgeArticle",
+              "summaryFields": [
+                "helpfulness"
+              ],
+              "descriptionField": "summary",
+              "dateField": "updatedAt",
+              "scoreField": "confidence",
+              "categoryField": "category",
+              "valueField": "helpfulness",
+              "subjectField": "title",
+              "statusField": "status"
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "dispatch-board",
+        "type": "KanbanBoard",
+        "title": "派工看板",
+        "entity": "WorkOrder",
+        "actions": [
+          "assign",
+          "update",
+          "review"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "ticket",
+          "technician",
+          "scheduledDate",
+          "slaDue"
+        ]
+      },
+      {
+        "id": "technician-calendar",
+        "type": "CalendarView",
+        "title": "技师日程",
+        "entity": "ServiceVisit",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "titleField": "technician",
+        "dateField": "visitDate",
+        "colorField": "tenant"
+      },
+      {
+        "id": "asset-registry",
+        "type": "EntityList",
+        "title": "客户资产台账",
+        "entity": "CustomerAsset",
+        "columns": [
+          "customer",
+          "assetName",
+          "assetType",
+          "serialNo",
+          "vin",
+          "installDate",
+          "warrantyUntil",
+          "location"
+        ],
+        "filters": [
+          "assetType",
+          "customer"
+        ],
+        "actions": [
+          "export",
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "parts-inventory",
+        "type": "InventoryView",
+        "title": "备件库存",
+        "entity": "SparePart",
+        "categoryField": "category",
+        "nameField": "name",
+        "quantityField": "stockOnHand",
+        "priceField": "unitPrice",
+        "minStockField": "minStock",
+        "skuField": "sku",
+        "locationField": "warehouse"
+      },
+      {
+        "id": "warranty-board",
+        "type": "KanbanBoard",
+        "title": "质保审核看板",
+        "entity": "WarrantyClaim",
+        "actions": [
+          "review",
+          "approve",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "ticket",
+          "asset",
+          "claimAmount",
+          "reviewer"
+        ]
+      },
+      {
+        "id": "field-service-map",
+        "type": "MapView",
+        "title": "上门服务地图",
+        "entity": "ServiceVisit",
+        "titleField": "visitNo",
+        "descriptionField": "notes",
+        "categoryField": "technician",
+        "latField": "latitude",
+        "lngField": "longitude"
+      },
+      {
+        "id": "invoice-workbench",
+        "type": "InvoiceView",
+        "title": "服务发票",
+        "entity": "Invoice",
+        "dateField": "issuedAt",
+        "itemEntity": "PartUsage",
+        "itemNameField": "part",
+        "itemPriceField": "billable",
+        "itemQuantityField": "quantity",
+        "currency": "$",
+        "customerField": "customer"
+      },
+      {
+        "id": "service-analytics",
+        "type": "ChartView",
+        "title": "服务分析",
+        "charts": [
+          {
+            "id": "ticket-status",
+            "chartType": "funnel",
+            "title": "请求状态",
+            "entity": "ServiceTicket",
+            "xField": "status",
+            "aggregate": "count"
+          },
+          {
+            "id": "parts-category",
+            "chartType": "bar",
+            "title": "备件分类库存",
+            "entity": "SparePart",
+            "xField": "category",
+            "yField": "stockOnHand",
+            "aggregate": "sum"
+          },
+          {
+            "id": "warranty-status",
+            "chartType": "donut",
+            "title": "质保状态",
+            "entity": "WarrantyClaim",
+            "xField": "status",
+            "aggregate": "count"
+          }
+        ]
+      },
+      {
+        "id": "service-audit-log",
+        "type": "LogView",
+        "title": "审计日志",
+        "entity": "AuditLog",
+        "timestampField": "createdAt",
+        "messageField": "message",
+        "levelField": "level",
+        "sourceField": "source",
+        "userField": "actor",
+        "detailField": "detail"
+      },
+      {
+        "id": "field-service-agent",
+        "type": "AgentPanel",
+        "title": "服务助手",
+        "suggestions": [
+          {
+            "id": "dispatch-now",
+            "title": "推荐派工方案",
+            "description": "按技能、区域和 SLA 推荐技师",
+            "actionLabel": "生成派工"
+          },
+          {
+            "id": "parts-shortage",
+            "title": "检查备件短缺",
+            "description": "找出低库存和等待备件的工单",
+            "actionLabel": "查看备件"
+          },
+          {
+            "id": "warranty-review",
+            "title": "整理质保风险",
+            "description": "汇总高金额和临近过保的质保索赔",
+            "actionLabel": "查看质保"
+          }
+        ]
+      },
+      {
+        "id": "field-service-repair--enterprise--record-highlights",
+        "type": "RecordHighlightsView",
+        "title": "Record highlights",
+        "entity": "Customer",
+        "summaryFields": [
+          "name",
+          "contactName",
+          "phone",
+          "email"
+        ]
+      },
+      {
+        "id": "field-service-repair--enterprise--global-search",
+        "type": "GlobalSearchView",
+        "title": "Global search",
+        "entity": "Customer",
+        "summaryFields": [
+          "name",
+          "contactName",
+          "phone",
+          "email"
+        ]
+      },
+      {
+        "id": "field-service-repair--enterprise--quick-action-bar",
+        "type": "QuickActionBarView",
+        "title": "Quick actions",
+        "entity": "Customer",
+        "summaryFields": [
+          "name",
+          "contactName",
+          "phone",
+          "email"
+        ]
+      },
+      {
+        "id": "field-service-repair--enterprise--airecord-summary",
+        "type": "AIRecordSummaryView",
+        "title": "AI record summary",
+        "entity": "Customer",
+        "summaryFields": [
+          "name",
+          "contactName",
+          "phone",
+          "email"
+        ]
+      },
+      {
+        "id": "field-service-repair--enterprise--approval-panel",
+        "type": "ApprovalPanelView",
+        "title": "Approval panel",
+        "entity": "Customer",
+        "summaryFields": [
+          "name",
+          "contactName",
+          "phone",
+          "email"
+        ]
+      },
+      {
+        "id": "field-service-repair--enterprise--bulk-edit",
+        "type": "BulkEditView",
+        "title": "Bulk edit",
+        "entity": "Customer",
+        "summaryFields": [
+          "name",
+          "contactName",
+          "phone",
+          "email"
+        ]
+      },
+      {
+        "id": "field-service-repair--enterprise--import-wizard",
+        "type": "ImportWizardView",
+        "title": "Import wizard",
+        "entity": "Customer",
+        "summaryFields": [
+          "name",
+          "contactName",
+          "phone",
+          "email"
+        ]
+      },
+      {
+        "id": "field-service-repair--enterprise--process-timeline",
+        "type": "ProcessTimelineView",
+        "title": "Process timeline",
+        "entity": "Customer",
+        "summaryFields": [
+          "name",
+          "contactName",
+          "phone",
+          "email"
+        ]
+      },
+      {
+        "id": "field-service-repair--enterprise--data-quality",
+        "type": "DataQualityView",
+        "title": "Data quality",
+        "entity": "Customer",
+        "summaryFields": [
+          "name",
+          "contactName",
+          "phone",
+          "email"
+        ]
+      },
+      {
+        "id": "field-service-repair--enterprise--quick-actions",
+        "type": "QuickActionsView",
+        "title": "Quick actions",
+        "entity": "Customer",
+        "summaryFields": [
+          "name",
+          "contactName",
+          "phone",
+          "email"
+        ]
+      },
+      {
+        "id": "customer-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "客户管理",
+        "entity": "Customer",
+        "columns": [
+          "name",
+          "contactName",
+          "phone",
+          "email",
+          "serviceTier",
+          "status"
+        ],
+        "search": [
+          "name",
+          "contactName",
+          "phone",
+          "email"
+        ],
+        "filters": [
+          "serviceTier",
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "technician-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "技师管理",
+        "entity": "Technician",
+        "columns": [
+          "name",
+          "skillSet",
+          "phone",
+          "region",
+          "status",
+          "tenant"
+        ],
+        "search": [
+          "name",
+          "phone",
+          "tenant"
+        ],
+        "filters": [
+          "region",
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "work-order-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "维修工单管理",
+        "entity": "WorkOrder",
+        "columns": [
+          "workOrderNo",
+          "ticket",
+          "technician",
+          "scheduledDate",
+          "slaDue",
+          "status"
+        ],
+        "search": [
+          "tenant"
+        ],
+        "filters": [
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "service-visit-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "上门记录管理",
+        "entity": "ServiceVisit",
+        "columns": [
+          "visitNo",
+          "workOrder",
+          "technician",
+          "visitDate",
+          "latitude",
+          "longitude"
+        ],
+        "search": [
+          "tenant"
+        ],
+        "filters": [
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "part-usage-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "备件使用管理",
+        "entity": "PartUsage",
+        "columns": [
+          "usageNo",
+          "workOrder",
+          "part",
+          "quantity",
+          "billable",
+          "tenant"
+        ],
+        "search": [
+          "tenant"
+        ],
+        "filters": [
+          "billable"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "warranty-claim-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "质保索赔管理",
+        "entity": "WarrantyClaim",
+        "columns": [
+          "claimNo",
+          "ticket",
+          "asset",
+          "claimAmount",
+          "status",
+          "reviewer"
+        ],
+        "search": [
+          "tenant"
+        ],
+        "filters": [
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "invoice-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "发票管理",
+        "entity": "Invoice",
+        "columns": [
+          "invoiceNo",
+          "customer",
+          "ticket",
+          "amount",
+          "status",
+          "issuedAt"
+        ],
+        "search": [
+          "tenant"
+        ],
+        "filters": [
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "service-contract-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "服务合同管理",
+        "entity": "ServiceContract",
+        "columns": [
+          "contractNo",
+          "customer",
+          "tier",
+          "status",
+          "annualValue",
+          "startDate"
+        ],
+        "search": [
+          "contractNo",
+          "tenant"
+        ],
+        "filters": [
+          "tier",
+          "status",
+          "renewalRisk"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "knowledge-article-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "维修知识文章管理",
+        "entity": "KnowledgeArticle",
+        "columns": [
+          "title",
+          "category",
+          "summary",
+          "status",
+          "confidence",
+          "helpfulness"
+        ],
+        "search": [
+          "title"
+        ],
+        "filters": [
+          "category",
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "服务运营中心",
+        "view": "service-command-center",
+        "roles": [
+          "manager",
+          "admin",
+          "tenant_admin",
+          "auditor",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "客户成功与服务工作台",
+        "view": "field-service-customer-workspace",
+        "roles": [
+          "manager",
+          "admin",
+          "tenant_admin",
+          "auditor",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "派工看板",
+        "view": "dispatch-board",
+        "roles": [
+          "operator",
+          "manager",
+          "admin",
+          "tenant_admin",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "技师日程",
+        "view": "technician-calendar",
+        "roles": [
+          "operator",
+          "manager",
+          "admin",
+          "tenant_admin",
+          "auditor",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "客户资产台账",
+        "view": "asset-registry",
+        "roles": [
+          "operator",
+          "manager",
+          "admin",
+          "tenant_admin",
+          "auditor",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "备件库存",
+        "view": "parts-inventory",
+        "roles": [
+          "operator",
+          "manager",
+          "admin",
+          "auditor",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "质保审核看板",
+        "view": "warranty-board",
+        "roles": [
+          "manager",
+          "admin",
+          "tenant_admin",
+          "auditor",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "上门服务地图",
+        "view": "field-service-map",
+        "roles": [
+          "operator",
+          "admin",
+          "tenant_admin",
+          "auditor",
+          "super_admin"
+        ]
+      }
+    ]
+  }
+}

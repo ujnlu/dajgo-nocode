@@ -1,0 +1,525 @@
+{
+  "name": "Private fitness goal consultation",
+  "description": "A Toronto-focused goal-framing and private follow-up request without medical, coaching, timetable, pricing or performance claims.",
+  "category": "toc-service",
+  "archetype": "toc-brand",
+  "requiredKeywords": [
+    "fitness",
+    "gym",
+    "会员",
+    "体验课",
+    "健身",
+    "减脂",
+    "增肌",
+    "工作室",
+    "教练",
+    "瑜伽",
+    "私教",
+    "训练",
+    "课程",
+    "运动"
+  ],
+  "keywords": [
+    "goal framing",
+    "effort scale",
+    "training preference",
+    "private consultation"
+  ],
+  "primaryGoals": [
+    "Private goal consultation",
+    "Evidence gathering",
+    "Expectation setting"
+  ],
+  "conversionActions": [
+    "Request a goal consultation"
+  ],
+  "modulePacks": [
+    "editorial",
+    "story"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "toc-fitness",
+  "audience": "toc",
+  "app": {
+    "id": "toc_fitness",
+    "name": "TRAINING NOTES",
+    "subtitle": "Private fitness goal consultation · Toronto demonstration",
+    "locale": "en-CA",
+    "layout": "top-nav",
+    "theme": "default",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": false
+    },
+    "entities": [
+      {
+        "name": "FitnessGoalRequest",
+        "label": "Fitness goal request",
+        "primaryField": "customerName",
+        "stateField": "status",
+        "fields": [
+          {
+            "name": "customerName",
+            "label": "Contact name",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "phone",
+            "label": "Phone",
+            "type": "phone",
+            "required": true
+          },
+          {
+            "name": "serviceName",
+            "label": "Training focus",
+            "type": "select",
+            "required": true,
+            "options": [
+              "Movement foundations",
+              "Strength practice",
+              "Mobility practice",
+              "Cardio preference",
+              "Open question"
+            ]
+          },
+          {
+            "name": "preferredDate",
+            "label": "Preferred follow-up date",
+            "type": "date"
+          },
+          {
+            "name": "preferredTime",
+            "label": "Preferred time",
+            "type": "select",
+            "options": [
+              "Morning",
+              "Afternoon",
+              "Evening",
+              "To discuss"
+            ]
+          },
+          {
+            "name": "partySize",
+            "label": "Participants",
+            "type": "number"
+          },
+          {
+            "name": "note",
+            "label": "Context, constraints and questions",
+            "type": "richText"
+          },
+          {
+            "name": "ownerId",
+            "label": "Request owner",
+            "type": "user",
+            "readOnly": true
+          },
+          {
+            "name": "status",
+            "label": "Request status",
+            "type": "status",
+            "options": [
+              {
+                "value": "Ready for review",
+                "label": "Ready for review",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Under review",
+                "label": "Under review",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 40
+              },
+              {
+                "value": "Follow-up recorded",
+                "label": "Follow-up recorded",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Request withdrawn",
+                "label": "Request withdrawn",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Ready for review",
+                "to": "Under review",
+                "label": "Start review"
+              },
+              {
+                "from": "Under review",
+                "to": "Follow-up recorded",
+                "label": "Record follow-up",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Ready for review",
+                "to": "Request withdrawn",
+                "label": "Withdraw request",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Under review",
+                "to": "Request withdrawn",
+                "label": "Withdraw request",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "submittedAt",
+            "label": "Submitted at",
+            "type": "createdTime"
+          }
+        ]
+      }
+    ],
+    "relationships": [],
+    "actions": [],
+    "queries": [],
+    "roles": {
+      "defaultRole": "visitor",
+      "roles": {
+        "visitor": {
+          "label": "Visitor",
+          "entities": {
+            "FitnessGoalRequest": {
+              "read": false,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "member": {
+          "label": "Member",
+          "entities": {
+            "FitnessGoalRequest": {
+              "read": "record.ownerId == user.id",
+              "create": true,
+              "update": "record.ownerId == user.id",
+              "delete": false,
+              "transitions": [
+                "Withdraw request"
+              ],
+              "fields": {
+                "ownerId": "readonly",
+                "status": "readonly",
+                "submittedAt": "readonly"
+              },
+              "scope": "own",
+              "ownerField": "ownerId"
+            }
+          }
+        },
+        "content_manager": {
+          "label": "Coaching desk",
+          "entities": {
+            "FitnessGoalRequest": {
+              "read": true,
+              "create": false,
+              "update": true,
+              "delete": false,
+              "transitions": [
+                "Start review",
+                "Record follow-up",
+                "Withdraw request"
+              ]
+            }
+          }
+        },
+        "admin": {
+          "label": "Administrator",
+          "entities": {
+            "FitnessGoalRequest": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false,
+              "transitions": [
+                "Start review",
+                "Record follow-up",
+                "Withdraw request"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "FitnessGoalRequest_member_submission": {
+          "type": "sharing",
+          "entity": "FitnessGoalRequest",
+          "roles": [
+            "member"
+          ],
+          "actions": [
+            "create"
+          ],
+          "condition": "true"
+        },
+        "FitnessGoalRequest_member_owner_scope": {
+          "type": "sharing",
+          "entity": "FitnessGoalRequest",
+          "roles": [
+            "member"
+          ],
+          "actions": [
+            "read",
+            "update"
+          ],
+          "condition": "record.ownerId == user.id"
+        }
+      },
+      "assignment": {
+        "FitnessGoalRequest_assign_current_user": {
+          "type": "assignment",
+          "label": "Assign to the signed-in member",
+          "entity": "FitnessGoalRequest",
+          "roles": [
+            "member"
+          ],
+          "effect": {
+            "set": {
+              "ownerId": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {},
+      "approval": {},
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_FitnessGoalRequest_assign_current_user",
+        "label": "Assign to the signed-in member",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "FitnessGoalRequest",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "ownerId": "$user.id"
+            }
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "fitness-home",
+        "type": "PageSection",
+        "title": "Training notes",
+        "sections": [
+          {
+            "type": "hero",
+            "badge": "DEMONSTRATION · VERIFY BEFORE ACTING",
+            "title": "Start with context, not a performance promise",
+            "subtitle": "TRAINING NOTES is a fictional Toronto identity demonstrating a private goal-framing flow. No coach, programme, timetable, availability, price, membership, medical advice, diagnosis, treatment, performance result, review, address or payment is verified.",
+            "actions": [
+              {
+                "label": "Frame a fitness goal",
+                "targetView": "fitness-goal-request"
+              }
+            ],
+            "style": "light"
+          },
+          {
+            "type": "features",
+            "title": "Build a useful training brief",
+            "subtitle": "Training blocks and a non-measuring effort scale help organize questions without prescribing exercise or promising an outcome.",
+            "columns": 2,
+            "items": [
+              {
+                "title": "Current context",
+                "description": "Describe current activity, access needs, preferences and constraints in your own words.",
+                "icon": "notes"
+              },
+              {
+                "title": "Practice focus",
+                "description": "Choose a discussion area without treating it as a programme recommendation.",
+                "icon": "target"
+              },
+              {
+                "title": "Effort language",
+                "description": "Use easy, steady or demanding as conversation prompts, not measurements or targets.",
+                "icon": "activity"
+              },
+              {
+                "title": "Questions to verify",
+                "description": "Ask about qualifications, screening, accessibility, terms, real availability and pricing before deciding.",
+                "icon": "check"
+              }
+            ]
+          },
+          {
+            "type": "process",
+            "title": "What the request actually does",
+            "items": [
+              {
+                "title": "1 · Frame",
+                "description": "The form stores your private context and follow-up preference.",
+                "icon": "edit"
+              },
+              {
+                "title": "2 · Review",
+                "description": "An authorized desk role may record review progress without assigning a coach or programme.",
+                "icon": "search"
+              },
+              {
+                "title": "3 · Verify",
+                "description": "Any service, qualification, schedule, term, price and suitability remains to be confirmed outside this demonstration.",
+                "icon": "shield"
+              }
+            ]
+          },
+          {
+            "type": "cta",
+            "title": "Create a private goal request",
+            "subtitle": "Sign in to save a request to your account. This does not create a class, membership, booking, payment, treatment plan or result.",
+            "actions": [
+              {
+                "label": "Open the private brief",
+                "targetView": "fitness-goal-request"
+              }
+            ],
+            "style": "accent"
+          }
+        ]
+      },
+      {
+        "id": "fitness-goal-request",
+        "type": "EntityForm",
+        "title": "Frame a fitness goal",
+        "description": "Your private request begins as Ready for review.",
+        "entity": "FitnessGoalRequest",
+        "mode": "create",
+        "fields": [
+          "customerName",
+          "phone",
+          "serviceName",
+          "preferredDate",
+          "preferredTime",
+          "partySize",
+          "note"
+        ],
+        "actions": [
+          "create"
+        ],
+        "roles": [
+          "member"
+        ]
+      },
+      {
+        "id": "my-fitness-goal-requests",
+        "type": "EntityList",
+        "variant": "cards",
+        "title": "My goal requests",
+        "authRequired": true,
+        "entity": "FitnessGoalRequest",
+        "columns": [
+          "serviceName",
+          "preferredDate",
+          "preferredTime",
+          "status",
+          "submittedAt"
+        ],
+        "search": [
+          "serviceName",
+          "note"
+        ],
+        "filters": [
+          "status"
+        ],
+        "where": "record.ownerId == user.id",
+        "actions": []
+      },
+      {
+        "id": "fitness-goal-queue",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "Goal review queue",
+        "authRequired": true,
+        "entity": "FitnessGoalRequest",
+        "columns": [
+          "customerName",
+          "phone",
+          "serviceName",
+          "preferredDate",
+          "preferredTime",
+          "status",
+          "submittedAt"
+        ],
+        "search": [
+          "customerName",
+          "phone",
+          "serviceName"
+        ],
+        "filters": [
+          "status"
+        ],
+        "actions": []
+      }
+    ],
+    "navigation": [
+      {
+        "label": "Training notes",
+        "view": "fitness-home",
+        "roles": [
+          "visitor",
+          "member",
+          "content_manager",
+          "admin"
+        ]
+      },
+      {
+        "label": "New goal request",
+        "view": "fitness-goal-request",
+        "roles": [
+          "member"
+        ]
+      },
+      {
+        "label": "My requests",
+        "view": "my-fitness-goal-requests",
+        "roles": [
+          "member",
+          "admin"
+        ]
+      },
+      {
+        "label": "Review queue",
+        "view": "fitness-goal-queue",
+        "roles": [
+          "content_manager",
+          "admin"
+        ]
+      }
+    ]
+  }
+}

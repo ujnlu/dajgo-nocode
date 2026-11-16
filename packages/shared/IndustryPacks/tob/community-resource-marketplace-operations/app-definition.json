@@ -1,0 +1,1920 @@
+{
+  "name": "Community Resource Marketplace Operations",
+  "description": "Community hub for publishing, browsing, downloading, and moderating user-submitted resources",
+  "category": "custom",
+  "archetype": "tob-workspace",
+  "requiredKeywords": [
+    "resource marketplace",
+    "resources marketplace",
+    "resource sharing",
+    "resource directory",
+    "resource hub",
+    "upload resources",
+    "community resources",
+    "资源市场",
+    "资源分享",
+    "资源分享平台",
+    "资源目录",
+    "资源社区",
+    "上传资源",
+    "插件资源",
+    "fivem资源",
+    "游戏资源平台"
+  ],
+  "keywords": [
+    "marketplace",
+    "directory",
+    "downloads",
+    "download counter",
+    "upload",
+    "moderation",
+    "approval",
+    "featured resources",
+    "categories",
+    "creator profile",
+    "admin dashboard",
+    "资源",
+    "下载",
+    "上传",
+    "审核",
+    "分类",
+    "作者",
+    "创作者",
+    "精选",
+    "后台审核",
+    "资源详情",
+    "资源列表",
+    "FiveM",
+    "scripts",
+    "maps",
+    "vehicles"
+  ],
+  "prioritySignals": [
+    "resource-marketplace-template",
+    "community-resource-template",
+    "fivem-resources-template",
+    "upload-moderation-template",
+    "resource marketplace",
+    "resources marketplace",
+    "资源市场",
+    "资源分享平台",
+    "fivem资源",
+    "游戏资源平台"
+  ],
+  "negativeKeywords": [
+    "server health",
+    "item grant",
+    "give item",
+    "player management",
+    "txadmin",
+    "服务器监控",
+    "玩家管理",
+    "物品发放",
+    "封禁"
+  ],
+  "primaryGoals": [
+    "Help visitors discover trusted community resources",
+    "Let creators submit resource packages with images and metadata",
+    "Give moderators an approval queue, reports, and audit history"
+  ],
+  "conversionActions": [
+    "Browse resources",
+    "Upload a resource",
+    "Review submissions"
+  ],
+  "modulePacks": [
+    "community",
+    "social"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "community-resource-marketplace-operations",
+  "audience": "tob",
+  "app": {
+    "id": "community-resource-marketplace-operations",
+    "name": "Community Resource Marketplace Operations",
+    "subtitle": "Community resource discovery, creator uploads, moderation, and download analytics",
+    "locale": "en-US",
+    "layout": "sidebar-left",
+    "theme": "default",
+    "primaryColor": "#16a34a",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email",
+        "discord",
+        "github"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "User",
+        "label": "User",
+        "fields": [
+          {
+            "name": "name",
+            "label": "Name",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "email",
+            "label": "Email",
+            "type": "email"
+          },
+          {
+            "name": "discordUsername",
+            "label": "Discord Username",
+            "type": "text"
+          },
+          {
+            "name": "avatarUrl",
+            "label": "Avatar",
+            "type": "image"
+          },
+          {
+            "name": "bio",
+            "label": "Bio",
+            "type": "richText"
+          },
+          {
+            "name": "role",
+            "label": "Role",
+            "type": "select",
+            "options": [
+              "Member",
+              "Creator",
+              "Moderator",
+              "Admin"
+            ]
+          },
+          {
+            "name": "status",
+            "label": "Status",
+            "type": "status",
+            "options": [
+              {
+                "value": "Active",
+                "label": "Active",
+                "color": "#16a34a",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Under Review",
+                "label": "Under Review",
+                "color": "#f59e0b",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Banned",
+                "label": "Banned",
+                "color": "#dc2626",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Active",
+                "to": "Under Review",
+                "label": "Start account review"
+              },
+              {
+                "from": "Active",
+                "to": "Banned",
+                "label": "Ban user",
+                "requireFields": [
+                  "banReason"
+                ],
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Under Review",
+                "to": "Banned",
+                "label": "Ban user",
+                "requireFields": [
+                  "banReason"
+                ],
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Under Review",
+                "to": "Active",
+                "label": "Restore account"
+              },
+              {
+                "from": "Banned",
+                "to": "Active",
+                "label": "Restore account"
+              }
+            ]
+          },
+          {
+            "name": "banReason",
+            "label": "Ban Reason",
+            "type": "text"
+          },
+          {
+            "name": "resourceCount",
+            "label": "Resources",
+            "type": "number"
+          },
+          {
+            "name": "downloadCount",
+            "label": "Downloads",
+            "type": "number"
+          },
+          {
+            "name": "lastSignedIn",
+            "label": "Last Signed In",
+            "type": "date"
+          },
+          {
+            "name": "createdTime",
+            "label": "Joined",
+            "type": "createdTime"
+          },
+          {
+            "name": "authUserId",
+            "label": "Authenticated User ID",
+            "type": "text",
+            "semanticRole": "auth_user_id",
+            "readOnly": true
+          }
+        ],
+        "primaryField": "name",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_User_approval_policy",
+            "label": "User approval policy",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_User_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "Category",
+        "label": "Category",
+        "fields": [
+          {
+            "name": "name",
+            "label": "Name",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "slug",
+            "label": "Slug",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "description",
+            "label": "Description",
+            "type": "richText"
+          },
+          {
+            "name": "icon",
+            "label": "Icon",
+            "type": "text"
+          },
+          {
+            "name": "color",
+            "label": "Color",
+            "type": "text"
+          },
+          {
+            "name": "sortOrder",
+            "label": "Sort Order",
+            "type": "number"
+          },
+          {
+            "name": "status",
+            "label": "Status",
+            "type": "status",
+            "options": [
+              {
+                "value": "Visible",
+                "label": "Visible",
+                "color": "#16a34a",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Hidden",
+                "label": "Hidden",
+                "color": "#64748b",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Visible",
+                "to": "Hidden",
+                "label": "Cancel",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "createdTime",
+            "label": "Created",
+            "type": "createdTime"
+          }
+        ],
+        "primaryField": "name",
+        "stateField": "status"
+      },
+      {
+        "name": "Resource",
+        "label": "Resource",
+        "fields": [
+          {
+            "name": "title",
+            "label": "Title",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "slug",
+            "label": "Slug",
+            "type": "text"
+          },
+          {
+            "name": "category",
+            "label": "Category",
+            "type": "relation",
+            "required": true,
+            "relationEntity": "Category"
+          },
+          {
+            "name": "author",
+            "label": "Author",
+            "type": "user",
+            "required": true
+          },
+          {
+            "name": "summary",
+            "label": "Summary",
+            "type": "text"
+          },
+          {
+            "name": "description",
+            "label": "Description",
+            "type": "richText",
+            "required": true
+          },
+          {
+            "name": "thumbnail",
+            "label": "Thumbnail",
+            "type": "image"
+          },
+          {
+            "name": "packageFile",
+            "label": "Package File",
+            "type": "file"
+          },
+          {
+            "name": "downloadUrl",
+            "label": "Download URL",
+            "type": "url"
+          },
+          {
+            "name": "version",
+            "label": "Version",
+            "type": "text"
+          },
+          {
+            "name": "tags",
+            "label": "Tags",
+            "type": "multiSelect",
+            "options": [
+              "Script",
+              "Map",
+              "Vehicle",
+              "UI",
+              "Free",
+              "Open Source",
+              "Premium Quality"
+            ]
+          },
+          {
+            "name": "status",
+            "label": "Status",
+            "type": "status",
+            "options": [
+              {
+                "value": "Draft",
+                "label": "Draft",
+                "color": "#64748b",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Pending Review",
+                "label": "Pending Review",
+                "color": "#f59e0b",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Approved",
+                "label": "Approved",
+                "color": "#16a34a",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Rejected",
+                "label": "Rejected",
+                "color": "#dc2626",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              },
+              {
+                "value": "Archived",
+                "label": "Archived",
+                "color": "#475569",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Draft",
+                "to": "Pending Review",
+                "label": "Submit for review",
+                "requireFields": [
+                  "description",
+                  "category"
+                ]
+              },
+              {
+                "from": "Pending Review",
+                "to": "Approved",
+                "label": "Approve resource",
+                "sideEffects": {
+                  "publishedAt": "$now"
+                },
+                "postFunctions": [
+                  {
+                    "type": "set_field",
+                    "config": {
+                      "field": "publishedAt",
+                      "value": "$now"
+                    }
+                  }
+                ],
+                "terminalType": "completed"
+              },
+              {
+                "from": "Pending Review",
+                "to": "Rejected",
+                "label": "Reject resource",
+                "requireFields": [
+                  "reviewNote"
+                ],
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Approved",
+                "to": "Pending Review",
+                "label": "Reopen review"
+              },
+              {
+                "from": "Rejected",
+                "to": "Pending Review",
+                "label": "Reopen review"
+              },
+              {
+                "from": "Draft",
+                "to": "Archived",
+                "label": "Archive resource",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Pending Review",
+                "to": "Archived",
+                "label": "Archive resource",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Approved",
+                "to": "Archived",
+                "label": "Archive resource",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Rejected",
+                "to": "Draft",
+                "label": "Reopen to Draft"
+              }
+            ]
+          },
+          {
+            "name": "reviewNote",
+            "label": "Review Note",
+            "type": "text"
+          },
+          {
+            "name": "featured",
+            "label": "Featured",
+            "type": "boolean"
+          },
+          {
+            "name": "viewCount",
+            "label": "Views",
+            "type": "number"
+          },
+          {
+            "name": "downloadCount",
+            "label": "Downloads",
+            "type": "number"
+          },
+          {
+            "name": "rating",
+            "label": "Rating",
+            "type": "rating"
+          },
+          {
+            "name": "submittedAt",
+            "label": "Submitted At",
+            "type": "date"
+          },
+          {
+            "name": "publishedAt",
+            "label": "Published At",
+            "type": "date"
+          },
+          {
+            "name": "createdTime",
+            "label": "Created",
+            "type": "createdTime"
+          }
+        ],
+        "primaryField": "title",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit-review",
+            "label": "Submit for review",
+            "type": "update_status",
+            "showWhen": {
+              "field": "status",
+              "values": [
+                "Draft"
+              ]
+            },
+            "statusField": "status",
+            "statusValue": "Pending Review"
+          },
+          {
+            "id": "approve-resource",
+            "label": "Approve resource",
+            "type": "update_status",
+            "showWhen": {
+              "field": "status",
+              "values": [
+                "Pending Review"
+              ]
+            },
+            "statusField": "status",
+            "statusValue": "Approved"
+          },
+          {
+            "id": "reject-resource",
+            "label": "Reject resource",
+            "type": "update_status",
+            "showWhen": {
+              "field": "status",
+              "values": [
+                "Pending Review"
+              ]
+            },
+            "statusField": "status",
+            "statusValue": "Rejected"
+          },
+          {
+            "id": "submit_Resource_approval_policy",
+            "label": "Resource approval policy",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_Resource_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "ResourceImage",
+        "label": "Resource Image",
+        "fields": [
+          {
+            "name": "resource",
+            "label": "Resource",
+            "type": "relation",
+            "required": true,
+            "relationEntity": "Resource"
+          },
+          {
+            "name": "image",
+            "label": "Image",
+            "type": "image",
+            "required": true
+          },
+          {
+            "name": "caption",
+            "label": "Caption",
+            "type": "text"
+          },
+          {
+            "name": "sortOrder",
+            "label": "Sort Order",
+            "type": "number"
+          },
+          {
+            "name": "createdTime",
+            "label": "Uploaded",
+            "type": "createdTime"
+          }
+        ],
+        "primaryField": "caption"
+      },
+      {
+        "name": "DownloadEvent",
+        "label": "Download Event",
+        "fields": [
+          {
+            "name": "resource",
+            "label": "Resource",
+            "type": "relation",
+            "required": true,
+            "relationEntity": "Resource"
+          },
+          {
+            "name": "user",
+            "label": "User",
+            "type": "user"
+          },
+          {
+            "name": "source",
+            "label": "Source",
+            "type": "select",
+            "options": [
+              "Directory",
+              "Detail Page",
+              "Featured",
+              "Profile"
+            ]
+          },
+          {
+            "name": "downloadedAt",
+            "label": "Downloaded At",
+            "type": "date"
+          },
+          {
+            "name": "clientHash",
+            "label": "Client Hash",
+            "type": "text"
+          }
+        ],
+        "primaryField": "resource"
+      },
+      {
+        "name": "ResourceReport",
+        "label": "Resource Report",
+        "fields": [
+          {
+            "name": "resource",
+            "label": "Resource",
+            "type": "relation",
+            "required": true,
+            "relationEntity": "Resource"
+          },
+          {
+            "name": "reporter",
+            "label": "Reporter",
+            "type": "user"
+          },
+          {
+            "name": "reason",
+            "label": "Reason",
+            "type": "select",
+            "options": [
+              "Broken Download",
+              "Malware Concern",
+              "Stolen Work",
+              "Wrong Category",
+              "Other"
+            ]
+          },
+          {
+            "name": "detail",
+            "label": "Detail",
+            "type": "richText"
+          },
+          {
+            "name": "status",
+            "label": "Status",
+            "type": "status",
+            "options": [
+              {
+                "value": "Open",
+                "label": "Open",
+                "color": "#2563eb",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Investigating",
+                "label": "Investigating",
+                "color": "#f59e0b",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Resolved",
+                "label": "Resolved",
+                "color": "#16a34a",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Dismissed",
+                "label": "Dismissed",
+                "color": "#64748b",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Open",
+                "to": "Investigating",
+                "label": "Start investigation",
+                "requireFields": [
+                  "assignedTo"
+                ]
+              },
+              {
+                "from": "Investigating",
+                "to": "Resolved",
+                "label": "Resolve report",
+                "sideEffects": {
+                  "resolvedAt": "$now"
+                },
+                "postFunctions": [
+                  {
+                    "type": "set_field",
+                    "config": {
+                      "field": "resolvedAt",
+                      "value": "$now"
+                    }
+                  }
+                ],
+                "terminalType": "completed"
+              },
+              {
+                "from": "Open",
+                "to": "Dismissed",
+                "label": "Dismiss report",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Investigating",
+                "to": "Dismissed",
+                "label": "Dismiss report",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "assignedTo",
+            "label": "Assigned To",
+            "type": "user"
+          },
+          {
+            "name": "createdAt",
+            "label": "Created At",
+            "type": "date"
+          },
+          {
+            "name": "resolvedAt",
+            "label": "Resolved At",
+            "type": "date"
+          }
+        ],
+        "primaryField": "reason",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_ResourceReport_approval_policy",
+            "label": "Resource Report approval policy",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_ResourceReport_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "AuditLog",
+        "label": "Audit Log",
+        "fields": [
+          {
+            "name": "message",
+            "label": "Message",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "level",
+            "label": "Level",
+            "type": "select",
+            "options": [
+              "info",
+              "warn",
+              "error"
+            ]
+          },
+          {
+            "name": "actor",
+            "label": "Actor",
+            "type": "user"
+          },
+          {
+            "name": "resource",
+            "label": "Resource",
+            "type": "text"
+          },
+          {
+            "name": "source",
+            "label": "Source",
+            "type": "select",
+            "options": [
+              "auth",
+              "resource",
+              "moderation",
+              "upload",
+              "download"
+            ]
+          },
+          {
+            "name": "detail",
+            "label": "Detail",
+            "type": "richText"
+          },
+          {
+            "name": "createdAt",
+            "label": "Created At",
+            "type": "date"
+          }
+        ],
+        "primaryField": "message"
+      }
+    ],
+    "relationships": [
+      {
+        "sourceEntity": "Resource",
+        "sourceField": "category",
+        "targetEntity": "Category",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "ResourceImage",
+        "sourceField": "resource",
+        "targetEntity": "Resource",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "DownloadEvent",
+        "sourceField": "resource",
+        "targetEntity": "Resource",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "ResourceReport",
+        "sourceField": "resource",
+        "targetEntity": "Resource",
+        "type": "relation"
+      }
+    ],
+    "actions": [
+      {
+        "entity": "User",
+        "id": "submit_User_approval_policy",
+        "label": "User approval policy",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_User_approval_policy"
+      },
+      {
+        "entity": "Resource",
+        "id": "submit-review",
+        "label": "Submit for review",
+        "type": "update_status",
+        "showWhen": {
+          "field": "status",
+          "values": [
+            "Draft"
+          ]
+        },
+        "statusField": "status",
+        "statusValue": "Pending Review"
+      },
+      {
+        "entity": "Resource",
+        "id": "approve-resource",
+        "label": "Approve resource",
+        "type": "update_status",
+        "showWhen": {
+          "field": "status",
+          "values": [
+            "Pending Review"
+          ]
+        },
+        "statusField": "status",
+        "statusValue": "Approved"
+      },
+      {
+        "entity": "Resource",
+        "id": "reject-resource",
+        "label": "Reject resource",
+        "type": "update_status",
+        "showWhen": {
+          "field": "status",
+          "values": [
+            "Pending Review"
+          ]
+        },
+        "statusField": "status",
+        "statusValue": "Rejected"
+      },
+      {
+        "entity": "Resource",
+        "id": "submit_Resource_approval_policy",
+        "label": "Resource approval policy",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_Resource_approval_policy"
+      },
+      {
+        "entity": "ResourceReport",
+        "id": "submit_ResourceReport_approval_policy",
+        "label": "Resource Report approval policy",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_ResourceReport_approval_policy"
+      }
+    ],
+    "queries": [],
+    "roles": {
+      "defaultRole": "operator",
+      "roles": {
+        "admin": {
+          "label": "Administrator",
+          "access": "*"
+        },
+        "manager": {
+          "label": "Manager",
+          "entities": {
+            "User": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "Category": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "Resource": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ResourceImage": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "DownloadEvent": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ResourceReport": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "operator": {
+          "label": "Operator",
+          "entities": {
+            "User": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "Category": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "Resource": {
+              "read": "record.author == user.id",
+              "create": true,
+              "update": "record.author == user.id",
+              "delete": false
+            },
+            "ResourceImage": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "DownloadEvent": {
+              "read": "record.user == user.id",
+              "create": true,
+              "update": "record.user == user.id",
+              "delete": false
+            },
+            "ResourceReport": {
+              "read": "record.reporter == user.id",
+              "create": true,
+              "update": "record.reporter == user.id",
+              "delete": false
+            },
+            "AuditLog": {
+              "read": "record.actor == user.id",
+              "create": true,
+              "update": "record.actor == user.id",
+              "delete": false
+            }
+          }
+        },
+        "auditor": {
+          "label": "Auditor",
+          "entities": {
+            "User": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "Category": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "Resource": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "ResourceImage": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "DownloadEvent": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "ResourceReport": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "super_admin": {
+          "label": "Super Administrator",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "Resource_owner_scope": {
+          "type": "sharing",
+          "entity": "Resource",
+          "roles": [
+            "operator"
+          ],
+          "actions": [
+            "read",
+            "update"
+          ],
+          "condition": "record.author == user.id"
+        },
+        "DownloadEvent_owner_scope": {
+          "type": "sharing",
+          "entity": "DownloadEvent",
+          "roles": [
+            "operator"
+          ],
+          "actions": [
+            "read",
+            "update"
+          ],
+          "condition": "record.user == user.id"
+        },
+        "ResourceReport_owner_scope": {
+          "type": "sharing",
+          "entity": "ResourceReport",
+          "roles": [
+            "operator"
+          ],
+          "actions": [
+            "read",
+            "update"
+          ],
+          "condition": "record.reporter == user.id"
+        },
+        "AuditLog_owner_scope": {
+          "type": "sharing",
+          "entity": "AuditLog",
+          "roles": [
+            "operator"
+          ],
+          "actions": [
+            "read",
+            "update"
+          ],
+          "condition": "record.actor == user.id"
+        }
+      },
+      "assignment": {
+        "Resource_assign_current_user": {
+          "type": "assignment",
+          "label": "Resource owner assignment",
+          "entity": "Resource",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "author": "$user.id"
+            }
+          }
+        },
+        "DownloadEvent_assign_current_user": {
+          "type": "assignment",
+          "label": "Download Event owner assignment",
+          "entity": "DownloadEvent",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "user": "$user.id"
+            }
+          }
+        },
+        "ResourceReport_assign_current_user": {
+          "type": "assignment",
+          "label": "Resource Report owner assignment",
+          "entity": "ResourceReport",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "reporter": "$user.id"
+            }
+          }
+        },
+        "AuditLog_assign_current_user": {
+          "type": "assignment",
+          "label": "Audit Log owner assignment",
+          "entity": "AuditLog",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "actor": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {
+        "admin-dashboard_admin_visibility": {
+          "type": "visibility",
+          "label": "Admin Dashboard visibility",
+          "roles": [
+            "admin"
+          ],
+          "condition": "user.role == \"admin\"",
+          "effect": {
+            "view": "admin-dashboard",
+            "visible": true
+          }
+        },
+        "audit-log_admin_visibility": {
+          "type": "visibility",
+          "label": "Audit Log visibility",
+          "roles": [
+            "admin"
+          ],
+          "condition": "user.role == \"admin\"",
+          "effect": {
+            "view": "audit-log",
+            "visible": true
+          }
+        }
+      },
+      "approval": {
+        "User_approval_policy": {
+          "type": "approval",
+          "label": "User approval policy",
+          "entity": "User",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "triggerStates": [
+              "Under Review"
+            ]
+          }
+        },
+        "Resource_approval_policy": {
+          "type": "approval",
+          "label": "Resource approval policy",
+          "entity": "Resource",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "triggerStates": [
+              "Pending Review"
+            ],
+            "approvedState": "Approved"
+          }
+        },
+        "ResourceReport_approval_policy": {
+          "type": "approval",
+          "label": "Resource Report approval policy",
+          "entity": "ResourceReport",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status"
+          }
+        }
+      },
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_Resource_assign_current_user",
+        "label": "Resource owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "Resource",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "author": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_DownloadEvent_assign_current_user",
+        "label": "Download Event owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "DownloadEvent",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "user": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_ResourceReport_assign_current_user",
+        "label": "Resource Report owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "ResourceReport",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "reporter": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_AuditLog_assign_current_user",
+        "label": "Audit Log owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "AuditLog",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "actor": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_User_approval_policy",
+        "label": "User approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "User",
+          "actionId": "submit_User_approval_policy",
+          "label": "User approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_User_approval_policy",
+            "policyId": "policy_User_approval_policy",
+            "requiredApprovals": 1
+          }
+        ]
+      },
+      {
+        "id": "rule_Resource_approval_policy",
+        "label": "Resource approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "Resource",
+          "actionId": "submit_Resource_approval_policy",
+          "label": "Resource approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_Resource_approval_policy",
+            "policyId": "policy_Resource_approval_policy",
+            "requiredApprovals": 1
+          },
+          {
+            "id": "mark_approved",
+            "type": "set_state",
+            "field": "status",
+            "to": "Approved"
+          }
+        ]
+      },
+      {
+        "id": "rule_ResourceReport_approval_policy",
+        "label": "Resource Report approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "ResourceReport",
+          "actionId": "submit_ResourceReport_approval_policy",
+          "label": "Resource Report approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_ResourceReport_approval_policy",
+            "policyId": "policy_ResourceReport_approval_policy",
+            "requiredApprovals": 1
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "moderation-board",
+        "type": "KanbanBoard",
+        "title": "Resource Review Queue",
+        "authRequired": true,
+        "entity": "Resource",
+        "actions": [
+          "review",
+          "approve",
+          "update"
+        ],
+        "stateField": "status",
+        "states": [
+          "Draft",
+          "Pending Review",
+          "Approved",
+          "Rejected",
+          "Archived"
+        ],
+        "cardFields": [
+          "category",
+          "author",
+          "submittedAt",
+          "downloadCount"
+        ]
+      },
+      {
+        "id": "report-board",
+        "type": "KanbanBoard",
+        "title": "Report Queue",
+        "authRequired": true,
+        "entity": "ResourceReport",
+        "actions": [
+          "review",
+          "update"
+        ],
+        "stateField": "status",
+        "states": [
+          "Open",
+          "Investigating",
+          "Resolved",
+          "Dismissed"
+        ],
+        "cardFields": [
+          "resource",
+          "reason",
+          "reporter",
+          "assignedTo"
+        ]
+      },
+      {
+        "id": "admin-dashboard",
+        "type": "CompositeView",
+        "title": "Admin Dashboard",
+        "authRequired": true,
+        "children": [
+          {
+            "inline": {
+              "id": "admin-kpi",
+              "type": "StatsGridView",
+              "title": "Operations KPI",
+              "entity": "Resource",
+              "columns": 4,
+              "stats": [
+                {
+                  "label": "Resources",
+                  "aggregation": "count",
+                  "icon": "package"
+                },
+                {
+                  "label": "Downloads",
+                  "field": "downloadCount",
+                  "aggregation": "sum",
+                  "format": "number",
+                  "icon": "chart"
+                },
+                {
+                  "label": "Users",
+                  "entity": "User",
+                  "aggregation": "count",
+                  "icon": "users"
+                },
+                {
+                  "label": "Reports",
+                  "entity": "ResourceReport",
+                  "aggregation": "count",
+                  "icon": "clock"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "admin-tabs",
+              "type": "TabContainerView",
+              "title": "Moderation Workspace",
+              "tabs": [
+                {
+                  "label": "Resources",
+                  "icon": "package",
+                  "inline": {
+                    "id": "admin-resources",
+                    "type": "EntityList",
+                    "title": "All Resources",
+                    "entity": "Resource",
+                    "columns": [
+                      "title",
+                      "category",
+                      "author",
+                      "status",
+                      "featured",
+                      "downloadCount",
+                      "submittedAt"
+                    ],
+                    "filters": [
+                      "status",
+                      "category"
+                    ],
+                    "actions": [
+                      "review",
+                      "approve",
+                      "delete",
+                      "export"
+                    ]
+                  }
+                },
+                {
+                  "label": "Users",
+                  "icon": "users",
+                  "inline": {
+                    "id": "admin-users",
+                    "type": "EntityList",
+                    "title": "Users",
+                    "entity": "User",
+                    "columns": [
+                      "name",
+                      "email",
+                      "discordUsername",
+                      "role",
+                      "status",
+                      "resourceCount",
+                      "downloadCount"
+                    ],
+                    "filters": [
+                      "role",
+                      "status"
+                    ],
+                    "actions": [
+                      "update",
+                      "delete",
+                      "export"
+                    ]
+                  }
+                },
+                {
+                  "label": "Reports",
+                  "icon": "shield",
+                  "inline": {
+                    "id": "admin-reports",
+                    "type": "EntityList",
+                    "title": "Reports",
+                    "entity": "ResourceReport",
+                    "columns": [
+                      "resource",
+                      "reason",
+                      "status",
+                      "reporter",
+                      "assignedTo",
+                      "createdAt"
+                    ],
+                    "filters": [
+                      "status",
+                      "reason"
+                    ],
+                    "actions": [
+                      "review",
+                      "update",
+                      "export"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "download-log",
+        "type": "EntityList",
+        "title": "Download Log",
+        "authRequired": true,
+        "entity": "DownloadEvent",
+        "columns": [
+          "resource",
+          "user",
+          "source",
+          "downloadedAt"
+        ],
+        "filters": [
+          "source"
+        ],
+        "actions": [
+          "export"
+        ]
+      },
+      {
+        "id": "marketplace-analytics",
+        "type": "ChartView",
+        "title": "Marketplace Analytics",
+        "authRequired": true,
+        "charts": [
+          {
+            "id": "downloads-by-category",
+            "chartType": "bar",
+            "title": "Downloads by Category",
+            "entity": "Resource",
+            "xField": "category",
+            "yField": "downloadCount",
+            "aggregate": "sum"
+          },
+          {
+            "id": "resource-status",
+            "chartType": "donut",
+            "title": "Resource Status",
+            "entity": "Resource",
+            "xField": "status",
+            "aggregate": "count"
+          },
+          {
+            "id": "report-reasons",
+            "chartType": "ranking",
+            "title": "Report Reasons",
+            "entity": "ResourceReport",
+            "xField": "reason",
+            "aggregate": "count"
+          }
+        ]
+      },
+      {
+        "id": "audit-log",
+        "type": "LogView",
+        "title": "Audit Log",
+        "authRequired": true,
+        "entity": "AuditLog",
+        "timestampField": "createdAt",
+        "messageField": "message",
+        "levelField": "level",
+        "sourceField": "source",
+        "userField": "actor"
+      },
+      {
+        "id": "user-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "User Management",
+        "entity": "User",
+        "columns": [
+          "name",
+          "email",
+          "discordUsername",
+          "avatarUrl",
+          "bio",
+          "role"
+        ],
+        "search": [
+          "name",
+          "email",
+          "discordUsername",
+          "banReason"
+        ],
+        "filters": [
+          "role",
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "category-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "Category Management",
+        "entity": "Category",
+        "columns": [
+          "name",
+          "slug",
+          "description",
+          "icon",
+          "color",
+          "sortOrder"
+        ],
+        "search": [
+          "name",
+          "slug",
+          "icon",
+          "color"
+        ],
+        "filters": [
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "resource-image-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "Resource Image Management",
+        "entity": "ResourceImage",
+        "columns": [
+          "caption",
+          "resource",
+          "image",
+          "sortOrder",
+          "createdTime"
+        ],
+        "search": [
+          "caption"
+        ],
+        "filters": [],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "download-event-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "Download Event Management",
+        "entity": "DownloadEvent",
+        "columns": [
+          "resource",
+          "user",
+          "source",
+          "downloadedAt",
+          "clientHash"
+        ],
+        "search": [
+          "clientHash"
+        ],
+        "filters": [
+          "source"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "Resource Review Queue",
+        "view": "moderation-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator"
+        ]
+      },
+      {
+        "label": "Report Queue",
+        "view": "report-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator"
+        ]
+      },
+      {
+        "label": "Admin Dashboard",
+        "view": "admin-dashboard",
+        "roles": [
+          "admin",
+          "manager",
+          "operator"
+        ]
+      },
+      {
+        "label": "Download Log",
+        "view": "download-log",
+        "roles": [
+          "admin",
+          "manager",
+          "operator"
+        ]
+      },
+      {
+        "label": "Marketplace Analytics",
+        "view": "marketplace-analytics",
+        "roles": [
+          "admin",
+          "manager",
+          "operator"
+        ]
+      },
+      {
+        "label": "Audit Log",
+        "view": "audit-log",
+        "roles": [
+          "admin",
+          "manager",
+          "operator"
+        ]
+      },
+      {
+        "label": "User Management",
+        "view": "user-management",
+        "roles": [
+          "admin",
+          "manager",
+          "operator"
+        ]
+      },
+      {
+        "label": "Category Management",
+        "view": "category-management",
+        "roles": [
+          "admin",
+          "manager",
+          "operator"
+        ]
+      },
+      {
+        "label": "Resource Image Management",
+        "view": "resource-image-management",
+        "roles": [
+          "admin",
+          "manager",
+          "operator"
+        ]
+      }
+    ]
+  }
+}

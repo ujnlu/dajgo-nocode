@@ -1,0 +1,2163 @@
+{
+  "name": "自来水管网运维",
+  "description": "面向自来水公司、供水所和市政管网团队的管网资产、阀门分区、DMA 分区计量、漏损告警、抢修工单和水质巡检工作台",
+  "category": "custom",
+  "archetype": "tob-dashboard",
+  "requiredKeywords": [
+    "自来水",
+    "供水",
+    "管网",
+    "阀门",
+    "分区计量",
+    "漏损",
+    "抢修",
+    "water utility",
+    "water network",
+    "valve",
+    "leakage",
+    "DMA"
+  ],
+  "keywords": [
+    "水表",
+    "压力",
+    "流量",
+    "管段",
+    "DMA",
+    "dma",
+    "泵站",
+    "水质",
+    "夜间最小流量",
+    "meter",
+    "pressure",
+    "flow",
+    "pipe",
+    "repair order",
+    "district metering"
+  ],
+  "prioritySignals": [
+    "自来水管网",
+    "分区计量",
+    "漏损抢修",
+    "阀门巡检",
+    "water utility network",
+    "dma leakage"
+  ],
+  "negativeKeywords": [
+    "水族馆",
+    "公园绿道",
+    "港口",
+    "农业巡检",
+    "气象站"
+  ],
+  "primaryGoals": [
+    "manage pipe segments, valves, DMA zones, meters, leakage alerts, and repair orders",
+    "monitor pressure readings, water quality checks, pump stations, and audit logs"
+  ],
+  "conversionActions": [
+    "open repair order",
+    "review leakage alert",
+    "isolate valve zone"
+  ],
+  "modulePacks": [
+    "proof",
+    "booking"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "water-utility-network",
+  "audience": "tob",
+  "app": {
+    "id": "water_utility_network",
+    "name": "自来水管网运维",
+    "layout": "sidebar-left",
+    "theme": "minimal",
+    "primaryColor": "#0891b2",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "NetworkZone",
+        "label": "分区",
+        "fields": [
+          {
+            "name": "name",
+            "label": "分区名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "zoneCode",
+            "label": "分区编码",
+            "type": "text"
+          },
+          {
+            "name": "zoneType",
+            "label": "分区类型",
+            "type": "select",
+            "options": [
+              "DMA 独立计量区",
+              "压力分区",
+              "供水片区",
+              "应急分区"
+            ]
+          },
+          {
+            "name": "latitude",
+            "label": "纬度",
+            "type": "number"
+          },
+          {
+            "name": "longitude",
+            "label": "经度",
+            "type": "number"
+          },
+          {
+            "name": "tenant",
+            "label": "供水单位",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "name"
+      },
+      {
+        "name": "PipeSegment",
+        "label": "管段",
+        "fields": [
+          {
+            "name": "segmentNo",
+            "label": "管段号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "zone",
+            "label": "分区",
+            "type": "relation",
+            "relationEntity": "NetworkZone"
+          },
+          {
+            "name": "material",
+            "label": "材质",
+            "type": "select",
+            "options": [
+              "球墨铸铁",
+              "PVC",
+              "钢管",
+              "PE",
+              "混凝土"
+            ]
+          },
+          {
+            "name": "diameterMm",
+            "label": "管径",
+            "type": "number"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              "正常",
+              "重点监测",
+              "已隔离",
+              "抢修中"
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "供水单位",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "segmentNo",
+        "stateField": "status"
+      },
+      {
+        "name": "ValveAsset",
+        "label": "阀门",
+        "fields": [
+          {
+            "name": "valveNo",
+            "label": "阀门号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "zone",
+            "label": "分区",
+            "type": "relation",
+            "relationEntity": "NetworkZone"
+          },
+          {
+            "name": "valveType",
+            "label": "阀门类型",
+            "type": "select",
+            "options": [
+              "闸阀",
+              "蝶阀",
+              "减压阀",
+              "排气阀"
+            ]
+          },
+          {
+            "name": "lastInspectionDate",
+            "label": "上次巡检",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              "开启",
+              "关闭",
+              "故障",
+              "维护中"
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "供水单位",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "valveNo",
+        "stateField": "status"
+      },
+      {
+        "name": "MeterReading",
+        "label": "分区计量",
+        "fields": [
+          {
+            "name": "readingNo",
+            "label": "读数号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "zone",
+            "label": "分区",
+            "type": "relation",
+            "relationEntity": "NetworkZone"
+          },
+          {
+            "name": "readingDate",
+            "label": "读数日期",
+            "type": "date"
+          },
+          {
+            "name": "flowM3",
+            "label": "流量",
+            "type": "number"
+          },
+          {
+            "name": "pressureBar",
+            "label": "压力",
+            "type": "number"
+          },
+          {
+            "name": "nightMinFlow",
+            "label": "夜间最小流量",
+            "type": "number"
+          },
+          {
+            "name": "tenant",
+            "label": "供水单位",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "readingNo"
+      },
+      {
+        "name": "LeakageAlert",
+        "label": "漏损告警",
+        "fields": [
+          {
+            "name": "alertNo",
+            "label": "告警号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "zone",
+            "label": "分区",
+            "type": "relation",
+            "relationEntity": "NetworkZone"
+          },
+          {
+            "name": "severity",
+            "label": "严重度",
+            "type": "status",
+            "options": [
+              "低",
+              "中",
+              "高",
+              "紧急"
+            ]
+          },
+          {
+            "name": "estimatedLossM3",
+            "label": "估算漏量",
+            "type": "number"
+          },
+          {
+            "name": "latitude",
+            "label": "漏损纬度",
+            "type": "number"
+          },
+          {
+            "name": "longitude",
+            "label": "漏损经度",
+            "type": "number"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Open",
+                "label": "待核查",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Investigating",
+                "label": "核查中",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Repair order opened",
+                "label": "已生成抢修单",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Resolved",
+                "label": "已解决",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "False positive",
+                "label": "误报",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Open",
+                "to": "Investigating",
+                "label": "开始核查"
+              },
+              {
+                "from": "Investigating",
+                "to": "Repair order opened",
+                "label": "生成抢修工单"
+              },
+              {
+                "from": "Repair order opened",
+                "to": "Resolved",
+                "label": "确认修复",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Open",
+                "to": "False positive",
+                "label": "标记误报",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Investigating",
+                "to": "False positive",
+                "label": "标记误报",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Repair order opened",
+                "to": "False positive",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "供水单位",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "alertNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_LeakageAlert_approval_policy",
+            "label": "漏损告警审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_LeakageAlert_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "RepairOrder",
+        "label": "抢修工单",
+        "fields": [
+          {
+            "name": "orderNo",
+            "label": "工单号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "alert",
+            "label": "漏损告警",
+            "type": "relation",
+            "relationEntity": "LeakageAlert"
+          },
+          {
+            "name": "pipeSegment",
+            "label": "管段",
+            "type": "relation",
+            "relationEntity": "PipeSegment"
+          },
+          {
+            "name": "crew",
+            "label": "抢修队",
+            "type": "text"
+          },
+          {
+            "name": "dueDate",
+            "label": "截止日期",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Queued",
+                "label": "待派发",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Dispatched",
+                "label": "已派发",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Repairing",
+                "label": "抢修中",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Verified",
+                "label": "已验收",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Deferred",
+                "label": "已延期",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Queued",
+                "to": "Dispatched",
+                "label": "派发抢修"
+              },
+              {
+                "from": "Dispatched",
+                "to": "Repairing",
+                "label": "开始抢修"
+              },
+              {
+                "from": "Repairing",
+                "to": "Verified",
+                "label": "修复验收",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Queued",
+                "to": "Deferred",
+                "label": "延期处理",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Dispatched",
+                "to": "Deferred",
+                "label": "延期处理",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Repairing",
+                "to": "Deferred",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "供水单位",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "orderNo",
+        "stateField": "status"
+      },
+      {
+        "name": "WaterQualityCheck",
+        "label": "水质巡检",
+        "fields": [
+          {
+            "name": "checkNo",
+            "label": "巡检号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "zone",
+            "label": "分区",
+            "type": "relation",
+            "relationEntity": "NetworkZone"
+          },
+          {
+            "name": "pumpStation",
+            "label": "关联泵站",
+            "type": "relation",
+            "relationEntity": "PumpStation"
+          },
+          {
+            "name": "checkDate",
+            "label": "巡检日期",
+            "type": "date"
+          },
+          {
+            "name": "chlorine",
+            "label": "余氯",
+            "type": "number"
+          },
+          {
+            "name": "turbidity",
+            "label": "浊度",
+            "type": "number"
+          },
+          {
+            "name": "riskLevel",
+            "label": "风险",
+            "type": "status",
+            "options": [
+              "低风险",
+              "重点关注",
+              "高风险"
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "供水单位",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "checkNo",
+        "stateField": "riskLevel"
+      },
+      {
+        "name": "PumpStation",
+        "label": "泵站",
+        "fields": [
+          {
+            "name": "name",
+            "label": "泵站名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "zone",
+            "label": "分区",
+            "type": "relation",
+            "relationEntity": "NetworkZone"
+          },
+          {
+            "name": "capacityM3h",
+            "label": "能力",
+            "type": "number"
+          },
+          {
+            "name": "photo",
+            "label": "泵站影像",
+            "type": "image"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              "运行中",
+              "备用",
+              "故障",
+              "维护中"
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "供水单位",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "name",
+        "stateField": "status"
+      },
+      {
+        "name": "AuditLog",
+        "label": "审计日志",
+        "fields": [
+          {
+            "name": "message",
+            "label": "事件",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "level",
+            "label": "级别",
+            "type": "status",
+            "options": [
+              {
+                "value": "info",
+                "label": "信息",
+                "color": "blue",
+                "category": "active"
+              },
+              {
+                "value": "warn",
+                "label": "提醒",
+                "color": "yellow",
+                "category": "open"
+              },
+              {
+                "value": "error",
+                "label": "异常",
+                "color": "red",
+                "category": "cancelled"
+              }
+            ]
+          },
+          {
+            "name": "actor",
+            "label": "操作者",
+            "type": "user"
+          },
+          {
+            "name": "source",
+            "label": "来源",
+            "type": "select",
+            "options": [
+              "分区",
+              "计量",
+              "漏损",
+              "抢修",
+              "水质"
+            ]
+          },
+          {
+            "name": "detail",
+            "label": "详情",
+            "type": "richText"
+          },
+          {
+            "name": "tenant",
+            "label": "供水单位",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "createdAt",
+            "label": "发生时间",
+            "type": "createdTime"
+          }
+        ],
+        "primaryField": "message",
+        "stateField": "level"
+      }
+    ],
+    "relationships": [
+      {
+        "sourceEntity": "PipeSegment",
+        "sourceField": "zone",
+        "targetEntity": "NetworkZone",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "ValveAsset",
+        "sourceField": "zone",
+        "targetEntity": "NetworkZone",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "MeterReading",
+        "sourceField": "zone",
+        "targetEntity": "NetworkZone",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "LeakageAlert",
+        "sourceField": "zone",
+        "targetEntity": "NetworkZone",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "RepairOrder",
+        "sourceField": "alert",
+        "targetEntity": "LeakageAlert",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "RepairOrder",
+        "sourceField": "pipeSegment",
+        "targetEntity": "PipeSegment",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "WaterQualityCheck",
+        "sourceField": "zone",
+        "targetEntity": "NetworkZone",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "WaterQualityCheck",
+        "sourceField": "pumpStation",
+        "targetEntity": "PumpStation",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "PumpStation",
+        "sourceField": "zone",
+        "targetEntity": "NetworkZone",
+        "type": "relation"
+      }
+    ],
+    "actions": [
+      {
+        "entity": "LeakageAlert",
+        "id": "submit_LeakageAlert_approval_policy",
+        "label": "漏损告警审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_LeakageAlert_approval_policy"
+      }
+    ],
+    "queries": [],
+    "roles": {
+      "defaultRole": "operator",
+      "roles": {
+        "admin": {
+          "label": "管理员",
+          "access": "*"
+        },
+        "manager": {
+          "label": "经理",
+          "entities": {
+            "NetworkZone": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "PipeSegment": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ValveAsset": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "MeterReading": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "LeakageAlert": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "RepairOrder": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "WaterQualityCheck": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "PumpStation": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "operator": {
+          "label": "业务人员",
+          "entities": {
+            "NetworkZone": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "PipeSegment": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "ValveAsset": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "MeterReading": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "LeakageAlert": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "RepairOrder": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "WaterQualityCheck": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "PumpStation": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "AuditLog": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            }
+          }
+        },
+        "auditor": {
+          "label": "审计员",
+          "entities": {
+            "NetworkZone": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "PipeSegment": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "ValveAsset": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "MeterReading": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "LeakageAlert": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "RepairOrder": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "WaterQualityCheck": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "PumpStation": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "tenant_admin": {
+          "label": "租户管理员",
+          "entities": {
+            "NetworkZone": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "PipeSegment": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ValveAsset": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "MeterReading": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "LeakageAlert": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "RepairOrder": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "WaterQualityCheck": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "PumpStation": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "super_admin": {
+          "label": "超级管理员",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "NetworkZone_tenant_scope": {
+          "type": "sharing",
+          "entity": "NetworkZone",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "PipeSegment_tenant_scope": {
+          "type": "sharing",
+          "entity": "PipeSegment",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "ValveAsset_tenant_scope": {
+          "type": "sharing",
+          "entity": "ValveAsset",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "MeterReading_tenant_scope": {
+          "type": "sharing",
+          "entity": "MeterReading",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "LeakageAlert_tenant_scope": {
+          "type": "sharing",
+          "entity": "LeakageAlert",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "RepairOrder_tenant_scope": {
+          "type": "sharing",
+          "entity": "RepairOrder",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "WaterQualityCheck_tenant_scope": {
+          "type": "sharing",
+          "entity": "WaterQualityCheck",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "PumpStation_tenant_scope": {
+          "type": "sharing",
+          "entity": "PumpStation",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "AuditLog_tenant_scope": {
+          "type": "sharing",
+          "entity": "AuditLog",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        }
+      },
+      "assignment": {
+        "AuditLog_assign_current_user": {
+          "type": "assignment",
+          "label": "审计日志 owner assignment",
+          "entity": "AuditLog",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "actor": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {
+        "water-audit-log_admin_visibility": {
+          "type": "visibility",
+          "label": "审计日志 visibility",
+          "roles": [
+            "admin"
+          ],
+          "condition": "user.role == \"admin\"",
+          "effect": {
+            "view": "water-audit-log",
+            "visible": true
+          }
+        }
+      },
+      "approval": {
+        "LeakageAlert_approval_policy": {
+          "type": "approval",
+          "label": "漏损告警审批规则",
+          "entity": "LeakageAlert",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status"
+          }
+        }
+      },
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_AuditLog_assign_current_user",
+        "label": "审计日志 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "AuditLog",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "actor": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_LeakageAlert_approval_policy",
+        "label": "漏损告警 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "LeakageAlert",
+          "actionId": "submit_LeakageAlert_approval_policy",
+          "label": "漏损告警 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_LeakageAlert_approval_policy",
+            "policyId": "policy_LeakageAlert_approval_policy",
+            "requiredApprovals": 1
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "water-command-center",
+        "type": "CompositeView",
+        "title": "供水管网中心",
+        "children": [
+          {
+            "inline": {
+              "id": "water-network-topology",
+              "type": "RelationshipGraphView",
+              "title": "管段—漏损—抢修处置拓扑",
+              "entity": "RepairOrder",
+              "summaryFields": [
+                "dueDate",
+                "tenant"
+              ],
+              "titleField": "orderNo",
+              "targetField": "pipeSegment",
+              "sourceField": "alert",
+              "statusField": "status",
+              "ownerField": "crew"
+            }
+          },
+          {
+            "inline": {
+              "id": "leakage-location-map",
+              "type": "MapView",
+              "title": "漏损告警位置",
+              "entity": "LeakageAlert",
+              "titleField": "alertNo",
+              "descriptionField": "estimatedLossM3",
+              "categoryField": "severity",
+              "latField": "latitude",
+              "lngField": "longitude"
+            }
+          },
+          {
+            "inline": {
+              "id": "pump-quality-linkage",
+              "type": "RelationshipGraphView",
+              "title": "泵站—分区—水质联动",
+              "entity": "WaterQualityCheck",
+              "summaryFields": [
+                "chlorine",
+                "turbidity",
+                "tenant"
+              ],
+              "titleField": "checkNo",
+              "descriptionField": "checkDate",
+              "targetField": "pumpStation",
+              "sourceField": "zone",
+              "statusField": "riskLevel"
+            }
+          },
+          {
+            "inline": {
+              "id": "pump-station-gallery",
+              "type": "GalleryView",
+              "title": "泵站设施影像",
+              "entity": "PumpStation",
+              "columns": 2,
+              "badgeField": "status",
+              "actions": [
+                "create",
+                "update"
+              ],
+              "titleField": "name",
+              "coverField": "photo",
+              "subtitleField": "zone",
+              "visibleFields": [
+                "capacityM3h"
+              ],
+              "imageFit": "cover"
+            }
+          },
+          {
+            "inline": {
+              "id": "water-kpi",
+              "type": "StatsGridView",
+              "title": "管网指标",
+              "entity": "LeakageAlert",
+              "columns": 3,
+              "stats": [
+                {
+                  "label": "漏损告警",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "💧"
+                },
+                {
+                  "label": "估算漏量",
+                  "field": "estimatedLossM3",
+                  "aggregation": "sum",
+                  "format": "number",
+                  "icon": "📉"
+                },
+                {
+                  "label": "抢修工单",
+                  "entity": "RepairOrder",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "🧰"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "water-risk-radar",
+              "type": "RiskRadarView",
+              "title": "漏损告警风险",
+              "entity": "LeakageAlert",
+              "summaryFields": [
+                "zone",
+                "tenant"
+              ],
+              "priorityField": "severity",
+              "metricField": "estimatedLossM3",
+              "sourceField": "zone",
+              "subjectField": "alertNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "water-sla-monitor",
+              "type": "SLAMonitorView",
+              "title": "抢修工单 SLA",
+              "entity": "RepairOrder",
+              "summaryFields": [
+                "pipeSegment",
+                "tenant"
+              ],
+              "dueField": "dueDate",
+              "groupField": "pipeSegment",
+              "categoryField": "crew",
+              "sourceField": "alert",
+              "subjectField": "orderNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "water-anomaly-detection",
+              "type": "AnomalyDetectionView",
+              "title": "水质风险异常",
+              "entity": "WaterQualityCheck",
+              "summaryFields": [
+                "zone",
+                "pumpStation",
+                "tenant"
+              ],
+              "dateField": "checkDate",
+              "scoreField": "chlorine",
+              "priorityField": "riskLevel",
+              "targetField": "pumpStation",
+              "metricField": "turbidity",
+              "sourceField": "zone",
+              "subjectField": "checkNo",
+              "statusField": "riskLevel"
+            }
+          },
+          {
+            "inline": {
+              "id": "water-tabs",
+              "type": "TabContainerView",
+              "title": "管网对象",
+              "tabs": [
+                {
+                  "label": "分区",
+                  "icon": "map",
+                  "inline": {
+                    "id": "zone-list",
+                    "type": "EntityList",
+                    "title": "分区台账",
+                    "entity": "NetworkZone",
+                    "columns": [
+                      "name",
+                      "zoneCode",
+                      "zoneType"
+                    ],
+                    "filters": [
+                      "zoneType"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "export"
+                    ]
+                  }
+                },
+                {
+                  "label": "阀门",
+                  "icon": "settings",
+                  "inline": {
+                    "id": "valve-list",
+                    "type": "EntityList",
+                    "title": "阀门资产",
+                    "entity": "ValveAsset",
+                    "columns": [
+                      "valveNo",
+                      "zone",
+                      "valveType",
+                      "lastInspectionDate",
+                      "status"
+                    ],
+                    "filters": [
+                      "status",
+                      "valveType"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "export"
+                    ]
+                  }
+                },
+                {
+                  "label": "计量",
+                  "icon": "activity",
+                  "inline": {
+                    "id": "meter-list",
+                    "type": "EntityList",
+                    "title": "分区计量",
+                    "entity": "MeterReading",
+                    "columns": [
+                      "readingNo",
+                      "zone",
+                      "readingDate",
+                      "flowM3",
+                      "pressureBar",
+                      "nightMinFlow"
+                    ],
+                    "filters": [
+                      "zone",
+                      "readingDate"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "export"
+                    ]
+                  }
+                },
+                {
+                  "label": "抢修",
+                  "icon": "wrench",
+                  "inline": {
+                    "id": "repair-list",
+                    "type": "EntityList",
+                    "title": "抢修工单",
+                    "entity": "RepairOrder",
+                    "columns": [
+                      "orderNo",
+                      "alert",
+                      "pipeSegment",
+                      "crew",
+                      "dueDate",
+                      "status"
+                    ],
+                    "filters": [
+                      "status",
+                      "crew"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "water-zone-service-workspace",
+        "type": "CompositeView",
+        "title": "供水分区与抢修服务工作台",
+        "children": [
+          {
+            "inline": {
+              "id": "water-customer-360",
+              "type": "Customer360View",
+              "title": "供水分区 360",
+              "entity": "NetworkZone",
+              "summaryFields": [
+                "latitude",
+                "longitude",
+                "tenant"
+              ],
+              "groupField": "zoneCode",
+              "categoryField": "zoneType",
+              "subjectField": "name"
+            }
+          },
+          {
+            "inline": {
+              "id": "water-account-plan",
+              "type": "AccountPlanView",
+              "title": "供水分区运营计划",
+              "entity": "NetworkZone",
+              "summaryFields": [
+                "latitude",
+                "longitude",
+                "tenant"
+              ],
+              "groupField": "zoneCode",
+              "categoryField": "zoneType",
+              "subjectField": "name"
+            }
+          },
+          {
+            "inline": {
+              "id": "water-customer-success",
+              "type": "CustomerSuccessView",
+              "title": "供水质量健康度",
+              "entity": "WaterQualityCheck",
+              "summaryFields": [
+                "tenant"
+              ],
+              "dateField": "checkDate",
+              "scoreField": "chlorine",
+              "metricField": "turbidity",
+              "sourceField": "zone",
+              "subjectField": "checkNo",
+              "statusField": "riskLevel"
+            }
+          },
+          {
+            "inline": {
+              "id": "water-lead-routing",
+              "type": "LeadRoutingView",
+              "title": "漏损告警分流",
+              "entity": "LeakageAlert",
+              "summaryFields": [
+                "tenant"
+              ],
+              "priorityField": "severity",
+              "valueField": "estimatedLossM3",
+              "sourceField": "zone",
+              "subjectField": "alertNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "water-service-console",
+              "type": "ServiceConsoleView",
+              "title": "管网抢修服务台",
+              "entity": "RepairOrder",
+              "summaryFields": [
+                "tenant"
+              ],
+              "targetField": "pipeSegment",
+              "dueField": "dueDate",
+              "categoryField": "crew",
+              "sourceField": "alert",
+              "subjectField": "orderNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "water-sales-cadence",
+              "type": "SalesCadenceView",
+              "title": "抢修处置节奏",
+              "entity": "RepairOrder",
+              "summaryFields": [
+                "tenant"
+              ],
+              "targetField": "pipeSegment",
+              "dueField": "dueDate",
+              "categoryField": "crew",
+              "sourceField": "alert",
+              "subjectField": "orderNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "water-territory-board",
+              "type": "TerritoryBoardView",
+              "title": "供水服务版图",
+              "entity": "NetworkZone",
+              "summaryFields": [
+                "latitude",
+                "longitude",
+                "tenant"
+              ],
+              "groupField": "zoneCode",
+              "categoryField": "zoneType",
+              "subjectField": "name"
+            }
+          },
+          {
+            "inline": {
+              "id": "water-activity-timeline",
+              "type": "ActivityTimelineView",
+              "title": "供水管网审计时间线",
+              "entity": "AuditLog",
+              "summaryFields": [
+                "tenant"
+              ],
+              "descriptionField": "detail",
+              "dateField": "createdAt",
+              "categoryField": "source",
+              "subjectField": "message",
+              "statusField": "level",
+              "ownerField": "actor"
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "network-zone-map",
+        "type": "MapView",
+        "title": "管网分区地图",
+        "entity": "NetworkZone",
+        "titleField": "name",
+        "descriptionField": "zoneCode",
+        "latField": "latitude",
+        "lngField": "longitude"
+      },
+      {
+        "id": "valve-inventory",
+        "type": "InventoryView",
+        "title": "阀门资产状态",
+        "entity": "ValveAsset",
+        "categoryField": "valveType",
+        "nameField": "valveNo",
+        "quantityField": "status",
+        "skuField": "valveNo",
+        "locationField": "zone"
+      },
+      {
+        "id": "metering-dashboard",
+        "type": "ChartView",
+        "title": "分区计量分析",
+        "charts": [
+          {
+            "id": "flow-zone",
+            "chartType": "bar",
+            "title": "分区流量",
+            "entity": "MeterReading",
+            "xField": "zone",
+            "yField": "flowM3",
+            "aggregate": "sum"
+          },
+          {
+            "id": "pressure-zone",
+            "chartType": "line",
+            "title": "压力走势",
+            "entity": "MeterReading",
+            "xField": "readingDate",
+            "yField": "pressureBar",
+            "aggregate": "average"
+          },
+          {
+            "id": "night-flow",
+            "chartType": "bar",
+            "title": "夜间最小流量",
+            "entity": "MeterReading",
+            "xField": "zone",
+            "yField": "nightMinFlow",
+            "aggregate": "average"
+          }
+        ]
+      },
+      {
+        "id": "leakage-board",
+        "type": "KanbanBoard",
+        "title": "漏损告警看板",
+        "entity": "LeakageAlert",
+        "actions": [
+          "create",
+          "update",
+          "review"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "zone",
+          "severity",
+          "estimatedLossM3"
+        ]
+      },
+      {
+        "id": "repair-dispatch-board",
+        "type": "KanbanBoard",
+        "title": "抢修调度看板",
+        "entity": "RepairOrder",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "alert",
+          "pipeSegment",
+          "crew",
+          "dueDate"
+        ]
+      },
+      {
+        "id": "water-quality-board",
+        "type": "KanbanBoard",
+        "title": "泵站水质风险看板",
+        "entity": "WaterQualityCheck",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "riskLevel",
+        "cardFields": [
+          "zone",
+          "pumpStation",
+          "checkDate",
+          "chlorine",
+          "turbidity"
+        ]
+      },
+      {
+        "id": "pump-station-dashboard",
+        "type": "ChartView",
+        "title": "泵站运行分析",
+        "charts": [
+          {
+            "id": "pump-status",
+            "chartType": "donut",
+            "title": "泵站状态",
+            "entity": "PumpStation",
+            "xField": "status",
+            "aggregate": "count"
+          },
+          {
+            "id": "pump-capacity",
+            "chartType": "bar",
+            "title": "泵站能力",
+            "entity": "PumpStation",
+            "xField": "name",
+            "yField": "capacityM3h",
+            "aggregate": "sum"
+          }
+        ]
+      },
+      {
+        "id": "water-audit-log",
+        "type": "LogView",
+        "title": "审计日志",
+        "entity": "AuditLog",
+        "timestampField": "createdAt",
+        "messageField": "message",
+        "levelField": "level",
+        "sourceField": "source",
+        "userField": "actor",
+        "detailField": "detail"
+      },
+      {
+        "id": "water-agent",
+        "type": "AgentPanel",
+        "title": "供水管网助手",
+        "suggestions": [
+          {
+            "id": "leak-hotspot",
+            "title": "定位漏损热点",
+            "description": "按分区计量和估算漏量排序高风险区域",
+            "actionLabel": "查看漏损"
+          },
+          {
+            "id": "valve-isolation",
+            "title": "生成阀门隔离建议",
+            "description": "按管段、阀门状态和抢修位置推荐隔离路径",
+            "actionLabel": "查看阀门"
+          },
+          {
+            "id": "pressure-watch",
+            "title": "检查压力异常",
+            "description": "汇总低压、高压和夜间最小流量异常",
+            "actionLabel": "查看计量"
+          }
+        ]
+      },
+      {
+        "id": "water-utility-network--enterprise--record-highlights",
+        "type": "RecordHighlightsView",
+        "title": "Record highlights",
+        "entity": "NetworkZone",
+        "summaryFields": [
+          "name",
+          "zoneCode",
+          "zoneType",
+          "latitude"
+        ]
+      },
+      {
+        "id": "water-utility-network--enterprise--global-search",
+        "type": "GlobalSearchView",
+        "title": "Global search",
+        "entity": "NetworkZone",
+        "summaryFields": [
+          "name",
+          "zoneCode",
+          "zoneType",
+          "latitude"
+        ]
+      },
+      {
+        "id": "water-utility-network--enterprise--quick-action-bar",
+        "type": "QuickActionBarView",
+        "title": "Quick actions",
+        "entity": "NetworkZone",
+        "summaryFields": [
+          "name",
+          "zoneCode",
+          "zoneType",
+          "latitude"
+        ]
+      },
+      {
+        "id": "water-utility-network--enterprise--airecord-summary",
+        "type": "AIRecordSummaryView",
+        "title": "AI record summary",
+        "entity": "NetworkZone",
+        "summaryFields": [
+          "name",
+          "zoneCode",
+          "zoneType",
+          "latitude"
+        ]
+      },
+      {
+        "id": "water-utility-network--enterprise--approval-panel",
+        "type": "ApprovalPanelView",
+        "title": "Approval panel",
+        "entity": "NetworkZone",
+        "summaryFields": [
+          "name",
+          "zoneCode",
+          "zoneType",
+          "latitude"
+        ]
+      },
+      {
+        "id": "water-utility-network--enterprise--bulk-edit",
+        "type": "BulkEditView",
+        "title": "Bulk edit",
+        "entity": "NetworkZone",
+        "summaryFields": [
+          "name",
+          "zoneCode",
+          "zoneType",
+          "latitude"
+        ]
+      },
+      {
+        "id": "water-utility-network--enterprise--import-wizard",
+        "type": "ImportWizardView",
+        "title": "Import wizard",
+        "entity": "NetworkZone",
+        "summaryFields": [
+          "name",
+          "zoneCode",
+          "zoneType",
+          "latitude"
+        ]
+      },
+      {
+        "id": "water-utility-network--enterprise--process-timeline",
+        "type": "ProcessTimelineView",
+        "title": "Process timeline",
+        "entity": "NetworkZone",
+        "summaryFields": [
+          "name",
+          "zoneCode",
+          "zoneType",
+          "latitude"
+        ]
+      },
+      {
+        "id": "water-utility-network--enterprise--data-quality",
+        "type": "DataQualityView",
+        "title": "Data quality",
+        "entity": "NetworkZone",
+        "summaryFields": [
+          "name",
+          "zoneCode",
+          "zoneType",
+          "latitude"
+        ]
+      },
+      {
+        "id": "water-utility-network--enterprise--quick-actions",
+        "type": "QuickActionsView",
+        "title": "Quick actions",
+        "entity": "NetworkZone",
+        "summaryFields": [
+          "name",
+          "zoneCode",
+          "zoneType",
+          "latitude"
+        ]
+      },
+      {
+        "id": "pipe-segment-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "管段管理",
+        "entity": "PipeSegment",
+        "columns": [
+          "segmentNo",
+          "zone",
+          "material",
+          "diameterMm",
+          "status",
+          "tenant"
+        ],
+        "search": [
+          "segmentNo",
+          "tenant"
+        ],
+        "filters": [
+          "material",
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "leakage-alert-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "漏损告警管理",
+        "entity": "LeakageAlert",
+        "columns": [
+          "alertNo",
+          "zone",
+          "severity",
+          "estimatedLossM3",
+          "latitude",
+          "longitude"
+        ],
+        "search": [
+          "alertNo",
+          "tenant"
+        ],
+        "filters": [
+          "severity",
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "water-quality-check-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "水质巡检管理",
+        "entity": "WaterQualityCheck",
+        "columns": [
+          "checkNo",
+          "zone",
+          "pumpStation",
+          "checkDate",
+          "chlorine",
+          "turbidity"
+        ],
+        "search": [
+          "checkNo",
+          "tenant"
+        ],
+        "filters": [
+          "riskLevel"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "pump-station-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "泵站管理",
+        "entity": "PumpStation",
+        "columns": [
+          "name",
+          "zone",
+          "capacityM3h",
+          "photo",
+          "status",
+          "tenant"
+        ],
+        "search": [
+          "name",
+          "tenant"
+        ],
+        "filters": [
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "供水管网中心",
+        "view": "water-command-center",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "供水分区与抢修服务工作台",
+        "view": "water-zone-service-workspace",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "管网分区地图",
+        "view": "network-zone-map",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "阀门资产状态",
+        "view": "valve-inventory",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "分区计量分析",
+        "view": "metering-dashboard",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "漏损告警看板",
+        "view": "leakage-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "抢修调度看板",
+        "view": "repair-dispatch-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "水质风险看板",
+        "view": "water-quality-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      }
+    ]
+  }
+}

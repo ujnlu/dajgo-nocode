@@ -1,0 +1,762 @@
+{
+  "name": "汽车经销业务运营台",
+  "description": "管理车型、试驾线索、到店接待和客户转化。",
+  "category": "retail",
+  "archetype": "tob-pipeline",
+  "requiredKeywords": [
+    "汽车客户服务",
+    "automotive-mobility",
+    "汽车经销",
+    "车型",
+    "试驾预约",
+    "automotive",
+    "dealer"
+  ],
+  "keywords": [
+    "汽车客户服务",
+    "automotive-mobility",
+    "汽车经销",
+    "车型",
+    "试驾预约",
+    "automotive",
+    "dealer",
+    "运营后台",
+    "业务受理",
+    "状态机",
+    "operations",
+    "车型规格与到店试驾转化双轨"
+  ],
+  "prioritySignals": [
+    "汽车客户服务",
+    "automotive-mobility",
+    "汽车经销",
+    "车型",
+    "试驾预约"
+  ],
+  "negativeKeywords": [
+    "公交",
+    "物流",
+    "航空"
+  ],
+  "primaryGoals": [
+    "运营车型",
+    "受理并推进试驾预约",
+    "监控状态和业务量"
+  ],
+  "conversionActions": [
+    "新建车型",
+    "推进试驾预约",
+    "查看运营分析"
+  ],
+  "modulePacks": [
+    "proof"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "automotive-dealer-operations",
+  "audience": "tob",
+  "app": {
+    "id": "automotive_dealer_operations",
+    "name": "汽车经销业务运营台",
+    "subtitle": "管理车型、试驾线索、到店接待和客户转化。",
+    "locale": "zh-CN",
+    "layout": "sidebar-left",
+    "theme": "minimal",
+    "primaryColor": "#ff5a36",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "VehicleModel",
+        "label": "车型",
+        "fields": [
+          {
+            "name": "name",
+            "label": "车型名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "powertrain",
+            "label": "动力类型",
+            "type": "select",
+            "options": [
+              "纯电",
+              "插电混动",
+              "燃油"
+            ]
+          },
+          {
+            "name": "description",
+            "label": "车型亮点",
+            "type": "richText"
+          },
+          {
+            "name": "image",
+            "label": "车型图片",
+            "type": "image"
+          },
+          {
+            "name": "startingPrice",
+            "label": "起售价",
+            "type": "currency",
+            "currencySymbol": "¥"
+          },
+          {
+            "name": "rangeKm",
+            "label": "续航里程",
+            "type": "number"
+          },
+          {
+            "name": "bodyStyle",
+            "label": "车身形式",
+            "type": "select",
+            "options": [
+              "SUV",
+              "轿车",
+              "MPV"
+            ]
+          }
+        ],
+        "primaryField": "name",
+        "ui": {
+          "compactFields": [
+            "name",
+            "powertrain",
+            "startingPrice"
+          ],
+          "searchFields": [
+            "name",
+            "description"
+          ]
+        }
+      },
+      {
+        "name": "TestDriveBooking",
+        "label": "试驾预约",
+        "fields": [
+          {
+            "name": "bookingNo",
+            "label": "业务编号",
+            "type": "text",
+            "required": true,
+            "unique": true,
+            "minLength": 6,
+            "maxLength": 40,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{5,39}$"
+          },
+          {
+            "name": "ownerId",
+            "label": "归属用户 ID",
+            "type": "text",
+            "required": true,
+            "readOnly": true
+          },
+          {
+            "name": "customerName",
+            "label": "试驾人",
+            "type": "text",
+            "required": true,
+            "dataClassification": "pii",
+            "minLength": 2,
+            "maxLength": 80,
+            "pattern": "^(?![0-9]+$).{2,80}$"
+          },
+          {
+            "name": "email",
+            "label": "联系邮箱",
+            "type": "email",
+            "required": true,
+            "dataClassification": "pii",
+            "maxLength": 254,
+            "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"
+          },
+          {
+            "name": "phone",
+            "label": "联系电话",
+            "type": "phone",
+            "dataClassification": "pii",
+            "minLength": 7,
+            "maxLength": 20,
+            "pattern": "^\\+?[0-9][0-9 ()-]{6,19}$"
+          },
+          {
+            "name": "offering",
+            "label": "意向车型",
+            "type": "relation",
+            "required": true,
+            "relationEntity": "VehicleModel"
+          },
+          {
+            "name": "dealerCity",
+            "label": "试驾城市",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "preferredDate",
+            "label": "期望试驾日期",
+            "type": "date",
+            "required": true
+          },
+          {
+            "name": "licenseYears",
+            "label": "驾龄",
+            "type": "number",
+            "min": 0
+          },
+          {
+            "name": "status",
+            "label": "处理状态",
+            "type": "status",
+            "required": true,
+            "options": [
+              {
+                "value": "requested",
+                "label": "待确认",
+                "color": "#60a5fa",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "confirmed",
+                "label": "已确认",
+                "color": "#f97316",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "checked_in",
+                "label": "已到店",
+                "color": "#a855f7",
+                "category": "active",
+                "doneRatio": 60
+              },
+              {
+                "value": "completed",
+                "label": "已完成",
+                "color": "#22c55e",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              }
+            ],
+            "transitions": [
+              {
+                "from": "requested",
+                "to": "confirmed",
+                "label": "推进至已确认",
+                "action": "advance_confirmed"
+              },
+              {
+                "from": "confirmed",
+                "to": "checked_in",
+                "label": "推进至已到店",
+                "action": "advance_checked_in"
+              },
+              {
+                "from": "checked_in",
+                "to": "completed",
+                "label": "推进至已完成",
+                "action": "advance_completed",
+                "terminalType": "completed"
+              }
+            ]
+          },
+          {
+            "name": "submittedAt",
+            "label": "提交时间",
+            "type": "createdTime",
+            "readOnly": true
+          }
+        ],
+        "primaryField": "bookingNo",
+        "stateField": "status",
+        "ui": {
+          "compactFields": [
+            "bookingNo",
+            "customerName",
+            "offering",
+            "status"
+          ],
+          "searchFields": [
+            "bookingNo",
+            "customerName",
+            "email",
+            "phone"
+          ]
+        }
+      }
+    ],
+    "relationships": [
+      {
+        "sourceEntity": "TestDriveBooking",
+        "sourceField": "offering",
+        "targetEntity": "VehicleModel",
+        "type": "relation"
+      }
+    ],
+    "actions": [],
+    "queries": [],
+    "roles": {
+      "defaultRole": "operator",
+      "roles": {
+        "admin": {
+          "label": "管理员",
+          "access": "*"
+        },
+        "manager": {
+          "label": "经理",
+          "entities": {
+            "VehicleModel": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "TestDriveBooking": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false,
+              "transitions": [
+                "推进至已确认",
+                "推进至已到店",
+                "推进至已完成"
+              ]
+            }
+          }
+        },
+        "operator": {
+          "label": "业务人员",
+          "entities": {
+            "VehicleModel": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "TestDriveBooking": {
+              "read": "record.ownerId == user.id",
+              "create": true,
+              "update": "record.ownerId == user.id",
+              "delete": false,
+              "transitions": [
+                "推进至已确认",
+                "推进至已到店",
+                "推进至已完成"
+              ]
+            }
+          }
+        },
+        "auditor": {
+          "label": "审计员",
+          "entities": {
+            "VehicleModel": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "TestDriveBooking": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "super_admin": {
+          "label": "超级管理员",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "TestDriveBooking_owner_scope": {
+          "type": "sharing",
+          "entity": "TestDriveBooking",
+          "roles": [
+            "operator"
+          ],
+          "actions": [
+            "read",
+            "update"
+          ],
+          "condition": "record.ownerId == user.id"
+        }
+      },
+      "assignment": {
+        "TestDriveBooking_assign_current_user": {
+          "type": "assignment",
+          "label": "试驾预约 owner assignment",
+          "entity": "TestDriveBooking",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "ownerId": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {},
+      "approval": {},
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_TestDriveBooking_assign_current_user",
+        "label": "试驾预约 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "TestDriveBooking",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "ownerId": "$user.id"
+            }
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "dealer-test-drive-pipeline",
+        "type": "KanbanBoard",
+        "title": "试驾到店转化",
+        "entity": "TestDriveBooking",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "states": [
+          "requested",
+          "confirmed",
+          "checked_in",
+          "completed"
+        ],
+        "cardFields": [
+          "bookingNo",
+          "customerName",
+          "offering",
+          "preferredDate"
+        ]
+      },
+      {
+        "id": "automotive-dealer-operations-dashboard",
+        "type": "Dashboard",
+        "title": "汽车客户服务运营总览",
+        "entity": "TestDriveBooking",
+        "metrics": [
+          {
+            "id": "automotive-dealer-operations-requests",
+            "label": "试驾预约",
+            "entity": "TestDriveBooking",
+            "aggregate": "count",
+            "trend": "+12.8%"
+          },
+          {
+            "id": "automotive-dealer-operations-offerings",
+            "label": "车型",
+            "entity": "VehicleModel",
+            "aggregate": "count",
+            "trend": "+4.2%"
+          }
+        ],
+        "charts": [
+          {
+            "id": "automotive-dealer-operations-status-chart",
+            "chartType": "donut",
+            "title": "状态分布",
+            "entity": "TestDriveBooking",
+            "xField": "status",
+            "aggregate": "count"
+          }
+        ]
+      },
+      {
+        "id": "automotive-dealer-operations-workflow",
+        "type": "KanbanBoard",
+        "title": "试驾预约工作台",
+        "entity": "TestDriveBooking",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "states": [
+          "requested",
+          "confirmed",
+          "checked_in",
+          "completed"
+        ],
+        "cardFields": [
+          "bookingNo",
+          "customerName",
+          "offering",
+          "submittedAt"
+        ]
+      },
+      {
+        "id": "automotive-dealer-operations-submissions",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "试驾预约",
+        "entity": "TestDriveBooking",
+        "columns": [
+          "bookingNo",
+          "customerName",
+          "offering",
+          "status",
+          "submittedAt"
+        ],
+        "search": [
+          "bookingNo",
+          "customerName",
+          "email",
+          "phone"
+        ],
+        "filters": [
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "automotive-dealer-operations-catalog",
+        "type": "EntityList",
+        "variant": "cards",
+        "title": "车型管理",
+        "entity": "VehicleModel",
+        "columns": [
+          "name",
+          "powertrain",
+          "startingPrice"
+        ],
+        "search": [
+          "name",
+          "description"
+        ],
+        "filters": [
+          "powertrain"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "automotive-dealer-operations-detail",
+        "type": "EntityDetail",
+        "title": "试驾预约详情",
+        "entity": "TestDriveBooking",
+        "actions": [
+          "update"
+        ],
+        "fields": [
+          "bookingNo",
+          "customerName",
+          "email",
+          "phone",
+          "offering",
+          "dealerCity",
+          "preferredDate",
+          "licenseYears",
+          "status",
+          "submittedAt"
+        ]
+      },
+      {
+        "id": "automotive-dealer-operations--enterprise--record-highlights",
+        "type": "RecordHighlightsView",
+        "title": "记录摘要",
+        "entity": "VehicleModel",
+        "summaryFields": [
+          "name",
+          "powertrain",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "automotive-dealer-operations--enterprise--global-search",
+        "type": "GlobalSearchView",
+        "title": "全局搜索",
+        "entity": "VehicleModel",
+        "summaryFields": [
+          "name",
+          "powertrain",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "automotive-dealer-operations--enterprise--quick-action-bar",
+        "type": "QuickActionBarView",
+        "title": "快捷操作",
+        "entity": "VehicleModel",
+        "summaryFields": [
+          "name",
+          "powertrain",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "automotive-dealer-operations--enterprise--airecord-summary",
+        "type": "AIRecordSummaryView",
+        "title": "智能记录摘要",
+        "entity": "VehicleModel",
+        "summaryFields": [
+          "name",
+          "powertrain",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "automotive-dealer-operations--enterprise--approval-panel",
+        "type": "ApprovalPanelView",
+        "title": "审批面板",
+        "entity": "VehicleModel",
+        "summaryFields": [
+          "name",
+          "powertrain",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "automotive-dealer-operations--enterprise--bulk-edit",
+        "type": "BulkEditView",
+        "title": "批量编辑",
+        "entity": "VehicleModel",
+        "summaryFields": [
+          "name",
+          "powertrain",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "automotive-dealer-operations--enterprise--import-wizard",
+        "type": "ImportWizardView",
+        "title": "导入向导",
+        "entity": "VehicleModel",
+        "summaryFields": [
+          "name",
+          "powertrain",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "automotive-dealer-operations--enterprise--customer-journey",
+        "type": "CustomerJourneyView",
+        "title": "Customer journey",
+        "entity": "VehicleModel",
+        "summaryFields": [
+          "name",
+          "powertrain",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "automotive-dealer-operations--enterprise--leaderboard",
+        "type": "LeaderboardView",
+        "title": "Product leaderboard",
+        "entity": "VehicleModel",
+        "summaryFields": [
+          "name",
+          "powertrain",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "automotive-dealer-operations--enterprise--forecast-trend",
+        "type": "ForecastTrendView",
+        "title": "Demand forecast",
+        "entity": "VehicleModel",
+        "summaryFields": [
+          "name",
+          "powertrain",
+          "description",
+          "image"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "试驾到店转化",
+        "viewId": "dealer-test-drive-pipeline",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "auditor",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "运营总览",
+        "viewId": "automotive-dealer-operations-dashboard",
+        "roles": [
+          "admin",
+          "manager",
+          "auditor",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "业务工作台",
+        "viewId": "automotive-dealer-operations-workflow",
+        "roles": [
+          "manager",
+          "operator",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "试驾预约",
+        "viewId": "automotive-dealer-operations-submissions",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "车型",
+        "viewId": "automotive-dealer-operations-catalog",
+        "roles": [
+          "admin",
+          "operator",
+          "auditor",
+          "super_admin"
+        ]
+      }
+    ]
+  }
+}

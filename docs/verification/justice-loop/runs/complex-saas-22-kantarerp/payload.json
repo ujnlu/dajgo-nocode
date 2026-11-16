@@ -1,0 +1,2170 @@
+{
+  "name": "KantarERP",
+  "subtitle": "采石场企业内部 ERP：往来账户、运单、发票、库存、价格与矿权使用费（Rödovans），含客户门户",
+  "audience": "tob",
+  "locale": "zh-CN",
+  "currency": "TRY",
+  "entities": [
+    {
+      "name": "Employee",
+      "label": "内部员工",
+      "requestTerm": "内部员工",
+      "primaryField": "fullName",
+      "stateField": "status",
+      "fields": [
+        {
+          "name": "fullName",
+          "label": "姓名",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "username",
+          "label": "用户名",
+          "type": "text",
+          "required": true,
+          "validation": {
+            "pattern": "^[a-z][a-z0-9_.]{2,23}$"
+          }
+        },
+        {
+          "name": "email",
+          "label": "电子邮箱",
+          "type": "text",
+          "validation": {
+            "pattern": "^[a-z0-9._-]+@[a-z0-9.-]+\\.[a-z]{2,}$"
+          }
+        },
+        {
+          "name": "role",
+          "label": "角色",
+          "type": "select",
+          "required": true,
+          "options": [
+            "admin",
+            "accountant",
+            "operator",
+            "chef"
+          ]
+        },
+        {
+          "name": "department",
+          "label": "部门",
+          "type": "select",
+          "options": [
+            "管理",
+            "财务",
+            "运营",
+            "食堂"
+          ]
+        },
+        {
+          "name": "status",
+          "label": "账户状态",
+          "type": "select",
+          "required": true,
+          "options": [
+            {
+              "value": "在职",
+              "category": "positive"
+            },
+            {
+              "value": "停用",
+              "category": "negative"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "在职",
+              "to": "停用",
+              "label": "停用账号",
+              "allowedRoles": [
+                "admin"
+              ]
+            },
+            {
+              "from": "停用",
+              "to": "在职",
+              "label": "重新启用",
+              "allowedRoles": [
+                "admin"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "hasActivity",
+          "label": "有过操作",
+          "type": "boolean"
+        },
+        {
+          "name": "lastActiveAt",
+          "label": "最近活动",
+          "type": "datetime"
+        },
+        {
+          "name": "joinedOn",
+          "label": "入职日期",
+          "type": "date"
+        }
+      ]
+    },
+    {
+      "name": "Account",
+      "label": "往来账户",
+      "requestTerm": "往来账户",
+      "primaryField": "name",
+      "stateField": "status",
+      "fields": [
+        {
+          "name": "name",
+          "label": "账户名称",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "code",
+          "label": "账户编号",
+          "type": "text",
+          "sourceType": "autonumber",
+          "autonumberFormat": {
+            "prefix": "CAR",
+            "padding": 4,
+            "separator": "-"
+          }
+        },
+        {
+          "name": "kind",
+          "label": "账户类型",
+          "type": "select",
+          "required": true,
+          "options": [
+            "客户",
+            "供应商",
+            "Rödovans"
+          ]
+        },
+        {
+          "name": "taxNo",
+          "label": "税号",
+          "type": "text",
+          "validation": {
+            "pattern": "^[0-9]{10}$"
+          }
+        },
+        {
+          "name": "city",
+          "label": "城市",
+          "type": "select",
+          "options": [
+            "伊斯坦布尔",
+            "安卡拉",
+            "伊兹密尔",
+            "布尔萨",
+            "科贾埃利",
+            "安塔利亚"
+          ]
+        },
+        {
+          "name": "contactName",
+          "label": "联系人",
+          "type": "text"
+        },
+        {
+          "name": "contactPhone",
+          "label": "联系电话",
+          "type": "text",
+          "validation": {
+            "pattern": "^90[0-9]{10}$"
+          }
+        },
+        {
+          "name": "creditLimit",
+          "label": "信用额度",
+          "type": "currency"
+        },
+        {
+          "name": "balance",
+          "label": "应收余额",
+          "type": "currency"
+        },
+        {
+          "name": "status",
+          "label": "状态",
+          "type": "select",
+          "required": true,
+          "options": [
+            {
+              "value": "活跃",
+              "category": "positive"
+            },
+            {
+              "value": "停用",
+              "category": "negative"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "活跃",
+              "to": "停用",
+              "label": "停用账户",
+              "allowedRoles": [
+                "admin",
+                "accountant"
+              ]
+            },
+            {
+              "from": "停用",
+              "to": "活跃",
+              "label": "恢复",
+              "allowedRoles": [
+                "admin",
+                "accountant"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "waybillCount",
+          "label": "运单数",
+          "type": "number",
+          "rollup": {
+            "entity": "Waybill",
+            "via": "account",
+            "aggregate": "count"
+          }
+        },
+        {
+          "name": "invoicedTotal",
+          "label": "已开票金额",
+          "type": "currency",
+          "rollup": {
+            "entity": "Invoice",
+            "via": "account",
+            "aggregate": "sum",
+            "field": "total"
+          }
+        },
+        {
+          "name": "paidTotal",
+          "label": "已收款金额",
+          "type": "currency",
+          "rollup": {
+            "entity": "Payment",
+            "via": "account",
+            "aggregate": "sum",
+            "field": "amount"
+          }
+        },
+        {
+          "name": "note",
+          "label": "备注",
+          "type": "longText"
+        }
+      ]
+    },
+    {
+      "name": "RodovansFirm",
+      "label": "Rödovans 公司",
+      "requestTerm": "Rödovans",
+      "primaryField": "name",
+      "stateField": "status",
+      "fields": [
+        {
+          "name": "name",
+          "label": "公司名称",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "licenseNo",
+          "label": "矿权许可证号",
+          "type": "text",
+          "required": true,
+          "validation": {
+            "pattern": "^IR-[0-9]{6}$"
+          }
+        },
+        {
+          "name": "quarry",
+          "label": "采石场",
+          "type": "text"
+        },
+        {
+          "name": "royaltyRate",
+          "label": "使用费率（%）",
+          "type": "number",
+          "validation": {
+            "min": 0,
+            "max": 100
+          }
+        },
+        {
+          "name": "contactName",
+          "label": "联系人",
+          "type": "text"
+        },
+        {
+          "name": "status",
+          "label": "状态",
+          "type": "select",
+          "required": true,
+          "options": [
+            {
+              "value": "有效",
+              "category": "positive"
+            },
+            {
+              "value": "暂停",
+              "category": "warning"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "有效",
+              "to": "暂停",
+              "label": "暂停",
+              "allowedRoles": [
+                "admin"
+              ]
+            },
+            {
+              "from": "暂停",
+              "to": "有效",
+              "label": "恢复",
+              "allowedRoles": [
+                "admin"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "statementCount",
+          "label": "结算单数",
+          "type": "number",
+          "rollup": {
+            "entity": "RoyaltyStatement",
+            "via": "firm",
+            "aggregate": "count"
+          }
+        },
+        {
+          "name": "royaltyDue",
+          "label": "应付使用费",
+          "type": "currency",
+          "rollup": {
+            "entity": "RoyaltyStatement",
+            "via": "firm",
+            "aggregate": "sum",
+            "field": "amount"
+          }
+        }
+      ]
+    },
+    {
+      "name": "RoyaltyStatement",
+      "label": "矿权使用费结算单",
+      "requestTerm": "矿权使用费",
+      "primaryField": "code",
+      "stateField": "status",
+      "fields": [
+        {
+          "name": "code",
+          "label": "结算单号",
+          "type": "text",
+          "sourceType": "autonumber",
+          "autonumberFormat": {
+            "prefix": "ROD",
+            "date": "YYYYMM",
+            "padding": 3,
+            "separator": "-"
+          }
+        },
+        {
+          "name": "firm",
+          "label": "Rödovans 公司",
+          "type": "relation",
+          "relationEntity": "RodovansFirm",
+          "required": true
+        },
+        {
+          "name": "period",
+          "label": "结算期",
+          "type": "text",
+          "required": true,
+          "validation": {
+            "pattern": "^20[0-9]{2}-(0[1-9]|1[0-2])$"
+          }
+        },
+        {
+          "name": "tonnage",
+          "label": "出矿吨数",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "unitRoyalty",
+          "label": "每吨使用费",
+          "type": "currency",
+          "required": true
+        },
+        {
+          "name": "amount",
+          "label": "应付金额",
+          "type": "currency",
+          "filledBy": "server"
+        },
+        {
+          "name": "status",
+          "label": "状态",
+          "type": "select",
+          "required": true,
+          "options": [
+            {
+              "value": "草稿",
+              "category": "neutral"
+            },
+            {
+              "value": "已核算",
+              "category": "pending"
+            },
+            {
+              "value": "已开票",
+              "category": "positive"
+            },
+            {
+              "value": "已支付",
+              "category": "positive"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "草稿",
+              "to": "已核算",
+              "label": "核算",
+              "allowedRoles": [
+                "admin",
+                "accountant"
+              ],
+              "requireFields": [
+                "tonnage",
+                "unitRoyalty"
+              ]
+            },
+            {
+              "from": "已核算",
+              "to": "已开票",
+              "label": "开票",
+              "allowedRoles": [
+                "admin",
+                "accountant"
+              ],
+              "sideEffects": {
+                "invoicedAt": "{{ $now }}"
+              }
+            },
+            {
+              "from": "已开票",
+              "to": "已支付",
+              "label": "确认收款",
+              "allowedRoles": [
+                "admin",
+                "accountant"
+              ],
+              "sideEffects": {
+                "paidAt": "{{ $now }}"
+              }
+            }
+          ]
+        },
+        {
+          "name": "dueDate",
+          "label": "到期日",
+          "type": "date"
+        },
+        {
+          "name": "invoicedAt",
+          "label": "开票时间",
+          "type": "datetime",
+          "filledBy": "transition"
+        },
+        {
+          "name": "paidAt",
+          "label": "支付时间",
+          "type": "datetime",
+          "filledBy": "transition"
+        },
+        {
+          "name": "note",
+          "label": "备注",
+          "type": "longText"
+        }
+      ]
+    },
+    {
+      "name": "Material",
+      "label": "物料",
+      "requestTerm": "物料",
+      "primaryField": "name",
+      "fields": [
+        {
+          "name": "name",
+          "label": "物料名称",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "code",
+          "label": "物料编码",
+          "type": "text",
+          "sourceType": "autonumber",
+          "autonumberFormat": {
+            "prefix": "MAT",
+            "padding": 3,
+            "separator": "-"
+          }
+        },
+        {
+          "name": "category",
+          "label": "类别",
+          "type": "select",
+          "options": [
+            "碎石",
+            "砂",
+            "石粉",
+            "块石",
+            "混凝土骨料"
+          ]
+        },
+        {
+          "name": "unit",
+          "label": "计量单位",
+          "type": "select",
+          "required": true,
+          "options": [
+            "吨",
+            "立方米"
+          ]
+        },
+        {
+          "name": "stockQty",
+          "label": "当前库存",
+          "type": "number",
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "minStock",
+          "label": "最低库存",
+          "type": "number",
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "basePrice",
+          "label": "基准单价",
+          "type": "currency"
+        },
+        {
+          "name": "movementCount",
+          "label": "库存变动数",
+          "type": "number",
+          "rollup": {
+            "entity": "StockMovement",
+            "via": "material",
+            "aggregate": "count"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Carrier",
+      "label": "承运商",
+      "requestTerm": "承运商",
+      "primaryField": "name",
+      "stateField": "status",
+      "fields": [
+        {
+          "name": "name",
+          "label": "承运商名称",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "plateNo",
+          "label": "车牌号",
+          "type": "text",
+          "validation": {
+            "pattern": "^[0-9]{2} [A-Z]{1,3} [0-9]{2,4}$"
+          }
+        },
+        {
+          "name": "driver",
+          "label": "司机",
+          "type": "text"
+        },
+        {
+          "name": "driverPhone",
+          "label": "司机电话",
+          "type": "text",
+          "validation": {
+            "pattern": "^90[0-9]{10}$"
+          }
+        },
+        {
+          "name": "capacityTon",
+          "label": "载重（吨）",
+          "type": "number",
+          "validation": {
+            "min": 1,
+            "max": 60
+          }
+        },
+        {
+          "name": "status",
+          "label": "状态",
+          "type": "select",
+          "required": true,
+          "options": [
+            {
+              "value": "可用",
+              "category": "positive"
+            },
+            {
+              "value": "停用",
+              "category": "negative"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "可用",
+              "to": "停用",
+              "label": "停用",
+              "allowedRoles": [
+                "admin",
+                "operator"
+              ]
+            },
+            {
+              "from": "停用",
+              "to": "可用",
+              "label": "恢复",
+              "allowedRoles": [
+                "admin",
+                "operator"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "tripCount",
+          "label": "运单数",
+          "type": "number",
+          "rollup": {
+            "entity": "Waybill",
+            "via": "carrier",
+            "aggregate": "count"
+          }
+        }
+      ]
+    },
+    {
+      "name": "PriceList",
+      "label": "价格",
+      "requestTerm": "价格",
+      "primaryField": "title",
+      "fields": [
+        {
+          "name": "title",
+          "label": "价格项",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "material",
+          "label": "物料",
+          "type": "relation",
+          "relationEntity": "Material",
+          "required": true
+        },
+        {
+          "name": "account",
+          "label": "适用客户（留空为通用）",
+          "type": "relation",
+          "relationEntity": "Account"
+        },
+        {
+          "name": "unitPrice",
+          "label": "单价",
+          "type": "currency",
+          "required": true
+        },
+        {
+          "name": "tier",
+          "label": "价格档",
+          "type": "select",
+          "options": [
+            "通用",
+            "协议价",
+            "促销价"
+          ]
+        },
+        {
+          "name": "validFrom",
+          "label": "生效日",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "validTo",
+          "label": "失效日",
+          "type": "date"
+        },
+        {
+          "name": "validDays",
+          "label": "有效天数",
+          "type": "number",
+          "formula": "validTo - validFrom"
+        }
+      ]
+    },
+    {
+      "name": "Waybill",
+      "label": "运单",
+      "requestTerm": "运单",
+      "primaryField": "code",
+      "stateField": "status",
+      "fields": [
+        {
+          "name": "code",
+          "label": "运单号（İrsaliye）",
+          "type": "text",
+          "sourceType": "autonumber",
+          "autonumberFormat": {
+            "prefix": "IRS",
+            "date": "YYYYMMDD",
+            "padding": 3,
+            "separator": "-"
+          }
+        },
+        {
+          "name": "account",
+          "label": "客户",
+          "type": "relation",
+          "relationEntity": "Account",
+          "required": true
+        },
+        {
+          "name": "material",
+          "label": "物料",
+          "type": "relation",
+          "relationEntity": "Material",
+          "required": true
+        },
+        {
+          "name": "carrier",
+          "label": "承运商",
+          "type": "relation",
+          "relationEntity": "Carrier"
+        },
+        {
+          "name": "quantity",
+          "label": "数量（吨）",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": 0.1
+          }
+        },
+        {
+          "name": "unitPrice",
+          "label": "单价（留空按价格列表取价）",
+          "type": "currency",
+          "required": false
+        },
+        {
+          "name": "amount",
+          "label": "金额",
+          "type": "currency",
+          "filledBy": "server"
+        },
+        {
+          "name": "shipDate",
+          "label": "发货日期",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "destination",
+          "label": "送达地点",
+          "type": "text"
+        },
+        {
+          "name": "status",
+          "label": "状态",
+          "type": "select",
+          "required": true,
+          "options": [
+            {
+              "value": "草稿",
+              "category": "neutral"
+            },
+            {
+              "value": "已发出",
+              "category": "pending"
+            },
+            {
+              "value": "已送达",
+              "category": "info"
+            },
+            {
+              "value": "已开票",
+              "category": "positive"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "草稿",
+              "to": "已发出",
+              "label": "发出",
+              "allowedRoles": [
+                "admin",
+                "operator"
+              ]
+            },
+            {
+              "from": "已发出",
+              "to": "已送达",
+              "label": "确认送达",
+              "allowedRoles": [
+                "admin",
+                "operator"
+              ],
+              "sideEffects": {
+                "deliveredAt": "{{ $now }}"
+              }
+            },
+            {
+              "from": "已送达",
+              "to": "已开票",
+              "label": "标记已开票",
+              "allowedRoles": [
+                "admin",
+                "accountant"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "deliveredAt",
+          "label": "送达时间",
+          "type": "datetime",
+          "filledBy": "transition"
+        },
+        {
+          "name": "weighbridgeNo",
+          "label": "地磅单号",
+          "type": "text"
+        },
+        {
+          "name": "note",
+          "label": "备注",
+          "type": "longText"
+        }
+      ]
+    },
+    {
+      "name": "Invoice",
+      "label": "发票",
+      "requestTerm": "发票",
+      "primaryField": "code",
+      "stateField": "status",
+      "fields": [
+        {
+          "name": "code",
+          "label": "发票号",
+          "type": "text",
+          "sourceType": "autonumber",
+          "autonumberFormat": {
+            "prefix": "FAT",
+            "date": "YYYY",
+            "padding": 5,
+            "separator": "-"
+          }
+        },
+        {
+          "name": "account",
+          "label": "客户",
+          "type": "relation",
+          "relationEntity": "Account",
+          "required": true
+        },
+        {
+          "name": "waybill",
+          "label": "关联运单",
+          "type": "relation",
+          "relationEntity": "Waybill"
+        },
+        {
+          "name": "netAmount",
+          "label": "不含税金额",
+          "type": "currency",
+          "required": true
+        },
+        {
+          "name": "vatRate",
+          "label": "增值税率（%）",
+          "type": "select",
+          "required": true,
+          "options": [
+            "1",
+            "10",
+            "20"
+          ]
+        },
+        {
+          "name": "vatAmount",
+          "label": "税额",
+          "type": "currency",
+          "filledBy": "server"
+        },
+        {
+          "name": "total",
+          "label": "价税合计",
+          "type": "currency",
+          "filledBy": "server"
+        },
+        {
+          "name": "issueDate",
+          "label": "开票日期",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "dueDate",
+          "label": "到期日",
+          "type": "date"
+        },
+        {
+          "name": "status",
+          "label": "状态",
+          "type": "select",
+          "required": true,
+          "options": [
+            {
+              "value": "草稿",
+              "category": "neutral"
+            },
+            {
+              "value": "已发送",
+              "category": "pending"
+            },
+            {
+              "value": "已支付",
+              "category": "positive"
+            },
+            {
+              "value": "已逾期",
+              "category": "negative"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "草稿",
+              "to": "已发送",
+              "label": "发送到 NetteFatura",
+              "allowedRoles": [
+                "admin",
+                "accountant"
+              ],
+              "requireFields": [
+                "netAmount",
+                "issueDate"
+              ],
+              "sideEffects": {
+                "sentAt": "{{ $now }}"
+              }
+            },
+            {
+              "from": "已发送",
+              "to": "已支付",
+              "label": "确认已支付",
+              "allowedRoles": [
+                "admin",
+                "accountant"
+              ],
+              "sideEffects": {
+                "paidAt": "{{ $now }}"
+              }
+            },
+            {
+              "from": "已逾期",
+              "to": "已支付",
+              "label": "确认已支付",
+              "allowedRoles": [
+                "admin",
+                "accountant"
+              ],
+              "sideEffects": {
+                "paidAt": "{{ $now }}"
+              }
+            }
+          ]
+        },
+        {
+          "name": "sentAt",
+          "label": "发送时间",
+          "type": "datetime",
+          "filledBy": "transition"
+        },
+        {
+          "name": "paidAt",
+          "label": "支付时间",
+          "type": "datetime",
+          "filledBy": "transition"
+        },
+        {
+          "name": "netteFaturaRef",
+          "label": "NetteFatura 回执号",
+          "type": "text",
+          "filledBy": "transition"
+        },
+        {
+          "name": "paidAmount",
+          "label": "已收金额",
+          "type": "currency",
+          "rollup": {
+            "entity": "Payment",
+            "via": "invoice",
+            "aggregate": "sum",
+            "field": "amount"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Payment",
+      "label": "收款记录",
+      "requestTerm": "支付",
+      "primaryField": "code",
+      "stateField": "status",
+      "fields": [
+        {
+          "name": "code",
+          "label": "收款单号",
+          "type": "text",
+          "sourceType": "autonumber",
+          "autonumberFormat": {
+            "prefix": "TAH",
+            "date": "YYYYMM",
+            "padding": 3,
+            "separator": "-"
+          }
+        },
+        {
+          "name": "account",
+          "label": "客户",
+          "type": "relation",
+          "relationEntity": "Account",
+          "required": true
+        },
+        {
+          "name": "invoice",
+          "label": "对应发票",
+          "type": "relation",
+          "relationEntity": "Invoice"
+        },
+        {
+          "name": "amount",
+          "label": "金额",
+          "type": "currency",
+          "required": true,
+          "validation": {
+            "min": 0.01
+          }
+        },
+        {
+          "name": "method",
+          "label": "收款方式",
+          "type": "select",
+          "required": true,
+          "options": [
+            "银行转账",
+            "现金",
+            "信用卡",
+            "支票"
+          ]
+        },
+        {
+          "name": "paidOn",
+          "label": "收款日期",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "bankRef",
+          "label": "银行流水号",
+          "type": "text"
+        },
+        {
+          "name": "status",
+          "label": "状态",
+          "type": "select",
+          "required": true,
+          "options": [
+            {
+              "value": "待核对",
+              "category": "pending"
+            },
+            {
+              "value": "已确认",
+              "category": "positive"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "待核对",
+              "to": "已确认",
+              "label": "核对确认",
+              "allowedRoles": [
+                "admin",
+                "accountant"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "StockMovement",
+      "label": "库存变动",
+      "requestTerm": "库存",
+      "primaryField": "code",
+      "fields": [
+        {
+          "name": "code",
+          "label": "变动单号",
+          "type": "text",
+          "sourceType": "autonumber",
+          "autonumberFormat": {
+            "prefix": "STK",
+            "date": "YYYYMMDD",
+            "padding": 3,
+            "separator": "-"
+          }
+        },
+        {
+          "name": "material",
+          "label": "物料",
+          "type": "relation",
+          "relationEntity": "Material",
+          "required": true
+        },
+        {
+          "name": "kind",
+          "label": "变动类型",
+          "type": "select",
+          "required": true,
+          "options": [
+            "入库",
+            "出库",
+            "盘点调整"
+          ]
+        },
+        {
+          "name": "quantity",
+          "label": "数量",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": 0.1
+          }
+        },
+        {
+          "name": "stockAfter",
+          "label": "变动后库存",
+          "type": "number",
+          "filledBy": "server"
+        },
+        {
+          "name": "movedOn",
+          "label": "变动日期",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "waybill",
+          "label": "关联运单",
+          "type": "relation",
+          "relationEntity": "Waybill"
+        },
+        {
+          "name": "note",
+          "label": "备注",
+          "type": "longText"
+        }
+      ]
+    },
+    {
+      "name": "SyncRun",
+      "label": "Kantar 同步",
+      "requestTerm": "同步",
+      "primaryField": "code",
+      "stateField": "status",
+      "fields": [
+        {
+          "name": "code",
+          "label": "同步批次",
+          "type": "text",
+          "sourceType": "autonumber",
+          "autonumberFormat": {
+            "prefix": "SYNC",
+            "date": "YYYYMMDD",
+            "padding": 2,
+            "separator": "-"
+          }
+        },
+        {
+          "name": "source",
+          "label": "数据源",
+          "type": "select",
+          "required": true,
+          "options": [
+            "Kantar 地磅",
+            "NetteFatura",
+            "银行对账"
+          ]
+        },
+        {
+          "name": "startedAt",
+          "label": "开始时间",
+          "type": "datetime",
+          "required": true
+        },
+        {
+          "name": "finishedAt",
+          "label": "结束时间",
+          "type": "datetime",
+          "filledBy": "transition"
+        },
+        {
+          "name": "recordCount",
+          "label": "同步记录数",
+          "type": "number",
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "status",
+          "label": "状态",
+          "type": "select",
+          "required": true,
+          "options": [
+            {
+              "value": "运行中",
+              "category": "pending"
+            },
+            {
+              "value": "成功",
+              "category": "positive"
+            },
+            {
+              "value": "失败",
+              "category": "negative"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "运行中",
+              "to": "成功",
+              "label": "标记成功",
+              "allowedRoles": [
+                "admin",
+                "operator"
+              ],
+              "sideEffects": {
+                "finishedAt": "{{ $now }}"
+              }
+            },
+            {
+              "from": "运行中",
+              "to": "失败",
+              "label": "标记失败",
+              "allowedRoles": [
+                "admin",
+                "operator"
+              ],
+              "sideEffects": {
+                "finishedAt": "{{ $now }}"
+              },
+              "requireFields": [
+                "message"
+              ]
+            },
+            {
+              "from": "失败",
+              "to": "运行中",
+              "label": "重试",
+              "allowedRoles": [
+                "admin",
+                "operator"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "message",
+          "label": "结果说明",
+          "type": "longText"
+        }
+      ]
+    },
+    {
+      "name": "Notice",
+      "label": "系统公告",
+      "requestTerm": "着陆页",
+      "primaryField": "title",
+      "fields": [
+        {
+          "name": "title",
+          "label": "标题",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "audience",
+          "label": "面向",
+          "type": "select",
+          "required": true,
+          "options": [
+            "全体",
+            "内部员工",
+            "客户",
+            "Rödovans 公司"
+          ]
+        },
+        {
+          "name": "body",
+          "label": "内容",
+          "type": "longText",
+          "required": true
+        },
+        {
+          "name": "publishedOn",
+          "label": "发布日期",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "pinned",
+          "label": "置顶",
+          "type": "boolean"
+        }
+      ]
+    }
+  ],
+  "roles": {
+    "defaultRole": "operator",
+    "roles": {
+      "admin": {
+        "label": "管理员",
+        "access": "*",
+        "subject": {
+          "entity": "Employee",
+          "roleField": "role",
+          "activeWhen": {
+            "field": "status",
+            "values": [
+              "在职"
+            ]
+          }
+        }
+      },
+      "accountant": {
+        "label": "会计",
+        "subject": {
+          "entity": "Employee",
+          "roleField": "role",
+          "activeWhen": {
+            "field": "status",
+            "values": [
+              "在职"
+            ]
+          }
+        },
+        "entities": {
+          "Employee": {
+            "read": true
+          },
+          "Account": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "transitions": true
+          },
+          "RodovansFirm": {
+            "read": true
+          },
+          "RoyaltyStatement": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "transitions": true
+          },
+          "Material": {
+            "read": true
+          },
+          "Carrier": {
+            "read": true
+          },
+          "PriceList": {
+            "read": true,
+            "create": true,
+            "update": true
+          },
+          "Waybill": {
+            "read": true,
+            "transitions": true
+          },
+          "Invoice": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "delete": true,
+            "transitions": true
+          },
+          "Payment": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "transitions": true
+          },
+          "StockMovement": {
+            "read": true
+          },
+          "SyncRun": {
+            "read": true
+          },
+          "Notice": {
+            "read": true
+          }
+        }
+      },
+      "operator": {
+        "label": "操作员",
+        "subject": {
+          "entity": "Employee",
+          "roleField": "role",
+          "activeWhen": {
+            "field": "status",
+            "values": [
+              "在职"
+            ]
+          }
+        },
+        "entities": {
+          "Employee": {
+            "read": true
+          },
+          "Account": {
+            "read": true,
+            "create": true,
+            "update": true
+          },
+          "RodovansFirm": {
+            "read": true
+          },
+          "RoyaltyStatement": {
+            "read": true
+          },
+          "Material": {
+            "read": true,
+            "create": true,
+            "update": true
+          },
+          "Carrier": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "transitions": true
+          },
+          "PriceList": {
+            "read": true
+          },
+          "Waybill": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "delete": true,
+            "transitions": true
+          },
+          "Invoice": {
+            "read": true
+          },
+          "Payment": {
+            "read": true
+          },
+          "StockMovement": {
+            "read": true,
+            "create": true,
+            "update": true
+          },
+          "SyncRun": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "transitions": true
+          },
+          "Notice": {
+            "read": true
+          }
+        }
+      },
+      "chef": {
+        "label": "厨师",
+        "subject": {
+          "entity": "Employee",
+          "roleField": "role",
+          "activeWhen": {
+            "field": "status",
+            "values": [
+              "在职"
+            ]
+          }
+        },
+        "entities": {
+          "Employee": {
+            "read": true
+          },
+          "Material": {
+            "read": true
+          },
+          "StockMovement": {
+            "read": true,
+            "create": true
+          },
+          "Notice": {
+            "read": true
+          }
+        }
+      },
+      "customer": {
+        "label": "外部客户",
+        "subject": {
+          "entity": "Account"
+        },
+        "entities": {
+          "Account": {
+            "read": "record.id == user.subjectId"
+          },
+          "Waybill": {
+            "read": true
+          },
+          "Invoice": {
+            "read": true
+          },
+          "Payment": {
+            "read": true
+          },
+          "Material": {
+            "read": true
+          },
+          "Notice": {
+            "read": true
+          }
+        }
+      },
+      "rodovans": {
+        "label": "Rödovans 公司用户",
+        "subject": {
+          "entity": "RodovansFirm"
+        },
+        "entities": {
+          "RodovansFirm": {
+            "read": "record.id == user.subjectId",
+            "update": "record.id == user.subjectId"
+          },
+          "RoyaltyStatement": {
+            "read": true,
+            "update": true
+          },
+          "Notice": {
+            "read": true
+          }
+        }
+      }
+    }
+  },
+  "views": [
+    {
+      "id": "dashboard",
+      "type": "Dashboard",
+      "title": "总览",
+      "entity": "Notice"
+    },
+    {
+      "id": "accounts",
+      "type": "EntityList",
+      "title": "往来账户",
+      "entity": "Account",
+      "columns": [
+        "name",
+        "code",
+        "kind",
+        "city",
+        "contactName",
+        "status",
+        "creditLimit",
+        "balance",
+        "waybillCount",
+        "invoicedTotal",
+        "paidTotal"
+      ]
+    },
+    {
+      "id": "employees",
+      "type": "EntityList",
+      "title": "用户与权限",
+      "entity": "Employee",
+      "columns": [
+        "fullName",
+        "username",
+        "role",
+        "department",
+        "status",
+        "hasActivity",
+        "lastActiveAt"
+      ]
+    },
+    {
+      "id": "rodovans-firms",
+      "type": "EntityList",
+      "title": "Rödovans 用户管理",
+      "entity": "RodovansFirm",
+      "columns": [
+        "name",
+        "licenseNo",
+        "quarry",
+        "royaltyRate",
+        "status",
+        "statementCount",
+        "royaltyDue"
+      ]
+    },
+    {
+      "id": "royalties",
+      "type": "EntityList",
+      "title": "矿权使用费结算",
+      "entity": "RoyaltyStatement",
+      "columns": [
+        "code",
+        "firm",
+        "period",
+        "tonnage",
+        "unitRoyalty",
+        "amount",
+        "status",
+        "dueDate"
+      ]
+    },
+    {
+      "id": "waybills",
+      "type": "EntityList",
+      "title": "运单管理",
+      "entity": "Waybill",
+      "columns": [
+        "code",
+        "account",
+        "material",
+        "carrier",
+        "quantity",
+        "unitPrice",
+        "amount",
+        "shipDate",
+        "status"
+      ]
+    },
+    {
+      "id": "waybill-board",
+      "type": "KanbanBoard",
+      "title": "运单看板",
+      "entity": "Waybill",
+      "stateField": "status"
+    },
+    {
+      "id": "invoices",
+      "type": "EntityList",
+      "title": "发票管理",
+      "entity": "Invoice",
+      "columns": [
+        "code",
+        "account",
+        "waybill",
+        "netAmount",
+        "vatRate",
+        "total",
+        "issueDate",
+        "dueDate",
+        "status",
+        "paidAmount"
+      ]
+    },
+    {
+      "id": "invoice-dashboard",
+      "type": "ChartView",
+      "title": "发票仪表盘",
+      "entity": "Invoice",
+      "charts": [
+        {
+          "id": "by-status",
+          "type": "bar",
+          "title": "发票状态分布",
+          "groupBy": "status",
+          "aggregate": "count"
+        },
+        {
+          "id": "total-by-account",
+          "type": "bar",
+          "title": "各客户开票金额",
+          "groupBy": "account",
+          "aggregate": "sum",
+          "field": "total"
+        },
+        {
+          "id": "by-month",
+          "type": "line",
+          "title": "每月开票金额",
+          "groupBy": "issueDate",
+          "aggregate": "sum",
+          "field": "total"
+        }
+      ]
+    },
+    {
+      "id": "payments",
+      "type": "EntityList",
+      "title": "收款查询",
+      "entity": "Payment",
+      "columns": [
+        "code",
+        "account",
+        "invoice",
+        "amount",
+        "method",
+        "paidOn",
+        "status"
+      ]
+    },
+    {
+      "id": "prices",
+      "type": "EntityList",
+      "title": "价格列表",
+      "entity": "PriceList",
+      "columns": [
+        "title",
+        "material",
+        "account",
+        "tier",
+        "unitPrice",
+        "validFrom",
+        "validTo"
+      ]
+    },
+    {
+      "id": "price-matrix",
+      "type": "ChartView",
+      "title": "价格矩阵",
+      "entity": "PriceList",
+      "charts": [
+        {
+          "id": "by-material",
+          "type": "bar",
+          "title": "各物料单价",
+          "groupBy": "material",
+          "aggregate": "avg",
+          "field": "unitPrice"
+        },
+        {
+          "id": "by-tier",
+          "type": "bar",
+          "title": "各价格档单价",
+          "groupBy": "tier",
+          "aggregate": "avg",
+          "field": "unitPrice"
+        }
+      ]
+    },
+    {
+      "id": "materials",
+      "type": "EntityList",
+      "title": "库存跟踪",
+      "entity": "Material",
+      "columns": [
+        "name",
+        "code",
+        "category",
+        "unit",
+        "stockQty",
+        "minStock",
+        "basePrice",
+        "movementCount"
+      ]
+    },
+    {
+      "id": "stock-movements",
+      "type": "EntityList",
+      "title": "库存变动",
+      "entity": "StockMovement",
+      "columns": [
+        "code",
+        "material",
+        "kind",
+        "quantity",
+        "stockAfter",
+        "movedOn",
+        "waybill"
+      ]
+    },
+    {
+      "id": "carriers",
+      "type": "EntityList",
+      "title": "载运商管理",
+      "entity": "Carrier",
+      "columns": [
+        "name",
+        "plateNo",
+        "driver",
+        "driverPhone",
+        "capacityTon",
+        "status",
+        "tripCount"
+      ]
+    },
+    {
+      "id": "sync-runs",
+      "type": "EntityList",
+      "title": "同步功能",
+      "entity": "SyncRun",
+      "columns": [
+        "code",
+        "source",
+        "startedAt",
+        "finishedAt",
+        "recordCount",
+        "status"
+      ]
+    },
+    {
+      "id": "portal",
+      "type": "EntityDetail",
+      "title": "客户门户",
+      "entity": "Account",
+      "route": "/portal"
+    },
+    {
+      "id": "sales-dashboard",
+      "type": "ChartView",
+      "title": "销售数据",
+      "entity": "Waybill",
+      "charts": [
+        {
+          "id": "tonnage-by-month",
+          "type": "line",
+          "title": "每月发货吨数",
+          "groupBy": "shipDate",
+          "aggregate": "sum",
+          "field": "quantity"
+        },
+        {
+          "id": "amount-by-material",
+          "type": "bar",
+          "title": "各物料销售额",
+          "groupBy": "material",
+          "aggregate": "sum",
+          "field": "amount"
+        },
+        {
+          "id": "waybill-status",
+          "type": "bar",
+          "title": "运单状态",
+          "groupBy": "status",
+          "aggregate": "count"
+        }
+      ]
+    },
+    {
+      "id": "my-firm",
+      "type": "EntityDetail",
+      "title": "我的 Rödovans 账户",
+      "entity": "RodovansFirm",
+      "route": "/my-firm"
+    },
+    {
+      "id": "notices",
+      "type": "EntityList",
+      "title": "系统公告",
+      "entity": "Notice",
+      "columns": [
+        "title",
+        "audience",
+        "publishedOn",
+        "pinned"
+      ]
+    }
+  ],
+  "navigation": [
+    {
+      "view": "dashboard",
+      "label": "总览"
+    },
+    {
+      "view": "accounts",
+      "label": "往来账户",
+      "group": "往来"
+    },
+    {
+      "view": "portal",
+      "label": "客户门户",
+      "group": "往来",
+      "roles": [
+        "customer",
+        "admin"
+      ]
+    },
+    {
+      "view": "sales-dashboard",
+      "label": "销售数据",
+      "group": "往来"
+    },
+    {
+      "view": "waybills",
+      "label": "运单管理",
+      "group": "运单"
+    },
+    {
+      "view": "waybill-board",
+      "label": "运单看板",
+      "group": "运单",
+      "roles": [
+        "admin",
+        "operator",
+        "accountant"
+      ]
+    },
+    {
+      "view": "carriers",
+      "label": "载运商管理",
+      "group": "运单",
+      "roles": [
+        "admin",
+        "operator",
+        "accountant"
+      ]
+    },
+    {
+      "view": "invoices",
+      "label": "发票管理",
+      "group": "财务"
+    },
+    {
+      "view": "invoice-dashboard",
+      "label": "发票仪表盘",
+      "group": "财务",
+      "roles": [
+        "admin",
+        "accountant"
+      ]
+    },
+    {
+      "view": "payments",
+      "label": "收款查询",
+      "group": "财务"
+    },
+    {
+      "view": "prices",
+      "label": "价格列表",
+      "group": "价格",
+      "roles": [
+        "admin",
+        "accountant",
+        "operator"
+      ]
+    },
+    {
+      "view": "price-matrix",
+      "label": "价格矩阵",
+      "group": "价格",
+      "roles": [
+        "admin",
+        "accountant",
+        "operator"
+      ]
+    },
+    {
+      "view": "materials",
+      "label": "库存跟踪",
+      "group": "库存"
+    },
+    {
+      "view": "stock-movements",
+      "label": "库存变动",
+      "group": "库存"
+    },
+    {
+      "view": "rodovans-firms",
+      "label": "Rödovans 用户管理",
+      "group": "Rödovans",
+      "roles": [
+        "admin",
+        "accountant"
+      ]
+    },
+    {
+      "view": "royalties",
+      "label": "矿权使用费结算",
+      "group": "Rödovans"
+    },
+    {
+      "view": "my-firm",
+      "label": "我的 Rödovans 账户",
+      "group": "Rödovans",
+      "roles": [
+        "rodovans"
+      ]
+    },
+    {
+      "view": "sync-runs",
+      "label": "同步功能",
+      "group": "Kantar",
+      "roles": [
+        "admin",
+        "operator"
+      ]
+    },
+    {
+      "view": "employees",
+      "label": "用户与权限",
+      "group": "系统",
+      "roles": [
+        "admin"
+      ]
+    },
+    {
+      "view": "notices",
+      "label": "系统公告",
+      "group": "系统"
+    }
+  ],
+  "actions": [
+    {
+      "id": "start-sync",
+      "label": "发起 Kantar 同步",
+      "entity": "SyncRun",
+      "type": "run_workflow",
+      "workflow": "kantar-sync",
+      "roles": [
+        "admin",
+        "operator"
+      ]
+    }
+  ],
+  "workflows": [
+    {
+      "id": "kantar-sync",
+      "label": "Kantar 数据同步",
+      "enabled": true,
+      "trigger": {
+        "type": "record_command",
+        "entity": "SyncRun",
+        "actionId": "start-sync",
+        "label": "发起 Kantar 同步"
+      },
+      "steps": [
+        {
+          "id": "notify-ops",
+          "type": "notify",
+          "integration": "inapp",
+          "title": "Kantar 同步已发起",
+          "body": "批次 $record.code 正在从 $record.source 同步数据。"
+        }
+      ]
+    },
+    {
+      "id": "invoice-sent",
+      "label": "发票已发送到 NetteFatura",
+      "enabled": true,
+      "trigger": {
+        "type": "record_created",
+        "entity": "Payment",
+        "phase": "after_save"
+      },
+      "steps": [
+        {
+          "id": "notify-accounting",
+          "type": "notify",
+          "integration": "inapp",
+          "title": "收到新收款",
+          "body": "收款单 $record.code 金额 $record.amount 待核对。"
+        }
+      ]
+    }
+  ],
+  "integrations": [
+    {
+      "id": "inapp",
+      "type": "in_app",
+      "label": "站内通知"
+    },
+    {
+      "id": "nettefatura",
+      "kind": "webhook",
+      "label": "NetteFatura 电子发票（SOAP 网关）",
+      "config": {
+        "urlEnv": "NETTEFATURA_URL"
+      }
+    }
+  ],
+  "roleLandingViews": {
+    "admin": "dashboard",
+    "accountant": "dashboard",
+    "operator": "dashboard",
+    "chef": "dashboard",
+    "customer": "dashboard",
+    "rodovans": "dashboard"
+  },
+  "evalAccess": {
+    "passcode": "EvalOnly!2026",
+    "accounts": [
+      {
+        "identifier": "eval.role1@example.test",
+        "role": "admin",
+        "subject": {
+          "entity": "Employee",
+          "id": "Ayşe Demir"
+        }
+      },
+      {
+        "identifier": "eval.role2@example.test",
+        "role": "customer",
+        "subject": {
+          "entity": "Account",
+          "id": "Marmara İnşaat A.Ş."
+        }
+      },
+      {
+        "identifier": "eval.r.dovans@example.test",
+        "role": "rodovans",
+        "subject": {
+          "entity": "RodovansFirm",
+          "id": "Taş Ocakları Rödovans Ltd."
+        }
+      }
+    ]
+  }
+}

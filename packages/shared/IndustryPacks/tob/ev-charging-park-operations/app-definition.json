@@ -1,0 +1,2378 @@
+{
+  "name": "园区充电桩运营",
+  "description": "面向产业园、商业园区和充电运营商的充电站点、桩枪资产、巡检任务、电价套餐、充电会话、故障告警和结算批次工作台",
+  "category": "custom",
+  "archetype": "tob-dashboard",
+  "requiredKeywords": [
+    "充电桩",
+    "园区",
+    "巡检",
+    "电价",
+    "告警",
+    "结算",
+    "ev charging",
+    "charger",
+    "tariff",
+    "charging settlement"
+  ],
+  "keywords": [
+    "充电站",
+    "桩枪",
+    "功率",
+    "电表",
+    "故障",
+    "运营商",
+    "电费",
+    "账单",
+    "connector",
+    "charging session",
+    "fault alarm",
+    "settlement batch",
+    "充电枪在线矩阵叠加站点地图与功率负荷波形"
+  ],
+  "prioritySignals": [
+    "园区充电桩",
+    "巡检电价告警",
+    "充电结算",
+    "ev charging park",
+    "charger settlement"
+  ],
+  "negativeKeywords": [
+    "停车场官网",
+    "自来水",
+    "港口",
+    "盐场",
+    "义齿"
+  ],
+  "primaryGoals": [
+    "manage charging parks, charger assets, connectors, inspections, tariffs, sessions, fault alarms, and settlement batches",
+    "coordinate operational uptime, pricing, and billing evidence for charging parks"
+  ],
+  "conversionActions": [
+    "dispatch inspection",
+    "review fault alarm",
+    "close settlement batch"
+  ],
+  "modulePacks": [
+    "proof",
+    "booking"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "ev-charging-park-operations",
+  "audience": "tob",
+  "app": {
+    "id": "ev_charging_park_operations",
+    "name": "园区充电桩运营",
+    "locale": "zh-CN",
+    "currency": "CNY",
+    "timezone": "Asia/Shanghai",
+    "layout": "mixed",
+    "theme": "dark",
+    "primaryColor": "#10b981",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "ChargingPark",
+        "label": "园区",
+        "fields": [
+          {
+            "name": "name",
+            "label": "园区名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "parkCode",
+            "label": "园区编码",
+            "type": "text"
+          },
+          {
+            "name": "operator",
+            "label": "运营商",
+            "type": "text"
+          },
+          {
+            "name": "latitude",
+            "label": "纬度",
+            "type": "number"
+          },
+          {
+            "name": "longitude",
+            "label": "经度",
+            "type": "number"
+          },
+          {
+            "name": "tenant",
+            "label": "运营主体",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "name"
+      },
+      {
+        "name": "ChargerAsset",
+        "label": "充电桩",
+        "fields": [
+          {
+            "name": "chargerNo",
+            "label": "桩编号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "park",
+            "label": "园区",
+            "type": "relation",
+            "relationEntity": "ChargingPark"
+          },
+          {
+            "name": "powerKw",
+            "label": "功率 kW",
+            "type": "number"
+          },
+          {
+            "name": "chargerType",
+            "label": "桩类型",
+            "type": "select",
+            "options": [
+              "DC fast",
+              "AC slow",
+              "Supercharger",
+              "V2G"
+            ]
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              "Online",
+              "Charging",
+              "Idle",
+              "Fault",
+              "Maintenance"
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "运营主体",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "chargerNo",
+        "stateField": "status"
+      },
+      {
+        "name": "Connector",
+        "label": "充电枪",
+        "fields": [
+          {
+            "name": "connectorNo",
+            "label": "枪编号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "charger",
+            "label": "充电桩",
+            "type": "relation",
+            "relationEntity": "ChargerAsset"
+          },
+          {
+            "name": "connectorType",
+            "label": "接口类型",
+            "type": "select",
+            "options": [
+              "GB/T DC",
+              "GB/T AC",
+              "CCS2",
+              "CHAdeMO"
+            ]
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Available",
+                "label": "Available",
+                "color": "#94a3b8",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Plugged",
+                "label": "Plugged"
+              },
+              {
+                "value": "Charging",
+                "label": "Charging"
+              },
+              {
+                "value": "Fault",
+                "label": "Fault"
+              },
+              {
+                "value": "Disabled",
+                "label": "Disabled",
+                "color": "#e11d48",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Available",
+                "to": "Plugged",
+                "label": "流转到Plugged"
+              },
+              {
+                "from": "Plugged",
+                "to": "Charging",
+                "label": "流转到Charging"
+              },
+              {
+                "from": "Charging",
+                "to": "Fault",
+                "label": "流转到Fault"
+              },
+              {
+                "from": "Available",
+                "to": "Disabled",
+                "label": "停用",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Plugged",
+                "to": "Disabled",
+                "label": "停用",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Charging",
+                "to": "Disabled",
+                "label": "停用",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Fault",
+                "to": "Disabled",
+                "label": "停用",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "运营主体",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "connectorNo",
+        "stateField": "status"
+      },
+      {
+        "name": "InspectionTask",
+        "label": "巡检任务",
+        "fields": [
+          {
+            "name": "taskNo",
+            "label": "任务号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "charger",
+            "label": "充电桩",
+            "type": "relation",
+            "relationEntity": "ChargerAsset"
+          },
+          {
+            "name": "scheduledDate",
+            "label": "计划日期",
+            "type": "date"
+          },
+          {
+            "name": "inspector",
+            "label": "巡检员",
+            "type": "user"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Scheduled",
+                "label": "Scheduled",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "In progress",
+                "label": "In progress",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Issue logged",
+                "label": "Issue logged",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Closed",
+                "label": "Closed",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Missed",
+                "label": "Missed",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Scheduled",
+                "to": "In progress",
+                "label": "开始巡检"
+              },
+              {
+                "from": "In progress",
+                "to": "Issue logged",
+                "label": "登记问题"
+              },
+              {
+                "from": "In progress",
+                "to": "Closed",
+                "label": "关闭巡检",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Issue logged",
+                "to": "Closed",
+                "label": "关闭巡检",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Scheduled",
+                "to": "Missed",
+                "label": "巡检遗漏",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "In progress",
+                "to": "Missed",
+                "label": "取消",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Issue logged",
+                "to": "Missed",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "运营主体",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "taskNo",
+        "stateField": "status"
+      },
+      {
+        "name": "TariffPlan",
+        "label": "电价套餐",
+        "fields": [
+          {
+            "name": "name",
+            "label": "套餐名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "park",
+            "label": "园区",
+            "type": "relation",
+            "relationEntity": "ChargingPark"
+          },
+          {
+            "name": "peakPrice",
+            "label": "峰价",
+            "type": "number"
+          },
+          {
+            "name": "valleyPrice",
+            "label": "谷价",
+            "type": "number"
+          },
+          {
+            "name": "serviceFee",
+            "label": "服务费",
+            "type": "number"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Draft",
+                "label": "Draft",
+                "color": "#94a3b8",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Active",
+                "label": "Active",
+                "color": "#d97706",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Scheduled",
+                "label": "Scheduled",
+                "color": "#d97706",
+                "category": "active",
+                "doneRatio": 60
+              },
+              {
+                "value": "Expired",
+                "label": "Expired"
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Draft",
+                "to": "Active",
+                "label": "启用"
+              },
+              {
+                "from": "Active",
+                "to": "Scheduled",
+                "label": "开始处理"
+              },
+              {
+                "from": "Scheduled",
+                "to": "Expired",
+                "label": "流转到Expired"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "运营主体",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "name",
+        "stateField": "status"
+      },
+      {
+        "name": "ChargingSession",
+        "label": "充电会话",
+        "fields": [
+          {
+            "name": "sessionNo",
+            "label": "会话号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "connector",
+            "label": "充电枪",
+            "type": "relation",
+            "relationEntity": "Connector"
+          },
+          {
+            "name": "tariffPlan",
+            "label": "电价套餐",
+            "type": "relation",
+            "relationEntity": "TariffPlan"
+          },
+          {
+            "name": "startTime",
+            "label": "开始时间",
+            "type": "date"
+          },
+          {
+            "name": "kwh",
+            "label": "电量 kWh",
+            "type": "number"
+          },
+          {
+            "name": "amount",
+            "label": "金额",
+            "type": "number"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Started",
+                "label": "Started",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Charging",
+                "label": "Charging",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Completed",
+                "label": "Completed",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Settled",
+                "label": "Settled",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Failed",
+                "label": "Failed",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Started",
+                "to": "Charging",
+                "label": "开始充电"
+              },
+              {
+                "from": "Charging",
+                "to": "Completed",
+                "label": "完成充电",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Completed",
+                "to": "Settled",
+                "label": "完成结算",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Started",
+                "to": "Failed",
+                "label": "会话失败",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Charging",
+                "to": "Failed",
+                "label": "会话失败",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "运营主体",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "sessionNo",
+        "stateField": "status"
+      },
+      {
+        "name": "FaultAlarm",
+        "label": "故障告警",
+        "fields": [
+          {
+            "name": "alarmNo",
+            "label": "告警号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "charger",
+            "label": "充电桩",
+            "type": "relation",
+            "relationEntity": "ChargerAsset"
+          },
+          {
+            "name": "alarmType",
+            "label": "告警类型",
+            "type": "select",
+            "options": [
+              "Connector fault",
+              "Meter drift",
+              "Network offline",
+              "Over temperature",
+              "Payment error"
+            ]
+          },
+          {
+            "name": "severity",
+            "label": "严重度",
+            "type": "status",
+            "options": [
+              "Low",
+              "Medium",
+              "High",
+              "Critical"
+            ]
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Open",
+                "label": "Open",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Acknowledged",
+                "label": "Acknowledged",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Repairing",
+                "label": "Repairing",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Resolved",
+                "label": "Resolved",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "False alarm",
+                "label": "False alarm",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Open",
+                "to": "Acknowledged",
+                "label": "确认告警"
+              },
+              {
+                "from": "Acknowledged",
+                "to": "Repairing",
+                "label": "安排维修"
+              },
+              {
+                "from": "Repairing",
+                "to": "Resolved",
+                "label": "故障恢复",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Open",
+                "to": "False alarm",
+                "label": "标记误报",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Acknowledged",
+                "to": "False alarm",
+                "label": "标记误报",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Repairing",
+                "to": "False alarm",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "运营主体",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "alarmNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_FaultAlarm_approval_policy",
+            "label": "故障告警审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_FaultAlarm_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "SettlementBatch",
+        "label": "结算批次",
+        "fields": [
+          {
+            "name": "batchNo",
+            "label": "批次号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "park",
+            "label": "园区",
+            "type": "relation",
+            "relationEntity": "ChargingPark"
+          },
+          {
+            "name": "periodStart",
+            "label": "开始日期",
+            "type": "date"
+          },
+          {
+            "name": "periodEnd",
+            "label": "结束日期",
+            "type": "date"
+          },
+          {
+            "name": "totalAmount",
+            "label": "总金额",
+            "type": "number"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Draft",
+                "label": "Draft",
+                "color": "#94a3b8",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Reconciling",
+                "label": "Reconciling"
+              },
+              {
+                "value": "Approved",
+                "label": "Approved",
+                "color": "#10b981",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Paid",
+                "label": "Paid",
+                "color": "#10b981",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Disputed",
+                "label": "Disputed"
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Draft",
+                "to": "Reconciling",
+                "label": "流转到Reconciling"
+              },
+              {
+                "from": "Reconciling",
+                "to": "Approved",
+                "label": "审批通过",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Approved",
+                "to": "Paid",
+                "label": "确认入账",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Paid",
+                "to": "Disputed",
+                "label": "流转到Disputed"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "运营主体",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "batchNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_SettlementBatch_approval_policy",
+            "label": "结算批次审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_SettlementBatch_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "AuditLog",
+        "label": "审计日志",
+        "fields": [
+          {
+            "name": "message",
+            "label": "事件",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "level",
+            "label": "级别",
+            "type": "status",
+            "options": [
+              "info",
+              "warn",
+              "error"
+            ]
+          },
+          {
+            "name": "actor",
+            "label": "操作者",
+            "type": "user"
+          },
+          {
+            "name": "source",
+            "label": "来源",
+            "type": "select",
+            "options": [
+              "charger",
+              "inspection",
+              "tariff",
+              "alarm",
+              "settlement"
+            ]
+          },
+          {
+            "name": "detail",
+            "label": "详情",
+            "type": "richText"
+          },
+          {
+            "name": "tenant",
+            "label": "运营主体",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "createdAt",
+            "label": "发生时间",
+            "type": "createdTime"
+          }
+        ],
+        "primaryField": "message",
+        "stateField": "level"
+      }
+    ],
+    "relationships": [
+      {
+        "sourceEntity": "ChargerAsset",
+        "sourceField": "park",
+        "targetEntity": "ChargingPark",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "Connector",
+        "sourceField": "charger",
+        "targetEntity": "ChargerAsset",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "InspectionTask",
+        "sourceField": "charger",
+        "targetEntity": "ChargerAsset",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "TariffPlan",
+        "sourceField": "park",
+        "targetEntity": "ChargingPark",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "ChargingSession",
+        "sourceField": "connector",
+        "targetEntity": "Connector",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "ChargingSession",
+        "sourceField": "tariffPlan",
+        "targetEntity": "TariffPlan",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "FaultAlarm",
+        "sourceField": "charger",
+        "targetEntity": "ChargerAsset",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "SettlementBatch",
+        "sourceField": "park",
+        "targetEntity": "ChargingPark",
+        "type": "relation"
+      }
+    ],
+    "actions": [
+      {
+        "entity": "FaultAlarm",
+        "id": "submit_FaultAlarm_approval_policy",
+        "label": "故障告警审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_FaultAlarm_approval_policy"
+      },
+      {
+        "entity": "SettlementBatch",
+        "id": "submit_SettlementBatch_approval_policy",
+        "label": "结算批次审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_SettlementBatch_approval_policy"
+      }
+    ],
+    "queries": [],
+    "roles": {
+      "defaultRole": "operator",
+      "roles": {
+        "admin": {
+          "label": "管理员",
+          "access": "*"
+        },
+        "manager": {
+          "label": "经理",
+          "entities": {
+            "ChargingPark": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ChargerAsset": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "Connector": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "InspectionTask": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "TariffPlan": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ChargingSession": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "FaultAlarm": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "SettlementBatch": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "operator": {
+          "label": "业务人员",
+          "entities": {
+            "ChargingPark": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "ChargerAsset": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "Connector": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "InspectionTask": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "TariffPlan": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "ChargingSession": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "FaultAlarm": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "SettlementBatch": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "AuditLog": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            }
+          }
+        },
+        "auditor": {
+          "label": "审计员",
+          "entities": {
+            "ChargingPark": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "ChargerAsset": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "Connector": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "InspectionTask": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "TariffPlan": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "ChargingSession": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "FaultAlarm": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "SettlementBatch": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "tenant_admin": {
+          "label": "租户管理员",
+          "entities": {
+            "ChargingPark": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ChargerAsset": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "Connector": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "InspectionTask": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "TariffPlan": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ChargingSession": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "FaultAlarm": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "SettlementBatch": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "super_admin": {
+          "label": "超级管理员",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "ChargingPark_tenant_scope": {
+          "type": "sharing",
+          "entity": "ChargingPark",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "ChargerAsset_tenant_scope": {
+          "type": "sharing",
+          "entity": "ChargerAsset",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "Connector_tenant_scope": {
+          "type": "sharing",
+          "entity": "Connector",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "InspectionTask_tenant_scope": {
+          "type": "sharing",
+          "entity": "InspectionTask",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "TariffPlan_tenant_scope": {
+          "type": "sharing",
+          "entity": "TariffPlan",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "ChargingSession_tenant_scope": {
+          "type": "sharing",
+          "entity": "ChargingSession",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "FaultAlarm_tenant_scope": {
+          "type": "sharing",
+          "entity": "FaultAlarm",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "SettlementBatch_tenant_scope": {
+          "type": "sharing",
+          "entity": "SettlementBatch",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "AuditLog_tenant_scope": {
+          "type": "sharing",
+          "entity": "AuditLog",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        }
+      },
+      "assignment": {
+        "InspectionTask_assign_current_user": {
+          "type": "assignment",
+          "label": "巡检任务 owner assignment",
+          "entity": "InspectionTask",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "inspector": "$user.id"
+            }
+          }
+        },
+        "AuditLog_assign_current_user": {
+          "type": "assignment",
+          "label": "审计日志 owner assignment",
+          "entity": "AuditLog",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "actor": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {
+        "evcharge-audit-log_admin_visibility": {
+          "type": "visibility",
+          "label": "审计日志 visibility",
+          "roles": [
+            "admin"
+          ],
+          "condition": "user.role == \"admin\"",
+          "effect": {
+            "view": "evcharge-audit-log",
+            "visible": true
+          }
+        }
+      },
+      "approval": {
+        "FaultAlarm_approval_policy": {
+          "type": "approval",
+          "label": "故障告警审批规则",
+          "entity": "FaultAlarm",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status"
+          }
+        },
+        "SettlementBatch_approval_policy": {
+          "type": "approval",
+          "label": "结算批次审批规则",
+          "entity": "SettlementBatch",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "approvedState": "Approved"
+          }
+        }
+      },
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_InspectionTask_assign_current_user",
+        "label": "巡检任务 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "InspectionTask",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "inspector": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_AuditLog_assign_current_user",
+        "label": "审计日志 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "AuditLog",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "actor": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_FaultAlarm_approval_policy",
+        "label": "故障告警 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "FaultAlarm",
+          "actionId": "submit_FaultAlarm_approval_policy",
+          "label": "故障告警 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_FaultAlarm_approval_policy",
+            "policyId": "policy_FaultAlarm_approval_policy",
+            "requiredApprovals": 1
+          }
+        ]
+      },
+      {
+        "id": "rule_SettlementBatch_approval_policy",
+        "label": "结算批次 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "SettlementBatch",
+          "actionId": "submit_SettlementBatch_approval_policy",
+          "label": "结算批次 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_SettlementBatch_approval_policy",
+            "policyId": "policy_SettlementBatch_approval_policy",
+            "requiredApprovals": 1
+          },
+          {
+            "id": "mark_approved",
+            "type": "set_state",
+            "field": "status",
+            "to": "Approved"
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "evcharge-command-center",
+        "type": "CompositeView",
+        "title": "园区充电运营中心",
+        "children": [
+          {
+            "inline": {
+              "id": "evcharge-kpi",
+              "type": "StatsGridView",
+              "title": "充电运营指标",
+              "entity": "ChargerAsset",
+              "columns": 3,
+              "stats": [
+                {
+                  "label": "充电桩",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "zap"
+                },
+                {
+                  "label": "告警",
+                  "entity": "FaultAlarm",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "alert-triangle"
+                },
+                {
+                  "label": "结算金额",
+                  "entity": "SettlementBatch",
+                  "field": "totalAmount",
+                  "aggregation": "sum",
+                  "format": "currency",
+                  "icon": "receipt"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "evcharge-resource-utilization",
+              "type": "ResourceUtilizationView",
+              "title": "桩枪利用率",
+              "entity": "ChargerAsset",
+              "summaryFields": [
+                "park",
+                "tenant"
+              ],
+              "groupField": "park",
+              "metricField": "powerKw",
+              "categoryField": "chargerType",
+              "subjectField": "chargerNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "evcharge-anomaly-detection",
+              "type": "AnomalyDetectionView",
+              "title": "故障告警异常",
+              "entity": "FaultAlarm",
+              "summaryFields": [
+                "severity",
+                "tenant"
+              ],
+              "priorityField": "severity",
+              "groupField": "charger",
+              "categoryField": "alarmType",
+              "subjectField": "alarmNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "evcharge-approval-center",
+              "type": "ApprovalCenterView",
+              "title": "结算批次审批",
+              "entity": "SettlementBatch",
+              "summaryFields": [
+                "park",
+                "tenant"
+              ],
+              "dateField": "periodStart",
+              "dueField": "periodEnd",
+              "categoryField": "park",
+              "valueField": "totalAmount",
+              "subjectField": "batchNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "evcharge-tabs",
+              "type": "TabContainerView",
+              "title": "运营对象",
+              "tabs": [
+                {
+                  "label": "桩枪",
+                  "icon": "zap",
+                  "inline": {
+                    "id": "charger-list",
+                    "type": "EntityList",
+                    "title": "充电桩",
+                    "entity": "ChargerAsset",
+                    "columns": [
+                      "chargerNo",
+                      "park",
+                      "powerKw",
+                      "chargerType",
+                      "status"
+                    ],
+                    "filters": [
+                      "chargerType",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "巡检",
+                  "icon": "clipboard-check",
+                  "inline": {
+                    "id": "inspection-task-list",
+                    "type": "EntityList",
+                    "title": "巡检任务",
+                    "entity": "InspectionTask",
+                    "columns": [
+                      "taskNo",
+                      "charger",
+                      "scheduledDate",
+                      "inspector",
+                      "status"
+                    ],
+                    "filters": [
+                      "status",
+                      "inspector"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "告警",
+                  "icon": "alert-triangle",
+                  "inline": {
+                    "id": "fault-alarm-list",
+                    "type": "EntityList",
+                    "title": "故障告警",
+                    "entity": "FaultAlarm",
+                    "columns": [
+                      "alarmNo",
+                      "charger",
+                      "alarmType",
+                      "severity",
+                      "status"
+                    ],
+                    "filters": [
+                      "severity",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "review"
+                    ]
+                  }
+                },
+                {
+                  "label": "结算",
+                  "icon": "receipt",
+                  "inline": {
+                    "id": "settlement-batch-list",
+                    "type": "EntityList",
+                    "title": "结算批次",
+                    "entity": "SettlementBatch",
+                    "columns": [
+                      "batchNo",
+                      "park",
+                      "periodStart",
+                      "periodEnd",
+                      "totalAmount",
+                      "status"
+                    ],
+                    "filters": [
+                      "status",
+                      "park"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "export"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "evcharge-operator-workspace",
+        "type": "CompositeView",
+        "title": "充电运营商与设备服务工作台",
+        "children": [
+          {
+            "inline": {
+              "id": "evcharge-customer-360",
+              "type": "Customer360View",
+              "title": "充电园区 360",
+              "entity": "ChargingPark",
+              "summaryFields": [
+                "latitude",
+                "longitude",
+                "tenant"
+              ],
+              "categoryField": "parkCode",
+              "sourceField": "operator",
+              "subjectField": "name"
+            }
+          },
+          {
+            "inline": {
+              "id": "evcharge-account-plan",
+              "type": "AccountPlanView",
+              "title": "充电园区经营计划",
+              "entity": "ChargingPark",
+              "summaryFields": [
+                "latitude",
+                "longitude",
+                "tenant"
+              ],
+              "categoryField": "parkCode",
+              "sourceField": "operator",
+              "subjectField": "name"
+            }
+          },
+          {
+            "inline": {
+              "id": "evcharge-customer-success",
+              "type": "CustomerSuccessView",
+              "title": "充电桩资产健康度",
+              "entity": "ChargerAsset",
+              "summaryFields": [
+                "tenant"
+              ],
+              "metricField": "powerKw",
+              "categoryField": "chargerType",
+              "sourceField": "park",
+              "subjectField": "chargerNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "evcharge-contract-renewal",
+              "type": "ContractRenewalView",
+              "title": "结算周期管理",
+              "entity": "SettlementBatch",
+              "summaryFields": [
+                "periodStart",
+                "tenant"
+              ],
+              "dateField": "periodEnd",
+              "valueField": "totalAmount",
+              "sourceField": "park",
+              "subjectField": "batchNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "evcharge-forecast-commit",
+              "type": "ForecastCommitView",
+              "title": "充电收入预测",
+              "entity": "ChargingSession",
+              "summaryFields": [
+                "tenant"
+              ],
+              "dateField": "startTime",
+              "targetField": "tariffPlan",
+              "metricField": "kwh",
+              "valueField": "amount",
+              "sourceField": "connector",
+              "subjectField": "sessionNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "evcharge-sales-cadence",
+              "type": "SalesCadenceView",
+              "title": "充电设备巡检节奏",
+              "entity": "InspectionTask",
+              "summaryFields": [
+                "tenant"
+              ],
+              "dateField": "scheduledDate",
+              "sourceField": "charger",
+              "subjectField": "taskNo",
+              "statusField": "status",
+              "ownerField": "inspector"
+            }
+          },
+          {
+            "inline": {
+              "id": "evcharge-service-console",
+              "type": "ServiceConsoleView",
+              "title": "充电故障服务台",
+              "entity": "FaultAlarm",
+              "summaryFields": [
+                "tenant"
+              ],
+              "priorityField": "severity",
+              "categoryField": "alarmType",
+              "sourceField": "charger",
+              "subjectField": "alarmNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "evcharge-territory-board",
+              "type": "TerritoryBoardView",
+              "title": "充电园区版图",
+              "entity": "ChargingPark",
+              "summaryFields": [
+                "latitude",
+                "longitude",
+                "tenant"
+              ],
+              "groupField": "operator",
+              "categoryField": "parkCode",
+              "subjectField": "name"
+            }
+          },
+          {
+            "inline": {
+              "id": "evcharge-activity-timeline",
+              "type": "ActivityTimelineView",
+              "title": "充电运营审计时间线",
+              "entity": "AuditLog",
+              "summaryFields": [
+                "tenant"
+              ],
+              "descriptionField": "detail",
+              "dateField": "createdAt",
+              "categoryField": "source",
+              "subjectField": "message",
+              "statusField": "level",
+              "ownerField": "actor"
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "charger-map",
+        "type": "MapView",
+        "title": "园区充电地图",
+        "entity": "ChargingPark",
+        "titleField": "name",
+        "descriptionField": "operator",
+        "latField": "latitude",
+        "lngField": "longitude"
+      },
+      {
+        "id": "charger-inventory",
+        "type": "InventoryView",
+        "title": "桩枪资产状态",
+        "entity": "ChargerAsset",
+        "categoryField": "chargerType",
+        "nameField": "chargerNo",
+        "quantityField": "status",
+        "skuField": "chargerNo",
+        "locationField": "park"
+      },
+      {
+        "id": "inspection-calendar",
+        "type": "CalendarView",
+        "title": "巡检日历",
+        "entity": "InspectionTask",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "titleField": "taskNo",
+        "dateField": "scheduledDate",
+        "colorField": "status"
+      },
+      {
+        "id": "inspection-board",
+        "type": "KanbanBoard",
+        "title": "巡检任务看板",
+        "entity": "InspectionTask",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "charger",
+          "scheduledDate",
+          "inspector"
+        ]
+      },
+      {
+        "id": "tariff-plan-list",
+        "type": "EntityList",
+        "title": "电价套餐",
+        "entity": "TariffPlan",
+        "columns": [
+          "name",
+          "park",
+          "peakPrice",
+          "valleyPrice",
+          "serviceFee",
+          "status"
+        ],
+        "filters": [
+          "status",
+          "park"
+        ],
+        "actions": [
+          "export",
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "session-dashboard",
+        "type": "ChartView",
+        "title": "充电会话分析",
+        "charts": [
+          {
+            "id": "session-kwh",
+            "chartType": "bar",
+            "title": "会话电量",
+            "entity": "ChargingSession",
+            "xField": "connector",
+            "yField": "kwh",
+            "aggregate": "sum"
+          },
+          {
+            "id": "session-amount",
+            "chartType": "line",
+            "title": "会话金额",
+            "entity": "ChargingSession",
+            "xField": "startTime",
+            "yField": "amount",
+            "aggregate": "sum"
+          }
+        ]
+      },
+      {
+        "id": "alarm-board",
+        "type": "KanbanBoard",
+        "title": "故障告警看板",
+        "entity": "FaultAlarm",
+        "actions": [
+          "create",
+          "update",
+          "review"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "charger",
+          "alarmType",
+          "severity"
+        ]
+      },
+      {
+        "id": "settlement-ledger",
+        "type": "KanbanBoard",
+        "title": "结算批次看板",
+        "entity": "SettlementBatch",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "park",
+          "periodStart",
+          "periodEnd",
+          "totalAmount"
+        ]
+      },
+      {
+        "id": "evcharge-audit-log",
+        "type": "LogView",
+        "title": "审计日志",
+        "entity": "AuditLog",
+        "timestampField": "createdAt",
+        "messageField": "message",
+        "levelField": "level",
+        "sourceField": "source",
+        "userField": "actor",
+        "detailField": "detail"
+      },
+      {
+        "id": "evcharge-agent",
+        "type": "AgentPanel",
+        "title": "充电运营助手",
+        "suggestions": [
+          {
+            "id": "inspection-gap",
+            "title": "安排巡检",
+            "description": "找出故障桩、逾期巡检和高功率桩检查计划",
+            "actionLabel": "查看巡检"
+          },
+          {
+            "id": "tariff-impact",
+            "title": "检查电价套餐",
+            "description": "对比峰谷价、服务费和充电会话收入",
+            "actionLabel": "查看电价"
+          },
+          {
+            "id": "settlement-close",
+            "title": "关闭结算批次",
+            "description": "核对会话金额、告警争议和批次状态",
+            "actionLabel": "查看结算"
+          }
+        ]
+      },
+      {
+        "id": "ev-charging-park-operations--enterprise--record-highlights",
+        "type": "RecordHighlightsView",
+        "title": "Record highlights",
+        "entity": "ChargingPark",
+        "summaryFields": [
+          "name",
+          "parkCode",
+          "operator",
+          "latitude"
+        ]
+      },
+      {
+        "id": "ev-charging-park-operations--enterprise--global-search",
+        "type": "GlobalSearchView",
+        "title": "Global search",
+        "entity": "ChargingPark",
+        "summaryFields": [
+          "name",
+          "parkCode",
+          "operator",
+          "latitude"
+        ]
+      },
+      {
+        "id": "ev-charging-park-operations--enterprise--quick-action-bar",
+        "type": "QuickActionBarView",
+        "title": "Quick actions",
+        "entity": "ChargingPark",
+        "summaryFields": [
+          "name",
+          "parkCode",
+          "operator",
+          "latitude"
+        ]
+      },
+      {
+        "id": "ev-charging-park-operations--enterprise--airecord-summary",
+        "type": "AIRecordSummaryView",
+        "title": "AI record summary",
+        "entity": "ChargingPark",
+        "summaryFields": [
+          "name",
+          "parkCode",
+          "operator",
+          "latitude"
+        ]
+      },
+      {
+        "id": "ev-charging-park-operations--enterprise--approval-panel",
+        "type": "ApprovalPanelView",
+        "title": "Approval panel",
+        "entity": "ChargingPark",
+        "summaryFields": [
+          "name",
+          "parkCode",
+          "operator",
+          "latitude"
+        ]
+      },
+      {
+        "id": "ev-charging-park-operations--enterprise--bulk-edit",
+        "type": "BulkEditView",
+        "title": "Bulk edit",
+        "entity": "ChargingPark",
+        "summaryFields": [
+          "name",
+          "parkCode",
+          "operator",
+          "latitude"
+        ]
+      },
+      {
+        "id": "ev-charging-park-operations--enterprise--import-wizard",
+        "type": "ImportWizardView",
+        "title": "Import wizard",
+        "entity": "ChargingPark",
+        "summaryFields": [
+          "name",
+          "parkCode",
+          "operator",
+          "latitude"
+        ]
+      },
+      {
+        "id": "ev-charging-park-operations--enterprise--process-timeline",
+        "type": "ProcessTimelineView",
+        "title": "Process timeline",
+        "entity": "ChargingPark",
+        "summaryFields": [
+          "name",
+          "parkCode",
+          "operator",
+          "latitude"
+        ]
+      },
+      {
+        "id": "ev-charging-park-operations--enterprise--data-quality",
+        "type": "DataQualityView",
+        "title": "Data quality",
+        "entity": "ChargingPark",
+        "summaryFields": [
+          "name",
+          "parkCode",
+          "operator",
+          "latitude"
+        ]
+      },
+      {
+        "id": "ev-charging-park-operations--enterprise--quick-actions",
+        "type": "QuickActionsView",
+        "title": "Quick actions",
+        "entity": "ChargingPark",
+        "summaryFields": [
+          "name",
+          "parkCode",
+          "operator",
+          "latitude"
+        ]
+      },
+      {
+        "id": "charging-park-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "园区管理",
+        "entity": "ChargingPark",
+        "columns": [
+          "name",
+          "parkCode",
+          "operator",
+          "latitude",
+          "longitude",
+          "tenant"
+        ],
+        "search": [
+          "name",
+          "parkCode",
+          "operator",
+          "tenant"
+        ],
+        "filters": [],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "connector-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "充电枪管理",
+        "entity": "Connector",
+        "columns": [
+          "connectorNo",
+          "charger",
+          "connectorType",
+          "status",
+          "tenant"
+        ],
+        "search": [
+          "connectorNo",
+          "tenant"
+        ],
+        "filters": [
+          "connectorType",
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "charging-session-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "充电会话管理",
+        "entity": "ChargingSession",
+        "columns": [
+          "sessionNo",
+          "connector",
+          "tariffPlan",
+          "startTime",
+          "kwh",
+          "amount"
+        ],
+        "search": [
+          "sessionNo",
+          "tenant"
+        ],
+        "filters": [
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "园区充电运营中心",
+        "view": "evcharge-command-center",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "auditor",
+          "tenant_admin",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "充电运营商与设备服务工作台",
+        "view": "evcharge-operator-workspace",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "园区充电地图",
+        "view": "charger-map",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "auditor",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "桩枪资产状态",
+        "view": "charger-inventory",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "auditor",
+          "tenant_admin",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "巡检日历",
+        "view": "inspection-calendar",
+        "roles": [
+          "manager",
+          "operator",
+          "tenant_admin",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "巡检任务看板",
+        "view": "inspection-board",
+        "roles": [
+          "manager",
+          "operator",
+          "auditor",
+          "tenant_admin",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "电价套餐",
+        "view": "tariff-plan-list",
+        "roles": [
+          "admin",
+          "manager",
+          "auditor",
+          "tenant_admin",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "充电会话分析",
+        "view": "session-dashboard",
+        "roles": [
+          "admin",
+          "operator",
+          "auditor",
+          "super_admin"
+        ]
+      }
+    ]
+  }
+}

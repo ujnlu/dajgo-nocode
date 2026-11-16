@@ -1,0 +1,738 @@
+{
+  "name": "门诊预约运营后台",
+  "description": "统一管理门诊服务、患者预约、到诊登记和服务完成情况。",
+  "category": "healthcare",
+  "archetype": "tob-scheduler",
+  "requiredKeywords": [
+    "医疗临床",
+    "healthcare-clinical",
+    "患者预约",
+    "门诊服务",
+    "诊所运营",
+    "patient appointment",
+    "clinic operations"
+  ],
+  "keywords": [
+    "医疗临床",
+    "healthcare-clinical",
+    "患者预约",
+    "门诊服务",
+    "诊所运营",
+    "patient appointment",
+    "clinic operations",
+    "运营后台",
+    "业务受理",
+    "状态机",
+    "operations",
+    "专科、医生与到诊状态组成的门诊排班格"
+  ],
+  "prioritySignals": [
+    "医疗临床",
+    "healthcare-clinical",
+    "患者预约",
+    "门诊服务",
+    "诊所运营"
+  ],
+  "negativeKeywords": [
+    "临床试验",
+    "宠物医院",
+    "美容预约"
+  ],
+  "primaryGoals": [
+    "运营门诊服务",
+    "受理并推进就诊预约",
+    "监控状态和业务量"
+  ],
+  "conversionActions": [
+    "新建门诊服务",
+    "推进就诊预约",
+    "查看运营分析"
+  ],
+  "modulePacks": [
+    "proof"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "clinic-appointment-operations",
+  "audience": "tob",
+  "app": {
+    "id": "clinic_appointment_operations",
+    "name": "门诊预约运营后台",
+    "subtitle": "统一管理门诊服务、患者预约、到诊登记和服务完成情况。",
+    "locale": "zh-CN",
+    "layout": "sidebar-right",
+    "theme": "minimal",
+    "primaryColor": "#087f5b",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "ClinicalService",
+        "label": "门诊服务",
+        "fields": [
+          {
+            "name": "name",
+            "label": "服务名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "specialty",
+            "label": "专科",
+            "type": "select",
+            "options": [
+              "全科",
+              "心血管",
+              "皮肤科",
+              "康复医学"
+            ]
+          },
+          {
+            "name": "description",
+            "label": "服务说明",
+            "type": "richText"
+          },
+          {
+            "name": "image",
+            "label": "服务图片",
+            "type": "image"
+          },
+          {
+            "name": "consultationFee",
+            "label": "挂号费用",
+            "type": "currency",
+            "currencySymbol": "¥"
+          },
+          {
+            "name": "doctorName",
+            "label": "接诊医生",
+            "type": "text"
+          },
+          {
+            "name": "durationMinutes",
+            "label": "预计时长（分钟）",
+            "type": "number"
+          }
+        ],
+        "primaryField": "name",
+        "ui": {
+          "compactFields": [
+            "name",
+            "specialty",
+            "consultationFee"
+          ],
+          "searchFields": [
+            "name",
+            "description"
+          ]
+        }
+      },
+      {
+        "name": "PatientAppointment",
+        "label": "就诊预约",
+        "fields": [
+          {
+            "name": "appointmentNo",
+            "label": "业务编号",
+            "type": "text",
+            "required": true,
+            "unique": true,
+            "minLength": 6,
+            "maxLength": 40,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{5,39}$"
+          },
+          {
+            "name": "ownerId",
+            "label": "归属用户 ID",
+            "type": "text",
+            "required": true,
+            "readOnly": true
+          },
+          {
+            "name": "customerName",
+            "label": "患者姓名",
+            "type": "text",
+            "required": true,
+            "dataClassification": "pii",
+            "minLength": 2,
+            "maxLength": 80,
+            "pattern": "^(?![0-9]+$).{2,80}$"
+          },
+          {
+            "name": "email",
+            "label": "联系邮箱",
+            "type": "email",
+            "required": true,
+            "dataClassification": "pii",
+            "maxLength": 254,
+            "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"
+          },
+          {
+            "name": "phone",
+            "label": "联系电话",
+            "type": "phone",
+            "dataClassification": "pii",
+            "minLength": 7,
+            "maxLength": 20,
+            "pattern": "^\\+?[0-9][0-9 ()-]{6,19}$"
+          },
+          {
+            "name": "offering",
+            "label": "预约服务",
+            "type": "relation",
+            "required": true,
+            "relationEntity": "ClinicalService"
+          },
+          {
+            "name": "preferredDate",
+            "label": "预约日期",
+            "type": "date",
+            "required": true
+          },
+          {
+            "name": "timeSlot",
+            "label": "预约时段",
+            "type": "select",
+            "required": true,
+            "options": [
+              "上午",
+              "下午",
+              "晚间"
+            ]
+          },
+          {
+            "name": "symptoms",
+            "label": "症状描述",
+            "type": "richText",
+            "dataClassification": "restricted"
+          },
+          {
+            "name": "consent",
+            "label": "同意医疗团队联系",
+            "type": "boolean",
+            "required": true
+          },
+          {
+            "name": "status",
+            "label": "处理状态",
+            "type": "status",
+            "required": true,
+            "options": [
+              {
+                "value": "requested",
+                "label": "待确认",
+                "color": "#38bdf8",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "confirmed",
+                "label": "已预约",
+                "color": "#14b8a6",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "checked_in",
+                "label": "已到诊",
+                "color": "#8b5cf6",
+                "category": "active",
+                "doneRatio": 60
+              },
+              {
+                "value": "completed",
+                "label": "已完成",
+                "color": "#22c55e",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              }
+            ],
+            "transitions": [
+              {
+                "from": "requested",
+                "to": "confirmed",
+                "label": "推进至已预约",
+                "action": "advance_confirmed"
+              },
+              {
+                "from": "confirmed",
+                "to": "checked_in",
+                "label": "推进至已到诊",
+                "action": "advance_checked_in"
+              },
+              {
+                "from": "checked_in",
+                "to": "completed",
+                "label": "推进至已完成",
+                "action": "advance_completed",
+                "terminalType": "completed"
+              }
+            ]
+          },
+          {
+            "name": "submittedAt",
+            "label": "提交时间",
+            "type": "createdTime",
+            "readOnly": true
+          }
+        ],
+        "primaryField": "appointmentNo",
+        "stateField": "status",
+        "ui": {
+          "compactFields": [
+            "appointmentNo",
+            "customerName",
+            "offering",
+            "status"
+          ],
+          "searchFields": [
+            "appointmentNo",
+            "customerName",
+            "email",
+            "phone"
+          ]
+        }
+      }
+    ],
+    "relationships": [
+      {
+        "sourceEntity": "PatientAppointment",
+        "sourceField": "offering",
+        "targetEntity": "ClinicalService",
+        "type": "relation"
+      }
+    ],
+    "actions": [],
+    "queries": [],
+    "roles": {
+      "defaultRole": "operator",
+      "roles": {
+        "admin": {
+          "label": "管理员",
+          "access": "*"
+        },
+        "manager": {
+          "label": "经理",
+          "entities": {
+            "ClinicalService": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "PatientAppointment": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "operator": {
+          "label": "业务人员",
+          "entities": {
+            "ClinicalService": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "PatientAppointment": {
+              "read": "record.ownerId == user.id",
+              "create": true,
+              "update": "record.ownerId == user.id",
+              "delete": false
+            }
+          }
+        },
+        "auditor": {
+          "label": "审计员",
+          "entities": {
+            "ClinicalService": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "PatientAppointment": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "super_admin": {
+          "label": "超级管理员",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "PatientAppointment_owner_scope": {
+          "type": "sharing",
+          "entity": "PatientAppointment",
+          "roles": [
+            "operator"
+          ],
+          "actions": [
+            "read",
+            "update"
+          ],
+          "condition": "record.ownerId == user.id"
+        }
+      },
+      "assignment": {
+        "PatientAppointment_assign_current_user": {
+          "type": "assignment",
+          "label": "就诊预约 owner assignment",
+          "entity": "PatientAppointment",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "ownerId": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {},
+      "approval": {},
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_PatientAppointment_assign_current_user",
+        "label": "就诊预约 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "PatientAppointment",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "ownerId": "$user.id"
+            }
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "clinic-appointment-operations-schedule",
+        "type": "CompositeView",
+        "title": "门诊时段与到诊协同",
+        "children": [
+          {
+            "inline": {
+              "id": "clinic-booking-grid",
+              "type": "BookingGridView",
+              "title": "预约时段格",
+              "entity": "PatientAppointment",
+              "summaryFields": [
+                "appointmentNo",
+                "offering",
+                "consent"
+              ],
+              "titleField": "customerName",
+              "dateField": "preferredDate",
+              "groupField": "timeSlot",
+              "statusField": "status"
+            }
+          },
+          {
+            "viewId": "clinic-appointment-operations-workflow"
+          },
+          {
+            "viewId": "clinic-appointment-operations-catalog"
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "clinic-appointment-operations-dashboard",
+        "type": "Dashboard",
+        "title": "医疗临床运营总览",
+        "entity": "PatientAppointment",
+        "metrics": [
+          {
+            "id": "clinic-appointment-operations-requests",
+            "label": "就诊预约",
+            "entity": "PatientAppointment",
+            "aggregate": "count",
+            "trend": "+12.8%"
+          },
+          {
+            "id": "clinic-appointment-operations-offerings",
+            "label": "门诊服务",
+            "entity": "ClinicalService",
+            "aggregate": "count",
+            "trend": "+4.2%"
+          }
+        ],
+        "charts": [
+          {
+            "id": "clinic-appointment-operations-status-chart",
+            "chartType": "donut",
+            "title": "状态分布",
+            "entity": "PatientAppointment",
+            "xField": "status",
+            "aggregate": "count"
+          }
+        ]
+      },
+      {
+        "id": "clinic-appointment-operations-workflow",
+        "type": "KanbanBoard",
+        "title": "就诊预约工作台",
+        "entity": "PatientAppointment",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "states": [
+          "requested",
+          "confirmed",
+          "checked_in",
+          "completed"
+        ],
+        "cardFields": [
+          "appointmentNo",
+          "customerName",
+          "offering",
+          "submittedAt"
+        ]
+      },
+      {
+        "id": "clinic-appointment-operations-submissions",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "就诊预约",
+        "entity": "PatientAppointment",
+        "columns": [
+          "appointmentNo",
+          "customerName",
+          "offering",
+          "status",
+          "submittedAt"
+        ],
+        "search": [
+          "appointmentNo",
+          "customerName",
+          "email",
+          "phone"
+        ],
+        "filters": [
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "clinic-appointment-operations-catalog",
+        "type": "EntityList",
+        "variant": "cards",
+        "title": "门诊服务管理",
+        "entity": "ClinicalService",
+        "columns": [
+          "name",
+          "specialty",
+          "consultationFee"
+        ],
+        "search": [
+          "name",
+          "description"
+        ],
+        "filters": [
+          "specialty"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "clinic-appointment-operations-detail",
+        "type": "EntityDetail",
+        "title": "就诊预约详情",
+        "entity": "PatientAppointment",
+        "actions": [
+          "update"
+        ],
+        "fields": [
+          "appointmentNo",
+          "customerName",
+          "email",
+          "phone",
+          "offering",
+          "preferredDate",
+          "timeSlot",
+          "symptoms",
+          "consent",
+          "status",
+          "submittedAt"
+        ]
+      },
+      {
+        "id": "clinic-appointment-operations--enterprise--record-highlights",
+        "type": "RecordHighlightsView",
+        "title": "记录摘要",
+        "entity": "ClinicalService",
+        "summaryFields": [
+          "name",
+          "specialty",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "clinic-appointment-operations--enterprise--global-search",
+        "type": "GlobalSearchView",
+        "title": "全局搜索",
+        "entity": "ClinicalService",
+        "summaryFields": [
+          "name",
+          "specialty",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "clinic-appointment-operations--enterprise--quick-action-bar",
+        "type": "QuickActionBarView",
+        "title": "快捷操作",
+        "entity": "ClinicalService",
+        "summaryFields": [
+          "name",
+          "specialty",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "clinic-appointment-operations--enterprise--airecord-summary",
+        "type": "AIRecordSummaryView",
+        "title": "智能记录摘要",
+        "entity": "ClinicalService",
+        "summaryFields": [
+          "name",
+          "specialty",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "clinic-appointment-operations--enterprise--approval-panel",
+        "type": "ApprovalPanelView",
+        "title": "审批面板",
+        "entity": "ClinicalService",
+        "summaryFields": [
+          "name",
+          "specialty",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "clinic-appointment-operations--enterprise--bulk-edit",
+        "type": "BulkEditView",
+        "title": "批量编辑",
+        "entity": "ClinicalService",
+        "summaryFields": [
+          "name",
+          "specialty",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "clinic-appointment-operations--enterprise--import-wizard",
+        "type": "ImportWizardView",
+        "title": "导入向导",
+        "entity": "ClinicalService",
+        "summaryFields": [
+          "name",
+          "specialty",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "clinic-appointment-operations--enterprise--incident-timeline",
+        "type": "IncidentTimelineView",
+        "title": "Care timeline",
+        "entity": "ClinicalService",
+        "summaryFields": [
+          "name",
+          "specialty",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "clinic-appointment-operations--enterprise--resolution-checklist",
+        "type": "ResolutionChecklistView",
+        "title": "Care checklist",
+        "entity": "ClinicalService",
+        "summaryFields": [
+          "name",
+          "specialty",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "clinic-appointment-operations--enterprise--service-appointment",
+        "type": "ServiceAppointmentView",
+        "title": "Appointments",
+        "entity": "ClinicalService",
+        "summaryFields": [
+          "name",
+          "specialty",
+          "description",
+          "image"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "门诊时段与到诊协同",
+        "viewId": "clinic-appointment-operations-schedule"
+      },
+      {
+        "label": "运营总览",
+        "viewId": "clinic-appointment-operations-dashboard"
+      },
+      {
+        "label": "业务工作台",
+        "viewId": "clinic-appointment-operations-workflow"
+      },
+      {
+        "label": "就诊预约",
+        "viewId": "clinic-appointment-operations-submissions"
+      },
+      {
+        "label": "门诊服务",
+        "viewId": "clinic-appointment-operations-catalog"
+      }
+    ]
+  }
+}

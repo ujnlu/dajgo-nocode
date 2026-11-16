@@ -1,0 +1,2409 @@
+{
+  "name": "考试排课考务调度",
+  "description": "面向学校、考试中心和培训机构的考试计划、考场排期、监考安排、座位编排、试卷交接、异常和成绩批次工作台",
+  "category": "education",
+  "archetype": "tob-scheduler",
+  "requiredKeywords": [
+    "考试排课",
+    "考试",
+    "考务",
+    "考场",
+    "监考",
+    "座位",
+    "试卷",
+    "成绩",
+    "exam scheduling",
+    "invigilation",
+    "exam room",
+    "seat assignment"
+  ],
+  "keywords": [
+    "学生",
+    "准考证",
+    "巡考",
+    "成绩",
+    "异常",
+    "违纪",
+    "试卷袋",
+    "排考",
+    "student",
+    "candidate",
+    "proctor",
+    "paper",
+    "incident",
+    "score batch"
+  ],
+  "prioritySignals": [
+    "考试排课",
+    "考务调度",
+    "考场安排",
+    "监考安排",
+    "座位编排",
+    "exam scheduling",
+    "invigilation"
+  ],
+  "negativeKeywords": [
+    "图书馆",
+    "政务",
+    "农业巡检",
+    "实验室",
+    "维修工单",
+    "KOL"
+  ],
+  "primaryGoals": [
+    "schedule exams, rooms, invigilators, and seats",
+    "control paper handoff, incidents, and score batch release"
+  ],
+  "conversionActions": [
+    "schedule session",
+    "assign seats",
+    "close score batch"
+  ],
+  "modulePacks": [
+    "booking",
+    "proof"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "exam-operations-scheduling",
+  "audience": "tob",
+  "app": {
+    "id": "exam_operations_scheduling",
+    "name": "考试排课考务调度",
+    "layout": "sidebar-left",
+    "theme": "minimal",
+    "primaryColor": "#4f46e5",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "Exam",
+        "label": "考试",
+        "fields": [
+          {
+            "name": "name",
+            "label": "考试名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "examType",
+            "label": "考试类型",
+            "type": "select",
+            "options": [
+              "Final",
+              "Midterm",
+              "Certification",
+              "Placement",
+              "Mock"
+            ]
+          },
+          {
+            "name": "dateRange",
+            "label": "考试周期",
+            "type": "dateRange"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Planning",
+                "label": "Planning"
+              },
+              {
+                "value": "Scheduling",
+                "label": "Scheduling"
+              },
+              {
+                "value": "Published",
+                "label": "Published",
+                "color": "#10b981",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "In progress",
+                "label": "In progress",
+                "color": "#d97706",
+                "category": "active",
+                "doneRatio": 68
+              },
+              {
+                "value": "Closed",
+                "label": "Closed",
+                "color": "#10b981",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Planning",
+                "to": "Scheduling",
+                "label": "流转到Scheduling"
+              },
+              {
+                "from": "Scheduling",
+                "to": "Published",
+                "label": "发布",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Published",
+                "to": "In progress",
+                "label": "开始处理"
+              },
+              {
+                "from": "In progress",
+                "to": "Closed",
+                "label": "确认完成",
+                "terminalType": "completed"
+              }
+            ]
+          },
+          {
+            "name": "owner",
+            "label": "考务负责人",
+            "type": "user"
+          },
+          {
+            "name": "tenant",
+            "label": "机构",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "name",
+        "stateField": "status"
+      },
+      {
+        "name": "ExamRoom",
+        "label": "考场",
+        "fields": [
+          {
+            "name": "roomName",
+            "label": "考场名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "building",
+            "label": "楼栋",
+            "type": "text"
+          },
+          {
+            "name": "capacity",
+            "label": "容量",
+            "type": "number"
+          },
+          {
+            "name": "roomType",
+            "label": "考场类型",
+            "type": "select",
+            "options": [
+              "Standard",
+              "Computer lab",
+              "Accessibility",
+              "Interview"
+            ]
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              "Available",
+              "Reserved",
+              "Maintenance"
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "机构",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "roomName"
+      },
+      {
+        "name": "Student",
+        "label": "考生",
+        "fields": [
+          {
+            "name": "name",
+            "label": "姓名",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "studentNo",
+            "label": "学号",
+            "type": "text"
+          },
+          {
+            "name": "className",
+            "label": "班级",
+            "type": "text"
+          },
+          {
+            "name": "email",
+            "label": "邮箱",
+            "type": "email"
+          },
+          {
+            "name": "accommodation",
+            "label": "特殊安排",
+            "type": "select",
+            "options": [
+              "None",
+              "Extra time",
+              "Separate room",
+              "Computer access"
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "机构",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "name"
+      },
+      {
+        "name": "Invigilator",
+        "label": "监考员",
+        "fields": [
+          {
+            "name": "name",
+            "label": "姓名",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "department",
+            "label": "部门",
+            "type": "department"
+          },
+          {
+            "name": "phone",
+            "label": "电话",
+            "type": "phone"
+          },
+          {
+            "name": "availability",
+            "label": "可用性",
+            "type": "select",
+            "options": [
+              "Available",
+              "Limited",
+              "Unavailable"
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "机构",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "name"
+      },
+      {
+        "name": "ExamSession",
+        "label": "考试场次",
+        "fields": [
+          {
+            "name": "sessionNo",
+            "label": "场次号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "exam",
+            "label": "考试",
+            "type": "relation",
+            "required": true,
+            "relationEntity": "Exam"
+          },
+          {
+            "name": "subject",
+            "label": "科目",
+            "type": "text"
+          },
+          {
+            "name": "room",
+            "label": "考场",
+            "type": "relation",
+            "relationEntity": "ExamRoom"
+          },
+          {
+            "name": "sessionDate",
+            "label": "考试日期",
+            "type": "date"
+          },
+          {
+            "name": "timeWindow",
+            "label": "时间段",
+            "type": "text"
+          },
+          {
+            "name": "primaryInvigilator",
+            "label": "主监考",
+            "type": "relation",
+            "relationEntity": "Invigilator"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Draft",
+                "label": "Draft",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Room assigned",
+                "label": "Room assigned",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Invigilator assigned",
+                "label": "Invigilator assigned",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 36
+              },
+              {
+                "value": "Published",
+                "label": "Published",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Completed",
+                "label": "Completed",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Cancelled",
+                "label": "Cancelled",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Draft",
+                "to": "Room assigned",
+                "label": "分配考场",
+                "requireFields": [
+                  "room",
+                  "sessionDate"
+                ]
+              },
+              {
+                "from": "Room assigned",
+                "to": "Invigilator assigned",
+                "label": "分配监考",
+                "requireFields": [
+                  "primaryInvigilator"
+                ]
+              },
+              {
+                "from": "Invigilator assigned",
+                "to": "Published",
+                "label": "发布场次",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Published",
+                "to": "Completed",
+                "label": "结束场次",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Draft",
+                "to": "Cancelled",
+                "label": "取消场次",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Room assigned",
+                "to": "Cancelled",
+                "label": "取消场次",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Invigilator assigned",
+                "to": "Cancelled",
+                "label": "取消场次",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "机构",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "sessionNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_ExamSession_approval_policy",
+            "label": "考试场次审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_ExamSession_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "SeatAssignment",
+        "label": "座位安排",
+        "fields": [
+          {
+            "name": "session",
+            "label": "考试场次",
+            "type": "relation",
+            "required": true,
+            "relationEntity": "ExamSession"
+          },
+          {
+            "name": "room",
+            "label": "考场",
+            "type": "relation",
+            "relationEntity": "ExamRoom"
+          },
+          {
+            "name": "seatNo",
+            "label": "座位号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "student",
+            "label": "考生",
+            "type": "relation",
+            "relationEntity": "Student"
+          },
+          {
+            "name": "admissionNo",
+            "label": "准考证号",
+            "type": "text"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              "Assigned",
+              "Checked in",
+              "Absent",
+              "Moved"
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "机构",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "seatNo"
+      },
+      {
+        "name": "ExamPaper",
+        "label": "试卷",
+        "fields": [
+          {
+            "name": "paperCode",
+            "label": "试卷编码",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "exam",
+            "label": "考试",
+            "type": "relation",
+            "relationEntity": "Exam"
+          },
+          {
+            "name": "subject",
+            "label": "科目",
+            "type": "text"
+          },
+          {
+            "name": "fileName",
+            "label": "文件名",
+            "type": "text"
+          },
+          {
+            "name": "fileType",
+            "label": "文件类型",
+            "type": "select",
+            "options": [
+              "pdf",
+              "docx",
+              "encrypted"
+            ]
+          },
+          {
+            "name": "fileSize",
+            "label": "大小",
+            "type": "text"
+          },
+          {
+            "name": "filePath",
+            "label": "文件路径",
+            "type": "url"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Draft",
+                "label": "Draft",
+                "color": "#94a3b8",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Sealed",
+                "label": "Sealed"
+              },
+              {
+                "value": "Delivered",
+                "label": "Delivered",
+                "color": "#10b981",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Returned",
+                "label": "Returned"
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Draft",
+                "to": "Sealed",
+                "label": "流转到Sealed"
+              },
+              {
+                "from": "Sealed",
+                "to": "Delivered",
+                "label": "确认签收",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Delivered",
+                "to": "Returned",
+                "label": "流转到Returned"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "机构",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "paperCode",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_ExamPaper_approval_policy",
+            "label": "试卷审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_ExamPaper_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "IncidentReport",
+        "label": "考务异常",
+        "fields": [
+          {
+            "name": "title",
+            "label": "异常标题",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "session",
+            "label": "考试场次",
+            "type": "relation",
+            "relationEntity": "ExamSession"
+          },
+          {
+            "name": "student",
+            "label": "考生",
+            "type": "relation",
+            "relationEntity": "Student"
+          },
+          {
+            "name": "incidentType",
+            "label": "异常类型",
+            "type": "select",
+            "options": [
+              "Late arrival",
+              "Violation",
+              "Paper issue",
+              "Room issue",
+              "Medical"
+            ]
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Open",
+                "label": "Open",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Investigating",
+                "label": "Investigating",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Resolved",
+                "label": "Resolved",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Escalated",
+                "label": "Escalated",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Open",
+                "to": "Investigating",
+                "label": "开始处理"
+              },
+              {
+                "from": "Investigating",
+                "to": "Resolved",
+                "label": "处理完成",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Open",
+                "to": "Escalated",
+                "label": "升级处理",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Investigating",
+                "to": "Escalated",
+                "label": "升级处理",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "owner",
+            "label": "负责人",
+            "type": "user"
+          },
+          {
+            "name": "tenant",
+            "label": "机构",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "title",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_IncidentReport_approval_policy",
+            "label": "考务异常审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_IncidentReport_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "ScoreBatch",
+        "label": "成绩批次",
+        "fields": [
+          {
+            "name": "batchNo",
+            "label": "批次号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "exam",
+            "label": "考试",
+            "type": "relation",
+            "relationEntity": "Exam"
+          },
+          {
+            "name": "subject",
+            "label": "科目",
+            "type": "text"
+          },
+          {
+            "name": "candidateCount",
+            "label": "考生数",
+            "type": "number"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              "Imported",
+              "Checking",
+              "Published",
+              "Locked"
+            ]
+          },
+          {
+            "name": "publishedAt",
+            "label": "发布时间",
+            "type": "date"
+          },
+          {
+            "name": "tenant",
+            "label": "机构",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "batchNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_ScoreBatch_approval_policy",
+            "label": "成绩批次审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_ScoreBatch_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "AuditLog",
+        "label": "审计日志",
+        "fields": [
+          {
+            "name": "message",
+            "label": "事件",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "level",
+            "label": "级别",
+            "type": "status",
+            "options": [
+              "info",
+              "warn",
+              "error"
+            ]
+          },
+          {
+            "name": "actor",
+            "label": "操作者",
+            "type": "user"
+          },
+          {
+            "name": "source",
+            "label": "来源",
+            "type": "select",
+            "options": [
+              "session",
+              "seat",
+              "paper",
+              "incident",
+              "score"
+            ]
+          },
+          {
+            "name": "detail",
+            "label": "详情",
+            "type": "richText"
+          },
+          {
+            "name": "tenant",
+            "label": "机构",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "createdAt",
+            "label": "发生时间",
+            "type": "createdTime"
+          }
+        ],
+        "primaryField": "message",
+        "stateField": "level"
+      }
+    ],
+    "relationships": [
+      {
+        "sourceEntity": "ExamSession",
+        "sourceField": "exam",
+        "targetEntity": "Exam",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "ExamSession",
+        "sourceField": "room",
+        "targetEntity": "ExamRoom",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "ExamSession",
+        "sourceField": "primaryInvigilator",
+        "targetEntity": "Invigilator",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "SeatAssignment",
+        "sourceField": "session",
+        "targetEntity": "ExamSession",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "SeatAssignment",
+        "sourceField": "room",
+        "targetEntity": "ExamRoom",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "SeatAssignment",
+        "sourceField": "student",
+        "targetEntity": "Student",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "ExamPaper",
+        "sourceField": "exam",
+        "targetEntity": "Exam",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "IncidentReport",
+        "sourceField": "session",
+        "targetEntity": "ExamSession",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "IncidentReport",
+        "sourceField": "student",
+        "targetEntity": "Student",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "ScoreBatch",
+        "sourceField": "exam",
+        "targetEntity": "Exam",
+        "type": "relation"
+      }
+    ],
+    "actions": [
+      {
+        "entity": "ExamSession",
+        "id": "submit_ExamSession_approval_policy",
+        "label": "考试场次审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_ExamSession_approval_policy"
+      },
+      {
+        "entity": "ExamPaper",
+        "id": "submit_ExamPaper_approval_policy",
+        "label": "试卷审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_ExamPaper_approval_policy"
+      },
+      {
+        "entity": "IncidentReport",
+        "id": "submit_IncidentReport_approval_policy",
+        "label": "考务异常审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_IncidentReport_approval_policy"
+      },
+      {
+        "entity": "ScoreBatch",
+        "id": "submit_ScoreBatch_approval_policy",
+        "label": "成绩批次审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_ScoreBatch_approval_policy"
+      }
+    ],
+    "queries": [],
+    "roles": {
+      "defaultRole": "operator",
+      "roles": {
+        "admin": {
+          "label": "管理员",
+          "access": "*"
+        },
+        "manager": {
+          "label": "经理",
+          "entities": {
+            "Exam": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ExamRoom": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "Student": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "Invigilator": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ExamSession": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "SeatAssignment": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ExamPaper": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "IncidentReport": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ScoreBatch": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "operator": {
+          "label": "业务人员",
+          "entities": {
+            "Exam": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "ExamRoom": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "Student": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "Invigilator": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "ExamSession": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "SeatAssignment": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "ExamPaper": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "IncidentReport": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "ScoreBatch": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "AuditLog": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            }
+          }
+        },
+        "auditor": {
+          "label": "审计员",
+          "entities": {
+            "Exam": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "ExamRoom": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "Student": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "Invigilator": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "ExamSession": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "SeatAssignment": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "ExamPaper": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "IncidentReport": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "ScoreBatch": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "tenant_admin": {
+          "label": "租户管理员",
+          "entities": {
+            "Exam": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ExamRoom": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "Student": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "Invigilator": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ExamSession": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "SeatAssignment": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ExamPaper": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "IncidentReport": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ScoreBatch": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "super_admin": {
+          "label": "超级管理员",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "Exam_tenant_scope": {
+          "type": "sharing",
+          "entity": "Exam",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "ExamRoom_tenant_scope": {
+          "type": "sharing",
+          "entity": "ExamRoom",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "Student_tenant_scope": {
+          "type": "sharing",
+          "entity": "Student",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "Invigilator_tenant_scope": {
+          "type": "sharing",
+          "entity": "Invigilator",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "ExamSession_tenant_scope": {
+          "type": "sharing",
+          "entity": "ExamSession",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "SeatAssignment_tenant_scope": {
+          "type": "sharing",
+          "entity": "SeatAssignment",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "ExamPaper_tenant_scope": {
+          "type": "sharing",
+          "entity": "ExamPaper",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "IncidentReport_tenant_scope": {
+          "type": "sharing",
+          "entity": "IncidentReport",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "ScoreBatch_tenant_scope": {
+          "type": "sharing",
+          "entity": "ScoreBatch",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "AuditLog_tenant_scope": {
+          "type": "sharing",
+          "entity": "AuditLog",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        }
+      },
+      "assignment": {
+        "Exam_assign_current_user": {
+          "type": "assignment",
+          "label": "考试 owner assignment",
+          "entity": "Exam",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "owner": "$user.id"
+            }
+          }
+        },
+        "IncidentReport_assign_current_user": {
+          "type": "assignment",
+          "label": "考务异常 owner assignment",
+          "entity": "IncidentReport",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "owner": "$user.id"
+            }
+          }
+        },
+        "AuditLog_assign_current_user": {
+          "type": "assignment",
+          "label": "审计日志 owner assignment",
+          "entity": "AuditLog",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "actor": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {
+        "exam-audit-log_admin_visibility": {
+          "type": "visibility",
+          "label": "审计日志 visibility",
+          "roles": [
+            "admin"
+          ],
+          "condition": "user.role == \"admin\"",
+          "effect": {
+            "view": "exam-audit-log",
+            "visible": true
+          }
+        }
+      },
+      "approval": {
+        "ExamSession_approval_policy": {
+          "type": "approval",
+          "label": "考试场次审批规则",
+          "entity": "ExamSession",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "approvedState": "Completed"
+          }
+        },
+        "ExamPaper_approval_policy": {
+          "type": "approval",
+          "label": "试卷审批规则",
+          "entity": "ExamPaper",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status"
+          }
+        },
+        "IncidentReport_approval_policy": {
+          "type": "approval",
+          "label": "考务异常审批规则",
+          "entity": "IncidentReport",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status"
+          }
+        },
+        "ScoreBatch_approval_policy": {
+          "type": "approval",
+          "label": "成绩批次审批规则",
+          "entity": "ScoreBatch",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status"
+          }
+        }
+      },
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_Exam_assign_current_user",
+        "label": "考试 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "Exam",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "owner": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_IncidentReport_assign_current_user",
+        "label": "考务异常 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "IncidentReport",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "owner": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_AuditLog_assign_current_user",
+        "label": "审计日志 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "AuditLog",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "actor": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_ExamSession_approval_policy",
+        "label": "考试场次 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "ExamSession",
+          "actionId": "submit_ExamSession_approval_policy",
+          "label": "考试场次 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_ExamSession_approval_policy",
+            "policyId": "policy_ExamSession_approval_policy",
+            "requiredApprovals": 1
+          },
+          {
+            "id": "mark_approved",
+            "type": "set_state",
+            "field": "status",
+            "to": "Completed"
+          }
+        ]
+      },
+      {
+        "id": "rule_ExamPaper_approval_policy",
+        "label": "试卷 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "ExamPaper",
+          "actionId": "submit_ExamPaper_approval_policy",
+          "label": "试卷 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_ExamPaper_approval_policy",
+            "policyId": "policy_ExamPaper_approval_policy",
+            "requiredApprovals": 1
+          }
+        ]
+      },
+      {
+        "id": "rule_IncidentReport_approval_policy",
+        "label": "考务异常 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "IncidentReport",
+          "actionId": "submit_IncidentReport_approval_policy",
+          "label": "考务异常 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_IncidentReport_approval_policy",
+            "policyId": "policy_IncidentReport_approval_policy",
+            "requiredApprovals": 1
+          }
+        ]
+      },
+      {
+        "id": "rule_ScoreBatch_approval_policy",
+        "label": "成绩批次 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "ScoreBatch",
+          "actionId": "submit_ScoreBatch_approval_policy",
+          "label": "成绩批次 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_ScoreBatch_approval_policy",
+            "policyId": "policy_ScoreBatch_approval_policy",
+            "requiredApprovals": 1
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "exam-command-center",
+        "type": "CompositeView",
+        "title": "考务调度中心",
+        "children": [
+          {
+            "inline": {
+              "id": "exam-kpi",
+              "type": "StatsGridView",
+              "title": "考务指标",
+              "entity": "ExamSession",
+              "columns": 3,
+              "stats": [
+                {
+                  "label": "考试场次",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "📝"
+                },
+                {
+                  "label": "座位安排",
+                  "entity": "SeatAssignment",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "💺"
+                },
+                {
+                  "label": "异常报告",
+                  "entity": "IncidentReport",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "⚠️"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "exam-shift-scheduler",
+              "type": "ShiftSchedulerView",
+              "title": "场次与监考排班",
+              "entity": "ExamSession",
+              "summaryFields": [
+                "exam",
+                "tenant"
+              ],
+              "descriptionField": "subject",
+              "dueField": "sessionDate",
+              "groupField": "room",
+              "categoryField": "timeWindow",
+              "sourceField": "exam",
+              "subjectField": "sessionNo",
+              "statusField": "status",
+              "ownerField": "primaryInvigilator"
+            }
+          },
+          {
+            "inline": {
+              "id": "exam-approval-center",
+              "type": "ApprovalCenterView",
+              "title": "试卷发布审批",
+              "entity": "ExamPaper",
+              "summaryFields": [
+                "fileType",
+                "tenant"
+              ],
+              "descriptionField": "fileName",
+              "categoryField": "subject",
+              "sourceField": "exam",
+              "subjectField": "paperCode",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "exam-risk-radar",
+              "type": "RiskRadarView",
+              "title": "考务异常风险",
+              "entity": "IncidentReport",
+              "summaryFields": [
+                "student",
+                "tenant"
+              ],
+              "categoryField": "incidentType",
+              "sourceField": "session",
+              "subjectField": "title",
+              "statusField": "status",
+              "ownerField": "owner"
+            }
+          },
+          {
+            "inline": {
+              "id": "exam-tabs",
+              "type": "TabContainerView",
+              "title": "考务对象",
+              "tabs": [
+                {
+                  "label": "场次",
+                  "icon": "calendar",
+                  "inline": {
+                    "id": "session-list",
+                    "type": "EntityList",
+                    "title": "考试场次",
+                    "entity": "ExamSession",
+                    "columns": [
+                      "sessionNo",
+                      "exam",
+                      "subject",
+                      "room",
+                      "sessionDate",
+                      "timeWindow",
+                      "primaryInvigilator",
+                      "status"
+                    ],
+                    "filters": [
+                      "status",
+                      "room"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "export"
+                    ]
+                  }
+                },
+                {
+                  "label": "座位",
+                  "icon": "grid",
+                  "inline": {
+                    "id": "seat-list",
+                    "type": "EntityList",
+                    "title": "座位安排",
+                    "entity": "SeatAssignment",
+                    "columns": [
+                      "session",
+                      "room",
+                      "seatNo",
+                      "student",
+                      "admissionNo",
+                      "status"
+                    ],
+                    "filters": [
+                      "session",
+                      "room",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "export"
+                    ]
+                  }
+                },
+                {
+                  "label": "监考",
+                  "icon": "users",
+                  "inline": {
+                    "id": "invigilator-list",
+                    "type": "EntityList",
+                    "title": "监考员",
+                    "entity": "Invigilator",
+                    "columns": [
+                      "name",
+                      "department",
+                      "phone",
+                      "availability"
+                    ],
+                    "filters": [
+                      "availability",
+                      "department"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "异常",
+                  "icon": "alert",
+                  "inline": {
+                    "id": "incident-list",
+                    "type": "EntityList",
+                    "title": "考务异常",
+                    "entity": "IncidentReport",
+                    "columns": [
+                      "title",
+                      "session",
+                      "student",
+                      "incidentType",
+                      "status",
+                      "owner"
+                    ],
+                    "filters": [
+                      "status",
+                      "incidentType"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "review"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "exam-schedule-calendar",
+        "type": "CalendarView",
+        "title": "考试排期日历",
+        "entity": "ExamSession",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "titleField": "subject",
+        "dateField": "sessionDate",
+        "colorField": "status"
+      },
+      {
+        "id": "session-board",
+        "type": "KanbanBoard",
+        "title": "场次编排看板",
+        "entity": "ExamSession",
+        "actions": [
+          "assign",
+          "update",
+          "review"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "exam",
+          "subject",
+          "room",
+          "sessionDate",
+          "primaryInvigilator"
+        ]
+      },
+      {
+        "id": "seat-matrix",
+        "type": "MatrixView",
+        "title": "座位矩阵",
+        "entity": "SeatAssignment",
+        "cellType": "badge",
+        "rowField": "room",
+        "rowLabel": "考场",
+        "columnField": "seatNo",
+        "columnLabel": "座位",
+        "valueField": "student"
+      },
+      {
+        "id": "paper-file-manager",
+        "type": "FileManagerView",
+        "title": "试卷文件库",
+        "entity": "ExamPaper",
+        "layout": "grid",
+        "typeField": "fileType",
+        "nameField": "fileName"
+      },
+      {
+        "id": "incident-board",
+        "type": "KanbanBoard",
+        "title": "异常处理看板",
+        "entity": "IncidentReport",
+        "actions": [
+          "create",
+          "update",
+          "review"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "session",
+          "student",
+          "incidentType",
+          "owner"
+        ]
+      },
+      {
+        "id": "score-batch-board",
+        "type": "KanbanBoard",
+        "title": "成绩批次",
+        "entity": "ScoreBatch",
+        "actions": [
+          "update",
+          "approve",
+          "export"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "exam",
+          "subject",
+          "candidateCount",
+          "publishedAt"
+        ]
+      },
+      {
+        "id": "exam-analytics",
+        "type": "ChartView",
+        "title": "考务分析",
+        "charts": [
+          {
+            "id": "session-status",
+            "chartType": "funnel",
+            "title": "场次状态",
+            "entity": "ExamSession",
+            "xField": "status",
+            "aggregate": "count"
+          },
+          {
+            "id": "room-capacity",
+            "chartType": "bar",
+            "title": "考场容量",
+            "entity": "ExamRoom",
+            "xField": "roomName",
+            "yField": "capacity",
+            "aggregate": "sum"
+          },
+          {
+            "id": "incident-type",
+            "chartType": "donut",
+            "title": "异常类型",
+            "entity": "IncidentReport",
+            "xField": "incidentType",
+            "aggregate": "count"
+          }
+        ]
+      },
+      {
+        "id": "exam-audit-log",
+        "type": "LogView",
+        "title": "审计日志",
+        "entity": "AuditLog",
+        "timestampField": "createdAt",
+        "messageField": "message",
+        "levelField": "level",
+        "sourceField": "source",
+        "userField": "actor",
+        "detailField": "detail"
+      },
+      {
+        "id": "exam-agent",
+        "type": "AgentPanel",
+        "title": "考务助手",
+        "suggestions": [
+          {
+            "id": "room-conflict",
+            "title": "检查考场冲突",
+            "description": "找出同一考场重叠场次和容量不足问题",
+            "actionLabel": "检查排期"
+          },
+          {
+            "id": "seat-gap",
+            "title": "补全座位安排",
+            "description": "找出缺少准考证号或座位的考生",
+            "actionLabel": "查看座位"
+          },
+          {
+            "id": "incident-summary",
+            "title": "异常复盘",
+            "description": "汇总待处理异常和高风险场次",
+            "actionLabel": "查看异常"
+          }
+        ]
+      },
+      {
+        "id": "exam-operations-scheduling--enterprise--record-highlights",
+        "type": "RecordHighlightsView",
+        "title": "Record highlights",
+        "entity": "Exam",
+        "summaryFields": [
+          "name",
+          "examType",
+          "dateRange",
+          "status"
+        ]
+      },
+      {
+        "id": "exam-operations-scheduling--enterprise--global-search",
+        "type": "GlobalSearchView",
+        "title": "Global search",
+        "entity": "Exam",
+        "summaryFields": [
+          "name",
+          "examType",
+          "dateRange",
+          "status"
+        ]
+      },
+      {
+        "id": "exam-operations-scheduling--enterprise--quick-action-bar",
+        "type": "QuickActionBarView",
+        "title": "Quick actions",
+        "entity": "Exam",
+        "summaryFields": [
+          "name",
+          "examType",
+          "dateRange",
+          "status"
+        ]
+      },
+      {
+        "id": "exam-operations-scheduling--enterprise--airecord-summary",
+        "type": "AIRecordSummaryView",
+        "title": "AI record summary",
+        "entity": "Exam",
+        "summaryFields": [
+          "name",
+          "examType",
+          "dateRange",
+          "status"
+        ]
+      },
+      {
+        "id": "exam-operations-scheduling--enterprise--approval-panel",
+        "type": "ApprovalPanelView",
+        "title": "Approval panel",
+        "entity": "Exam",
+        "summaryFields": [
+          "name",
+          "examType",
+          "dateRange",
+          "status"
+        ]
+      },
+      {
+        "id": "exam-operations-scheduling--enterprise--bulk-edit",
+        "type": "BulkEditView",
+        "title": "Bulk edit",
+        "entity": "Exam",
+        "summaryFields": [
+          "name",
+          "examType",
+          "dateRange",
+          "status"
+        ]
+      },
+      {
+        "id": "exam-operations-scheduling--enterprise--import-wizard",
+        "type": "ImportWizardView",
+        "title": "Import wizard",
+        "entity": "Exam",
+        "summaryFields": [
+          "name",
+          "examType",
+          "dateRange",
+          "status"
+        ]
+      },
+      {
+        "id": "exam-operations-scheduling--enterprise--milestone-tracker",
+        "type": "MilestoneTrackerView",
+        "title": "Learning milestones",
+        "entity": "Exam",
+        "summaryFields": [
+          "name",
+          "examType",
+          "dateRange",
+          "status"
+        ]
+      },
+      {
+        "id": "exam-operations-scheduling--enterprise--cohort",
+        "type": "CohortView",
+        "title": "Cohort analysis",
+        "entity": "Exam",
+        "summaryFields": [
+          "name",
+          "examType",
+          "dateRange",
+          "status"
+        ]
+      },
+      {
+        "id": "exam-operations-scheduling--enterprise--meeting-notes",
+        "type": "MeetingNotesView",
+        "title": "Class notes",
+        "entity": "Exam",
+        "summaryFields": [
+          "name",
+          "examType",
+          "dateRange",
+          "status"
+        ]
+      },
+      {
+        "id": "exam-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "考试管理",
+        "entity": "Exam",
+        "columns": [
+          "name",
+          "examType",
+          "dateRange",
+          "status",
+          "owner",
+          "tenant"
+        ],
+        "search": [
+          "name",
+          "tenant"
+        ],
+        "filters": [
+          "examType",
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "exam-room-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "考场管理",
+        "entity": "ExamRoom",
+        "columns": [
+          "roomName",
+          "building",
+          "capacity",
+          "roomType",
+          "status",
+          "tenant"
+        ],
+        "search": [
+          "roomName",
+          "building",
+          "tenant"
+        ],
+        "filters": [
+          "roomType",
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "student-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "考生管理",
+        "entity": "Student",
+        "columns": [
+          "name",
+          "studentNo",
+          "className",
+          "email",
+          "accommodation",
+          "tenant"
+        ],
+        "search": [
+          "name",
+          "studentNo",
+          "className",
+          "email"
+        ],
+        "filters": [
+          "accommodation"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "exam-paper-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "试卷管理",
+        "entity": "ExamPaper",
+        "columns": [
+          "paperCode",
+          "exam",
+          "subject",
+          "fileName",
+          "fileType",
+          "fileSize"
+        ],
+        "search": [
+          "paperCode",
+          "subject",
+          "fileName",
+          "fileSize"
+        ],
+        "filters": [
+          "fileType",
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "score-batch-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "成绩批次管理",
+        "entity": "ScoreBatch",
+        "columns": [
+          "batchNo",
+          "exam",
+          "subject",
+          "candidateCount",
+          "status",
+          "publishedAt"
+        ],
+        "search": [
+          "batchNo",
+          "subject",
+          "tenant"
+        ],
+        "filters": [
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "考务调度中心",
+        "view": "exam-command-center",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "考试排期日历",
+        "view": "exam-schedule-calendar",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "场次编排看板",
+        "view": "session-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "座位矩阵",
+        "view": "seat-matrix",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "试卷文件库",
+        "view": "paper-file-manager",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "异常处理看板",
+        "view": "incident-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "成绩批次",
+        "view": "score-batch-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "考务分析",
+        "view": "exam-analytics",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      }
+    ]
+  }
+}

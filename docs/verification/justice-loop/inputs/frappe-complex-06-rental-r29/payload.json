@@ -1,0 +1,2375 @@
+{
+ "name": "Sistema de Locação de Mesas e Cadeiras",
+ "subtitle": "Clientes, produtos, eventos, orçamentos, contratos, estoque e financeiro de uma locadora, em um só painel.",
+ "audience": "tob",
+ "locale": "pt-BR",
+ "currency": "BRL",
+ "entities": [
+  {
+   "name": "Cliente",
+   "label": "Cliente",
+   "requestTerm": [
+    "客户",
+    "客户管理",
+    "客户模块"
+   ],
+   "primaryField": "nome",
+   "fields": [
+    {
+     "name": "nome",
+     "label": "Nome do cliente",
+     "type": "text",
+     "required": true
+    },
+    {
+     "name": "tipo",
+     "label": "Tipo de cliente",
+     "type": "select",
+     "options": [
+      {
+       "value": "Pessoa física"
+      },
+      {
+       "value": "Pessoa jurídica"
+      },
+      {
+       "value": "Órgão público"
+      }
+     ],
+     "required": true
+    },
+    {
+     "name": "documento",
+     "label": "CPF / CNPJ",
+     "type": "text",
+     "required": true,
+     "restricted": true
+    },
+    {
+     "name": "telefone",
+     "label": "Telefone",
+     "type": "text",
+     "required": true
+    },
+    {
+     "name": "email",
+     "label": "E-mail de contato",
+     "type": "text"
+    },
+    {
+     "name": "endereco",
+     "label": "Endereço",
+     "type": "longText"
+    },
+    {
+     "name": "cidade",
+     "label": "Cidade",
+     "type": "text",
+     "required": true
+    },
+    {
+     "name": "cadastradoEm",
+     "label": "Cadastrado em",
+     "type": "date",
+     "required": true
+    },
+    {
+     "name": "observacoes",
+     "label": "Observações do cliente",
+     "type": "longText"
+    },
+    {
+     "name": "totalEventos",
+     "label": "Eventos realizados",
+     "type": "number",
+     "derived": true,
+     "rollup": {
+      "entity": "Evento",
+      "via": "cliente",
+      "aggregate": "count"
+     }
+    },
+    {
+     "name": "totalOrcamentos",
+     "label": "Orçamentos emitidos",
+     "type": "number",
+     "derived": true,
+     "rollup": {
+      "entity": "Orcamento",
+      "via": "cliente",
+      "aggregate": "count"
+     }
+    },
+    {
+     "name": "valorAprovado",
+     "label": "Valor aprovado acumulado",
+     "type": "currency",
+     "derived": true,
+     "rollup": {
+      "entity": "Orcamento",
+      "via": "cliente",
+      "aggregate": "sum",
+      "field": "total",
+      "where": {
+       "field": "status",
+       "equals": "Aprovado"
+      }
+     }
+    },
+    {
+     "name": "status",
+     "label": "Situação do cliente",
+     "type": "status",
+     "options": [
+      {
+       "value": "Ativo",
+       "category": "positive"
+      },
+      {
+       "value": "Inativo",
+       "category": "neutral"
+      }
+     ],
+     "transitions": [
+      {
+       "from": "Ativo",
+       "to": "Inativo",
+       "label": "Inativar"
+      },
+      {
+       "from": "Inativo",
+       "to": "Ativo",
+       "label": "Reativar"
+      }
+     ],
+     "required": true
+    }
+   ]
+  },
+  {
+   "name": "Produto",
+   "label": "Produto",
+   "requestTerm": [
+    "产品",
+    "产品管理",
+    "照片"
+   ],
+   "primaryField": "nome",
+   "fields": [
+    {
+     "name": "nome",
+     "label": "Nome do produto",
+     "type": "text",
+     "required": true
+    },
+    {
+     "name": "categoria",
+     "label": "Categoria",
+     "type": "select",
+     "options": [
+      {
+       "value": "Mesas"
+      },
+      {
+       "value": "Cadeiras"
+      },
+      {
+       "value": "Toalhas e capas"
+      },
+      {
+       "value": "Tendas e coberturas"
+      },
+      {
+       "value": "Iluminação"
+      },
+      {
+       "value": "Utensílios"
+      }
+     ],
+     "required": true
+    },
+    {
+     "name": "descricao",
+     "label": "Descrição",
+     "type": "longText",
+     "required": true
+    },
+    {
+     "name": "foto",
+     "label": "Foto do produto",
+     "type": "image"
+    },
+    {
+     "name": "quantidadeEstoque",
+     "label": "Quantidade em estoque",
+     "type": "number",
+     "required": true,
+     "validation": {
+      "min": 0,
+      "max": 100000
+     }
+    },
+    {
+     "name": "quantidadeMinima",
+     "label": "Estoque mínimo",
+     "type": "number",
+     "required": true,
+     "validation": {
+      "min": 0,
+      "max": 100000
+     }
+    },
+    {
+     "name": "folga",
+     "label": "Acima do estoque mínimo",
+     "type": "number",
+     "derived": true,
+     "formula": "quantidadeEstoque - quantidadeMinima"
+    },
+    {
+     "name": "nivelEstoque",
+     "label": "Alerta de estoque",
+     "type": "select",
+     "options": [
+      {
+       "value": "Normal"
+      },
+      {
+       "value": "Baixo"
+      },
+      {
+       "value": "Esgotado"
+      }
+     ],
+     "required": true
+    },
+    {
+     "name": "localizacao",
+     "label": "Localização no galpão",
+     "type": "text"
+    },
+    {
+     "name": "status",
+     "label": "Situação do produto",
+     "type": "status",
+     "options": [
+      {
+       "value": "Disponível",
+       "category": "positive"
+      },
+      {
+       "value": "Em manutenção",
+       "category": "warning"
+      },
+      {
+       "value": "Inativo",
+       "category": "neutral"
+      }
+     ],
+     "transitions": [
+      {
+       "from": "Disponível",
+       "to": "Em manutenção",
+       "label": "Enviar para manutenção"
+      },
+      {
+       "from": "Em manutenção",
+       "to": "Disponível",
+       "label": "Devolver ao estoque"
+      },
+      {
+       "from": "Disponível",
+       "to": "Inativo",
+       "label": "Inativar produto"
+      }
+     ],
+     "required": true
+    }
+   ]
+  },
+  {
+   "name": "MovimentacaoEstoque",
+   "label": "Movimentação de estoque",
+   "requestTerm": [
+    "库存",
+    "入库",
+    "出库",
+    "调整",
+    "库存管理"
+   ],
+   "primaryField": "documento",
+   "fields": [
+    {
+     "name": "documento",
+     "label": "Documento da movimentação",
+     "type": "text",
+     "required": true,
+     "sourceType": "autonumber",
+     "autonumberFormat": {
+      "prefix": "MOV-",
+      "date": "YYYY",
+      "padding": 4,
+      "separator": "-"
+     }
+    },
+    {
+     "name": "produto",
+     "label": "Produto",
+     "type": "relation",
+     "relationEntity": "Produto",
+     "required": true
+    },
+    {
+     "name": "tipo",
+     "label": "Tipo de movimentação",
+     "type": "select",
+     "options": [
+      {
+       "value": "Entrada"
+      },
+      {
+       "value": "Saída"
+      },
+      {
+       "value": "Ajuste"
+      },
+      {
+       "value": "Baixa"
+      }
+     ],
+     "required": true
+    },
+    {
+     "name": "quantidade",
+     "label": "Quantidade",
+     "type": "number",
+     "required": true,
+     "validation": {
+      "min": 1,
+      "max": 10000
+     }
+    },
+    {
+     "name": "data",
+     "label": "Data da movimentação",
+     "type": "date",
+     "required": true
+    },
+    {
+     "name": "motivo",
+     "label": "Motivo",
+     "type": "text",
+     "required": true
+    },
+    {
+     "name": "evento",
+     "label": "Evento relacionado",
+     "type": "relation",
+     "relationEntity": "Evento"
+    },
+    {
+     "name": "responsavel",
+     "label": "Responsável",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "name": "Evento",
+   "label": "Evento",
+   "requestTerm": [
+    "事件",
+    "日程管理",
+    "地址"
+   ],
+   "primaryField": "titulo",
+   "fields": [
+    {
+     "name": "titulo",
+     "label": "Título do evento",
+     "type": "text",
+     "required": true
+    },
+    {
+     "name": "cliente",
+     "label": "Cliente",
+     "type": "relation",
+     "relationEntity": "Cliente",
+     "required": true
+    },
+    {
+     "name": "dataEvento",
+     "label": "Data do evento",
+     "type": "datetime",
+     "required": true
+    },
+    {
+     "name": "endereco",
+     "label": "Endereço do evento",
+     "type": "longText",
+     "required": true
+    },
+    {
+     "name": "cidade",
+     "label": "Cidade",
+     "type": "text",
+     "required": true
+    },
+    {
+     "name": "tipoEvento",
+     "label": "Tipo de evento",
+     "type": "select",
+     "options": [
+      {
+       "value": "Casamento"
+      },
+      {
+       "value": "Aniversário"
+      },
+      {
+       "value": "Corporativo"
+      },
+      {
+       "value": "Formatura"
+      },
+      {
+       "value": "Feira"
+      },
+      {
+       "value": "Outro"
+      }
+     ],
+     "required": true
+    },
+    {
+     "name": "convidados",
+     "label": "Número de convidados",
+     "type": "number",
+     "validation": {
+      "min": 1,
+      "max": 5000
+     }
+    },
+    {
+     "name": "observacoes",
+     "label": "Observações da montagem",
+     "type": "longText"
+    },
+    {
+     "name": "status",
+     "label": "Situação do evento",
+     "type": "status",
+     "options": [
+      {
+       "value": "Agendado",
+       "category": "info"
+      },
+      {
+       "value": "Confirmado",
+       "category": "positive"
+      },
+      {
+       "value": "Em montagem",
+       "category": "warning"
+      },
+      {
+       "value": "Realizado",
+       "category": "positive"
+      },
+      {
+       "value": "Cancelado",
+       "category": "negative"
+      }
+     ],
+     "transitions": [
+      {
+       "from": "Agendado",
+       "to": "Confirmado",
+       "label": "Confirmar evento"
+      },
+      {
+       "from": "Confirmado",
+       "to": "Em montagem",
+       "label": "Iniciar montagem"
+      },
+      {
+       "from": "Em montagem",
+       "to": "Realizado",
+       "label": "Concluir evento"
+      },
+      {
+       "from": "Agendado",
+       "to": "Cancelado",
+       "label": "Cancelar evento"
+      },
+      {
+       "from": "Confirmado",
+       "to": "Cancelado",
+       "label": "Cancelar evento"
+      }
+     ],
+     "required": true
+    }
+   ]
+  },
+  {
+   "name": "SolicitacaoOrcamento",
+   "label": "Solicitação de orçamento",
+   "requestTerm": [
+    "预算请求",
+    "公共区域",
+    "预算"
+   ],
+   "primaryField": "protocolo",
+   "fields": [
+    {
+     "name": "protocolo",
+     "label": "Protocolo",
+     "type": "text",
+     "required": true,
+     "sourceType": "autonumber",
+     "autonumberFormat": {
+      "prefix": "SOL-",
+      "date": "YYYY",
+      "padding": 4,
+      "separator": "-"
+     }
+    },
+    {
+     "name": "nome",
+     "label": "Seu nome",
+     "type": "text",
+     "required": true
+    },
+    {
+     "name": "telefone",
+     "label": "Telefone / WhatsApp",
+     "type": "text",
+     "required": true
+    },
+    {
+     "name": "email",
+     "label": "E-mail",
+     "type": "text",
+     "required": true
+    },
+    {
+     "name": "cidade",
+     "label": "Cidade do evento",
+     "type": "text",
+     "required": true
+    },
+    {
+     "name": "dataEvento",
+     "label": "Data prevista do evento",
+     "type": "date",
+     "required": true
+    },
+    {
+     "name": "endereco",
+     "label": "Endereço do evento",
+     "type": "longText",
+     "required": true
+    },
+    {
+     "name": "tipoEvento",
+     "label": "Tipo de evento",
+     "type": "select",
+     "options": [
+      {
+       "value": "Casamento"
+      },
+      {
+       "value": "Aniversário"
+      },
+      {
+       "value": "Corporativo"
+      },
+      {
+       "value": "Formatura"
+      },
+      {
+       "value": "Feira"
+      },
+      {
+       "value": "Outro"
+      }
+     ],
+     "required": true
+    },
+    {
+     "name": "produtosDesejados",
+     "label": "Produtos e quantidades desejadas",
+     "type": "longText",
+     "required": true
+    },
+    {
+     "name": "resposta",
+     "label": "Resposta da equipe",
+     "type": "longText"
+    },
+    {
+     "name": "cliente",
+     "label": "Cliente cadastrado",
+     "type": "relation",
+     "relationEntity": "Cliente"
+    },
+    {
+     "name": "status",
+     "label": "Situação da solicitação",
+     "type": "status",
+     "options": [
+      {
+       "value": "Pendente",
+       "category": "warning"
+      },
+      {
+       "value": "Em análise",
+       "category": "info"
+      },
+      {
+       "value": "Respondida",
+       "category": "info"
+      },
+      {
+       "value": "Aprovada",
+       "category": "positive"
+      },
+      {
+       "value": "Recusada",
+       "category": "negative"
+      }
+     ],
+     "transitions": [
+      {
+       "from": "Pendente",
+       "to": "Em análise",
+       "label": "Colocar em análise",
+       "allowedRoles": [
+        "administrador",
+        "funcionario"
+       ]
+      },
+      {
+       "from": "Em análise",
+       "to": "Respondida",
+       "label": "Marcar como respondida",
+       "allowedRoles": [
+        "administrador",
+        "funcionario"
+       ],
+       "requireFields": [
+        "resposta"
+       ]
+      },
+      {
+       "from": "Respondida",
+       "to": "Aprovada",
+       "label": "Aprovar solicitação",
+       "allowedRoles": [
+        "administrador"
+       ]
+      },
+      {
+       "from": "Em análise",
+       "to": "Recusada",
+       "label": "Recusar solicitação",
+       "allowedRoles": [
+        "administrador"
+       ],
+       "requireFields": [
+        "resposta"
+       ]
+      },
+      {
+       "from": "Respondida",
+       "to": "Recusada",
+       "label": "Recusar solicitação",
+       "allowedRoles": [
+        "administrador"
+       ],
+       "requireFields": [
+        "resposta"
+       ]
+      }
+     ],
+     "required": true
+    }
+   ]
+  },
+  {
+   "name": "Orcamento",
+   "label": "Orçamento",
+   "requestTerm": [
+    "预算",
+    "预算管理",
+    "折扣",
+    "运费",
+    "税费"
+   ],
+   "primaryField": "numero",
+   "requiresChildren": [
+    {
+     "entity": "ItemOrcamento",
+     "via": "orcamento"
+    }
+   ],
+   "fields": [
+    {
+     "name": "numero",
+     "label": "Número do orçamento",
+     "type": "text",
+     "required": true,
+     "sourceType": "autonumber",
+     "autonumberFormat": {
+      "prefix": "ORC-",
+      "date": "YYYY",
+      "padding": 4,
+      "separator": "-"
+     }
+    },
+    {
+     "name": "cliente",
+     "label": "Cliente",
+     "type": "relation",
+     "relationEntity": "Cliente",
+     "required": true
+    },
+    {
+     "name": "evento",
+     "label": "Evento",
+     "type": "relation",
+     "relationEntity": "Evento"
+    },
+    {
+     "name": "solicitacao",
+     "label": "Solicitação de origem",
+     "type": "relation",
+     "relationEntity": "SolicitacaoOrcamento"
+    },
+    {
+     "name": "emitidoEm",
+     "label": "Emitido em",
+     "type": "date",
+     "required": true
+    },
+    {
+     "name": "validade",
+     "label": "Válido até",
+     "type": "date",
+     "required": true
+    },
+    {
+     "name": "subtotal",
+     "label": "Subtotal",
+     "type": "currency",
+     "derived": true,
+     "rollup": {
+      "entity": "ItemOrcamento",
+      "via": "orcamento",
+      "aggregate": "sum",
+      "field": "total"
+     }
+    },
+    {
+     "name": "desconto",
+     "label": "Desconto",
+     "type": "currency",
+     "required": true,
+     "validation": {
+      "min": 0
+     }
+    },
+    {
+     "name": "frete",
+     "label": "Frete",
+     "type": "currency",
+     "required": true,
+     "validation": {
+      "min": 0
+     }
+    },
+    {
+     "name": "impostos",
+     "label": "Impostos",
+     "type": "currency",
+     "required": true,
+     "validation": {
+      "min": 0
+     }
+    },
+    {
+     "name": "total",
+     "label": "Total do orçamento",
+     "type": "currency",
+     "derived": true,
+     "formula": "subtotal - desconto + frete + impostos"
+    },
+    {
+     "name": "observacoes",
+     "label": "Condições comerciais",
+     "type": "longText",
+     "required": true
+    },
+    {
+     "name": "status",
+     "label": "Situação do orçamento",
+     "type": "status",
+     "options": [
+      {
+       "value": "Rascunho",
+       "category": "neutral"
+      },
+      {
+       "value": "Enviado",
+       "category": "info"
+      },
+      {
+       "value": "Aprovado",
+       "category": "positive"
+      },
+      {
+       "value": "Recusado",
+       "category": "negative"
+      }
+     ],
+     "transitions": [
+      {
+       "from": "Rascunho",
+       "to": "Enviado",
+       "label": "Enviar ao cliente",
+       "allowedRoles": [
+        "administrador"
+       ]
+      },
+      {
+       "from": "Enviado",
+       "to": "Aprovado",
+       "label": "Registrar aprovação",
+       "allowedRoles": [
+        "administrador"
+       ]
+      },
+      {
+       "from": "Enviado",
+       "to": "Recusado",
+       "label": "Registrar recusa",
+       "allowedRoles": [
+        "administrador"
+       ]
+      }
+     ],
+     "required": true
+    }
+   ]
+  },
+  {
+   "name": "ItemOrcamento",
+   "label": "Item do orçamento",
+   "requestTerm": [
+    "产品",
+    "数量",
+    "价值"
+   ],
+   "primaryField": "descricao",
+   "primaryFieldRepeats": true,
+   "fields": [
+    {
+     "name": "descricao",
+     "label": "Descrição do item",
+     "type": "text",
+     "required": true
+    },
+    {
+     "name": "orcamento",
+     "label": "Orçamento",
+     "type": "relation",
+     "relationEntity": "Orcamento",
+     "required": true
+    },
+    {
+     "name": "produto",
+     "label": "Produto",
+     "type": "relation",
+     "relationEntity": "Produto",
+     "required": true
+    },
+    {
+     "name": "quantidade",
+     "label": "Quantidade",
+     "type": "number",
+     "required": true,
+     "validation": {
+      "min": 1,
+      "max": 10000
+     }
+    },
+    {
+     "name": "valorUnitario",
+     "label": "Valor unitário",
+     "type": "currency",
+     "required": true,
+     "validation": {
+      "min": 0
+     }
+    },
+    {
+     "name": "total",
+     "label": "Total do item",
+     "type": "currency",
+     "derived": true,
+     "formula": "quantidade * valorUnitario"
+    }
+   ]
+  },
+  {
+   "name": "Contrato",
+   "label": "Contrato",
+   "requestTerm": [
+    "合同",
+    "CPF",
+    "数字签名",
+    "合同管理"
+   ],
+   "primaryField": "numero",
+   "fields": [
+    {
+     "name": "numero",
+     "label": "Número do contrato",
+     "type": "text",
+     "required": true,
+     "sourceType": "autonumber",
+     "autonumberFormat": {
+      "prefix": "CTR-",
+      "date": "YYYY",
+      "padding": 4,
+      "separator": "-"
+     }
+    },
+    {
+     "name": "cliente",
+     "label": "Cliente",
+     "type": "relation",
+     "relationEntity": "Cliente",
+     "required": true
+    },
+    {
+     "name": "orcamento",
+     "label": "Orçamento de origem",
+     "type": "relation",
+     "relationEntity": "Orcamento",
+     "required": true
+    },
+    {
+     "name": "cpf",
+     "label": "CPF do contratante",
+     "type": "text",
+     "required": true,
+     "restricted": true,
+     "validation": {
+      "pattern": "^\\d{3}\\.\\d{3}\\.\\d{3}-\\d{2}$"
+     }
+    },
+    {
+     "name": "clausulas",
+     "label": "Cláusulas contratuais",
+     "type": "longText",
+     "required": true
+    },
+    {
+     "name": "assinaturaDigital",
+     "label": "Assinatura digital",
+     "type": "text"
+    },
+    {
+     "name": "assinadoEm",
+     "label": "Assinado em",
+     "type": "date"
+    },
+    {
+     "name": "emitidoEm",
+     "label": "Emitido em",
+     "type": "date",
+     "required": true
+    },
+    {
+     "name": "status",
+     "label": "Situação do contrato",
+     "type": "status",
+     "options": [
+      {
+       "value": "Rascunho",
+       "category": "neutral"
+      },
+      {
+       "value": "Aguardando assinatura",
+       "category": "warning"
+      },
+      {
+       "value": "Assinado",
+       "category": "positive"
+      },
+      {
+       "value": "Cancelado",
+       "category": "negative"
+      }
+     ],
+     "transitions": [
+      {
+       "from": "Rascunho",
+       "to": "Aguardando assinatura",
+       "label": "Enviar para assinatura",
+       "allowedRoles": [
+        "administrador"
+       ]
+      },
+      {
+       "from": "Aguardando assinatura",
+       "to": "Assinado",
+       "label": "Registrar assinatura",
+       "allowedRoles": [
+        "administrador"
+       ],
+       "requireFields": [
+        "assinaturaDigital"
+       ],
+       "sideEffects": {
+        "assinadoEm": "{{ $now }}"
+       }
+      },
+      {
+       "from": "Rascunho",
+       "to": "Cancelado",
+       "label": "Cancelar contrato",
+       "allowedRoles": [
+        "administrador"
+       ]
+      },
+      {
+       "from": "Aguardando assinatura",
+       "to": "Cancelado",
+       "label": "Cancelar contrato",
+       "allowedRoles": [
+        "administrador"
+       ]
+      }
+     ],
+     "required": true
+    }
+   ]
+  },
+  {
+   "name": "RegistroFinanceiro",
+   "label": "Registro financeiro",
+   "requestTerm": [
+    "财务记录",
+    "财务管理",
+    "收入",
+    "支出",
+    "现金流"
+   ],
+   "primaryField": "descricao",
+   "fields": [
+    {
+     "name": "descricao",
+     "label": "Descrição",
+     "type": "text",
+     "required": true
+    },
+    {
+     "name": "tipo",
+     "label": "Tipo",
+     "type": "select",
+     "options": [
+      {
+       "value": "Receita"
+      },
+      {
+       "value": "Despesa"
+      }
+     ],
+     "required": true
+    },
+    {
+     "name": "categoria",
+     "label": "Categoria",
+     "type": "select",
+     "options": [
+      {
+       "value": "Locação"
+      },
+      {
+       "value": "Frete"
+      },
+      {
+       "value": "Manutenção"
+      },
+      {
+       "value": "Folha de pagamento"
+      },
+      {
+       "value": "Aluguel do galpão"
+      },
+      {
+       "value": "Impostos"
+      },
+      {
+       "value": "Marketing"
+      },
+      {
+       "value": "Outros"
+      }
+     ],
+     "required": true
+    },
+    {
+     "name": "valor",
+     "label": "Valor",
+     "type": "currency",
+     "required": true,
+     "validation": {
+      "min": 0
+     }
+    },
+    {
+     "name": "data",
+     "label": "Data de competência",
+     "type": "date",
+     "required": true
+    },
+    {
+     "name": "vencimento",
+     "label": "Vencimento",
+     "type": "date",
+     "required": true
+    },
+    {
+     "name": "cliente",
+     "label": "Cliente",
+     "type": "relation",
+     "relationEntity": "Cliente"
+    },
+    {
+     "name": "evento",
+     "label": "Evento",
+     "type": "relation",
+     "relationEntity": "Evento"
+    },
+    {
+     "name": "formaPagamento",
+     "label": "Forma de pagamento",
+     "type": "select",
+     "options": [
+      {
+       "value": "PIX"
+      },
+      {
+       "value": "Boleto"
+      },
+      {
+       "value": "Cartão"
+      },
+      {
+       "value": "Transferência"
+      },
+      {
+       "value": "Dinheiro"
+      }
+     ]
+    },
+    {
+     "name": "status",
+     "label": "Situação",
+     "type": "status",
+     "options": [
+      {
+       "value": "Pendente",
+       "category": "warning"
+      },
+      {
+       "value": "Liquidado",
+       "category": "positive"
+      },
+      {
+       "value": "Atrasado",
+       "category": "negative"
+      }
+     ],
+     "transitions": [
+      {
+       "from": "Pendente",
+       "to": "Liquidado",
+       "label": "Registrar liquidação",
+       "allowedRoles": [
+        "administrador"
+       ],
+       "requireFields": [
+        "formaPagamento"
+       ]
+      },
+      {
+       "from": "Pendente",
+       "to": "Atrasado",
+       "label": "Marcar em atraso",
+       "allowedRoles": [
+        "administrador",
+        "funcionario"
+       ]
+      },
+      {
+       "from": "Atrasado",
+       "to": "Liquidado",
+       "label": "Registrar liquidação",
+       "allowedRoles": [
+        "administrador"
+       ],
+       "requireFields": [
+        "formaPagamento"
+       ]
+      }
+     ],
+     "required": true
+    }
+   ]
+  }
+ ],
+ "roles": {
+  "defaultRole": "visitante",
+  "roles": {
+   "administrador": {
+    "label": "Administrador",
+    "access": "*"
+   },
+   "funcionario": {
+    "label": "Funcionário",
+    "entities": {
+     "Cliente": {
+      "read": true,
+      "create": true,
+      "update": true
+     },
+     "Produto": {
+      "read": true,
+      "create": true,
+      "update": true,
+      "transitions": true
+     },
+     "MovimentacaoEstoque": {
+      "read": true,
+      "create": true,
+      "update": true,
+      "delete": true,
+      "transitions": true,
+      "actions": true
+     },
+     "Evento": {
+      "read": true,
+      "create": true,
+      "update": true,
+      "transitions": true
+     },
+     "SolicitacaoOrcamento": {
+      "read": true,
+      "update": true,
+      "transitions": true
+     },
+     "Orcamento": {
+      "read": true
+     },
+     "ItemOrcamento": {
+      "read": true
+     },
+     "Contrato": {
+      "read": true
+     },
+     "RegistroFinanceiro": {
+      "read": true,
+      "create": true,
+      "update": true,
+      "transitions": true
+     }
+    }
+   },
+   "visitante": {
+    "label": "Visitante",
+    "entities": {
+     "Produto": {
+      "read": true
+     },
+     "SolicitacaoOrcamento": {
+      "create": true
+     }
+    }
+   }
+  }
+ },
+ "queries": [
+  {
+   "id": "clientes-ativos",
+   "label": "Clientes ativos",
+   "source": "Cliente",
+   "where": "record.status == \"Ativo\""
+  },
+  {
+   "id": "produtos-disponiveis",
+   "label": "Produtos disponíveis",
+   "source": "Produto",
+   "where": "record.status == \"Disponível\""
+  },
+  {
+   "id": "solicitacoes-abertas",
+   "label": "Solicitações em aberto",
+   "source": "SolicitacaoOrcamento",
+   "where": "record.status in [\"Pendente\", \"Em análise\"]",
+   "sort": [
+    {
+     "field": "dataEvento",
+     "dir": "asc"
+    }
+   ]
+  },
+  {
+   "id": "estoque-baixo",
+   "label": "Produtos com estoque baixo ou esgotado",
+   "source": "Produto",
+   "where": "record.nivelEstoque in [\"Baixo\", \"Esgotado\"]"
+  },
+  {
+   "id": "eventos-ativos",
+   "label": "Eventos agendados e confirmados",
+   "source": "Evento",
+   "where": "record.status in [\"Agendado\", \"Confirmado\", \"Em montagem\"]",
+   "sort": [
+    {
+     "field": "dataEvento",
+     "dir": "asc"
+    }
+   ]
+  },
+  {
+   "id": "orcamentos-aprovados",
+   "label": "Orçamentos aprovados",
+   "source": "Orcamento",
+   "where": "record.status == \"Aprovado\""
+  },
+  {
+   "id": "orcamentos-enviados",
+   "label": "Orçamentos aguardando resposta",
+   "source": "Orcamento",
+   "where": "record.status == \"Enviado\""
+  },
+  {
+   "id": "receitas",
+   "label": "Receitas",
+   "source": "RegistroFinanceiro",
+   "where": "record.tipo == \"Receita\"",
+   "sort": [
+    {
+     "field": "data",
+     "dir": "desc"
+    }
+   ]
+  },
+  {
+   "id": "despesas",
+   "label": "Despesas",
+   "source": "RegistroFinanceiro",
+   "where": "record.tipo == \"Despesa\"",
+   "sort": [
+    {
+     "field": "data",
+     "dir": "desc"
+    }
+   ]
+  },
+  {
+   "id": "contas-a-receber",
+   "label": "Contas a receber",
+   "source": "RegistroFinanceiro",
+   "where": "record.status in [\"Pendente\", \"Atrasado\"]",
+   "sort": [
+    {
+     "field": "vencimento",
+     "dir": "asc"
+    }
+   ]
+  },
+  {
+   "id": "contratos-assinados",
+   "label": "Contratos assinados",
+   "source": "Contrato",
+   "where": "record.status == \"Assinado\""
+  }
+ ],
+ "views": [
+  {
+   "id": "dashboard",
+   "type": "Dashboard",
+   "title": "Painel",
+   "entities": [
+    "Evento",
+    "Orcamento",
+    "SolicitacaoOrcamento",
+    "Produto",
+    "Cliente",
+    "RegistroFinanceiro"
+   ],
+   "quickCreate": [
+    "RegistroFinanceiro"
+   ],
+   "metrics": [
+    {
+     "id": "m-clientes",
+     "label": "Clientes ativos",
+     "entity": "Cliente",
+     "aggregate": "count",
+     "query": "clientes-ativos"
+    },
+    {
+     "id": "m-produtos",
+     "label": "Produtos disponíveis",
+     "entity": "Produto",
+     "aggregate": "count",
+     "query": "produtos-disponiveis"
+    },
+    {
+     "id": "m-eventos",
+     "label": "Eventos em agenda",
+     "entity": "Evento",
+     "aggregate": "count",
+     "query": "eventos-ativos"
+    },
+    {
+     "id": "m-orcamentos",
+     "label": "Orçamentos aguardando resposta",
+     "entity": "Orcamento",
+     "aggregate": "count",
+     "query": "orcamentos-enviados"
+    },
+    {
+     "id": "m-receita",
+     "label": "Receita aprovada",
+     "entity": "Orcamento",
+     "field": "total",
+     "aggregate": "sum",
+     "query": "orcamentos-aprovados"
+    },
+    {
+     "id": "m-solicitacoes",
+     "label": "Solicitações em aberto",
+     "entity": "SolicitacaoOrcamento",
+     "aggregate": "count",
+     "query": "solicitacoes-abertas"
+    },
+    {
+     "id": "m-estoque-baixo",
+     "label": "Produtos em alerta de estoque",
+     "entity": "Produto",
+     "aggregate": "count",
+     "query": "estoque-baixo"
+    }
+   ]
+  },
+  {
+   "id": "solicitar-orcamento",
+   "type": "EntityForm",
+   "title": "Solicite seu orçamento",
+   "entity": "SolicitacaoOrcamento",
+   "route": "/solicitar-orcamento",
+   "actions": [
+    "create"
+   ]
+  },
+  {
+   "id": "catalogo-publico",
+   "type": "GalleryView",
+   "title": "Catálogo de produtos",
+   "entity": "Produto",
+   "route": "/catalogo",
+   "actions": []
+  },
+  {
+   "id": "grafico-receita",
+   "type": "ChartView",
+   "title": "Receita por categoria",
+   "entity": "RegistroFinanceiro",
+   "charts": [
+    {
+     "id": "rec-cat",
+     "chartType": "bar",
+     "title": "Receitas e despesas por categoria",
+     "entity": "RegistroFinanceiro",
+     "xField": "categoria",
+     "yField": "valor",
+     "aggregate": "sum"
+    }
+   ]
+  },
+  {
+   "id": "grafico-eventos",
+   "type": "ChartView",
+   "title": "Eventos por tipo",
+   "entity": "Evento",
+   "charts": [
+    {
+     "id": "ev-tipo",
+     "chartType": "bar",
+     "title": "Eventos por tipo",
+     "entity": "Evento",
+     "xField": "tipoEvento",
+     "yField": "convidados",
+     "aggregate": "count"
+    }
+   ]
+  },
+  {
+   "id": "grafico-produtos",
+   "type": "ChartView",
+   "title": "Produtos mais locados",
+   "entity": "ItemOrcamento",
+   "charts": [
+    {
+     "id": "prod-top",
+     "chartType": "bar",
+     "title": "Quantidade locada por produto",
+     "entity": "ItemOrcamento",
+     "xField": "produto",
+     "yField": "quantidade",
+     "aggregate": "sum"
+    }
+   ]
+  },
+  {
+   "id": "produtos",
+   "type": "EntityList",
+   "title": "Produtos",
+   "entity": "Produto",
+   "columns": [
+    "nome",
+    "categoria",
+    "quantidadeEstoque",
+    "quantidadeMinima",
+    "nivelEstoque",
+    "status"
+   ],
+   "actions": [
+    "create",
+    "update",
+    "delete"
+   ],
+   "filterFields": [
+    "categoria",
+    "status",
+    "nivelEstoque"
+   ]
+  },
+  {
+   "id": "catalogo-produtos",
+   "type": "GalleryView",
+   "title": "Catálogo interno",
+   "entity": "Produto",
+   "actions": []
+  },
+  {
+   "id": "alerta-estoque",
+   "type": "EntityList",
+   "title": "Alertas de estoque",
+   "entity": "Produto",
+   "query": "estoque-baixo",
+   "columns": [
+    "nome",
+    "categoria",
+    "quantidadeEstoque",
+    "quantidadeMinima",
+    "folga",
+    "nivelEstoque"
+   ],
+   "actions": [
+    "update"
+   ]
+  },
+  {
+   "id": "movimentacoes",
+   "type": "EntityList",
+   "title": "Movimentações de estoque",
+   "entity": "MovimentacaoEstoque",
+   "columns": [
+    "documento",
+    "produto",
+    "tipo",
+    "quantidade",
+    "data",
+    "motivo"
+   ],
+   "actions": [
+    "create",
+    "update",
+    "delete"
+   ],
+   "filterFields": [
+    "tipo"
+   ]
+  },
+  {
+   "id": "clientes",
+   "type": "EntityList",
+   "title": "Clientes",
+   "entity": "Cliente",
+   "columns": [
+    "nome",
+    "tipo",
+    "telefone",
+    "cidade",
+    "totalEventos",
+    "valorAprovado"
+   ],
+   "actions": [
+    "create",
+    "update",
+    "delete"
+   ],
+   "filterFields": [
+    "tipo",
+    "status",
+    "cidade"
+   ]
+  },
+  {
+   "id": "cliente-detalhe",
+   "type": "EntityDetail",
+   "title": "Ficha do cliente",
+   "entity": "Cliente"
+  },
+  {
+   "id": "agenda",
+   "type": "CalendarView",
+   "title": "Agenda de eventos",
+   "entity": "Evento",
+   "schedule": {
+    "dateField": "dataEvento",
+    "categoryField": "status"
+   }
+  },
+  {
+   "id": "eventos",
+   "type": "EntityList",
+   "title": "Eventos",
+   "entity": "Evento",
+   "columns": [
+    "titulo",
+    "cliente",
+    "dataEvento",
+    "cidade",
+    "tipoEvento",
+    "status"
+   ],
+   "actions": [
+    "create",
+    "update",
+    "delete"
+   ],
+   "filterFields": [
+    "status",
+    "tipoEvento",
+    "cidade"
+   ]
+  },
+  {
+   "id": "painel-eventos",
+   "type": "KanbanBoard",
+   "title": "Quadro de eventos",
+   "entity": "Evento",
+   "stateField": "status",
+   "colorField": "status"
+  },
+  {
+   "id": "solicitacoes",
+   "type": "EntityList",
+   "title": "Solicitações recebidas",
+   "entity": "SolicitacaoOrcamento",
+   "columns": [
+    "protocolo",
+    "nome",
+    "telefone",
+    "cidade",
+    "dataEvento",
+    "status"
+   ],
+   "actions": [
+    "update",
+    "delete"
+   ],
+   "filterFields": [
+    "status",
+    "tipoEvento"
+   ]
+  },
+  {
+   "id": "orcamentos",
+   "type": "EntityList",
+   "title": "Orçamentos",
+   "entity": "Orcamento",
+   "columns": [
+    "numero",
+    "cliente",
+    "emitidoEm",
+    "subtotal",
+    "total",
+    "status"
+   ],
+   "actions": [
+    "create",
+    "update",
+    "delete"
+   ],
+   "filterFields": [
+    "status"
+   ]
+  },
+  {
+   "id": "orcamento-detalhe",
+   "type": "EntityDetail",
+   "title": "Orçamento detalhado",
+   "entity": "Orcamento"
+  },
+  {
+   "id": "itens-orcamento",
+   "type": "EntityList",
+   "title": "Itens dos orçamentos",
+   "entity": "ItemOrcamento",
+   "columns": [
+    "descricao",
+    "orcamento",
+    "produto",
+    "quantidade",
+    "valorUnitario",
+    "total"
+   ],
+   "actions": [
+    "create",
+    "update",
+    "delete"
+   ]
+  },
+  {
+   "id": "contratos",
+   "type": "EntityList",
+   "title": "Contratos",
+   "entity": "Contrato",
+   "columns": [
+    "numero",
+    "cliente",
+    "orcamento",
+    "emitidoEm",
+    "assinadoEm",
+    "status"
+   ],
+   "actions": [
+    "create",
+    "update",
+    "delete"
+   ],
+   "filterFields": [
+    "status"
+   ]
+  },
+  {
+   "id": "contrato-detalhe",
+   "type": "EntityDetail",
+   "title": "Contrato",
+   "entity": "Contrato"
+  },
+  {
+   "id": "financeiro",
+   "type": "EntityList",
+   "title": "Lançamentos financeiros",
+   "entity": "RegistroFinanceiro",
+   "columns": [
+    "descricao",
+    "tipo",
+    "categoria",
+    "valor",
+    "vencimento",
+    "status"
+   ],
+   "actions": [
+    "create",
+    "update",
+    "delete"
+   ],
+   "filterFields": [
+    "tipo",
+    "categoria",
+    "status"
+   ]
+  },
+  {
+   "id": "contas-a-receber",
+   "type": "EntityList",
+   "title": "Contas a pagar e receber",
+   "entity": "RegistroFinanceiro",
+   "query": "contas-a-receber",
+   "columns": [
+    "descricao",
+    "tipo",
+    "valor",
+    "vencimento",
+    "cliente",
+    "status"
+   ],
+   "actions": [
+    "update"
+   ]
+  },
+  {
+   "id": "relatorio-mensal",
+   "type": "Dashboard",
+   "title": "Relatório mensal e anual",
+   "systemResource": "report",
+   "reportId": "fluxo-de-caixa"
+  }
+ ],
+ "navigation": [
+  {
+   "label": "Painel",
+   "view": "dashboard",
+   "group": "Visão geral"
+  },
+  {
+   "label": "Solicite seu orçamento",
+   "view": "solicitar-orcamento",
+   "group": "Área pública"
+  },
+  {
+   "label": "Catálogo de produtos",
+   "view": "catalogo-publico",
+   "group": "Área pública"
+  },
+  {
+   "label": "Clientes",
+   "view": "clientes",
+   "group": "Comercial"
+  },
+  {
+   "label": "Solicitações recebidas",
+   "view": "solicitacoes",
+   "group": "Comercial"
+  },
+  {
+   "label": "Orçamentos",
+   "view": "orcamentos",
+   "group": "Comercial"
+  },
+  {
+   "label": "Itens dos orçamentos",
+   "view": "itens-orcamento",
+   "group": "Comercial"
+  },
+  {
+   "label": "Contratos",
+   "view": "contratos",
+   "group": "Comercial"
+  },
+  {
+   "label": "Produtos",
+   "view": "produtos",
+   "group": "Estoque"
+  },
+  {
+   "label": "Catálogo interno",
+   "view": "catalogo-produtos",
+   "group": "Estoque"
+  },
+  {
+   "label": "Alertas de estoque",
+   "view": "alerta-estoque",
+   "group": "Estoque"
+  },
+  {
+   "label": "Movimentações de estoque",
+   "view": "movimentacoes",
+   "group": "Estoque"
+  },
+  {
+   "label": "Agenda de eventos",
+   "view": "agenda",
+   "group": "Agenda"
+  },
+  {
+   "label": "Eventos",
+   "view": "eventos",
+   "group": "Agenda"
+  },
+  {
+   "label": "Quadro de eventos",
+   "view": "painel-eventos",
+   "group": "Agenda"
+  },
+  {
+   "label": "Lançamentos financeiros",
+   "view": "financeiro",
+   "group": "Financeiro"
+  },
+  {
+   "label": "Contas a pagar e receber",
+   "view": "contas-a-receber",
+   "group": "Financeiro"
+  },
+  {
+   "label": "Receita por categoria",
+   "view": "grafico-receita",
+   "group": "Financeiro"
+  },
+  {
+   "label": "Eventos por tipo",
+   "view": "grafico-eventos",
+   "group": "Relatórios"
+  },
+  {
+   "label": "Produtos mais locados",
+   "view": "grafico-produtos",
+   "group": "Relatórios"
+  },
+  {
+   "label": "Relatório mensal e anual",
+   "view": "relatorio-mensal",
+   "group": "Relatórios"
+  }
+ ],
+ "actions": [
+  {
+   "id": "gerar-orcamento",
+   "label": "Gerar orçamento",
+   "entity": "SolicitacaoOrcamento",
+   "type": "run_workflow",
+   "workflowId": "wf-solicitacao-orcamento"
+  },
+  {
+   "id": "gerar-contrato",
+   "label": "Gerar contrato",
+   "entity": "Orcamento",
+   "type": "run_workflow",
+   "workflowId": "wf-orcamento-contrato"
+  },
+  {
+   "id": "lancar-receita",
+   "label": "Lançar receita do orçamento",
+   "entity": "Orcamento",
+   "type": "run_workflow",
+   "workflowId": "wf-orcamento-receita"
+  }
+ ],
+ "workflows": [
+  {
+   "id": "wf-solicitacao-orcamento",
+   "label": "Solicitação vira orçamento",
+   "enabled": true,
+   "trigger": {
+    "type": "record_command",
+    "entity": "SolicitacaoOrcamento",
+    "actionId": "gerar-orcamento",
+    "label": "Gerar orçamento"
+   },
+   "steps": [
+    {
+     "id": "cria",
+     "type": "create_record",
+     "entity": "Orcamento",
+     "values": {
+      "cliente": "$record.cliente",
+      "solicitacao": "$record.id",
+      "emitidoEm": "$now",
+      "validade": "$now",
+      "desconto": 0,
+      "frete": 0,
+      "impostos": 0,
+      "status": "Rascunho",
+      "observacoes": "Orçamento gerado a partir da solicitação recebida pela área pública. Confira os itens antes de enviar."
+     }
+    },
+    {
+     "id": "marca",
+     "type": "set_state",
+     "field": "status",
+     "to": "Em análise"
+    }
+   ]
+  },
+  {
+   "id": "wf-orcamento-contrato",
+   "label": "Orçamento vira contrato",
+   "enabled": true,
+   "trigger": {
+    "type": "record_command",
+    "entity": "Orcamento",
+    "actionId": "gerar-contrato",
+    "label": "Gerar contrato"
+   },
+   "steps": [
+    {
+     "id": "cria",
+     "type": "create_record",
+     "entity": "Contrato",
+     "values": {
+      "cliente": "$record.cliente",
+      "orcamento": "$record.id",
+      "emitidoEm": "$now",
+      "cpf": "000.000.000-00",
+      "status": "Rascunho",
+      "clausulas": "1. O locatário responde pela integridade dos itens durante todo o período de locação. 2. A devolução ocorre em até 24 horas após o evento. 3. Avarias são cobradas pelo valor de reposição."
+     }
+    }
+   ]
+  },
+  {
+   "id": "wf-orcamento-receita",
+   "label": "Orçamento aprovado vira receita",
+   "enabled": true,
+   "trigger": {
+    "type": "record_command",
+    "entity": "Orcamento",
+    "actionId": "lancar-receita",
+    "label": "Lançar receita do orçamento"
+   },
+   "steps": [
+    {
+     "id": "cria",
+     "type": "create_record",
+     "entity": "RegistroFinanceiro",
+     "values": {
+      "descricao": "$record.numero",
+      "tipo": "Receita",
+      "categoria": "Locação",
+      "valor": "$record.total",
+      "data": "$now",
+      "vencimento": "$now",
+      "cliente": "$record.cliente",
+      "evento": "$record.evento",
+      "status": "Pendente"
+     }
+    }
+   ]
+  }
+ ],
+ "rules": {
+  "validation": {
+   "desconto-limite": {
+    "type": "validation",
+    "entity": "Orcamento",
+    "effect": {
+     "refuse": "record.desconto > record.subtotal",
+     "message": "O desconto não pode ser maior que o subtotal do orçamento."
+    }
+   },
+   "movimentacao-quantidade": {
+    "type": "validation",
+    "entity": "MovimentacaoEstoque",
+    "effect": {
+     "refuse": "record.quantidade <= 0",
+     "message": "A quantidade movimentada precisa ser maior que zero."
+    }
+   }
+  }
+ },
+ "reports": [
+  {
+   "id": "fluxo-de-caixa",
+   "label": "Fluxo de caixa mensal e anual",
+   "roles": [
+    "administrador"
+   ],
+   "currency": "BRL",
+   "sources": [
+    {
+     "key": "receita",
+     "entity": "RegistroFinanceiro",
+     "field": "valor",
+     "dateField": "data",
+     "where": [
+      {
+       "field": "tipo",
+       "operator": "==",
+       "value": "Receita"
+      }
+     ]
+    },
+    {
+     "key": "despesa",
+     "entity": "RegistroFinanceiro",
+     "field": "valor",
+     "dateField": "data",
+     "where": [
+      {
+       "field": "tipo",
+       "operator": "==",
+       "value": "Despesa"
+      }
+     ]
+    }
+   ],
+   "columns": [
+    {
+     "key": "receita",
+     "label": "Receitas"
+    },
+    {
+     "key": "despesa",
+     "label": "Despesas"
+    },
+    {
+     "key": "saldo",
+     "label": "Saldo do período",
+     "formula": "receita - despesa"
+    }
+   ]
+  }
+ ],
+ "documents": [
+  {
+   "id": "orcamento-pdf",
+   "entity": "Orcamento",
+   "label": "Orçamento em PDF",
+   "kind": "receipt",
+   "fields": [
+    {
+     "label": "Orçamento",
+     "field": "numero"
+    },
+    {
+     "label": "Cliente",
+     "field": "cliente"
+    },
+    {
+     "label": "Emitido em",
+     "field": "emitidoEm"
+    },
+    {
+     "label": "Válido até",
+     "field": "validade"
+    },
+    {
+     "label": "Subtotal",
+     "field": "subtotal",
+     "currency": true
+    },
+    {
+     "label": "Desconto",
+     "field": "desconto",
+     "currency": true
+    },
+    {
+     "label": "Frete",
+     "field": "frete",
+     "currency": true
+    },
+    {
+     "label": "Impostos",
+     "field": "impostos",
+     "currency": true
+    },
+    {
+     "label": "Total",
+     "field": "total",
+     "currency": true
+    }
+   ],
+   "groups": [
+    {
+     "entity": "ItemOrcamento",
+     "via": "orcamento",
+     "label": "Itens",
+     "fields": [
+      "descricao",
+      "quantidade",
+      "valorUnitario",
+      "total"
+     ]
+    }
+   ],
+   "summary": [
+    {
+     "label": "Total do orçamento",
+     "field": "total"
+    }
+   ]
+  },
+  {
+   "id": "contrato-pdf",
+   "entity": "Contrato",
+   "label": "Contrato em PDF",
+   "kind": "receipt",
+   "fields": [
+    {
+     "label": "Contrato",
+     "field": "numero"
+    },
+    {
+     "label": "Cliente",
+     "field": "cliente"
+    },
+    {
+     "label": "CPF",
+     "field": "cpf"
+    },
+    {
+     "label": "Emitido em",
+     "field": "emitidoEm"
+    },
+    {
+     "label": "Assinado em",
+     "field": "assinadoEm"
+    },
+    {
+     "label": "Assinatura digital",
+     "field": "assinaturaDigital"
+    },
+    {
+     "label": "Situação",
+     "field": "status"
+    }
+   ],
+   "summary": [
+    {
+     "label": "Situação",
+     "field": "status"
+    }
+   ]
+  }
+ ],
+ "entityPresentation": [
+  {
+   "entityName": "Cliente",
+   "preferredPattern": "Cadastro com histórico: eventos realizados, orçamentos emitidos e valor aprovado na mesma linha",
+   "rationale": "O pedido fala em cadastro completo e histórico."
+  },
+  {
+   "entityName": "Produto",
+   "preferredPattern": "Catálogo com foto e uma tabela operacional com estoque, mínimo e alerta",
+   "rationale": "Produto tem foto e quantidade, e não tem preço fixo."
+  },
+  {
+   "entityName": "MovimentacaoEstoque",
+   "preferredPattern": "Livro de movimentações por data, com tipo e motivo",
+   "rationale": "Entrada, saída, ajuste e baixa formam o histórico do estoque."
+  },
+  {
+   "entityName": "Evento",
+   "preferredPattern": "Calendário mensal com endereço, cliente e situação; quadro por situação ao lado",
+   "rationale": "A agenda é pedida como calendário mensal filtrável."
+  },
+  {
+   "entityName": "SolicitacaoOrcamento",
+   "preferredPattern": "Fila de solicitações recebidas da área pública, ordenada pela data do evento",
+   "rationale": "O visitante envia e a equipe responde."
+  },
+  {
+   "entityName": "Orcamento",
+   "preferredPattern": "Cabeçalho com subtotal, desconto, frete, impostos e total, itens abaixo e PDF ao lado",
+   "rationale": "O cálculo é o produto."
+  },
+  {
+   "entityName": "ItemOrcamento",
+   "preferredPattern": "Linhas do orçamento com quantidade, valor unitário e total calculado",
+   "rationale": "Produto não tem preço fixo: o valor é por orçamento."
+  },
+  {
+   "entityName": "Contrato",
+   "preferredPattern": "Documento com CPF, cláusulas editáveis, assinatura e exportação em PDF",
+   "rationale": "O contrato é opcional e pede CPF na criação."
+  },
+  {
+   "entityName": "RegistroFinanceiro",
+   "preferredPattern": "Lançamentos por competência e vencimento, com contas a pagar e receber destacadas",
+   "rationale": "O pedido separa fluxo de caixa e contas."
+  }
+ ],
+ "visualSystem": {
+  "colorTokens": [
+   {
+    "token": "canvas",
+    "value": "#F5F6F8"
+   },
+   {
+    "token": "surface",
+    "value": "#FFFFFF"
+   },
+   {
+    "token": "text",
+    "value": "#111827"
+   },
+   {
+    "token": "accent",
+    "value": "#1D4ED8"
+   },
+   {
+    "token": "border",
+    "value": "#D8DDE6"
+   }
+  ],
+  "typography": [
+   {
+    "role": "display",
+    "family": "Inter, system-ui, sans-serif"
+   },
+   {
+    "role": "body",
+    "family": "Inter, system-ui, sans-serif"
+   },
+   {
+    "role": "utility",
+    "family": "ui-monospace, SFMono-Regular, monospace"
+   }
+  ],
+  "density": "compact",
+  "radius": "8px"
+ },
+ "support": {
+  "notice": "Ambiente de homologação da locadora. Os registros são dados de exemplo para aceite; nenhum dado real de cliente foi usado.",
+  "feedback": {
+   "label": "Fale conosco no WhatsApp",
+   "url": "https://wa.me/5511999990000"
+  }
+ },
+ "knowledge": {
+  "industryKnowledge": {
+   "entities": [
+    "Produtos de locação (mesas, cadeiras, toalhas, tendas) não têm preço fixo: o valor sai por orçamento.",
+    "Cada evento tem cliente, data, endereço e situação; o estoque se move por entrada, saída, ajuste e baixa.",
+    "Solicitações chegam pela área pública e viram orçamento, contrato e lançamento financeiro."
+   ],
+   "relationships": [
+    "O orçamento tem itens, cada item aponta para um produto.",
+    "O contrato nasce de um orçamento e o lançamento financeiro também."
+   ],
+   "processes": [
+    "A solicitação percorre Pendente → Em análise → Respondida → Aprovada ou Recusada.",
+    "O orçamento vai de Rascunho a Enviado e então Aprovado ou Recusado.",
+    "O contrato só é assinado depois de enviado para assinatura, e a assinatura digital é obrigatória nessa passagem."
+   ],
+   "roles": [
+    "O administrador faz tudo, inclusive criar orçamentos.",
+    "O funcionário opera estoque, eventos, clientes e financeiro, mas não emite orçamentos.",
+    "O visitante só vê o catálogo e envia solicitações."
+   ]
+  }
+ },
+ "evalAccess": {
+  "passcode": "EvalOnly!2026",
+  "loginPath": "/login",
+  "scope": "elevated",
+  "accounts": [
+   {
+    "identifier": "eval.role1@example.test",
+    "role": "administrador"
+   },
+   {
+    "identifier": "admin@example.test",
+    "role": "administrador"
+   },
+   {
+    "identifier": "funcionario@example.test",
+    "role": "funcionario"
+   }
+  ]
+ }
+}

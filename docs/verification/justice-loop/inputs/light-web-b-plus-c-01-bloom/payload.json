@@ -1,0 +1,120 @@
+{
+  "name": "Brainy Bloom Club — Free Trial Booking",
+  "subtitle": "Book a free coding trial lesson for your child — Scratch, HTML or Python, Fridays and Saturdays 9:00–17:00",
+  "audience": "tob",
+  "locale": "en-US",
+  "visualSystem": {
+    "colorTokens": [ { "token": "canvas", "value": "#f6f7fb" }, { "token": "surface", "value": "#ffffff" }, { "token": "text", "value": "#1b2149" }, { "token": "accent", "value": "#2E3A8C" }, { "token": "border", "value": "#d6dbf0" } ],
+    "typography": [ { "role": "display", "family": "\"Nunito\", \"Noto Sans SC\", ui-sans-serif, system-ui, sans-serif" }, { "role": "body", "family": "\"Inter\", \"Noto Sans SC\", ui-sans-serif, system-ui, sans-serif" }, { "role": "utility", "family": "ui-monospace, SFMono-Regular, Menlo, monospace" } ],
+    "density": "spacious", "radius": "soft"
+  },
+  "entities": [
+    { "name": "TimeSlot", "label": "Time slot", "requestTerm": "时段", "primaryField": "label",
+      "fields": [
+        { "name": "label", "label": "Slot", "type": "text", "required": true },
+        { "name": "slotDate", "label": "Date", "type": "date", "required": true },
+        { "name": "weekday", "label": "Weekday", "type": "text", "required": true, "options": [ { "value": "Friday", "category": "neutral" }, { "value": "Saturday", "category": "neutral" } ] },
+        { "name": "startTime", "label": "Start", "type": "text", "required": true },
+        { "name": "endTime", "label": "End", "type": "text", "required": true },
+        { "name": "capacity", "label": "Seats", "type": "number", "required": true, "validation": { "min": 1, "max": 10 } },
+        { "name": "booked", "label": "Booked", "type": "number", "derived": true, "rollup": { "entity": "Booking", "via": "slot", "aggregate": "count" } },
+        { "name": "remaining", "label": "Seats left", "type": "number", "derived": true, "formula": "capacity - booked" },
+        { "name": "status", "label": "Availability", "type": "status", "options": [ { "value": "Available", "category": "positive" }, { "value": "Full", "category": "negative" }, { "value": "Closed", "category": "neutral" } ],
+          "transitions": [ { "from": "Available", "to": "Full", "label": "Mark full", "allowedRoles": ["admin"] }, { "from": "Full", "to": "Available", "label": "Reopen", "allowedRoles": ["admin"] }, { "from": "Available", "to": "Closed", "label": "Close slot", "allowedRoles": ["admin"] } ] }
+      ] },
+    { "name": "Booking", "label": "Trial booking", "requestTerm": "预订", "primaryField": "childName",
+      "fields": [
+        { "name": "childName", "label": "Child's name", "type": "text", "required": true },
+        { "name": "childAge", "label": "Child's age", "type": "number", "required": true, "validation": { "min": 5, "max": 17 } },
+        { "name": "parentEmail", "label": "Parent email", "type": "text", "required": true, "validation": { "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$" } },
+        { "name": "course", "label": "Course", "type": "text", "required": true, "options": [ { "value": "Scratch", "category": "neutral" }, { "value": "HTML", "category": "neutral" }, { "value": "Python", "category": "neutral" } ] },
+        { "name": "slot", "label": "Preferred time slot", "type": "relation", "relationEntity": "TimeSlot", "required": true },
+        { "name": "status", "label": "Status", "type": "status", "options": [ { "value": "Pending", "category": "pending" }, { "value": "Completed", "category": "positive" } ],
+          "transitions": [ { "from": "Pending", "to": "Completed", "label": "Mark as completed", "allowedRoles": ["admin"], "sideEffects": { "completedAt": "{{ $now }}" } } ] },
+        { "name": "bookedOn", "label": "Booked on", "type": "date" },
+        { "name": "completedAt", "label": "Completed at", "type": "datetime" },
+        { "name": "notes", "label": "Notes for the coach", "type": "longText" }
+      ] },
+    { "name": "WaitlistEntry", "label": "Waitlist entry", "requestTerm": "Waitlist", "primaryField": "childName",
+      "fields": [
+        { "name": "childName", "label": "Child's name", "type": "text", "required": true },
+        { "name": "parentEmail", "label": "Parent email", "type": "text", "required": true, "validation": { "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$" } },
+        { "name": "course", "label": "Course", "type": "text", "required": true, "options": [ { "value": "Scratch", "category": "neutral" }, { "value": "HTML", "category": "neutral" }, { "value": "Python", "category": "neutral" } ] },
+        { "name": "requestedOn", "label": "Requested on", "type": "date" },
+        { "name": "status", "label": "Status", "type": "status", "options": [ { "value": "Waiting", "category": "pending" }, { "value": "Invited", "category": "positive" }, { "value": "Withdrawn", "category": "neutral" } ],
+          "transitions": [ { "from": "Waiting", "to": "Invited", "label": "Invite to next month", "allowedRoles": ["admin"] }, { "from": "Waiting", "to": "Withdrawn", "label": "Withdraw", "allowedRoles": ["admin"] } ] }
+      ] },
+    { "name": "ClubSetting", "label": "Club settings", "requestTerm": "系统配置", "primaryField": "name",
+      "fields": [
+        { "name": "name", "label": "Setting", "type": "text", "required": true },
+        { "name": "monthlyLimit", "label": "Monthly booking limit", "type": "number", "required": true, "validation": { "min": 1, "max": 100 } },
+        { "name": "zoomLink", "label": "Zoom meeting link", "type": "url", "required": true },
+        { "name": "adminEmail", "label": "Admin notification email", "type": "text", "required": true },
+        { "name": "sheetName", "label": "Google Sheet", "type": "text" }
+      ] }
+  ],
+  "queries": [
+    { "id": "open-slots", "label": "Available slots", "source": "TimeSlot", "where": "record.status == \"Available\"", "sort": [ { "field": "slotDate", "dir": "asc" } ] },
+    { "id": "pending-bookings", "label": "Pending bookings", "source": "Booking", "where": "record.status == \"Pending\"" },
+    { "id": "completed-bookings", "label": "Completed bookings", "source": "Booking", "where": "record.status == \"Completed\"" }
+  ],
+  "roles": {
+    "defaultRole": "parent",
+    "roles": {
+      "admin": { "label": "Club admin", "access": "*" },
+      "parent": { "label": "Parent", "entities": { "TimeSlot": { "read": true }, "Booking": { "read": true, "readFields": ["childName", "course", "slot", "status", "bookedOn"], "create": true }, "WaitlistEntry": { "create": true } } }
+    }
+  },
+  "views": [
+    { "id": "dashboard", "title": "Dashboard", "type": "Dashboard", "route": "/dashboard", "entities": ["Booking", "TimeSlot", "WaitlistEntry"],
+      "metrics": [
+        { "id": "bookings-month", "label": "Bookings this month", "entity": "Booking", "aggregate": "count" },
+        { "id": "pending", "label": "Pending trials", "entity": "Booking", "aggregate": "count", "query": "pending-bookings" },
+        { "id": "completed", "label": "Completed trials", "entity": "Booking", "aggregate": "count", "query": "completed-bookings" },
+        { "id": "open-slots", "label": "Open slots", "entity": "TimeSlot", "aggregate": "count", "query": "open-slots" },
+        { "id": "waitlist", "label": "Waitlist", "entity": "WaitlistEntry", "aggregate": "count" } ] },
+    { "id": "book", "title": "Book Free Trial", "type": "EntityForm", "entity": "Booking", "route": "/book" },
+    { "id": "waitlist-join", "title": "Join Waitlist", "type": "EntityForm", "entity": "WaitlistEntry", "route": "/join-waitlist" },
+    { "id": "slots-public", "title": "Available time slots", "type": "EntityList", "entity": "TimeSlot", "route": "/available-slots", "query": "open-slots", "readOnly": true,
+      "columns": ["label", "slotDate", "weekday", "startTime", "endTime", "remaining", "status"], "filterFields": ["weekday", "slotDate"] },
+    { "id": "bookings", "title": "This month's bookings", "type": "EntityList", "entity": "Booking", "actions": ["create", "update", "delete"],
+      "columns": ["childName", "childAge", "parentEmail", "course", "slot", "bookedOn", "status"], "filterFields": ["course", "status", "slot", "bookedOn"], "colorField": "status", "stateField": "status" },
+    { "id": "slots", "title": "Time slots", "type": "EntityList", "entity": "TimeSlot", "actions": ["create", "update", "delete"],
+      "columns": ["label", "slotDate", "weekday", "startTime", "endTime", "capacity", "booked", "remaining", "status"], "filterFields": ["weekday", "status", "slotDate"], "colorField": "status" },
+    { "id": "waitlist", "title": "Waitlist", "type": "EntityList", "entity": "WaitlistEntry", "actions": ["update", "delete"],
+      "columns": ["childName", "parentEmail", "course", "requestedOn", "status"], "filterFields": ["course", "status"], "colorField": "status" },
+    { "id": "settings", "title": "Club settings", "type": "EntityList", "entity": "ClubSetting", "actions": ["update"],
+      "columns": ["name", "monthlyLimit", "zoomLink", "adminEmail", "sheetName"] }
+  ],
+  "navigation": [
+    { "label": "Dashboard", "view": "dashboard", "group": "Parents" },
+    { "label": "Book Free Trial", "view": "book", "group": "Parents" },
+    { "label": "Available time slots", "view": "slots-public", "group": "Parents" },
+    { "label": "Join Waitlist", "view": "waitlist-join", "group": "Parents" },
+    { "label": "This month's bookings", "view": "bookings", "group": "Admin", "roles": ["admin"] },
+    { "label": "Time slots", "view": "slots", "group": "Admin", "roles": ["admin"] },
+    { "label": "Waitlist", "view": "waitlist", "group": "Admin", "roles": ["admin"] },
+    { "label": "Club settings", "view": "settings", "group": "Admin", "roles": ["admin"] }
+  ],
+  "roleLandingViews": { "admin": "dashboard", "parent": "dashboard" },
+  "workflows": [
+    { "id": "booking-confirmed", "label": "Booking confirmation", "enabled": true,
+      "trigger": { "type": "record_created", "entity": "Booking", "phase": "after_save" },
+      "steps": [
+        { "id": "stamp", "type": "update_record", "values": { "bookedOn": "{{ $now }}" } },
+        { "id": "confirm-parent", "type": "notify", "integration": "email", "title": "Your free trial is booked — {{childName}} ({{course}})", "body": "Thanks for booking a free trial with Brainy Bloom Club. Zoom link: https://zoom.us/j/8532021234?pwd=brainybloom — please join 5 minutes early." },
+        { "id": "notify-admin", "type": "notify", "integration": "admin-email", "title": "New trial booking: {{childName}}, {{course}}", "body": "Age {{childAge}} · parent {{parentEmail}} · status {{status}}" },
+        { "id": "append-sheet", "type": "notify", "integration": "sheets", "title": "booking", "body": "{{childName}},{{childAge}},{{parentEmail}},{{course}},{{status}}" }
+      ] }
+  ],
+  "integrations": [
+    { "id": "email", "kind": "smtp", "label": "Parent confirmation email", "config": { "host": "SMTP_HOST", "port": "SMTP_PORT", "user": "SMTP_USER", "pass": "SMTP_PASS", "from": "SMTP_FROM" } },
+    { "id": "admin-email", "kind": "smtp", "label": "Admin notification email", "config": { "host": "SMTP_HOST", "port": "SMTP_PORT", "user": "SMTP_USER", "pass": "SMTP_PASS", "from": "SMTP_FROM", "to": "ADMIN_NOTIFY_EMAIL" } },
+    { "id": "sheets", "kind": "webhook", "label": "Google Sheets (Apps Script webhook)", "config": { "url": "GOOGLE_SHEETS_WEBHOOK_URL" } }
+  ],
+  "support": { "notice": "Each calendar month has 10 free trial places. When they are all taken the booking page shows “Fully Booked — Join Waitlist”." },
+  "evalAccess": {
+    "passcode": "EvalOnly!2026", "scope": "elevated", "loginPath": "/login",
+    "accounts": [ { "identifier": "eval.role1@example.test", "role": "parent" }, { "identifier": "eval.admin@example.test", "role": "admin" } ]
+  }
+}

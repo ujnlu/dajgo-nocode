@@ -1,0 +1,2455 @@
+{
+  "name": "采购招投标与供应商准入",
+  "description": "面向采购、法务和供应商管理团队的供应商准入、资质复核、RFQ 招标、投标响应、评标、定标合同和绩效评分工作台",
+  "category": "custom",
+  "archetype": "tob-pipeline",
+  "requiredKeywords": [
+    "招投标",
+    "供应商准入",
+    "RFQ",
+    "评标",
+    "定标",
+    "procurement tender",
+    "supplier onboarding",
+    "bid evaluation"
+  ],
+  "keywords": [
+    "采购",
+    "供应商",
+    "比价",
+    "资质",
+    "标书",
+    "投标",
+    "合同授予",
+    "绩效评分",
+    "vendor qualification",
+    "bid response",
+    "contract award",
+    "supplier scorecard",
+    "供应商资格证据栈依次穿过 RFQ、评标、定标和合同闸门"
+  ],
+  "prioritySignals": [
+    "采购招投标",
+    "供应商准入",
+    "评标定标",
+    "supplier onboarding",
+    "tender evaluation"
+  ],
+  "negativeKeywords": [
+    "汽配询价",
+    "库存履约",
+    "财务报销",
+    "媒体广告",
+    "招生活动"
+  ],
+  "primaryGoals": [
+    "manage supplier profiles, qualification reviews, RFQ events, bid responses, evaluation rounds, contract awards, scorecards, and procurement documents",
+    "make sourcing governance and supplier selection traceable"
+  ],
+  "conversionActions": [
+    "start RFQ",
+    "review supplier",
+    "award contract"
+  ],
+  "modulePacks": [
+    "proof"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "procurement-tender-supplier",
+  "audience": "tob",
+  "app": {
+    "id": "procurement_tender_supplier",
+    "name": "采购招投标与供应商准入",
+    "layout": "top-nav",
+    "theme": "minimal",
+    "primaryColor": "#5b21b6",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "SupplierProfile",
+        "label": "供应商档案",
+        "fields": [
+          {
+            "name": "supplierName",
+            "label": "供应商名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "supplierCode",
+            "label": "供应商编码",
+            "type": "text"
+          },
+          {
+            "name": "category",
+            "label": "品类",
+            "type": "select",
+            "options": [
+              "Raw material",
+              "Equipment",
+              "Service",
+              "Logistics",
+              "IT"
+            ]
+          },
+          {
+            "name": "owner",
+            "label": "采购负责人",
+            "type": "user"
+          },
+          {
+            "name": "riskLevel",
+            "label": "风险等级",
+            "type": "status",
+            "options": [
+              "Low",
+              "Medium",
+              "High",
+              "Blocked"
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "supplierName"
+      },
+      {
+        "name": "QualificationReview",
+        "label": "准入复核",
+        "fields": [
+          {
+            "name": "reviewNo",
+            "label": "复核号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "supplier",
+            "label": "供应商",
+            "type": "relation",
+            "relationEntity": "SupplierProfile"
+          },
+          {
+            "name": "reviewType",
+            "label": "复核类型",
+            "type": "select",
+            "options": [
+              "New supplier",
+              "Annual review",
+              "Risk review",
+              "Category extension"
+            ]
+          },
+          {
+            "name": "reviewer",
+            "label": "复核人",
+            "type": "user"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Submitted",
+                "label": "Submitted",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Reviewing",
+                "label": "Reviewing",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Approved",
+                "label": "Approved",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Rejected",
+                "label": "Rejected",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Submitted",
+                "to": "Reviewing",
+                "label": "开始资质复核"
+              },
+              {
+                "from": "Reviewing",
+                "to": "Approved",
+                "label": "准入通过",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Reviewing",
+                "to": "Rejected",
+                "label": "准入拒绝",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "reviewNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_QualificationReview_approval_policy",
+            "label": "准入复核审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_QualificationReview_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "RfqEvent",
+        "label": "RFQ 招标",
+        "fields": [
+          {
+            "name": "rfqNo",
+            "label": "RFQ 编号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "title",
+            "label": "项目名称",
+            "type": "text"
+          },
+          {
+            "name": "category",
+            "label": "采购品类",
+            "type": "select",
+            "options": [
+              "Raw material",
+              "Equipment",
+              "Service",
+              "Logistics",
+              "IT"
+            ]
+          },
+          {
+            "name": "deadline",
+            "label": "截止日期",
+            "type": "date"
+          },
+          {
+            "name": "budget",
+            "label": "预算",
+            "type": "number"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Draft",
+                "label": "Draft",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Published",
+                "label": "Published",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Evaluating",
+                "label": "Evaluating",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Awarded",
+                "label": "Awarded",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Cancelled",
+                "label": "Cancelled",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Draft",
+                "to": "Published",
+                "label": "发布招标"
+              },
+              {
+                "from": "Published",
+                "to": "Evaluating",
+                "label": "进入评标"
+              },
+              {
+                "from": "Evaluating",
+                "to": "Awarded",
+                "label": "完成定标",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Draft",
+                "to": "Cancelled",
+                "label": "取消招标",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Published",
+                "to": "Cancelled",
+                "label": "取消招标",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Evaluating",
+                "to": "Cancelled",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "rfqNo",
+        "stateField": "status"
+      },
+      {
+        "name": "BidResponse",
+        "label": "投标响应",
+        "fields": [
+          {
+            "name": "bidNo",
+            "label": "投标号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "rfq",
+            "label": "RFQ 招标",
+            "type": "relation",
+            "relationEntity": "RfqEvent"
+          },
+          {
+            "name": "supplier",
+            "label": "供应商",
+            "type": "relation",
+            "relationEntity": "SupplierProfile"
+          },
+          {
+            "name": "quotedAmount",
+            "label": "报价金额",
+            "type": "number"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Invited",
+                "label": "Invited",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Submitted",
+                "label": "Submitted",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Shortlisted",
+                "label": "Shortlisted",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Disqualified",
+                "label": "Disqualified",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Invited",
+                "to": "Submitted",
+                "label": "提交标书"
+              },
+              {
+                "from": "Submitted",
+                "to": "Shortlisted",
+                "label": "进入短名单",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Submitted",
+                "to": "Disqualified",
+                "label": "资格不符",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Invited",
+                "to": "Disqualified",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "bidNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_BidResponse_approval_policy",
+            "label": "投标响应审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_BidResponse_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "EvaluationRound",
+        "label": "评标轮次",
+        "fields": [
+          {
+            "name": "roundNo",
+            "label": "轮次号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "rfq",
+            "label": "RFQ 招标",
+            "type": "relation",
+            "relationEntity": "RfqEvent"
+          },
+          {
+            "name": "committeeLead",
+            "label": "评委负责人",
+            "type": "user"
+          },
+          {
+            "name": "scoreWeight",
+            "label": "评分权重",
+            "type": "number"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Prepared",
+                "label": "Prepared",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Scoring",
+                "label": "Scoring",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Reviewed",
+                "label": "Reviewed",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Appealed",
+                "label": "Appealed",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Prepared",
+                "to": "Scoring",
+                "label": "开始评分"
+              },
+              {
+                "from": "Scoring",
+                "to": "Reviewed",
+                "label": "评审确认",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Scoring",
+                "to": "Appealed",
+                "label": "异议申诉",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Prepared",
+                "to": "Appealed",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "roundNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_EvaluationRound_approval_policy",
+            "label": "评标轮次审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_EvaluationRound_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "ContractAward",
+        "label": "定标合同",
+        "fields": [
+          {
+            "name": "awardNo",
+            "label": "定标号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "rfq",
+            "label": "RFQ 招标",
+            "type": "relation",
+            "relationEntity": "RfqEvent"
+          },
+          {
+            "name": "supplier",
+            "label": "中标供应商",
+            "type": "relation",
+            "relationEntity": "SupplierProfile"
+          },
+          {
+            "name": "contractAmount",
+            "label": "合同金额",
+            "type": "number"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Draft",
+                "label": "Draft",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Legal review",
+                "label": "Legal review",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Signed",
+                "label": "Signed",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Terminated",
+                "label": "Terminated",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Draft",
+                "to": "Legal review",
+                "label": "法务审查"
+              },
+              {
+                "from": "Legal review",
+                "to": "Signed",
+                "label": "合同签署",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Draft",
+                "to": "Terminated",
+                "label": "终止定标",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Legal review",
+                "to": "Terminated",
+                "label": "终止定标",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "awardNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_ContractAward_approval_policy",
+            "label": "定标合同审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_ContractAward_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "SupplierScorecard",
+        "label": "供应商绩效",
+        "fields": [
+          {
+            "name": "scorecardNo",
+            "label": "评分卡号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "supplier",
+            "label": "供应商",
+            "type": "relation",
+            "relationEntity": "SupplierProfile"
+          },
+          {
+            "name": "period",
+            "label": "周期",
+            "type": "text"
+          },
+          {
+            "name": "deliveryScore",
+            "label": "交付评分",
+            "type": "number"
+          },
+          {
+            "name": "qualityScore",
+            "label": "质量评分",
+            "type": "number"
+          },
+          {
+            "name": "riskFlag",
+            "label": "风险标记",
+            "type": "status",
+            "options": [
+              "None",
+              "Watch",
+              "Freeze",
+              "Exit"
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "scorecardNo"
+      },
+      {
+        "name": "ProcurementDocument",
+        "label": "采购文档",
+        "fields": [
+          {
+            "name": "documentName",
+            "label": "文档名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "rfq",
+            "label": "RFQ 招标",
+            "type": "relation",
+            "relationEntity": "RfqEvent"
+          },
+          {
+            "name": "documentType",
+            "label": "文档类型",
+            "type": "select",
+            "options": [
+              "Tender",
+              "Technical spec",
+              "Bid file",
+              "Evaluation memo",
+              "Contract"
+            ]
+          },
+          {
+            "name": "owner",
+            "label": "负责人",
+            "type": "user"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "documentName"
+      },
+      {
+        "name": "AuditLog",
+        "label": "审计日志",
+        "fields": [
+          {
+            "name": "message",
+            "label": "事件",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "level",
+            "label": "级别",
+            "type": "status",
+            "options": [
+              "info",
+              "warn",
+              "error"
+            ]
+          },
+          {
+            "name": "actor",
+            "label": "操作者",
+            "type": "user"
+          },
+          {
+            "name": "source",
+            "label": "来源",
+            "type": "select",
+            "options": [
+              "supplier",
+              "qualification",
+              "rfq",
+              "bid",
+              "evaluation",
+              "award"
+            ]
+          },
+          {
+            "name": "detail",
+            "label": "详情",
+            "type": "richText"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "createdAt",
+            "label": "发生时间",
+            "type": "createdTime"
+          }
+        ],
+        "primaryField": "message",
+        "stateField": "level"
+      }
+    ],
+    "relationships": [
+      {
+        "sourceEntity": "QualificationReview",
+        "sourceField": "supplier",
+        "targetEntity": "SupplierProfile",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "BidResponse",
+        "sourceField": "rfq",
+        "targetEntity": "RfqEvent",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "BidResponse",
+        "sourceField": "supplier",
+        "targetEntity": "SupplierProfile",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "EvaluationRound",
+        "sourceField": "rfq",
+        "targetEntity": "RfqEvent",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "ContractAward",
+        "sourceField": "rfq",
+        "targetEntity": "RfqEvent",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "ContractAward",
+        "sourceField": "supplier",
+        "targetEntity": "SupplierProfile",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "SupplierScorecard",
+        "sourceField": "supplier",
+        "targetEntity": "SupplierProfile",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "ProcurementDocument",
+        "sourceField": "rfq",
+        "targetEntity": "RfqEvent",
+        "type": "relation"
+      }
+    ],
+    "actions": [
+      {
+        "entity": "QualificationReview",
+        "id": "submit_QualificationReview_approval_policy",
+        "label": "准入复核审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_QualificationReview_approval_policy"
+      },
+      {
+        "entity": "BidResponse",
+        "id": "submit_BidResponse_approval_policy",
+        "label": "投标响应审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_BidResponse_approval_policy"
+      },
+      {
+        "entity": "EvaluationRound",
+        "id": "submit_EvaluationRound_approval_policy",
+        "label": "评标轮次审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_EvaluationRound_approval_policy"
+      },
+      {
+        "entity": "ContractAward",
+        "id": "submit_ContractAward_approval_policy",
+        "label": "定标合同审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_ContractAward_approval_policy"
+      }
+    ],
+    "queries": [],
+    "roles": {
+      "defaultRole": "operator",
+      "roles": {
+        "admin": {
+          "label": "管理员",
+          "access": "*"
+        },
+        "manager": {
+          "label": "经理",
+          "entities": {
+            "SupplierProfile": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "QualificationReview": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "RfqEvent": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "BidResponse": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "EvaluationRound": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ContractAward": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "SupplierScorecard": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ProcurementDocument": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "operator": {
+          "label": "业务人员",
+          "entities": {
+            "SupplierProfile": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "QualificationReview": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "RfqEvent": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "BidResponse": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "EvaluationRound": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "ContractAward": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "SupplierScorecard": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "ProcurementDocument": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "AuditLog": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            }
+          }
+        },
+        "auditor": {
+          "label": "审计员",
+          "entities": {
+            "SupplierProfile": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "QualificationReview": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "RfqEvent": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "BidResponse": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "EvaluationRound": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "ContractAward": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "SupplierScorecard": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "ProcurementDocument": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "tenant_admin": {
+          "label": "租户管理员",
+          "entities": {
+            "SupplierProfile": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "QualificationReview": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "RfqEvent": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "BidResponse": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "EvaluationRound": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ContractAward": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "SupplierScorecard": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ProcurementDocument": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "super_admin": {
+          "label": "超级管理员",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "SupplierProfile_tenant_scope": {
+          "type": "sharing",
+          "entity": "SupplierProfile",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "QualificationReview_tenant_scope": {
+          "type": "sharing",
+          "entity": "QualificationReview",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "RfqEvent_tenant_scope": {
+          "type": "sharing",
+          "entity": "RfqEvent",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "BidResponse_tenant_scope": {
+          "type": "sharing",
+          "entity": "BidResponse",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "EvaluationRound_tenant_scope": {
+          "type": "sharing",
+          "entity": "EvaluationRound",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "ContractAward_tenant_scope": {
+          "type": "sharing",
+          "entity": "ContractAward",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "SupplierScorecard_tenant_scope": {
+          "type": "sharing",
+          "entity": "SupplierScorecard",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "ProcurementDocument_tenant_scope": {
+          "type": "sharing",
+          "entity": "ProcurementDocument",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "AuditLog_tenant_scope": {
+          "type": "sharing",
+          "entity": "AuditLog",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        }
+      },
+      "assignment": {
+        "SupplierProfile_assign_current_user": {
+          "type": "assignment",
+          "label": "供应商档案 owner assignment",
+          "entity": "SupplierProfile",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "owner": "$user.id"
+            }
+          }
+        },
+        "QualificationReview_assign_current_user": {
+          "type": "assignment",
+          "label": "准入复核 owner assignment",
+          "entity": "QualificationReview",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "reviewer": "$user.id"
+            }
+          }
+        },
+        "EvaluationRound_assign_current_user": {
+          "type": "assignment",
+          "label": "评标轮次 owner assignment",
+          "entity": "EvaluationRound",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "committeeLead": "$user.id"
+            }
+          }
+        },
+        "ProcurementDocument_assign_current_user": {
+          "type": "assignment",
+          "label": "采购文档 owner assignment",
+          "entity": "ProcurementDocument",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "owner": "$user.id"
+            }
+          }
+        },
+        "AuditLog_assign_current_user": {
+          "type": "assignment",
+          "label": "审计日志 owner assignment",
+          "entity": "AuditLog",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "actor": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {
+        "procurement-audit-log_admin_visibility": {
+          "type": "visibility",
+          "label": "审计日志 visibility",
+          "roles": [
+            "admin"
+          ],
+          "condition": "user.role == \"admin\"",
+          "effect": {
+            "view": "procurement-audit-log",
+            "visible": true
+          }
+        }
+      },
+      "approval": {
+        "QualificationReview_approval_policy": {
+          "type": "approval",
+          "label": "准入复核审批规则",
+          "entity": "QualificationReview",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "triggerStates": [
+              "Submitted"
+            ],
+            "approvedState": "Approved"
+          }
+        },
+        "BidResponse_approval_policy": {
+          "type": "approval",
+          "label": "投标响应审批规则",
+          "entity": "BidResponse",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "triggerStates": [
+              "Submitted"
+            ]
+          }
+        },
+        "EvaluationRound_approval_policy": {
+          "type": "approval",
+          "label": "评标轮次审批规则",
+          "entity": "EvaluationRound",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "triggerStates": [
+              "Reviewed"
+            ]
+          }
+        },
+        "ContractAward_approval_policy": {
+          "type": "approval",
+          "label": "定标合同审批规则",
+          "entity": "ContractAward",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "triggerStates": [
+              "Legal review"
+            ]
+          }
+        }
+      },
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_SupplierProfile_assign_current_user",
+        "label": "供应商档案 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "SupplierProfile",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "owner": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_QualificationReview_assign_current_user",
+        "label": "准入复核 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "QualificationReview",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "reviewer": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_EvaluationRound_assign_current_user",
+        "label": "评标轮次 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "EvaluationRound",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "committeeLead": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_ProcurementDocument_assign_current_user",
+        "label": "采购文档 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "ProcurementDocument",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "owner": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_AuditLog_assign_current_user",
+        "label": "审计日志 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "AuditLog",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "actor": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_QualificationReview_approval_policy",
+        "label": "准入复核 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "QualificationReview",
+          "actionId": "submit_QualificationReview_approval_policy",
+          "label": "准入复核 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_QualificationReview_approval_policy",
+            "policyId": "policy_QualificationReview_approval_policy",
+            "requiredApprovals": 1
+          },
+          {
+            "id": "mark_approved",
+            "type": "set_state",
+            "field": "status",
+            "to": "Approved"
+          }
+        ]
+      },
+      {
+        "id": "rule_BidResponse_approval_policy",
+        "label": "投标响应 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "BidResponse",
+          "actionId": "submit_BidResponse_approval_policy",
+          "label": "投标响应 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_BidResponse_approval_policy",
+            "policyId": "policy_BidResponse_approval_policy",
+            "requiredApprovals": 1
+          }
+        ]
+      },
+      {
+        "id": "rule_EvaluationRound_approval_policy",
+        "label": "评标轮次 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "EvaluationRound",
+          "actionId": "submit_EvaluationRound_approval_policy",
+          "label": "评标轮次 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_EvaluationRound_approval_policy",
+            "policyId": "policy_EvaluationRound_approval_policy",
+            "requiredApprovals": 1
+          }
+        ]
+      },
+      {
+        "id": "rule_ContractAward_approval_policy",
+        "label": "定标合同 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "ContractAward",
+          "actionId": "submit_ContractAward_approval_policy",
+          "label": "定标合同 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_ContractAward_approval_policy",
+            "policyId": "policy_ContractAward_approval_policy",
+            "requiredApprovals": 1
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "procurement-command-center",
+        "type": "CompositeView",
+        "title": "采购招投标中心",
+        "children": [
+          {
+            "inline": {
+              "id": "procurement-kpi",
+              "type": "StatsGridView",
+              "title": "采购治理指标",
+              "entity": "RfqEvent",
+              "columns": 3,
+              "stats": [
+                {
+                  "label": "RFQ 项目",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "file-search"
+                },
+                {
+                  "label": "投标响应",
+                  "entity": "BidResponse",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "clipboard-list"
+                },
+                {
+                  "label": "合同金额",
+                  "entity": "ContractAward",
+                  "aggregation": "sum",
+                  "field": "contractAmount",
+                  "format": "currency",
+                  "icon": "badge-dollar-sign"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "procurement-approval-center",
+              "type": "ApprovalCenterView",
+              "title": "供应商准入审批",
+              "entity": "QualificationReview",
+              "summaryFields": [
+                "tenant"
+              ],
+              "titleField": "reviewNo",
+              "categoryField": "reviewType",
+              "sourceField": "supplier",
+              "statusField": "status",
+              "ownerField": "reviewer"
+            }
+          },
+          {
+            "inline": {
+              "id": "procurement-risk-radar",
+              "type": "RiskRadarView",
+              "title": "供应商风险雷达",
+              "entity": "SupplierProfile",
+              "summaryFields": [
+                "supplierCode",
+                "tenant"
+              ],
+              "titleField": "supplierName",
+              "categoryField": "category",
+              "statusField": "riskLevel",
+              "ownerField": "owner"
+            }
+          },
+          {
+            "inline": {
+              "id": "procurement-scenario-planner",
+              "type": "ScenarioPlannerView",
+              "title": "招标情景规划",
+              "entity": "RfqEvent",
+              "summaryFields": [
+                "rfqNo",
+                "tenant"
+              ],
+              "titleField": "title",
+              "dueField": "deadline",
+              "categoryField": "category",
+              "valueField": "budget",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "procurement-tabs",
+              "type": "TabContainerView",
+              "title": "采购对象",
+              "tabs": [
+                {
+                  "label": "供应商",
+                  "icon": "building-2",
+                  "inline": {
+                    "id": "supplier-inline-list",
+                    "type": "EntityList",
+                    "title": "供应商档案",
+                    "entity": "SupplierProfile",
+                    "columns": [
+                      "supplierName",
+                      "supplierCode",
+                      "category",
+                      "owner",
+                      "riskLevel"
+                    ],
+                    "filters": [
+                      "category",
+                      "riskLevel"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "准入",
+                  "icon": "shield-check",
+                  "inline": {
+                    "id": "qualification-list",
+                    "type": "EntityList",
+                    "title": "准入复核",
+                    "entity": "QualificationReview",
+                    "columns": [
+                      "reviewNo",
+                      "supplier",
+                      "reviewType",
+                      "reviewer",
+                      "status"
+                    ],
+                    "filters": [
+                      "reviewType",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "review"
+                    ]
+                  }
+                },
+                {
+                  "label": "RFQ",
+                  "icon": "file-search",
+                  "inline": {
+                    "id": "rfq-list",
+                    "type": "EntityList",
+                    "title": "RFQ 招标",
+                    "entity": "RfqEvent",
+                    "columns": [
+                      "rfqNo",
+                      "title",
+                      "category",
+                      "deadline",
+                      "budget",
+                      "status"
+                    ],
+                    "filters": [
+                      "category",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "评标",
+                  "icon": "scale",
+                  "inline": {
+                    "id": "evaluation-list",
+                    "type": "EntityList",
+                    "title": "评标轮次",
+                    "entity": "EvaluationRound",
+                    "columns": [
+                      "roundNo",
+                      "rfq",
+                      "committeeLead",
+                      "scoreWeight",
+                      "status"
+                    ],
+                    "filters": [
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "review"
+                    ]
+                  }
+                },
+                {
+                  "label": "定标",
+                  "icon": "file-signature",
+                  "inline": {
+                    "id": "award-list",
+                    "type": "EntityList",
+                    "title": "定标合同",
+                    "entity": "ContractAward",
+                    "columns": [
+                      "awardNo",
+                      "rfq",
+                      "supplier",
+                      "contractAmount",
+                      "status"
+                    ],
+                    "filters": [
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "review"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "procurement-partner-workspace",
+        "type": "CompositeView",
+        "title": "供应伙伴与招采经营工作台",
+        "children": [
+          {
+            "inline": {
+              "id": "procurement-customer-360",
+              "type": "Customer360View",
+              "title": "供应商 360",
+              "entity": "SupplierProfile",
+              "summaryFields": [
+                "supplierCode",
+                "tenant"
+              ],
+              "categoryField": "category",
+              "subjectField": "supplierName",
+              "statusField": "riskLevel",
+              "ownerField": "owner"
+            }
+          },
+          {
+            "inline": {
+              "id": "procurement-account-plan",
+              "type": "AccountPlanView",
+              "title": "供应商协同计划",
+              "entity": "SupplierProfile",
+              "summaryFields": [
+                "supplierCode",
+                "tenant"
+              ],
+              "categoryField": "category",
+              "subjectField": "supplierName",
+              "statusField": "riskLevel",
+              "ownerField": "owner"
+            }
+          },
+          {
+            "inline": {
+              "id": "procurement-partner-pipeline",
+              "type": "PartnerPipelineView",
+              "title": "投标伙伴管道",
+              "entity": "BidResponse",
+              "summaryFields": [
+                "rfq",
+                "tenant"
+              ],
+              "targetField": "rfq",
+              "stageField": "status",
+              "valueField": "quotedAmount",
+              "sourceField": "supplier",
+              "subjectField": "bidNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "procurement-opportunity-stage",
+              "type": "OpportunityStageView",
+              "title": "投标响应阶段",
+              "entity": "BidResponse",
+              "summaryFields": [
+                "rfq",
+                "tenant"
+              ],
+              "categoryField": "rfq",
+              "stageField": "status",
+              "valueField": "quotedAmount",
+              "sourceField": "supplier",
+              "subjectField": "bidNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "procurement-quote-configurator",
+              "type": "QuoteConfiguratorView",
+              "title": "投标报价比较",
+              "entity": "BidResponse",
+              "summaryFields": [
+                "rfq",
+                "tenant"
+              ],
+              "categoryField": "rfq",
+              "valueField": "quotedAmount",
+              "sourceField": "supplier",
+              "subjectField": "bidNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "procurement-contract-renewal",
+              "type": "ContractRenewalView",
+              "title": "合同授予跟踪",
+              "entity": "ContractAward",
+              "summaryFields": [
+                "rfq",
+                "tenant"
+              ],
+              "categoryField": "rfq",
+              "valueField": "contractAmount",
+              "sourceField": "supplier",
+              "subjectField": "awardNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "procurement-customer-success",
+              "type": "CustomerSuccessView",
+              "title": "供应商绩效健康度",
+              "entity": "SupplierScorecard",
+              "summaryFields": [
+                "supplier",
+                "tenant"
+              ],
+              "scoreField": "qualityScore",
+              "metricField": "deliveryScore",
+              "categoryField": "period",
+              "sourceField": "supplier",
+              "subjectField": "scorecardNo",
+              "statusField": "riskFlag"
+            }
+          },
+          {
+            "inline": {
+              "id": "procurement-activity-timeline",
+              "type": "ActivityTimelineView",
+              "title": "招采审计时间线",
+              "entity": "AuditLog",
+              "summaryFields": [
+                "tenant"
+              ],
+              "descriptionField": "detail",
+              "dateField": "createdAt",
+              "categoryField": "source",
+              "subjectField": "message",
+              "statusField": "level",
+              "ownerField": "actor"
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "supplier-list",
+        "type": "EntityList",
+        "title": "供应商档案",
+        "entity": "SupplierProfile",
+        "columns": [
+          "supplierName",
+          "supplierCode",
+          "category",
+          "owner",
+          "riskLevel"
+        ],
+        "filters": [
+          "category",
+          "riskLevel"
+        ],
+        "actions": [
+          "export",
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "qualification-board",
+        "type": "KanbanBoard",
+        "title": "供应商准入看板",
+        "entity": "QualificationReview",
+        "actions": [
+          "create",
+          "update",
+          "review"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "supplier",
+          "reviewType",
+          "reviewer"
+        ]
+      },
+      {
+        "id": "rfq-board",
+        "type": "KanbanBoard",
+        "title": "RFQ 招标看板",
+        "entity": "RfqEvent",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "title",
+          "category",
+          "deadline",
+          "budget"
+        ]
+      },
+      {
+        "id": "bid-response-board",
+        "type": "KanbanBoard",
+        "title": "投标响应看板",
+        "entity": "BidResponse",
+        "actions": [
+          "create",
+          "update",
+          "review"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "rfq",
+          "supplier",
+          "quotedAmount"
+        ]
+      },
+      {
+        "id": "evaluation-board",
+        "type": "KanbanBoard",
+        "title": "评标轮次看板",
+        "entity": "EvaluationRound",
+        "actions": [
+          "create",
+          "update",
+          "review"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "rfq",
+          "committeeLead",
+          "scoreWeight"
+        ]
+      },
+      {
+        "id": "award-board",
+        "type": "KanbanBoard",
+        "title": "定标合同看板",
+        "entity": "ContractAward",
+        "actions": [
+          "create",
+          "update",
+          "review"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "rfq",
+          "supplier",
+          "contractAmount"
+        ]
+      },
+      {
+        "id": "supplier-scorecard-list",
+        "type": "EntityList",
+        "title": "供应商绩效",
+        "entity": "SupplierScorecard",
+        "columns": [
+          "scorecardNo",
+          "supplier",
+          "period",
+          "deliveryScore",
+          "qualityScore",
+          "riskFlag"
+        ],
+        "filters": [
+          "period",
+          "riskFlag"
+        ],
+        "actions": [
+          "export",
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "procurement-document-list",
+        "type": "EntityList",
+        "title": "采购文档",
+        "entity": "ProcurementDocument",
+        "columns": [
+          "documentName",
+          "rfq",
+          "documentType",
+          "owner"
+        ],
+        "filters": [
+          "documentType"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "procurement-audit-log",
+        "type": "LogView",
+        "title": "审计日志",
+        "entity": "AuditLog",
+        "timestampField": "createdAt",
+        "messageField": "message",
+        "levelField": "level",
+        "sourceField": "source",
+        "userField": "actor",
+        "detailField": "detail"
+      },
+      {
+        "id": "procurement-agent",
+        "type": "AgentPanel",
+        "title": "采购招投标助手",
+        "suggestions": [
+          {
+            "id": "supplier-risk",
+            "title": "检查供应商风险",
+            "description": "汇总准入复核、绩效评分和风险标记",
+            "actionLabel": "查看供应商"
+          },
+          {
+            "id": "evaluation-readiness",
+            "title": "准备评标材料",
+            "description": "核对投标响应、技术文档和评分轮次",
+            "actionLabel": "查看评标"
+          },
+          {
+            "id": "award-pack",
+            "title": "生成定标包",
+            "description": "整理 RFQ、评标纪要、合同和审计记录",
+            "actionLabel": "查看定标"
+          }
+        ]
+      },
+      {
+        "id": "procurement-tender-supplier--enterprise--record-highlights",
+        "type": "RecordHighlightsView",
+        "title": "Record highlights",
+        "entity": "SupplierProfile",
+        "summaryFields": [
+          "supplierName",
+          "supplierCode",
+          "category",
+          "owner"
+        ]
+      },
+      {
+        "id": "procurement-tender-supplier--enterprise--global-search",
+        "type": "GlobalSearchView",
+        "title": "Global search",
+        "entity": "SupplierProfile",
+        "summaryFields": [
+          "supplierName",
+          "supplierCode",
+          "category",
+          "owner"
+        ]
+      },
+      {
+        "id": "procurement-tender-supplier--enterprise--quick-action-bar",
+        "type": "QuickActionBarView",
+        "title": "Quick actions",
+        "entity": "SupplierProfile",
+        "summaryFields": [
+          "supplierName",
+          "supplierCode",
+          "category",
+          "owner"
+        ]
+      },
+      {
+        "id": "procurement-tender-supplier--enterprise--airecord-summary",
+        "type": "AIRecordSummaryView",
+        "title": "AI record summary",
+        "entity": "SupplierProfile",
+        "summaryFields": [
+          "supplierName",
+          "supplierCode",
+          "category",
+          "owner"
+        ]
+      },
+      {
+        "id": "procurement-tender-supplier--enterprise--approval-panel",
+        "type": "ApprovalPanelView",
+        "title": "Approval panel",
+        "entity": "SupplierProfile",
+        "summaryFields": [
+          "supplierName",
+          "supplierCode",
+          "category",
+          "owner"
+        ]
+      },
+      {
+        "id": "procurement-tender-supplier--enterprise--bulk-edit",
+        "type": "BulkEditView",
+        "title": "Bulk edit",
+        "entity": "SupplierProfile",
+        "summaryFields": [
+          "supplierName",
+          "supplierCode",
+          "category",
+          "owner"
+        ]
+      },
+      {
+        "id": "procurement-tender-supplier--enterprise--import-wizard",
+        "type": "ImportWizardView",
+        "title": "Import wizard",
+        "entity": "SupplierProfile",
+        "summaryFields": [
+          "supplierName",
+          "supplierCode",
+          "category",
+          "owner"
+        ]
+      },
+      {
+        "id": "procurement-tender-supplier--enterprise--process-timeline",
+        "type": "ProcessTimelineView",
+        "title": "Process timeline",
+        "entity": "SupplierProfile",
+        "summaryFields": [
+          "supplierName",
+          "supplierCode",
+          "category",
+          "owner"
+        ]
+      },
+      {
+        "id": "procurement-tender-supplier--enterprise--data-quality",
+        "type": "DataQualityView",
+        "title": "Data quality",
+        "entity": "SupplierProfile",
+        "summaryFields": [
+          "supplierName",
+          "supplierCode",
+          "category",
+          "owner"
+        ]
+      },
+      {
+        "id": "procurement-tender-supplier--enterprise--quick-actions",
+        "type": "QuickActionsView",
+        "title": "Quick actions",
+        "entity": "SupplierProfile",
+        "summaryFields": [
+          "supplierName",
+          "supplierCode",
+          "category",
+          "owner"
+        ]
+      },
+      {
+        "id": "bid-response-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "投标响应管理",
+        "entity": "BidResponse",
+        "columns": [
+          "bidNo",
+          "rfq",
+          "supplier",
+          "quotedAmount",
+          "status",
+          "tenant"
+        ],
+        "search": [
+          "bidNo",
+          "tenant"
+        ],
+        "filters": [
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "采购招投标中心",
+        "view": "procurement-command-center",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "供应伙伴与招采经营工作台",
+        "view": "procurement-partner-workspace",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "供应商档案",
+        "view": "supplier-list",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "供应商准入看板",
+        "view": "qualification-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "RFQ 招标看板",
+        "view": "rfq-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "投标响应看板",
+        "view": "bid-response-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "评标轮次看板",
+        "view": "evaluation-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "定标合同看板",
+        "view": "award-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      }
+    ]
+  }
+}

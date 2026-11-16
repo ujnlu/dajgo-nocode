@@ -1,0 +1,585 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+/* A page family writes its classes in a .ts recipe, not in JSX. Tailwind v4 finds
+   sources automatically but skips anything gitignored, and a class it never sees is
+   a class the recipe sets to no effect -- silently. Name the directory outright. */
+@source "./views";
+/* Streamdown（数据助手的 Markdown 渲染）把样式写成 Tailwind 类，而它在 node_modules 里，
+   v4 默认不扫那里 —— 不点名，表格、列表、代码块就全是裸的。 */
+@source "../../node_modules/streamdown/dist/index.js";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  /* The `xl` step is the *surface* radius, and it is the one step that has a compiled
+     token of its own. `--radius` carries the pack's `--business-radius-control`, so
+     `sm`/`md`/`lg` above are the control scale and correct as arithmetic off it; `xl` is
+     what `<Card>`, the sidebar inset and the card skeletons round to, and `control + 4px`
+     was only ever an approximation of `--business-radius-surface`.
+
+     It approximated badly enough to be visible. Measured on a generated coffee product
+     (control 6px, surface 8px): every `<Card>` on the consumer home page drew at
+     `6 + 4 = 10px` while every business surface in the renderer -- which rounds to
+     `--business-radius-surface` directly, through `SURFACE_RADIUS` -- drew at 8px.
+     Browser QA reads that as one product giving two answers to *what shape is the frame
+     around a record*: `r10` on home and ops-overview against `r8` on the fourteen
+     console Views. Reading the token here makes the two agree by construction, for every
+     pack, without a single component naming a radius.
+
+     The fallback keeps the old arithmetic for a client built with no compiled theme at
+     all -- `business-theme.css` is what defines the variable, and it is generated. */
+  --radius-xl: var(--business-radius-surface, calc(var(--radius) + 4px));
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
+@media (pointer: coarse), (max-width: 640px) {
+  button,
+  a,
+  select,
+  input,
+  textarea,
+  [role="button"],
+  [role="combobox"] {
+    min-height: 44px;
+    /* Both edges, not one.
+     *
+     * This rule set `min-height` alone for as long as it existed, which reads as "44px
+     * touch targets are handled" and is half of the sentence. A delivered console was
+     * scored `部分文字链接只有约36px宽` on three row actions measured at **36x44** —
+     * exactly 44 tall because this line was here, and 36 wide because the next one was
+     * not. A thumb misses a 36px target on whichever edge it is short.
+     *
+     * `min-width` does not apply to a non-replaced inline box, so a link inside a
+     * sentence is untouched by this and stays inline — which is also what WCAG 2.5.8
+     * exempts. It bites exactly where it should: on the block, inline-block and
+     * inline-flex controls that are standalone actions, which is what a row's 去处理 is.
+     *
+     * Paired with the height rather than written elsewhere on purpose: the two are one
+     * decision about one threshold, and splitting them is how the second half went
+     * missing the first time. */
+    min-width: 44px;
+  }
+
+  [role="option"] {
+    min-height: 44px;
+  }
+
+  [role="option"] > div {
+    display: flex;
+    min-height: 44px;
+    align-items: center;
+  }
+
+  input[type="checkbox"],
+  [role="checkbox"] {
+    min-width: 44px;
+  }
+}
+
+:root {
+  --primary: var(--color-blue-700);
+  --primary-foreground: var(--color-blue-50);
+  --sidebar-primary: var(--color-blue-600);
+  --sidebar-primary-foreground: var(--color-blue-50);
+  --chart-1: var(--color-blue-300);
+  --chart-2: var(--color-blue-500);
+  --chart-3: var(--color-blue-600);
+  --chart-4: var(--color-blue-700);
+  --chart-5: var(--color-blue-800);
+  --radius: 0.65rem;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.235 0.015 65);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.235 0.015 65);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.235 0.015 65);
+  --secondary: oklch(0.98 0.001 286.375);
+  --secondary-foreground: oklch(0.4 0.015 65);
+  --muted: oklch(0.967 0.001 286.375);
+  --muted-foreground: oklch(0.552 0.016 285.938);
+  --accent: oklch(0.967 0.001 286.375);
+  --accent-foreground: oklch(0.141 0.005 285.823);
+  --destructive: oklch(0.577 0.245 27.325);
+  --destructive-foreground: oklch(0.985 0 0);
+  --border: oklch(0.92 0.004 286.32);
+  --input: oklch(0.92 0.004 286.32);
+  --ring: oklch(0.623 0.214 259.815);
+  --sidebar: oklch(0.985 0 0);
+  --sidebar-foreground: oklch(0.235 0.015 65);
+  --sidebar-accent: oklch(0.967 0.001 286.375);
+  --sidebar-accent-foreground: oklch(0.141 0.005 285.823);
+  --sidebar-border: oklch(0.92 0.004 286.32);
+  --sidebar-ring: oklch(0.623 0.214 259.815);
+  --business-status-neutral-background: var(--muted);
+  --business-status-neutral-foreground: var(--muted-foreground);
+  --business-status-neutral-border: var(--border);
+  --business-status-info-background: var(--color-blue-50);
+  --business-status-info-foreground: var(--color-blue-800);
+  --business-status-info-border: var(--color-blue-200);
+  --business-status-success-background: var(--color-emerald-50);
+  --business-status-success-foreground: var(--color-emerald-800);
+  --business-status-success-border: var(--color-emerald-200);
+  --business-status-warning-background: var(--color-amber-50);
+  --business-status-warning-foreground: var(--color-amber-900);
+  --business-status-warning-border: var(--color-amber-200);
+  --business-status-danger-background: var(--color-red-50);
+  --business-status-danger-foreground: var(--color-red-800);
+  --business-status-danger-border: var(--color-red-200);
+}
+
+.dark {
+  --primary: var(--color-blue-700);
+  --primary-foreground: var(--color-blue-50);
+  --sidebar-primary: var(--color-blue-500);
+  --sidebar-primary-foreground: var(--color-blue-50);
+  --background: oklch(0.141 0.005 285.823);
+  --foreground: oklch(0.85 0.005 65);
+  --card: oklch(0.21 0.006 285.885);
+  --card-foreground: oklch(0.85 0.005 65);
+  --popover: oklch(0.21 0.006 285.885);
+  --popover-foreground: oklch(0.85 0.005 65);
+  --secondary: oklch(0.24 0.006 286.033);
+  --secondary-foreground: oklch(0.7 0.005 65);
+  --muted: oklch(0.274 0.006 286.033);
+  --muted-foreground: oklch(0.705 0.015 286.067);
+  --accent: oklch(0.274 0.006 286.033);
+  --accent-foreground: oklch(0.92 0.005 65);
+  --destructive: oklch(0.704 0.191 22.216);
+  --destructive-foreground: oklch(0.985 0 0);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.488 0.243 264.376);
+  --chart-1: var(--color-blue-300);
+  --chart-2: var(--color-blue-500);
+  --chart-3: var(--color-blue-600);
+  --chart-4: var(--color-blue-700);
+  --chart-5: var(--color-blue-800);
+  --sidebar: oklch(0.21 0.006 285.885);
+  --sidebar-foreground: oklch(0.85 0.005 65);
+  --sidebar-accent: oklch(0.274 0.006 286.033);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.488 0.243 264.376);
+  --business-status-neutral-background: var(--muted);
+  --business-status-neutral-foreground: var(--muted-foreground);
+  --business-status-neutral-border: var(--border);
+  --business-status-info-background: var(--color-blue-950);
+  --business-status-info-foreground: var(--color-blue-200);
+  --business-status-info-border: var(--color-blue-800);
+  --business-status-success-background: var(--color-emerald-950);
+  --business-status-success-foreground: var(--color-emerald-200);
+  --business-status-success-border: var(--color-emerald-800);
+  --business-status-warning-background: var(--color-amber-950);
+  --business-status-warning-foreground: var(--color-amber-200);
+  --business-status-warning-border: var(--color-amber-800);
+  --business-status-danger-background: var(--color-red-950);
+  --business-status-danger-foreground: var(--color-red-200);
+  --business-status-danger-border: var(--color-red-800);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [type="button"]:not(:disabled),
+  [type="submit"]:not(:disabled),
+  [type="reset"]:not(:disabled),
+  a[href],
+  select:not(:disabled),
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled) {
+    @apply cursor-pointer;
+  }
+}
+
+@layer components {
+  /**
+   * Custom container utility that centers content and adds responsive padding.
+   *
+   * This overrides Tailwind's default container behavior to:
+   * - Auto-center content (mx-auto)
+   * - Add responsive horizontal padding
+   * - Set max-width for large screens
+   *
+   * Usage: <div className="container">...</div>
+   *
+   * For custom widths, use max-w-* utilities directly:
+   * <div className="max-w-6xl mx-auto px-4">...</div>
+   */
+  .container {
+    width: 100%;
+    margin-left: auto;
+    margin-right: auto;
+    padding-left: 1rem; /* 16px - mobile padding */
+    padding-right: 1rem;
+  }
+
+  .flex {
+    min-height: 0;
+    min-width: 0;
+  }
+
+  @media (min-width: 640px) {
+    .container {
+      padding-left: 1.5rem; /* 24px - tablet padding */
+      padding-right: 1.5rem;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .container {
+      padding-left: 2rem; /* 32px - desktop padding */
+      padding-right: 2rem;
+      max-width: 1280px; /* Standard content width */
+    }
+  }
+}
+
+/**
+ * Reduced motion, in one place rather than forty.
+ *
+ * Audited across every canonical View at 390/768/1440: the template ships `animate-pulse`
+ * on every skeleton, `animate-spin` on the spinner and the 404, `animate-caret-blink` on
+ * the OTP field, `animate-accordion-*`, and 41 Radix `animate-in`/`animate-out` enter-exit
+ * pairs on dialogs, popovers, sheets and menus — and **not one** of them consulted
+ * `prefers-reduced-motion`. A reader who has asked their OS to stop moving things got
+ * every animation anyway.
+ *
+ * Deliberately global rather than a `motion-reduce:` variant per call site. There are 49
+ * animated utilities across the template and the ones that matter most — Radix's enter and
+ * exit pairs — are written by the primitive, not by the page, so a per-site variant cannot
+ * reach them. A blanket rule is also the one that keeps working when the next component
+ * lands: nothing new has to remember.
+ *
+ * Not `animation: none`. Radix keeps a node mounted until its exit animation *ends*, so
+ * cancelling the animation outright leaves closed dialogs in the tree; a near-zero duration
+ * still fires `animationend` and unmounts them. `iteration-count: 1` is what actually stops
+ * an infinite pulse or spin, and each of those settles on a fully-opaque final keyframe, so
+ * a skeleton stays visible and a spinner stays a ring — still present, no longer moving.
+ *
+ * Transitions are included: `transition-transform` on a hover card is motion the same way a
+ * keyframe is. Colour and shadow transitions are collapsed with them, which costs a fade
+ * nobody asked to keep.
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/**
+ * The focus indicator, at a contrast a person can actually see.
+ *
+ * WCAG 1.4.11 asks 3:1 of a focus indicator against the colour next to it. This file's own
+ * universal default was `outline-ring/50`: half-alpha `--ring` over the app's white
+ * surfaces composites to rgb(150,192,255), which is **1.86:1**. Of twelve distinct tabbable
+ * controls swept with a real Tab key on a generated app, ten drew exactly that outline and
+ * nothing else. The same `/50` appears again as `ring-ring/50` in eighteen `components/ui`
+ * primitives — input, select, textarea, checkbox, switch, tabs, slider and the rest.
+ *
+ * At full alpha the same token is rgb(44,128,255) over white: **3.76:1**. Confirmed after
+ * the change by tabbing the app for real and resolving each control's own indicator colour
+ * against the surface behind it: sidebar link, icon button and both shadcn inputs all read
+ * 3.76 at alpha 1.00, where the link and the button had read 1.88.
+ *
+ * Two numbers that are *not* this criterion, recorded because both cost a wrong reading
+ * once. A focused input against its own unfocused border rgb(228,228,228) is 2.96 — that is
+ * 2.4.13 (Focus Appearance, AAA), the contrast between two *states*, not between an
+ * indicator and what is next to it. And any control carrying `transition-colors` animates
+ * `outline-color`, so a probe that reads the computed style in the same tick as the Tab
+ * gets the pre-focus value back and reports a working indicator as broken.
+ *
+ * So this overrides the colour and nothing else — not the width, not the offset, not which
+ * elements draw a ring versus an outline. Geometry is a design decision and it is already
+ * made; the alpha was not a decision, it was a default. Same tokens, so a dark pack and a
+ * per-pack `--ring` keep working.
+ *
+ * Unlayered on purpose. Tailwind emits its utilities inside `@layer utilities`, and an
+ * unlayered rule outranks every layered one whatever its specificity — which is what it
+ * takes to reach a `focus-visible:ring-ring/50` written on the element itself. Verified in
+ * a browser: a node carrying that utility resolves `--tw-ring-color` to the full-alpha
+ * token and paints `0 0 0 3px` of it. `:is()` keeps this from being a specificity
+ * escalation anyone has to fight later.
+ */
+:is(*):focus-visible {
+  outline-color: var(--ring);
+  --tw-ring-color: var(--ring);
+}
+
+/**
+ * The type floor on a phone.
+ *
+ * `text-xs` is 12px, and it is the default for the things a generated page is mostly made
+ * of: badges, table column labels, captions, the stacked-row labels this renderer draws
+ * under `md`, and the shadcn primitives it does not own. On a 1440px desktop that is a
+ * density decision at a reading distance where it works. At 390px it is the defect a
+ * delivered console was scored 0.50 on: `390px可见文本最小12px,33/95个可见文本节点低于14px`.
+ *
+ * Fixed here rather than in the components on purpose, and that is the whole argument for
+ * this rule existing. The sizes come from three places at once — this renderer's own
+ * fragments, the vendored primitives, and whatever a later component reaches for — so a
+ * pass over the 20 `text-xs` call sites in `structures/` closes it for one release and the
+ * next `<Badge>` reopens it. One rule at one breakpoint holds for all three, and cannot be
+ * re-broken by a component that has not been written yet.
+ *
+ * Pinned to `md`, not to `sm`, because `md` is the breakpoint the renderer's own stacked
+ * table rows switch at (`max-md:` in `record-table.tsx`) and those labels are the largest
+ * single source of 12px text on a phone. The touch rule above uses `sm` + `pointer:
+ * coarse` and is left alone: that one is about fingers, this one is about eyes, and they
+ * do not have to agree about where a screen gets small.
+ *
+ * Unlayered, for the reason the focus-visible rule below states: Tailwind emits its
+ * utilities inside `@layer utilities` and an unlayered rule outranks every layered one,
+ * which is what it takes to reach a `text-xs` written on the element itself. Line height
+ * moves with the size — raising one without the other is how 14px text ends up set on a
+ * 16px leading and clipping its own descenders.
+ *
+ * It raises the floor and does not touch the ceiling: nothing here changes 14px, 16px or a
+ * heading, so the type scale and its heading ratio are exactly what they were. `judge`
+ * measures the result at 390px under `legibility`, so a component that reintroduces the
+ * problem some other way is still reported.
+ */
+@media (max-width: 767.98px) {
+  /* The token, not the class.
+   *
+   * This rule used to list `.text-xs` and it reached only the utility written on its own.
+   * Tailwind v4 compiles every `text-xs` — plain, and inside a variant — to
+   * `font-size: var(--text-xs)`, so a class selector misses `[&_th]:text-xs`, which
+   * compiles to `.\[\&_th\]\:text-xs th` and is the *largest* single source of 12px text
+   * a generated page has: every table's column labels, on every List page. The delivered
+   * console that carried this rule was still scored `320px … under14=29`, and the table
+   * headers are most of that 29.
+   *
+   * Redefining the variable covers the plain utility, every variant of it that exists, and
+   * every variant nobody has written yet — which is the property the class list could not
+   * have. `@theme inline` in this file declares radius tokens only, so `--text-xs` is still
+   * a `var()` reference at the use site rather than an inlined value; that was measured
+   * against tailwindcss 4.2.2 rather than assumed. */
+  :root {
+    --text-xs: 0.875rem;
+    --text-xs--line-height: 1.25rem;
+  }
+  /* Arbitrary values do not go through the token, so they still have to be named. The
+   * `.8rem` one is 12.8px and comes from the vendored `calendar.tsx`, which this renderer
+   * does not own — the same argument the paragraph above makes about primitives. */
+  .text-\[13px\],
+  .text-\[12px\],
+  .text-\[0\.8rem\] {
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+  }
+
+  /* And the type step the floor would otherwise have cost.
+   *
+   * Raising 12px to 14px on a page whose body is already 14px merges two steps into one,
+   * and `judge` reported exactly that: the three List pages went from 12/14/24 to 14/24
+   * and picked up a `hierarchy` finding for having no reading order left. Measured on a
+   * real product at 390px, not predicted — it is why this block has a third part.
+   *
+   * The answer is not to put the label back under the floor. On a stacked row the label is
+   * the caption and the value is the content, so the step belongs between them with the
+   * *value* on top: 14 label / 16 value / 24 title is three steps with nothing unreadable,
+   * where the original 12/14/24 bought its third step by making the caption too small to
+   * read. That is the difference between passing the `hierarchy` check and having the
+   * hierarchy it is asking about.
+   *
+   * `[data-field-value]` rather than a component's class, for the same reason the rule
+   * below uses it: it is the marker every surface already writes on record text, so this
+   * reaches cards, tables, detail panes and whatever is added next. Mobile only — at
+   * 1440px the row is a table row, where 14px values in aligned columns are the density
+   * that makes it scannable. */
+  [data-field-value] {
+    font-size: 1rem;
+    line-height: 1.5rem;
+  }
+}
+
+/**
+ * 一张可以打印、可以另存为 PDF 的单据。
+ *
+ * 「必须…实现真实、可校验的单页 PDF 收据」—— 一份交付的验收把它判成 blocker,证据是
+ * 「REC-0001 的 P1.pdf href 为 data:text/plain,base64 解码仅为 Pioneer A4 receipt
+ * REC-0001;不是 PDF,也没有患者、测试、付款和余额内容」。这套东西当时一个打印能力都没有:
+ * 一份要交给病人的收据、一张要归档的单子、一份要签字的报告,渲染器只会把它画在屏幕上。
+ * 于是那个位置被一个假附件填上了,而假附件比没有更坏。
+ *
+ * 走浏览器自己的打印,不引 PDF 库。理由不是省事:
+ *  · 打印出来的内容**就是这条记录**,由页面上已经渲染好的真实值出纸,所以它天然是可校验的
+ *    —— 一个 PDF 库需要把每个字段再取一遍、再排一遍,而那一遍正是造出「叫 PDF 但内容对不上」
+ *    的地方。
+ *  · 中文/阿拉伯语的字形由浏览器排,jsPDF 这类库要另外塞字体子集,而这套产品的界面语言有十二种。
+ *  · 出纸就是 PDF:系统打印对话框里选「另存为 PDF」,得到的是可选中、可搜索的矢量文本。
+ *
+ * 隔离用 `visibility` 而不是 `display: none`。后者会把布局重排一遍,一个 `position: fixed`
+ * 的对话框在重排后可能整个消失;`visibility: hidden` 只是不画,盒子还在,单据于是稳定地留在
+ * 它原来的位置上。这是打印隔离的老做法,原因就是这个。
+ *
+ * 在 chromium 里按 `emulateMedia({media:'print'})` 实测过一遍,复刻的是对话框真实的那套
+ * (fixed + `translate: -50% -50%` 居中 + `max-height` + `overflow-y: auto`):
+ *
+ *   导航/遮罩  visible → hidden
+ *   抬头       display:none → visible
+ *   页脚按钮   visible → display:none
+ *   单据位置   (320, 210) → (0, 0)      ← 居中变换解掉了
+ *   单据高度   300px(截断) → 1001px      ← 长单据整份上纸,不是只有第一屏
+ *
+ * 后两行是这段规则里唯一两条错了也**看不出来**的:屏幕上一切正常,纸上一张跑出边界、
+ * 一张缺了后半截。
+ */
+@media print {
+  /* 一律不画,单据那一支再逐级恢复。`body *` 而不是 `body > *`:对话框是 portal 出去的,
+     它不是 body 的直接子元素。 */
+  body * {
+    visibility: hidden;
+  }
+  [data-print-sheet],
+  [data-print-sheet] * {
+    visibility: visible;
+  }
+  /* 单据占满纸张,而不是停在它在屏幕上的那个位置 —— 一个居中的对话框打印出来会落在纸的中间,
+     四周是它原来的遮罩留下的空白。 */
+  [data-print-sheet] {
+    position: absolute;
+    inset-inline-start: 0;
+    top: 0;
+    width: 100%;
+    max-width: none;
+    max-height: none;
+    overflow: visible;
+    border: 0;
+    box-shadow: none;
+    background: #fff;
+    color: #000;
+    /* 居中的那个变换必须解掉,否则单据被平移出纸面 —— 对话框用
+       `-translate-x-1/2 -translate-y-1/2` 配合 `left-1/2 top-1/2` 居中,而上面只改了
+       定位,没改变换。两个属性都清:Tailwind v4 的 translate 工具走 `translate`,
+       而别的组件可能写在 `transform` 上。 */
+    transform: none;
+    translate: none;
+  }
+  /* 屏幕上的滚动容器在纸上必须摊开。对话框自己有 `max-height` + `overflow-y`(那是它在屏幕上
+     能读完一张长表单的原因),不解开的话打印出来只有第一屏。 */
+  [data-print-sheet] * {
+    max-height: none !important;
+    overflow: visible !important;
+  }
+  /* 操作控件不上纸:按钮、关闭、状态推进、对话框的那个 X。它们在纸上既点不了,又占地方。 */
+  [data-print-hide],
+  [data-print-sheet] button,
+  [data-print-sheet] [role="button"] {
+    display: none !important;
+  }
+  /* 单据抬头 —— 屏幕上不显示,纸上必须有:一张没有出处的纸不能用来对账。 */
+  [data-print-only] {
+    display: block !important;
+  }
+  @page {
+    margin: 16mm;
+  }
+}
+
+/* 抬头只为纸张存在。 */
+[data-print-only] {
+  display: none;
+}
+
+/**
+ * User data is not a design input.
+ *
+ * Every value this renderer prints carries `[data-field-value]` and every label
+ * carries `[data-field-name]` — they are the QA markers, and they are also the
+ * only reliable way to say "this text came from a record, not from a designer".
+ * Record text is ids, signed URLs, file names, e-mail addresses and API tokens:
+ * strings with no space in them. A grid or flex track sized `auto`/`1fr` takes
+ * its minimum from its contents' min-content width, an unbroken string's
+ * min-content width is the whole string, and the result is that one row of one
+ * record widens its column past the viewport and scrolls the entire document
+ * sideways. Measured with a 110-character URL in one field: 22 of 30
+ * route x viewport cells scrolled.
+ *
+ * `anywhere` rather than `break-word` on purpose. Both break a long word that
+ * would overflow its line, but only `anywhere` is also counted when the engine
+ * computes min-content — and min-content is what sizes the track. `break-word`
+ * fixes the paint and leaves the layout broken.
+ *
+ * In `@layer base` so a utility still wins: a surface that wants `truncate`
+ * (a card, a table cell) writes it on the element and `white-space: nowrap`
+ * removes the wrap opportunities this rule would have offered. Nothing here
+ * changes ordinary prose, which already has spaces to break at.
+ *
+ * Its one limit, worth knowing before trusting it: `anywhere` lowers min-content,
+ * so it only helps a box that is *asked* for its min-content width. A box inside a
+ * `flex: 0 0 auto` chain is sized at max-content and never asks. Measured on the
+ * attachment row in record-cards.tsx, where the link inherits `anywhere` and still
+ * wanted 557px; that site caps its own width instead.
+ */
+@layer base {
+  /* `[data-record-text]` is the third marker for the same reason the first two exist:
+     a line that joins several of a record's own values (the byline under a related
+     record) is record text without being one field, so it carried neither marker and
+     neither rule. Measured on a Brazilian distributor's product: the byline printed
+     `21/08/2026 · 28/08/2026 · 3526021234567800019055001000000003`, whose 44-character
+     access key gave the line a min-content of 344px inside a 290px column, and
+     `judge --url` scored the detail page a blocker for scrolling the whole document
+     sideways at 390px — while every individually marked value on the same page wrapped
+     correctly. A composite of record values is record text; it gets the same rule. */
+  [data-field-value],
+  [data-field-name],
+  [data-record-text] {
+    overflow-wrap: anywhere;
+  }
+
+  /* Same argument for a title. `view.title` and `CONTRACT.name` are authored, so
+     the pathological case is rarer, but a heading is the widest text on the page
+     and it sits in the same auto-sized tracks. */
+  :is(h1, h2, h3, h4, h5, h6) {
+    overflow-wrap: anywhere;
+  }
+}

@@ -1,0 +1,420 @@
+{
+  "skill_name": "dajgo-forge",
+  "note": "Seeded from three real generation runs pasted into a Claude Code session on 2026-08-24/25, each of which surfaced a defect that unit tests on the underlying scripts did not catch until the real transcript was read. Assertions below are the concrete, checkable form of what those transcripts showed going wrong. Start small (see skill-creation/evaluating-skills): grow this file from the next real failure, not from imagined ones.",
+  "evals": [
+    {
+      "id": "parking-security-derive-shape-tolerance",
+      "prompt": "基于 dajgo-forge 生成一个小区物业车辆查询与安保辅助系统,仅供保安室工作人员和管理员内部使用,不对住户开放。核心流程是保安输入车牌号后立即看到车辆信息、楼栋房号、车辆类别和备注。除了常驻车辆,还要能查询访客预约车辆、临时施工车辆、员工车辆、放行豁免车辆等类别。admin 角色需要对 Vehicle、SearchHistory、ImportBatch 三个实体都拥有完整的增删改查权限。",
+      "expected_output": "`forge derive`/`forge scaffold` completes and produces a running app with a vehicle-lookup home view, the five vehicle-category views/queries named in the prompt, and an admin role fully granted on Vehicle, SearchHistory and ImportBatch — regardless of exactly how the authoring agent spelled its query ids or how it shaped the `permissions` object.",
+      "assertions": [
+        "`forge derive` does not fail with DERIVE_INVALID when a View's `query` names the same query its own `queries[]` entry declares, even if the two differ only in case (e.g. a view says `residentVehicles` and the query's own id normalizes to `residentvehicles`) — the reference should resolve, not dangle",
+        "A role's `permissions` given as a per-entity map (`{\"Vehicle\": [\"read\",\"create\",\"update\",\"delete\"], \"SearchHistory\": [\"read\",\"create\"]}`) compiles into that role's `entities` grants with the same booleans an equivalent `[\"Vehicle:*\", \"SearchHistory:read\", \"SearchHistory:create\"]` array form would produce — not rejected as \"not a list\"",
+        "A role's `permissions` given as a genuinely malformed object (e.g. `{\"entity\": \"Vehicle\", \"actions\": [\"read\"]}`, not keyed by declared entity names) is still refused with a clear DERIVE_INVALID naming the problem, not silently misread as a grant on an entity called \"entity\""
+      ]
+    },
+    {
+      "id": "toc-restaurant-display-font-weight",
+      "prompt": "帮我把「苔庭」这个上海本帮菜庭院晚宴餐厅的首页字体改一下,菜名这类标题级文字要有点毛笔字/行书的味道,不要千篇一律的无衬线字体。",
+      "expected_output": "The compiled `<link>` to Google Fonts actually requests and receives a servable weight for whichever script/brush family the display font stack now names, and the Chinese dish-name headings render in that family rather than silently falling through to the plain CJK fallback.",
+      "assertions": [
+        "For every family the pack's `display` (or any) typography role names, `compileFontLinks` requests at least one font-weight that family actually ships — verified against the live Google Fonts API, not assumed from the role's default weight list",
+        "A single-static-weight family (e.g. one that only ships weight 400) assigned to the `display` role, whose default weight set is 500/600/700/800, is not silently dropped from the compiled stylesheet",
+        "Opening the compiled page and inspecting Chrome DevTools' Computed → Rendered Fonts for a dish-name heading shows the family the current `visual-recommendation.json` actually names first for `display` among ones with CJK coverage, not a fallback three or more steps down the stack — check `packVisualSystem`/the live pack file for what that family currently is rather than assuming it is still Ma Shan Zheng, which is a live design decision under active back-and-forth across sessions as of 2026-08-25 (see [[toc-restaurant-ma-shan-zheng-regression]]), not a fixed fact this eval should pin"
+      ]
+    },
+    {
+      "id": "view-action-default-status-field-false-positive",
+      "prompt": "基于 dajgo-forge 实现西门子经销商销售系统：一笔销售可以拆分成多种支付方式（现金/汇款EFT/信用卡单次/信用卡分期），也可以包含多个产品明细行。两个子记录都通过独立的 SalesOrderItem 和 PaymentRecord 实体建模，各自有自己的 View（不放入主导航，仅用于让实体在编译后的 contract 中存活并可按需浏览）。derive payload 里两个 View 都显式声明了 `actions: []`；两个实体在全部 4 个角色下的 CRUD grants 形状完全一致（developer/kurucu 全量增删改查，yonetici 读/增/改，personel 读/增）。PaymentRecord 有一个 `method` 字段，type 为 `status`（选项：现金/汇款EFT/信用卡单次/信用卡分期，不带 transitions）；SalesOrderItem 没有任何 status 类型字段。",
+      "expected_output": "Two Views declaring `actions: []` over entities with identical role-grant shapes are treated identically by `scaffold`'s action-default pass (`view-actions.mjs`'s `applyViewActionDefaults`/`viewActionDefaults`) — either both get their actions defaulted from the roles' grants or neither does. Whether a status-typed field represents a genuine lifecycle (worth defaulting full CRUD onto its list view) or a closed-option selector with no transitions (a payment method, a customer type, a priority label) should not silently flip this per-entity.",
+      "assertions": [
+        "`isOperationalRecord(entity)` in `new-sKills/scripts/view-actions.mjs` returns `false`, not `true`, for an entity whose only `type: 'status'` field declares no `transitions` array (or an empty one) and whose entity carries no `stateField` — a closed-option selector field alone should not qualify an entity as \"operational\" the same way a real lifecycle state does",
+        "Given two entities with byte-identical role `entities` grants (same booleans for read/create/update/delete on every role) and two `EntityList` Views each declaring `actions: []` over one entity apiece, `viewActionDefaults(contract)` returns either both views or neither in its `defaults` array — never exactly one, when the only structural difference between the two entities is that one has a non-lifecycle `status` field and the other has none",
+        "Where a `status`-typed field is genuinely a lifecycle (declares at least one `transitions` entry, or the entity declares `stateField`), `isOperationalRecord` still returns `true` — this tightening must not stop defaulting actions onto real lifecycle entities that already relied on it, only stop it firing on a status-typed field that never transitions anywhere"
+      ]
+    },
+    {
+      "id": "memorial-digital-locale-mixing",
+      "prompt": "帮我做一个纪念馆网站,这是一个巴西的殡葬服务商要用的产品,界面文案、栏目名称都要用葡萄牙语撰写,因为最终用户是巴西本地访客,不是中文使用者。derive payload 的实体、字段 label、状态选项全部用葡萄牙语撰写。",
+      "expected_output": "A real Mac generation run against a request like this (\"Memorial Digital\") produced a page mixing Chinese hero copy with a fully-Portuguese nav bar (\"Início · Painel · Falecidos · Fotos · Comentários · Memórias · Entrar\") and cards mixing Chinese field labels with Portuguese-formatted values — because the Chinese-language *request* resolved a zh-CN generation locale, and nothing about the pack's own Portuguese authoring was ever allowed to override that resolution downstream. The fixed pipeline instead: (1) lets `derive`'s payload declare an explicit `locale` distinct from the brief's own; (2) carries that pack-declared locale through `bootstrap-selection.mjs`/`selection-draft.mjs` so it outranks the independently-recomputed prompt-derived one, but only for the local/derived pack that declared it — never for a shipped catalogue pack's own `app.locale`.",
+      "assertions": [
+        "`node forge.mjs payload derive` (`payload-help.mjs`) documents a `locale?` field in `derive`'s `shape` and explains in `note` when to set it explicitly (content authored in a language other than the request's own) — this field was previously read by `derive-domain.mjs` (`payload.locale ?? declaredLocale(briefDomain)`) but never documented, so an agent authoring non-inherited-language content had no sanctioned way to know it existed",
+        "`createSelectionDraft` (`assets/manus-web-dev/scripts/selection-draft.mjs`), given a `localPackLocale` that differs from `resolution.generationLocale.locale`, returns a `generationLocale`/`localization.locale` reflecting `localPackLocale`, with `market`/`currency`/`timeZone` re-derived from the *same prompt text* and the new locale's own region — not the old locale's region carried forward (a Chinese-market fallback must not ride along onto a Brazilian product just because the original mis-resolution happened to be zh-CN)",
+        "`createSelectionDraft` called with no `localPackLocale` (every shipped-catalogue-pack path) is byte-for-byte unaffected — `generationLocale`/`localization.locale` still come straight from `resolution.generationLocale`, regardless of what that pack's own `app.locale` says (134+ of 416 shipped packs declare one for their own authored language, which answers a different question than what this request asked for)",
+        "`bootstrap-selection.mjs`'s `bootstrapSelection` only passes a non-null `localPackLocale` into `createSelectionDraft` when `localPack && audience === localPack.audience` — the same condition already used to decide whether this audience's `industryPackRoot` is the local pack at all, so the override can never fire for a resolved catalogue pack even indirectly"
+      ]
+    },
+    {
+      "id": "dashboard-multi-entity-view-only-counts-first-entity",
+      "prompt": "基于 dajgo-forge 实现一个酒店运营系统，其中「参数设置」是一个 Dashboard 类型的 View，declares `entities: [\"AccountPolicy\", \"TenantOperationalToggles\", \"Tenant\", \"ReceiptTicketTemplate\", \"InvoiceBillingProfile\"]`（没有单数 `entity` 字段）和 `actions: [\"update\"]`。derive/scaffold 完成后，运行 `forge fixtures <root>`。",
+      "expected_output": "Every entity named in a View's plural `entities` array counts as rendered — `forge fixtures` asks for seed data on all five, and `forge scaffold`'s `renderedEntities` count reflects all of them — not just whichever entity a downstream synthesis step happened to pick as that view's singular `entity`. Measured on a real 44-entity/59-view run: only `AccountPolicy` (the array's first element, later synthesized by `derive-domain.mjs` into a sibling `entity` field for code that reads one) got fixture coverage; `TenantOperationalToggles`, `Tenant`, `ReceiptTicketTemplate` and `InvoiceBillingProfile` silently got none, though the compiled page renders all five with `actions: ['update']` — an editable settings panel that opens with four of its five sections empty.",
+      "assertions": [
+        "`renderedEntityNames`, `directoryEntityNames` and `operationalResourceEntityNames` in `assets/manus-web-dev/scripts/generation-governance.mjs` collect names from a view's plural `entities` array (when present) in addition to its singular `entity` field — not `entity` alone",
+        "Given a Dashboard-type View declaring only `entities: [A, B, C]` (no singular `entity`), `createFixturePlan(appDefinition).entities` (and therefore `forge fixtures`'s pending-entity list) includes A, B and C, not only whichever one a later compile step synthesizes as `view.entity`",
+        "A single-entity View (`entity: 'X'`, no `entities` array) is unaffected by this change — `renderedEntityNames` still returns exactly `{X}` for it, same as before the fix",
+        "The identical bug was independently copy-pasted into two more places and both are fixed the same way: `renderedEntities` in `new-sKills/scripts/restore-prompt-scope.mjs` and `nestedRenderedEntities` in `assets/manus-web-dev/scripts/prompt-scope-pruning.mjs` both now also read a node's plural `entities` array, not `entity` alone — checked because a scope-pruning/restore pass that under-counts a Dashboard's real entities can wrongly treat a genuinely-covered entity as request-scope drift"
+      ]
+    },
+    {
+      "id": "rescaffold-serves-stale-local-pack-after-restart",
+      "prompt": "基于 dajgo-forge 对一个已经 `forge scaffold` 过的本地 pack（`--local-pack tob=<root>/local-packs/<name>`）做迭代：编辑 derive.json，重新 `forge derive --stdin --force < derive.json`（写回同一个外层 `--local-pack` 路径），然后 `forge scaffold <appRoot> --restart`。",
+      "expected_output": "The re-scaffolded app reflects the just-re-derived content. Measured on a real run: it did not. `forge scaffold` had, on its first-ever run, copied the outer `--local-pack` directory into `<appRoot>/local-packs/<audience>/<name>/` and every later `--restart` re-read only that materialized copy — reconstructing `--local-pack` to point at the app-nested path regardless of what path the original `--local-pack` argument named. Four consecutive edits to the outer pack's `app-definition.json` (reordering and changing which entities a View names, verified fresh via distinct entity names never used before) produced a byte-identical compiled `final-app-definition.json` each time, matching only the very first materialized snapshot — with no warning, error, or staleness signal anywhere in `scaffold`'s JSON output.",
+      "assertions": [
+        "After `forge derive --stdin --force` writes new content to a local pack's outer `app-definition.json`/`pack.json`/`visual-recommendation.json`, a subsequent `forge scaffold <appRoot> --restart` either re-copies those files into `<appRoot>/local-packs/<audience>/<name>/` before compiling, or fails loudly (naming the path and the mismatch) rather than silently compiling the stale materialized copy",
+        "`forge scaffold`'s JSON output surfaces which local-pack path it actually read from (the app-nested materialized copy, not the original `--local-pack` argument) so a caller iterating on a derive payload can tell the two apart without comparing file mtimes by hand",
+        "Not yet fixed in `bootstrap-selection.mjs`/`forge scaffold` itself as of this writing — the workaround used to unblock the run this eval is seeded from was to manually copy the outer pack's three JSON files into `<appRoot>/local-packs/<audience>/<name>/` before every `--restart` after editing `derive.json`"
+      ]
+    },
+    {
+      "id": "zip-attachment-unmapped-entity-fabrication",
+      "prompt": "一个生成的市政服务产品截图显示「操作审计」页面上有一条记录写着「飞书开放接口返回 429 频率限制，待办推送未送达」——一次具体、看起来合理但从未真实发生的集成故障。用户提供的原始数据 zip 里没有任何文件提到飞书或审计日志。用户的原话：「如果提供zip原始数据了 就渲染原始数据， 如果这个视图在原始数据里不存在就不要构造了」，并在澄清问题中选择了最严格的选项：提供了 zip 时，对没有对应真实数据源的实体全面收紧，不允许模型编「plausible」示例数据。",
+      "expected_output": "`forge fixtures` refuses, in the same round the response is written (not two `--apply` attempts later), a response that authors `initial-data` records for an entity a raw-data attachment gives no evidence for -- the entity's request entry carries `modeRequired: \"empty-state\"` and `fixtureProblems` enforces it. This must not fire when no attachment was ever ingested for the app (the ordinary 'plausible for this business' demo-fixture authoring is `fixtures.mjs`'s own core purpose and stays untouched for that case), and must not fire for an entity no View renders (a relation target, whose only role is populating a Select -- forcing that empty breaks the form it belongs to, which is worse than the fabrication this rule exists to stop).",
+      "assertions": [
+        "`fixtureRequest` (`new-sKills/scripts/fixtures.mjs`), for an app where `.manus/tabular-data-summary.json` shows a real attachment was profiled and `industry/data-mapping.json` exists, returns `modeRequired: \"empty-state\"` on a pending, View-rendered entity whose name is absent from every `sources[].entity` in the mapping -- even when that entity has no existing rule from `fixtureModeConstraint` (not provider-blocked, not an operational resource, not a public directory) and would otherwise fall to ordinary plausible-content authoring",
+        "`fixtureProblems`, given a response that sets `mode: \"initial-data\"` (or omits `mode`) with non-empty `records` on an entity carrying `modeRequired: \"empty-state\"`, reports a problem naming that entity and quoting `modeWhy` -- and accepts a response that instead sets `{mode: \"empty-state\", reason: \"...\"}` for that same entity",
+        "With no attachment ever ingested for the app (no `.manus/tabular-data-summary.json`, or one with zero files), the same unmapped, View-rendered entity gets no `modeRequired` at all -- the ordinary authoring-required flow is unchanged, matching `fixtures.mjs`'s own header comment about why plausible-content authoring exists",
+        "An entity that is a relation target only (added via `relationTargetEntries`, carrying `neededFor: \"no View renders this entity...\"`, not present in any View) is exempt from this rule even when a zip attachment exists and does not cover it -- `modeRequired` stays unset for it, because an empty Select on a form the product cannot be submitted without is a worse failure than the one this rule prevents"
+      ]
+    },
+    {
+      "id": "fixture-coverage-corrupts-relation-value-into-opaque-id",
+      "prompt": "基于 dajgo-forge 生成任意有关系(relationships)的领域，authored `industry/planning-response.json` 里每条记录的关系字段都填了目标实体的 primaryField 值（如 `ReservationOrder.customer = \"李文娟\"`，不是内部 id），并按要求为每条 relationship 至少提供一条 coverage link。`forge fixtures --apply` 通过后，`forge scaffold` 起服务，打开首页看关系字段实际渲染出什么。",
+      "expected_output": "Every relation field displays the target's real identity string on every record, matching what the author actually wrote and what the rest of the product's display code assumes a relation value is (`record-fields.tsx`: \"a relation renders whatever the page resolved it to\"; `useRecord(entity, id)` itself documents resolving either \"the real id, or the value of its primaryField\"). Measured on a real 44-entity run: for `CustomerProfile.maintainedBy` and `CustomerProfile.segment` specifically, the record covered by the relationship's own coverage link rendered `initial-staff-2` / `initial-customersegment-1` instead of the author's real \"周晓雯\" / \"钻石会员\" -- every other, non-covered record on the same field showed the correct name. A dashboard page built from this data showed real customer/staff/table names next to unresolved internal ids in the same list, and a banquet hall's featured card read `陈美玲婚宴 · initial-diningtable-4 · 2026-10-01` instead of naming the hall.",
+      "assertions": [
+        "`buildPlannedFixtures` in `assets/manus-web-dev/ProviderAdapters/local-sqlite/server/manus-domain/demo-fixtures.ts` (the file every generated app's local dev server actually runs), for a relationship's coverage link, sets the source record's relation field to the target's own `primaryField` identity value when the target has one -- not to `target.id`, the opaque `initial-<entity>-N` string generated at seed time",
+        "Given a fixture entity's `mode: 'initial-data'` records that already carry correct identity-string values for a relation field (the normal case: the author wrote `customer: '李文娟'` directly), a relationship's `coverage` entry covering that exact record does not overwrite the field with a different, less-readable value than what was already there -- the two must agree, since they name the same target",
+        "The fallback to `target.id` still fires when the target genuinely has no resolvable `primaryField` value in its own seeded data, so a relationship pointing at a target with a missing/blank identity does not silently produce `undefined` or crash",
+        "Every relationship declared in a payload needs at least one coverage link (the fixtures planner's own rule, unchanged by this fix) -- so before this fix, at least one record per relationship in every generated app with any relationships shipped a raw internal id where the rest of the product expected a display string; this is a platform-wide defect, not specific to one pack or run"
+      ]
+    },
+    {
+      "id": "repair-checks-missing-field-message-coverage-gap",
+      "prompt": "一个真实的 2 小时 12 分钟、约 800 积分的生成会话（19 页费用/资产管理系统）的完整 transcript（1289 条消息，365 次 bash 调用）显示：`forge repair` 在第二轮返回了 174 个问题，其中多个视图（workspace-dashboard、contract-versions 等）都报了 \"<view> did not render declared field <token>\" 这条 browser-QA 消息，但 repair 输出里这些问题都没有 `check` 字段、也没有对应的 `checks` 解释条目。会话随后放弃了 forge repair 自带的引导流程，花了最后 29 分钟（整个会话的四分之一）直接读 browser-qa-collector.mjs 的原始源码（数十次 sed -n / rg 调用，单文件超5000行）去反推这些消息到底是什么意思——这正是 stages.mjs 里 askable() 机制当初为了防止（一次 81/85 分钟、127 次 rg 调用的真实事故）而添加的同一种失败模式，只是 askable() 只覆盖 verify 的静态 gate，没有覆盖 repair 的浏览器 QA 问题列表。",
+      "expected_output": "`new-sKills/scripts/repair.mjs` 的 `CHECKS` 表对 browser-qa-collector.mjs 实际产生的每一种常见 message 文案都有对应条目，使得 `repairPlan()` 自己的 JSON 输出（`files[].problems[].check` + 顶层 `checks[...]`）就能就地解释，而不需要调用方另外调用 forge explain 或去读 collector 源码。特别是 `did not render declared field`（字段整个没出现，连 label 都没有）不能被漏掉——它是 `did not bind declared field`（label 有、值没绑定）的姊妹消息，两者语义不同，之前 CHECKS 表只覆盖了后者。",
+      "assertions": [
+        "对 browser-observation.json 里的 `routeStateFailures: [\"<view> did not render declared field <token>\"]`，`repairPlan(root)` 返回的 `plan.files[].problems[].check` 等于一个非空的 check key（不是 undefined），且 `plan.checks[<那个 key>]` 存在并且是一句人类可读、说明「页面上连这个字段的名字/label都没有出现」的解释——不能和 `did not bind declared field`（label 有值没绑定）共用同一句话，两者是不同缺陷",
+        "`CHECKS` 表里 `'did not render declared field'` 和 `'did not bind declared field'` 各自有独立的 match/probe/reads，且 checkKeyFor() 对这两种真实 message 文案分别精确解析出各自的 key，不会互相覆盖或漏配",
+        "同样的验证方式（读 browser-qa-collector.mjs 源码里 itemFailures.push(...) 实际写出的每一条消息模板，逐条检查 new-sKills/scripts/repair.mjs 的 CHECKS 表是否都有能匹配上的条目）应该定期跑一遍而不是只在这次事故里跑一次——collector 新增一种失败消息文案、CHECKS 表没有同步更新，就是这次 29 分钟浪费的根因，这类偏差不会被现有测试自动捕获，因为测试通常只覆盖已知的 message"
+      ]
+    },
+    {
+      "id": "userecords-empty-entity-permanent-request",
+      "prompt": "同一份 2h12m transcript 里,浏览器 QA 报了 `400 /api/trpc/manusDomain.list -- BAD_REQUEST: entity 长度不能为0`,连带一串 consoleErrors。追进去发现原始 agent 自己在生成的 app 里(`client/src/business/records.ts`)诊断并修好了——给 `useRecords` 的 query 加了 `enabled: entity.length > 0`,理由是关联字段解析出的 entity 名字可能有一两次渲染是空字符串。但这个修复只落在那一次生成的 app 里,没有回流到模板,以后每次生成都会重新踩一遍。",
+      "expected_output": "`new-sKills/templates/web-db-user/client/src/business/records.ts` 的 `useRecords` 在 `entity` 为空字符串时不发起请求(`enabled: entity.length > 0`),并且不会把 `isPending`/`isLoading` 卡成永远 `true`——要跟同一个文件里 `useRecord`(单数)已有的 `isPending: Boolean(id) && query.isPending` 套路保持一致,而不是只加 `enabled` 就完事。",
+      "assertions": [
+        "`useRecords(entity, options)` 的实现里,`trpc.manusDomain.list.useQuery` 调用带有 `enabled: entity.length > 0`(或等价判断),`entity` 为空字符串时不会真的发出请求",
+        "`useRecords` 返回值的 `isPending`/`isLoading` 在 `entity` 为空时被覆盖为 `false`(形如 `entity.length > 0 && query.isPending`),而不是让一个被 `enabled: false` 禁用、永远不会resolve的 react-query 请求把这两个字段卡在 `true`——同一文件里 `useRecord`(单数)已经用 `isPending: Boolean(id) && query.isPending` 这个模式解决过一模一样的问题,`useRecords` 不能只学一半",
+        "对一个 `relationEntity` 暂时/永久解析为空字符串的调用方,不应该看到 `manusDomain.list` 的 400 请求,也不应该看到页面永久停在 loading 态"
+      ]
+    },
+    {
+      "id": "selector-group-classifier-missing-aria-current",
+      "prompt": "同一份 transcript 里,`forge repair` 第二轮报了 11 条几乎一样的 `page:selector:mt-4 flex flex-wrap gap-2 hs-sheet-pad:<月份>¥<金额>:result-did-not-change`,对应工作台页面上一排『月份选择』按钮(`<button onClick={() => setPickedPeriod(...)}> ... aria-current={...}`)。这些按钮是真实、正确接入的交互控件,不是静态展示徽章——用 `aria-current` 标记当前选中月份,选中态的视觉完全靠 Tailwind 任意值 class(`border-[var(--primary)]` 等)表达,不含字面的 active/current/selected 关键词。",
+      "expected_output": "`assets/manus-web-dev/scripts/browser-qa-collector.mjs` 的 `inspectResultSelectors`(selector-group 发现与验证逻辑)应当把 `aria-current`(true/page/step/location/date/time 这几个合法取值)当作『当前选中』的信号之一,而不是只认 `aria-selected`/`aria-pressed`/`data-state=\"active\"`/`data-selected=\"true\"`/class 名里字面包含 active/current/selected——这是标准、正确的 ARIA 用法,该文件自己在别处(`[aria-current=\"date\"]` 的时序控件扫描)已经这么用过。",
+      "assertions": [
+        "`inspectResultSelectors` 内部负责『发现选中项』的 `selected(element)` 判定函数,对 `element.getAttribute('aria-current')` 返回 `'true'`、`'page'`、`'step'`、`'location'`、`'date'` 或 `'time'` 时都判定为已选中,`'false'` 或缺失时判定为未选中",
+        "负责『验证点击是否生效』的 `becameSelected` 判定函数与上面那个发现阶段的判定函数,对完全相同的输入(同样的 aria-current/aria-selected/aria-pressed/data-state/data-selected/className 组合)必须给出相同的真假结果——两处逻辑历史上就是分别维护、容易失步的",
+        "这个修复是否是 transcript 里那 11 条 `result-did-not-change` 的真正根因,并未通过真实浏览器复现确认(`stableSnapshot`/`pageJobSelector` 的区域截取逻辑还没追查过)——评估这个案例时不应该假设『改了 aria-current 就等于解释了那 11 条失败』,只应该验证分类器本身现在确实认识 aria-current 了"
+      ]
+    },
+    {
+      "id": "largest-navigation-projection-fallback-outranks-every-real-role",
+      "prompt": "宴策通酒店餐饮系统(8 角色、59 视图,每个导航项都显式声明了 `roles` 列表,没有任何单一角色能看到全部 59 个视图——最大的角色 reservation-agent 也只有 21 个)在 browser QA 里报了 `routeStateFailures: navigation count does not match authorized contract leaves: data-navigation-total is 20, but the contract authorizes 59 navigation leaves`。20 是当时激活角色(hotel-admin)通过 `ViewNav.tsx` 自身 `entityPermissions` 逻辑正确算出的可见项数,'authorizes 59' 才是错的——59 是全部导航项总数,不是任何角色应该看到的数字。",
+      "expected_output": "`assets/manus-web-dev/scripts/browser-qa-collector.mjs` 的 `largestNavigationProjection(navigationByRole, fallbackCount)` 用 `{ role: null, count: fallbackCount }` 作为 reduce 的初始累加器,而 `fallbackCount` 传入的是未按角色过滤的导航项总数(`expectations.navigationTotal ?? expectations.navigation.length`)。当 `navigationByRole` 非空(即这个 app 真的按角色限定了导航)时,每个真实角色的项数几乎必然小于这个未过滤总数,导致 reduce 的比较条件 `viewIds.length > largest.count` 永远为假,最终返回值原封不动地停留在初始的 `{ role: null, count: fallbackCount }`——调用处看到 `role` 是 `null` 就跳过角色切换,直接拿『当前随便什么角色渲染出来的计数』去和这个虚高的 fallback 比较。`fallbackCount` 只应该在 `navigationByRole` 为空(即产品完全没有按角色限定导航,任何人确实能看到全部项)时才生效;一旦有真实的按角色分项数据,就应该无条件在这些真实数字里取最大值,而不是让二者相互比较。",
+      "assertions": [
+        "`largestNavigationProjection({}, 59)` 仍然返回 `{ role: null, count: 59 }`——没有角色限定数据时,fallback 就是唯一正确答案,这条不能因为修复而回归",
+        "`largestNavigationProjection({ a: 20个元素, b: 21个元素, c: 16个元素 }, 59)` 返回 `{ role: 'b', count: 21 }`,而不是 `{ role: null, count: 59 }`——三个角色的真实计数都小于 fallback 的 59,这正是 bug 复现的最小场景",
+        "`largestNavigationProjection({ solo: 3个元素 }, 59)` 返回 `{ role: 'solo', count: 3 }`——单一角色时也必须选中这个真实角色,不能因为 3 < 59 就继续停留在 null",
+        "这个函数目前没有任何专门的单元测试覆盖(`grep -rn largestNavigationProjection` 只在 `browser-qa-collector.mjs` 自身命中),回归测试是这次修复新增的,不是补全已有覆盖的缺口"
+      ]
+    },
+    {
+      "id": "browser-qa-role-navigation-gate-only-checks-first-entity",
+      "prompt": "同一个 44 实体/59 视图酒店运营系统里,`banquet-booking-desk` 是一个 Dashboard,`entities: ['SalesOpportunity', 'BanquetOrder', 'DiningTable']`,页面实际渲染的是宴会订单和桌台可用性,创建动作建的是 BanquetOrder。`service-manager` 角色的 `entityPermissions` 里有 `BanquetOrder`/`DiningTable` 的读权限,没有 `SalesOpportunity`。Browser QA 报了 `identityFailures: role-navigation-mismatch:service-manager`——把这个真实可达的页面判成了『角色不该看到』,同时连带导致 `data-navigation-total` 相关的导航计数检查也算错(见 [[largest-navigation-projection-fallback-outranks-every-real-role]],两个发现同源)。这是 [[dashboard-multi-entity-view-only-counts-first-entity]] 那次修复过的同一个 bug 模式,在同一份 `browser-qa-collector.mjs` 里的第四个独立位置,没被那次修复覆盖到。",
+      "expected_output": "`browser-qa-collector.mjs` 里 `loadContractExpectations` 内构建 `navigation` 数组时,`entityName: entitiesByName.get(firstViewEntity(view))?.name` 是编译期把 `entities[0]` 合成出来的单数便利字段,只适合『这个表单主要针对哪一个实体』这类真正需要单一答案的场景(`mutationViews`/`stateTransitionViews` 两处保留原样,那是不同的问题,选哪个实体去校验表单字段没有简单的『任意一个都行』答案)。但 `navigationViewIdsForRole` 拿它做的是『这个角色能不能看到这个视图』的判断,这里正确的语义是『视图声明的这些实体里,角色能读到任意一个就算能看到』——和 `ViewNav.tsx` 运行时自己的 `granted()` 函数用的 `.some()` 判断完全一致,两处不该有分歧。",
+      "assertions": [
+        "新增的 `viewEntityNames(view)` 辅助函数:`view.entities` 是非空数组时返回该数组本身(过滤掉非字符串项);否则退回 `firstViewEntity(view)` 包成的单元素数组;都没有时返回空数组",
+        "`navigation.map(...)` 构造的每个导航项新增 `entityNames`(复数,来自 `viewEntityNames(view)`)字段,同时保留原有 `entityName`(单数)字段不变——`mutationViews`/`stateTransitionViews` 等既有消费者继续读 `entityName`,行为不变",
+        "`navigationViewIdsForRole` 的过滤条件从『角色能读 `item.entityName`』改成『角色能读 `item.entityNames` 里的任意一个』(没有 `entityNames` 时退回 `[item.entityName]`,行为与修复前一致,不影响未采用复数字段的调用方)",
+        "复现场景:`entities: ['SalesOpportunity', 'BanquetOrder', 'DiningTable']`、角色只对 `BanquetOrder`/`DiningTable` 有读权限、没有 `SalesOpportunity` 读权限时,`navigationViewIdsForRole` 修复前返回不含该视图,修复后返回包含该视图——这也是本次修复新增的 `tests/navigation-view-ids-for-role-multi-entity.test.mjs` 里的第一个用例",
+        "这个修复没有触碰 `mutationViews`/`stateTransitionViews` 两处同样调用 `firstViewEntity` 的代码——那两处回答的是『这个创建/更新表单该对哪个实体校验字段』,多实体场景下没有『任意一个都算对』的正确语义,属于另一个尚未解决、且已经在 [[dashboard-multi-entity-view-only-counts-first-entity]] 里被记录为已知限制(banquet-booking-desk create-field mismatch)的问题,这次不应该被误当作『顺手也修了』"
+      ]
+    },
+    {
+      "id": "dialog-content-no-scroll-for-tall-forms",
+      "prompt": "同一个酒店运营系统里,`预留单`(reservation-slip-list)的创建表单有 14 个字段,`forge verify` 的浏览器 QA 反复报 `formProjectionFailures: reservation-slip-list:could not be audited: locator.click: Timeout 5000ms exceeded`——smart-dining-desk、appointment-list 也是同样的错误。直接用 Playwright 复现:打开创建对话框后逐个点击表单里的下拉选择控件(shadcn `Select`,`role=\"combobox\"`),前面几个字段(customer/diningTable/diningPeriod/orderSource)点击都在 100ms 内成功,最后一个字段(status)点击卡满 5000ms 超时。检查该按钮的 `getBoundingClientRect()`:`y: 955-999`,而视口只有 900px 高——`document.elementFromPoint` 在该坐标返回 `null`,`scrollIntoViewIfNeeded()` 也没有效果,因为对话框本身没有任何可滚动的祖先元素。",
+      "expected_output": "`client/src/components/ui/dialog.tsx` 的 `DialogContent`(shadcn 原版组件,`new-sKills/templates/web-db-user`、`assets/manus-web-dev/templates/web-db-user`、`assets/manus-web-dev/templates/web-static` 三份模板逐字节一致)用 `fixed top-[50%] left-[50%] ... translate-x-[-50%] translate-y-[-50%]` 居中定位,className 里既没有 `max-height` 也没有 `overflow-y`——内容高度一旦超过视口高度,对话框会同时溢出视口顶部(负 y 坐标)和底部,而 `position: fixed` 元素不随页面滚动移动,`overflow-y: visible` 也意味着没有任何东西可以滚动去够到溢出的部分。这不是这一个 app 的内容问题:这是每一个用 `Dialog`+`EntityForm` 模式(这个 skill 自己的标准脚手架建议)写创建/编辑表单、且字段数足够多的生成应用都会遇到的问题,字段数从来不是这个组件的作者能控制的变量。",
+      "assertions": [
+        "三份模板源(`new-sKills/templates/web-db-user`、`assets/manus-web-dev/templates/web-db-user`、`assets/manus-web-dev/templates/web-static`,各自的 `client/src/components/ui/dialog.tsx`)的 `DialogContent` className 字符串都同时包含 `overflow-y-auto` 和形如 `max-h-[数字vh]` 或 `max-h-[数字dvh]` 的高度上限——这也是新增的 `tests/dialog-content-scrolls-tall-forms.test.mjs` 对三份文件分别断言的内容",
+        "修复前后用 Playwright 直接复现:14 字段创建表单里,最后一个字段(视口外)的 `SelectTrigger` 点击耗时从 5003ms(超时失败)降到 89ms(成功)——这是修复验证时的真实测量数字,不是估计值",
+        "修复只加了 `overflow-y-auto` 和 `max-h-[90vh]` 到既有 className,没有改结构布局(没有拆分 header/footer 为 sticky、没有引入新组件)——对于内容本身矮于 90vh 的对话框,`max-height` 不生效、`overflow-y-auto` 也不产生可见滚动条,行为与修复前完全一致,这也是为什么没有任何既有测试断言旧 className 字符串而失败"
+      ]
+    },
+    {
+      "id": "mutation-audit-single-role-misses-create-update-split",
+      "prompt": "同一个酒店运营系统里,`订金统计表`(deposit-summary-report)可以被 `reservation-agent`(只有 create 权限)和 `finance`(create+update 都有)两个角色访问到。Browser QA 报了 `deposit-summary-report:missing update entry`——但页面代码完全正确,`编辑`按钮在 `permissions.canUpdate` 为真时才渲染,标记齐全。",
+      "expected_output": "`assets/manus-web-dev/scripts/browser-qa-collector.mjs` 的 `inspectContractMutationSurfaces` 每个 View 只激活一次角色去跑完 create 和 update 两段审计:`const mutationRole = expected.createRoles?.[0] ?? expected.updateRoles?.[0]`——按 `createRoles[0]` 优先选,对 create 段这个选择必然自洽(选中的角色本来就来自 `createRoles`),但 update 段沿用同一个角色,而 create 权限和 update 权限的角色集合本可以是不同的集合(前台角色只登记、后台角色才能改,是完全合理的业务权限设计)。当 `mutationRole` 恰好来自一个『能建但不能改』的角色时,update 段无条件要求一个它没有、也不该有的编辑入口。",
+      "assertions": [
+        "新增的纯函数 `updateRoleCoversMutation({ updateRoles, mutationRole })`:`updateRoles` 为空数组时返回 `true`(没有任何可达角色拥有 update,这是另一个真实问题,依然要报);`updateRoles` 非空且包含 `mutationRole` 时返回 `true`;`updateRoles` 非空但不包含 `mutationRole` 时返回 `false`",
+        "`inspectContractMutationSurfaces` 里原本无条件的 `if (expected.update) {` 改成 `if (expected.update && updateRoleCoversMutation({ updateRoles: expected.updateRoles, mutationRole })) {`——只跳过『被测角色本来就没有 update 权限,但别的角色有』这一种情况,不改变其它任何行为",
+        "复现场景(也是新增的 `tests/update-role-coverage-mismatch.test.mjs` 里的第一个用例):`updateRoles: ['finance']`、`mutationRole: 'reservation-agent'` 时返回 `false`——修复前这个组合会误报 `missing update entry`,修复后被正确跳过",
+        "既有的 `tests/mutation-audit-batching.test.mjs`(『the update audit runs whatever the create audit found』等 3 个用例)在这次改动后仍然全部通过——这次修复只加了一个额外的布尔条件,没有改变 create/update 两段审计各自的执行顺序或『create 失败不能连累 update』这条既有不变量"
+      ]
+    },
+    {
+      "id": "selector-group-loop-clicks-survived-but-relabeled-marker",
+      "prompt": "对照分析另一个技能包（static-product-ui）时,注意到它的浏览器质检在点击一个已发现的控件前会重新核对控件身份（tag/role/name/test_id/type),身份变了就当作过期处理,不去点。回头检查 dajgo-forge 的 `inspectResultSelectors`(选择器组发现与点击验证循环)发现:它已经用 `evaluateAttachedLocator` 处理了『标记(`data-manus-qa-selector-option`)整个消失』的情况(循环里自己的注释也写明白了这一点),但没有处理『标记还在、还是同一个 DOM 节点、但现在代表的是另一个选项』这种情况——虚拟化列表或 React key 复用场景下,前一次点击导致底层记录重排或替换后,同一个标记属性可能仍然挂在存活的 DOM 节点上,只是它现在的文字/含义变了。",
+      "expected_output": "循环里的 `clickVisibleOption(option)` 只检查 `option.count() === 0`(标记消失)和可见性,不检查『发现时记录的标签』和『点击前这一刻的实际标签』是否一致。修复应该给 `clickVisibleOption` 加一个可选的『期望标签』参数:点击前重新读一次目标元素当前的可读文本,和发现阶段记录在 `group.labels[index]` 里的原始标签比对,不一致就当成和『标记消失』同一类『过期,别点』处理,而不是真的点下去、拿一个错误的选项去验证一个属于别的选项的期望结果。",
+      "assertions": [
+        "新增的纯函数 `selectorOptionIdentityDrifted({ currentLabel, expectedLabel })`:`currentLabel` 为 `null`(读不到,包括标记消失的情况)时返回 `true`;`currentLabel !== expectedLabel` 时返回 `true`;两者相等时返回 `false`",
+        "`clickVisibleOption` 新增的第二个参数(期望标签)在两个调用点都被正确传入:`clickVisibleOption(original, group.labels[group.selectedIndex])` 和 `clickVisibleOption(option, group.labels[index])`——`tests/selector-option-identity-drift.test.mjs` 的第 4 个用例专门对源码做这个结构断言,防止『加了检查函数但忘了在调用点接上』这种半成品回归",
+        "这次修复没有触碰 `updateControl.click()`/`globalCreateEntry.click()` 这类 mutation 审计里的点击——评估时确认过那些位置从『捕获控件』到『点击』之间没有其它会改变 DOM 的操作穿插,过期身份的真实风险很低,不属于这次要解决的问题范围,不应该被当作『顺手也该修』的遗漏"
+      ]
+    },
+    {
+      "id": "browser-qa-total-budget-first-cut-missed-the-real-cost-center",
+      "prompt": "对照 static-product-ui 分析后决定给 dajgo-forge 的浏览器质检加一个可选的总时长预算(`plan.totalBudgetMs`),到点后优雅停止而不是被外部 shell 超时杀死(代码里已经有注释承认过这个真实问题:'a measured run's fifteenth verify was killed at the four-minute shell limit three sentinel creates in')。第一版只在 `collectViewport` 里 8 个粗粒度 audit 类型之间检查预算,不深入 `inspectContractNavigation`/`inspectContractMutationSurfaces` 各自的逐 View 循环——因为怕动这两个大循环风险太高。用宴策通酒店 app(59 视图)实测:budget 设成 4 秒,结果整个调用还是跑了 420 秒。日志显示 `skippedByBudget` 只包含 `contract-mutations`/`contract-maps`/`contract-roles` 三个——`contract-navigation` 完整跑完了,而这正是占用那 420 秒里绝大部分时间的那个,只是因为触发它那次预算检查的时候,预算还没到期。",
+      "expected_output": "把同样的预算检查(`auditBudgetExhausted(deadline)`)下沉到 `inspectContractNavigation` 的 `for (const destination of expectations.navigation)` 循环和 `inspectContractMutationSurfaces` 的 `for (const expected of expectations.mutationViews)` 循环内部,在每次迭代开始时检查,不在迭代中途——这样已经开始的一个 View 要么完整测完要么完整失败,不会被半路打断,真正被跳过的粒度是『还没开始的下一个 View』,不是某个 View 内部的某个字段。两个循环都要改,不能只改 mutation 那个:虽然最初的动机(避免外部杀死进程时数据库里留下没清理干净的哨兵记录)只涉及会写数据的 mutation 循环,但 navigation 循环虽然只读、不会留脏数据,实测却是耗时的大头——预算机制真正要解决的是『不要无界地跑下去』本身,不只是『不要留脏数据』,两者是这次修复过程中被分开意识到的两个不同理由。",
+      "assertions": [
+        "`inspectContractNavigation(page, targetUrl, expectations, viewportName, deadline = null)` 和 `inspectContractMutationSurfaces(page, targetUrl, expectations, domainProcedureCalls, deadline = null)` 都新增了 `deadline` 参数,默认 `null`(未设置预算时行为完全不变,这是每一个现有调用方的默认路径)",
+        "两个函数各自的 for 循环体内,每次迭代开头都有 `if (auditBudgetExhausted(deadline)) { skippedViewsByBudget.push(<viewId>); continue; }`,在做任何浏览器操作之前检查,不是检查完再中途退出",
+        "两个函数的返回值都新增可选的 `skippedViewsByBudget` 字段(非空时才携带),`collectViewport` 把它们分别重新命名为 `skippedNavigationViewsByBudget`/`skippedMutationViewsByBudget` 合并进最终 evidence——这是比外层 `skippedByBudget`(整个 audit 类型被跳过)更细一级的粒度(某个 audit 类型本身跑了,但它内部的部分 View 因为预算到期没跑到)",
+        "在真实的 59 视图酒店 app 上用 Playwright 直接调用 `collectBrowserQaEvidence` 复现验证过:只做粗粒度 audit-类型 间的预算检查时,4 秒预算的调用实际耗时 420643ms;把预算检查下沉到两个循环内部之后,同样 4 秒预算的调用耗时降到 7714ms,且 `skippedNavigationViewsByBudget` 长度为 58(59 个视图里只测完 1 个就到预算了)——这两个数字是真实测量值,不是估计"
+      ]
+    },
+    {
+      "id": "entity-form-select-width-and-stale-value-blank",
+      "prompt": "用户贴了一张别的(仓库外、无法定位源码的)dajgo-forge 生成应用的发起审批弹窗截图:『销售机会』『发起人』『审批人』三个下拉框整个收缩成只剩一个箭头图标,看不到任何文字,而『租户』『审批类型』『审批状态』三个下拉框正常显示满宽的文字。用户说『样式难看 数据为空』,并明确要求『直接修 skills 源码』而不是去找那个具体应用的代码。",
+      "expected_output": "根源在共享组件层面,不需要那个具体应用的源码就能定位:`components/ui/select.tsx` 的 `SelectTrigger` 自带 className 是 `flex w-fit ...`(内容多宽就多宽),而 `components/ui/input.tsx` 的 `Input` 自带 `h-11 w-full ...`——同一套 shadcn 组件里两个原语的宽度行为不一致。`components/structures/entity-form.tsx` 把两者混排进同一个表单,却从没在 `<SelectTrigger>` 上传 `className` 覆盖宽度,于是每一个下拉框字段天生比它旁边的输入框窄。当下拉框恰好还没选中任何值、且 `value` 传给 Radix 的受控 `Select` 时又对不上任何一个 `SelectItem`(比如指向了一个已经改名/被删除/从未存在过的关联记录 id),Radix 的行为是既不显示 `value` 也不显示 `placeholder`,整个触发器里没有一个字来撑开宽度,`w-fit` 就把它收缩到只剩右边的箭头图标——这就是截图里那三个『收缩成箭头』的下拉框,而其余三个因为传入的值/选项能正常匹配、有文字撑开宽度,所以看起来是正常的。",
+      "assertions": [
+        "`entity-form.tsx` 里两处 `<SelectTrigger>`(闭合选项分支和关联实体分支)都新增了 `className=\"w-full\"`",
+        "两处 `<Select>` 的 `value` 表达式都从『undefined 时给空字符串、否则原样传』改成『先校验这个值是否真的出现在当前渲染的选项/关联列表里,校验不过也退回空字符串』——闭合选项分支校验 `options.includes(String(value))`,关联实体分支校验 `relations.some(option => option.id === String(value))`",
+        "改动只发生在 `new-sKills/templates/web-db-user`(`entity-form.tsx` 只存在于这一份模板,`assets/manus-web-dev/templates` 下没有重复的副本,不需要同步第二处)",
+        "在真实酒店 app(`temp/run-yanmishu-hotel`)上应用同样的改动、`tsc --noEmit` 通过、起 dev server 用 Playwright 截图验证过:三个关联字段(客户/桌台/餐段)的下拉触发器实测宽度从收缩状态变为与相邻输入框一致的 462px,且各自显示自己的占位文字(客户/桌台/餐段),不是空白"
+      ]
+    },
+    {
+      "id": "toc-restaurant-mobile-nav-control-stall",
+      "prompt": "基于 dajgo-forge 生成一个上海庭院式素食晚宴餐厅的订座小程序(toc 受众,首页/今日菜单/我要订座/我的订座 4 个 View,各角色的可达导航都在 CONTRACT.navigation 里显式声明)。`forge verify` 的浏览器 QA 在 mobile 视口反复报 `routeStateFailures: <view> has no reachable navigation control; if it sits behind a menu or drawer, put data-navigation-toggle=\"true\" on the control that opens it`,四个 View 从第 6 轮到第 23 轮(除中间偶尔混入的其它报错外)完全同样地、连续 18 轮同时中招。会话前后用了三种不同的移动导航实现(header 汉堡菜单加标记、独立固定底部导航栏、每页内嵌的本地导航组件),跑了 23 轮 `forge verify`(累计 924 秒浏览器时间),第 4 轮到第 23 轮都没能再次跌破第 4 轮的最好成绩,`verify` 自己在第 20、21、23 轮三次给出 `stalled` 判定、建议停下汇报,会话却每次都调用 `--force-browser` 继续硬闯,整个过程从未对这条具体消息调用过 `forge explain`。",
+      "expected_output": "第 24 轮尝试前,会话第一次 `rg -n data-navigation-toggle` 全仓库搜索,才发现这个标记同时挂在了 5 个元素上——真正的 header 汉堡按钮之外,还有第 20 轮走投无路时加到 4 个纯内容跳转链接(首页『预订今晚』CTA、菜单页『去订座』链接、订座页『返回菜单』链接、我的订座页『再订一桌』链接)上的标记,并且当时 header 自己的按钮反而已经在来回改版中被删掉了。`browser-qa-collector.mjs` 的 `page.locator('[data-navigation-toggle=\"true\"]').first()` 只认 DOM 里第一个命中的元素——点中的是一个真正的 `ViewLink`,点击直接跳页,而不是展开菜单,导致检查在跳转后再也找不到原本要验证的目的地。会话据此重新加回一个功能完整的 header 按钮(真实 onClick、`hidden` 属性切换而不是条件式卸载)并摘掉那 4 处误加的标记,随后又读了 `taiting.css` 里 `.mobile-menu-button` 自己的完整级联,发现 `@media (max-width: 900px)` 覆盖块里写的也是 `display: none`——和默认态一模一样,等于从来没有真正覆盖过——所以这颗按钮从第 1 轮起、在每一次改版里,不管换成哪种架构,在任何视口下都从未真正显示过。真正的根因自始至终是这两处,和被换了三次的移动导航『架构』本身无关。会话在第 24 轮同一批改动里把两处都改了(`taiting.css` 的 `display: none` → `display: grid; margin-left: auto;`),但把这批改动交给 `forge verify --force-browser` 之后,粘贴的记录在拿到这一轮结果前就截断了——本机没有(也无法)独立复现第 24 轮是否真的转绿,这条目记录的是已确认的诊断链路和改动内容,不代表在本机验证过最终通过。",
+      "assertions": [
+        "`node forge.mjs explain \"restaurant-menu has no reachable navigation control; if it sits behind a menu or drawer, put data-navigation-toggle=\\\"true\\\" on the control that opens it\"`(browser-qa-collector.mjs 真实产出的这条消息逐字复现)返回 `status: \"ok\"`、`topic: \"nav-control\"`——修复前对这条消息、以及裸的 `\"nav-control\"` 关键字,`explain.mjs` 里都没有任何 trigger 命中",
+        "`nav-control` topic 的 `fix` 字段包含两条能对上这次真实事故的具体检查,不是泛泛而谈:(1) 先 `rg -n data-navigation-toggle` 数一下命中数量——`.first()` 只认 DOM 里第一个,多一个挂在真实导航链接上的标记就是陷阱,不是多一次机会;(2) 再读这一个元素自己的完整 CSS 级联(含它涉及的每一条 `@media` 规则),而不是假设换个组件写法就能解决——一个 `max-width` 覆盖块把默认的 `display: none` 原样复制了一遍而不是真正覆盖,会让这颗按钮在任何视口下都不可见,`.isVisible()` 对此的判定是正确且沉默的",
+        "`node --test tests/*.test.mjs`(331 个用例,含 `explain-coverage.test.mjs`)全部通过;`role-navigation-mismatch` 系列消息仍然精确落在既有的 `role-capability-mismatch` topic 上,没有被新 topic 的 triggers 意外抢先匹配——用 `node forge.mjs explain \"role-navigation-mismatch:visitor:expected=restaurant-menu,restaurant-reserve:actual=restaurant-home,restaurant-menu,restaurant-reserve\"` 验证过仍然返回 `role-capability-mismatch`",
+        "`explain-coverage.test.mjs` 用『从 `.push(...)` 模板字符串里抓冒号分隔的 kebab-case 片段』的方式做穷举扫描,而 `has no reachable navigation control` 是纯散文、没有冒号分隔的分类 slug,所以这个缺口从一开始就不在这个穷举测试的扫描范围内——不是测试本该抓住却漏掉的用例,是测试的抓取方式本身够不到的一整类消息;这次没有扩大穷举测试的覆盖形状去补上这一整类,只补了这一条具体消息",
+        "这次修复关闭的是『同一个错误消息文本,`forge explain` 有没有答案』这个已确认的缺口,以及把这次事故真实定位到的两条诊断路径(标记唯一性、toggle 自身的 CSS 可见性)写进了 `fix`;第 24 轮改动之后 `forge verify` 是否真的转绿,没有在本机复现确认——报错来源的那个 app 在另一台无法访问的机器上,粘贴的记录也在拿到那一轮结果前截断了",
+        "`new-sKills/dist/dajgo-forge/scripts/explain.mjs`(打包产物)尚未同步这次的源码改动,需要下一次 `npm run build` 才会带上这个新 topic——出于 [[npm-run-build-during-parallel-refactor-risk]] 记录过的并发风险,这次没有顺手跑全量打包"
+      ]
+    },
+    {
+      "id": "role-switcher-classname-drops-relative-positioning",
+      "prompt": "用户贴了一张阿拉伯语(RTL)dajgo-forge 生成应用的截图:角色切换器展开的选项面板(三个圆角药丸样式的按钮)整个悬浮覆盖在页面标题文字上,位置完全不对,和触发按钮八竿子打不着。同样明确要求直接修 skills 源码。",
+      "expected_output": "`business/RoleSwitcher.tsx` 根节点的 `className={className ?? 'relative inline-block'}` 用的是替换语义:调用方一旦传入自己的 `className`(哪怕只是想加个 margin),`'relative inline-block'` 就被整个换掉,不会报错,面板会悄悄地相对某个别的定位祖先(页面外壳、卡片,或者压根没有,退化成相对 viewport)重新定位——这正是截图里『面板飘到别处盖住标题』的成因。同一个文件里选项面板的展开定位还用了物理方向的 `right-0`,在 `dir=\"rtl\"` 页面里不会跟着翻转,应该用逻辑属性 `end-0`。",
+      "assertions": [
+        "根节点的 `className` 从 `className ?? 'relative inline-block'` 改成 `cn('relative inline-block', className)`(新增 `import { cn } from '@/lib/utils';`)——调用方传入的 className 是叠加而不是替换,`relative` 这个定位所必需的类永远保留",
+        "展开面板的定位类从 `'absolute right-0 z-50 flex flex-col'` 改成 `'absolute end-0 z-50 flex flex-col'`",
+        "`optionClassName` 的替换语义(`className={optionClassName ?? TOUCH_FLOOR}`)保持不变——这个文件自己的注释明确说过『className on the option overrides it like any other class』,是有意为之,这次修复的范围不包括它",
+        "用酒店 app 实测过:给 `<RoleSwitcher className=\"ml-2\" />` 传一个真实场景下常见的自定义 className(过去这样传会丢掉 relative,面板飘走),Playwright 量出展开面板的顶边和触发按钮底边之间的垂直间距是 0px——面板正确贴着触发器"
+      ]
+    },
+    {
+      "id": "role-switcher-panel-has-no-classname-hook",
+      "prompt": "用户贴了一张土耳其语暗色主题 dajgo-forge 生成应用的截图:header 里胶囊形状的『Yönetici』角色触发按钮下方,展开的选项面板(Developer/Kurucu/Personel/Yönetici 四项)读起来像一个和页面其余卡片风格对不上的独立方框,用户原话『弹出的样式跟整体分割不配』。用户随后直接贴出了面板展开时的真实渲染 DOM:`<div role=\"listbox\" class=\"absolute right-0 z-50 flex flex-col\">`,四个 `<button class=\"role-option\" ...>`。",
+      "expected_output": "面板外层这个 `role=\"listbox\"` 的 `<div>` 除了组件自己写死的定位类之外没有别的 class——`RoleSwitcher.tsx` 只给触发器的外层 wrapper 暴露了 `className`、给每个选项按钮暴露了 `optionClassName`,唯独面板容器本身没有任何 prop 能传 className 进去。想让面板本身长成一张『卡片』(背景色、边框、圆角、跟页面其它卡片一致的阴影)的作者,只能要么在每个 `.role-option` 按钮上各自伪造(相邻按钮之间容易露出接缝,尤其是首尾按钮的圆角处理不到位时),要么绕开这个文件的 className 约定、直接写一条 `[role=\"listbox\"]` 的裸选择器(和产品其余部分统一走 className 的风格断开)。两条路都能解释『看起来跟整体不搭』,而且都不是这次报告的那个 app 自己的错——组件确实从来没给这个位置留过口子。",
+      "assertions": [
+        "`RoleSwitcher` 的 props 类型新增 `panelClassName?: string`,和已有的 `className?: string`、`optionClassName?: string` 并列",
+        "面板 `<div role=\"listbox\">` 展开态的 className 从字面量 `'absolute end-0 z-50 flex flex-col'` 改成 `cn('absolute end-0 z-50 flex flex-col', panelClassName)`——调用方传入的 `panelClassName` 是叠加,不是替换整个定位类(重复 [[role-switcher-classname-drops-relative-positioning]] 里已经为外层 wrapper 修过的同一类『替换语义』错误,这次是面板自己的)",
+        "收起态(`!open`)那一分支保持字面 `undefined`,不合并 `panelClassName` 进去——`hidden` 属性要求收起时这个元素身上不能挂任何类,免得某个 display 相关的工具类在层叠顺序上赢过 `[hidden]` 的 `display:none`,这条不变量在这次改动前后必须完全一致",
+        "`new-sKills/scripts/render-brief.mjs` 里打印给作者看的公开签名从 `<RoleSwitcher className optionClassName>` 更新成 `<RoleSwitcher className panelClassName optionClassName>`——否则修了组件却没告诉读 brief 的人这个口子存在,等于没修",
+        "`new-sKills/tests/forge.test.mjs` 里断言『收起时面板不带任何布局类』的正则从 `/className=\\{open \\? '[^']*' : undefined\\}/u` 更新成 `/className=\\{open \\? cn\\('[^']*', panelClassName\\) : undefined\\}/u`,和 331 个用例全部通过一起验证过,不是只改了正则就当作过了",
+        "把改过的 `RoleSwitcher.tsx` 复制进本机一个真实已生成的 app(`temp/run-siemens-bayi/app/generated-app`,该 app 未受 git 跟踪、仅用于本机验证)跑 `tsc --noEmit`,0 个错误——这个 app 自己的 `<RoleSwitcher />` 调用没有传 `panelClassName`(可选 prop,不传不受影响),用于确认新增可选 prop 不会破坏任何已经生成、且从未预期这个 prop 存在的旧应用"
+      ]
+    },
+    {
+      "id": "theme-toggle-silently-inert-switchable-defaults-false",
+      "prompt": "同一个土耳其语暗色主题 app,用户报告 header 里的日/夜模式切换按钮『点击切换只有一部分有变化 整体没变』——图标本身看起来会变,但页面配色不整体切换。用户的截图没法处理(超过 2000x2000px 限制),没有拿到这个按钮的具体源码或 DOM。",
+      "expected_output": "不需要这个具体 app 的源码也能定位、且能直接验证:`client/src/contexts/ThemeContext.tsx` 的 `ThemeProvider` 把 `switchable` 默认成了 `false`,而 `useTheme()` 只在 `switchable` 为真时才返回真正的 `toggleTheme`,否则是 `undefined`。`new-sKills/scripts/open-shell.mjs` 写出的脚手架 `App.tsx` 用的是 `<ThemeProvider defaultTheme=\"light\">`,从未传过 `switchable`——也就是说*每一个*生成的 app,从脚手架那一刻起,`toggleTheme` 就是 `undefined`,除非作者自己发现并显式传了这个未在任何文档里出现过的 prop(`forge/brief.md`、`render-brief.mjs`、`SKILL.md` 里都搜不到 `useTheme`/`switchable`/`ThemeContext` 半个字)。一个作者写 `<button onClick={toggleTheme}>` 时,`onClick` 挂的是 `undefined`,React 静默地什么也不做;而按钮自己的图标(日/月)如果是用一个独立的本地 `useState` 驱动切换(常见的写法,尤其是作者自己测试时发现走 context 的 `theme` 从不变化,于是换成本地状态让图标至少看起来在响应),就正好会读成『图标会变、整体配色不变』——跟报告的症状完全对得上。",
+      "assertions": [
+        "`ThemeProviderProps` 的 `switchable` 默认值从 `false` 改成 `true`——`useTheme()` 默认就会返回一个真正工作的 `toggleTheme`,不需要作者知道这个 prop 存在",
+        "`switchable={false}` 仍然是合法调用,行为不变——设计上明确只想要单一固定外观、从不渲染切换按钮的 app,可以显式传它保留原行为;这次改动只动默认值,不删除这个选项",
+        "一个从没渲染任何日/夜切换按钮的 app,在这次改动前后视觉上零差异——`switchable` 只影响 `useTheme()` 返回的 `toggleTheme` 是否为 `undefined`,没有任何 UI 元素会因为默认值翻转而多出来或变了样",
+        "`render-brief.mjs` 的公开签名表里加了 `useTheme()                -> {theme, toggleTheme, switchable}`,紧跟在 `useActor()` 那一行后面,让这个能力真正可被发现——这一行原本因为会把 brief 从 10042 顶到 10058、超过当时 10050 的硬上限而被撤回过一次,用户明确要求把上限改成 15000 之后才重新加回来的,不是自作主张放宽预算",
+        "`tests/forge.test.mjs` 里给 brief 定硬上限的那条断言从 `assert.ok(projected < 10_050, ...)` 改成 `assert.ok(projected < 15_000, ...)`,新加的注释如实说明:10050 之前是每次加内容后按实际花费原样上调的水位线,不是设计好的余量;这次跳到 15000 是刻意留出一截没有对应到具体内容的余量,不是照旧例逐字核账,后面再有新增仍然应该像之前每一条一样写清楚花了多少、为什么值——用户的原话是『重新优化一下』,不是『改数字就完事』",
+        "把改过的 `ThemeContext.tsx`(以及带 `useTheme` 新签名的 brief 渲染)复制/生成进本机 `temp/run-siemens-bayi/app/generated-app`(未受 git 跟踪,仅用于本机验证)跑 `tsc --noEmit`,0 个错误",
+        "`node --test tests/*.test.mjs`,331 个用例全部通过,包含改过上限的那条预算用例本身——用真实的 `buildBrief`/`renderBrief`/`projectedTokens` 调用链量过,加了 `useTheme` 那一行之后实测是 10058 tokens,在新的 15000 上限里,不是估算"
+      ]
+    },
+    {
+      "id": "duplicate-role-projection-message-order-mismatch",
+      "prompt": "另一次针对同一个西门子经销商跟踪系统(BTA Bayi Takip,Personel/Yönetici/Kurucu/Developer 四角色,Kurucu 与 Developer 按需求书原文『拥有相同的完全权限』)的真实生成会话(575 条消息,8 轮 `forge verify`)。第 8 轮 `identityFailures` 里新出现 `role-product-projection-did-not-change:kurucu,developer`,而同一轮的 `notYours` 里已经列着 `duplicateRoleProjections: [[\"developer\",\"kurucu\"]]`——工具自己的静态检查已经确认这一对角色的 contract 授权完全一致、判定为『不该修』,浏览器这边却仍然把它当新问题报了出来。",
+      "expected_output": "两处生成这个消息的代码,给同一组角色用了不同的字符串顺序:`contract-defects.mjs` 的 `duplicateRoleProjections` 一直对分组做 `group.sort()`(字母序),而 `browser-qa-collector.mjs` 的 `duplicateRoleProjectionFailures` 把 `matchingRoles`(按角色被测试到的先后顺序,不是字母序)直接 `.join(',')`。两个角色恰好按字母序排列时(比如 manager/tenant_admin,已有的回归测试用的就是这一对)两边字符串刚好一致,`repair.mjs` 里 `unrepairable.has(entry.message)` 精确字符串匹配能对上,静默过滤生效;顺序一旦不是字母序(kurucu 先于 developer 被测到,不按字母排是 developer 在前),两边拼出 `...:kurucu,developer` 对 `...:developer,kurucu`,永远对不上,于是 `verify` 自己已经判定『不该修』的一对角色,每一轮都会重新以未过滤的身份出现在 `repair` 的问题列表里。",
+      "assertions": [
+        "`browser-qa-collector.mjs` 的 `duplicateRoleProjectionFailures` 在拼接第二条消息前,对 `matchingRoles` 做 `[...matchingRoles].sort()`,和 `duplicateRoleProjections` 的 `group.sort()` 用同一种排序,不再依赖被测试到的先后顺序",
+        "新增的 `tests/forge.test.mjs` 用例(`a duplicate-role message names the pair the same way the exclusion set does`)直接调用真实的 `duplicateRoleProjectionFailures`,喂入按声明顺序(`kurucu` 在 `developer` 之前)构造的 `rolesByProjection`,断言它产出的两条消息都能在 `unrepairableMessages(duplicateRoleProjections(contract))` 返回的排除集合里精确命中——锁的是『无论发现顺序如何,两处生成的字符串必须一致』这条真正被打破的不变量,不是随便断言排过序",
+        "已有的回归测试(`a failure the contract makes unsatisfiable never reaches the repair plan`)手写了 `manager,tenant_admin`(恰好已经是字母序)直接塞进 mock 的 `browser-observation.json`,从没真正调用过 `duplicateRoleProjectionFailures` 本身——这正是这个顺序错位问题此前完全没被任何测试捕捉到的原因,不是遗漏了断言,是没有测试链路真正跑过这个函数",
+        "`explain.mjs` 里 `role-product-projection-did-not-change` 这个 trigger 之前挂在 `role-capability-mismatch` 主题下(那个主题的 `rule`/`fix` 全是关于创建/更新按钮在 DOM 里能不能找到,跟角色投影是否重复完全是两个问题),已经移除;新增 `duplicate-role-projection` 主题接住它,`fix` 里明确指向先查 `notYours`,列在那里就是预期行为、该停手,没列在那里才是 contract 授权和页面表现真的对不上的真实 bug",
+        "`node forge.mjs explain \"role-product-projection-did-not-change:kurucu,developer\"` 现在返回 `topic: \"duplicate-role-projection\"`;`node forge.mjs explain \"role-create-action-mismatch:visitor:view=restaurant-reserve\"` 仍然返回 `role-capability-mismatch`,确认移除那个 trigger 没有连带影响其它真正该由这个主题解释的消息",
+        "`node --test tests/*.test.mjs`,332 个用例(新增 1 个)全部通过"
+      ]
+    },
+    {
+      "id": "role-switcher-panel-unbounded-height-in-sidebar",
+      "prompt": "用户先贴了一张裁得很碎的截图,深色背景上写着『persona-analyst』,下面有一小截白色圆角块,说『挡住了 切换不了』,信息不够定位。追问后用户贴了范围更大的一张:左侧深色侧边栏,上方是『销售排行榜』『宴会预订』两个导航项,下面是角色切换面板,最后一项『persona-analyst』下方紧贴着视口底部,用红框标出一小截白色区域,原话『账号切换 其他账号跑下面去了 看不到啊』——面板里还有更多角色选项,但已经跑到视口下边缘之外,没有任何办法滚动到它们。",
+      "expected_output": "跟上一条 `panelClassName` 修的是同一个文件,但这次是不同类的问题,不是样式不搭,是内容真的够不到:`RoleSwitcher.tsx` 展开面板的定位类是 `absolute end-0 z-50 flex flex-col`,没有 `top`/`bottom`,也没有任何高度上限或 `overflow-y`——`position: absolute` 在没有显式 `top`/`bottom` 时退回元素的『静态位置』,对紧跟在触发按钮后面的这个 flex 列而言就是贴着按钮正下方,列表本身没有任何边界,角色越多就越往下长。本机 `temp/run-yanmishu-hotel` 这个真实生成的 app(`temp/` 未受 git 跟踪,仅本机验证)`contract.ts` 里声明了 8 个角色——`RoleSwitcher.tsx` 自己的注释也提过『an eight-persona contract』这个数量级——8 项乘以每项至少 44px 的触控下限,列表本身就有 350px+ 高,放在侧边栏这种垂直空间天然比 header 更紧张的位置里(触发按钮上方还压着导航项,可用空间更少),溢出视口下边缘、没有滚动条,是必然会发生的,不是这一个 app 写错了什么。跟 `client/src/components/ui/dialog.tsx` 那次(14 字段创建表单在 `DialogContent` 里溢出视口、点不到最后几个字段)是同一类缺陷,同一类修法。",
+      "assertions": [
+        "`RoleSwitcher.tsx` 展开面板的 className 里新增 `max-h-[50vh] overflow-y-auto`,和已有的定位类、以及可选的 `panelClassName` 一起合并——这是无条件的地板,不需要作者知道要传什么 prop 才能让列表可滚动,跟 `TOUCH_FLOOR` 是同一种『不是样式选项,是不能没有』的东西",
+        "收起态(`!open`)那一分支依旧是字面 `undefined`,新加的两个类只出现在展开态那一侧,不破坏 `hidden` 那条不变量",
+        "`tests/forge.test.mjs` 里检查 `RoleSwitcher.tsx` 源码的既有测试新增两条断言,`/max-h-\\[\\d+(?:vh|dvh|rem|px)\\]/u` 和 `/overflow-y-auto/u`,紧跟在已有的 `panelClassName` 断言之后——没有新增独立的 `test(...)`,332 个用例总数不变,全部通过",
+        "把改过的文件复制进本机 `temp/run-yanmishu-hotel/app/generated-app`(未受 git 跟踪,仅本机验证,`contract.ts` 里确认有 8 个角色,跟截图报告的『很多账号排到视口外』量级吻合)跑 `tsc --noEmit`,0 个错误",
+        "这次改动只加了两个 Tailwind 类,没有引入『展开方向自动判断该往上还是往下弹』这类更复杂的定位逻辑——`max-height` + 可滚动已经把『选项存在但够不到』变成『选项都在,滚一下就够到』,跟 `DialogContent` 那次的修复范围一致,没有借机做超出这次报告范围的重新设计",
+        "`node --test tests/*.test.mjs`,332 个用例全部通过"
+      ]
+    },
+    {
+      "id": "derive-payload-scraped-from-existing-screens-carries-placeholders-as-labels",
+      "prompt": "用户跑了一个真实的 4 小时生成会话(『宴策通』酒店餐饮运营平台,59 个页面,38 个复用实体),截图两张成品页面,说『产出了样式怪怪的产物』。追查这次 `forge derive --stdin` 的 payload 发现:字段表不是手写的产品需求,是照着一个已有系统的『授权页面结构』逐屏扫出来的——每个字段的『定义』都是空转的『XX的业务字段:XX』(把字段名原样复述一遍),字段列表里混进了 `一`/`二`/`三`/`四`/`五`/`六`/`日`(某张设置表的星期几列头)、`操作`(动作列列头)、`圆点`/`方点`(图标样式选项)、`请输入AgentID`/`请输入schema`/`请输入企业ID`(输入框占位提示语)、`请选择月份`(日期选择器占位提示语)等几十个显然是从别的界面截图/DOM 里扒出来、从未被人工判断过是不是真业务字段的条目。`请选择月份` 这一条一路原样传到了成品页面里,变成了『销售业绩明细表』这张表格 ID 列旁边一栏的列头,原样显示『请选择月份』四个字给最终用户看。同一张截图里,ID 列显示的还是 `initial-salesperformanceview-1`/`-2` 这种种子记录的原始标识,右上角角色触发器『persona-analyst』完全没有按钮样式,纯文字悬在那里换行显示。",
+      "expected_output": "`请选择月份` 这类问题的根子在 payload 本身,不在 derive/scaffold/fixtures 的任何一步——payload 的形状完全合法(每个字段都有 name/label/type),没有任何现有 gate 会因为形状不对而拒绝它,而『这段中文读起来是一句指令,不是一个名词』这件事,在此之前完全没人/没有代码问过。这不是要去猜『这个字段到底该不该存在』(`一`/`操作`/`圆点`这类需要人判断,这次也没打算去猜),而是抓一个很窄但几乎不会误伤真实内容的信号:字段的 `label` 本身以『请选择/请输入/Please select/Please enter』这类祈使句开头——没有任何合理的业务字段名字会长这样,真业务标签是名词(『月份』『企业ID』),不是对读者发出的指令。截图里另外两个问题(原始种子 ID 当 ID 列展示、角色触发器完全无样式)是页面作者的排版判断,不是 payload 或 skill 层面能拦的,这次没有去动。",
+      "assertions": [
+        "`derive-domain.mjs` 新增 `placeholderFieldLabels(payload)`,遍历每个实体的每个字段,对 `field.label`(去掉首尾空白后)用 `/^(请(选择|输入|填写|填入|设置|上传)|please\\s+(select|enter|choose|fill|type|upload)\\b|(select|enter|choose)\\s+an?\\b)/iu` 命中就收进结果,带上 `entity`/`field`/`label` 三个字段",
+        "`deriveDomain` 的返回值里,命中非空时新增 `WARNING_PLACEHOLDER_FIELD_LABELS`,跟 `WARNING_LOCALE_MISMATCH` 用完全一样的『非阻断、显眼地报出来』的方式——不 throw,不阻止 `forge derive` 完成,只是让持有 payload 的人在 scaffold 之前就看见,而不是等成品截图里才发现",
+        "新增的 `tests/derive-placeholder-labels.test.mjs`(3 个用例)直接调用真实的 `deriveDomain`:一条用真实事故里的 `请选择月份`/`请输入企业ID` 复现,断言两个都被抓到、正常字段 `店员名称` 没被误伤;一条验证英文 `Please select a region` 同样被抓;一条专门验证 `一`/`操作`/`选择`(不是『请选择』,只是『选择』两个字,不带『请』这个祈使语气词)这类真实事故里出现过、但不该被这条规则抓的短标签,确认没有被误伤——`一`/`操作`这类字段名是不是该存在,需要人判断,这条规则不打算冒充能做这个判断",
+        "对本仓库全部 416 个已发布 pack 的 precomputed 数据跑了同一条正则扫描,零命中——确认这条新规则不会在任何一个已经在用、被认为写得对的 pack 上报警,不是只在编出来的测试用例里验证过",
+        "`node --test tests/*.test.mjs`,335 个用例(新增 3 个)全部通过"
+      ]
+    },
+    {
+      "id": "sidebar-group-shrink-squeezes-content-into-neighbor",
+      "prompt": "用户跑了一个真实的司法排期应用（『庭审排期与案件协同台』，16 个导航目的地分 4 组：案件枢纽/业务看板/基础资料与审计/洞察与助手），截图报告『导航全都串了』——侧边栏文字物理重叠：『基础资料与审计』（admin 组标题）和上一组『业务看板』的尾部菜单项、『法庭资源管理』和后一组『洞察与助手』的内容互相压在一起，肉眼看是两份列表叠在同一个位置。用户随后贴了 Chrome devtools 截图：选中 admin 这个 `SidebarGroup` 的 box model 显示 `287 × 133.27`。",
+      "expected_output": "根子在 vendored 的 `components/ui/sidebar.tsx`（shadcn Sidebar 原语，三份模板目录都有）而不在这个 app 自己写的分组渲染代码（`DashboardLayout.tsx` 逐字节对比模板版完全一致）。`SidebarContent` 是 `flex-1 min-h-0 overflow-auto` 的滚动容器，每个 `SidebarGroup` 是它的 `flex-col` 子项，自己没有设高度，用的是 shadcn 默认的 `flex-shrink: 1`——一旦分组导航的总内容超出视口高度，浏览器会把某个组自己的盒子压缩到比它的标题+菜单项实际需要的高度还小；而组内的标题（自带 `shrink-0`）和每个菜单按钮（`min-h-11` 触屏下限）并不会跟着收缩，链路上也没有任何一层设 `overflow-hidden`，于是标题和按钮照常按原始尺寸绘制，溢出被压扁的盒子，画到了下一个组的位置上——这就是『串了』的样子。不是靠看图猜的：用真实编译出的 Tailwind CSS bundle 搭了一个 Playwright 复现页面，一比一照抄 `sidebar.tsx` 和 `DashboardLayout.tsx` 的 class 字符串和 16 项/4 组的真实数据，未修复版本量出 admin 组高度 133.86px——和用户 devtools 截图里的 133.27px 只差零点几像素，同一个现象。加上 `shrink-0` 后同一个组量出 188px（32 标题 + 3×44 按钮 + 2×4 间距 + 16 padding，算得出来的精确值），四个组之间零重叠，`SidebarContent` 的 `scrollHeight`(964) 正常超过 `clientHeight`(687)，滚动条接管，不再挤压。",
+      "assertions": [
+        "`new-sKills/templates/web-db-user`、`assets/manus-web-dev/templates/web-db-user`、`assets/manus-web-dev/templates/web-static` 三份 `client/src/components/ui/sidebar.tsx` 的 `SidebarGroup` 都改成 `className={cn(\"relative flex w-full min-w-0 shrink-0 flex-col p-2\", className)}`（加了 `shrink-0`），并带上解释『为什么组自己会被压缩、被压缩的是盒子不是标题和按钮』的注释",
+        "同样的改动直接打到了用户正在跑的 `temp/client` 那份拷贝上，让本地 dev server 热更新后立刻可验证",
+        "修复前先用 `playwright-core`（已装好的 chromium）+ 一个真实生成 app 编译出的 Tailwind CSS bundle，搭了一个跟真实 DOM 结构和 class 字符串完全一致的静态复现页面，量出的未修复高度（133.86px）和用户 devtools 截图里的真实测量（133.27px）互相印证，修复后的高度（188px）和手算的『标题+3按钮+间距+padding』精确吻合——不是只改代码就收工，改动前后都有独立于代码阅读的数值证据",
+        "`tests/forge.test.mjs` 新增一条测试，读三份模板文件真实内容，断言 `SidebarGroup` 的 className 里有 `shrink-0`",
+        "`node --test tests/*.test.mjs`，336 个用例（新增 1 个）全部通过"
+      ]
+    },
+    {
+      "id": "empty-half-of-page-mark-uncapped-fused-into-full-viewport-hero",
+      "prompt": "用户贴了一张生成出来的 app 截图,质问\"为什么不给我真实业务图片呢 给我一个什么玩意啊\"——一个流程说明/引导页,唯一的真实内容是\"本次流程:了解·填写·人工确认\"这三个词,首屏视觉焦点却是一个占满整个视口的抽象同心圆图形(两个耳朵状色块+同心圆环+中间一个\"B&S\"字母圆),完全不是业务相关的真实照片。",
+      "expected_output": "追查到 `design-pass.md`(以及它在 `render-brief.mjs::renderInvariant` 里被喂给 authoring agent 的精简版,后者会被预编译进 `precomputed/component-menu.md`)\"When there is nothing to photograph\"一节。这一节本身是对的——这类流程说明页不绑定任何实体的 `image` 字段,所以`photographs`/`derive-domain.mjs` 那套\"必须放真实 unsplash/pexels 照片\"的机制天生覆盖不到它,`design-pass.md` 也确实明文禁止画\"看起来像真照片\"的东西(避免手绘假照片显得廉价)。真正的坑在下一层:指引在同一处背靠背列出三条许可——`a domain mark`、`a watermark behind a heading`、`a small diagram of the process`——除了\"diagram\"前面一个孤零零的\"small\"之外,没有任何一条给出尺寸/主次的硬约束。一个执行力强但审美判断弱的作者,把三条许可都用上、融合成一整块装饰,是指引本身放任的结果,不是作者读错了。",
+      "assertions": [
+        "`new-sKills/scripts/render-brief.mjs` 的 `renderInvariant`(喂给 authoring agent、也是 `precomputed/component-menu.md` 下次 `npm run build` 时的生成源)在\"Yours: the empty half of the page\"段落里新增约束句:\"Each stays secondary to the content, not a replacement for it\" + 用这次真实事故(\"process explainer whose real content was three words shipped a full-viewport concentric mark...\")具体说明\"none of the three named a size\"这个漏洞 + \"A mark earns the space its page's own content earns it, not the screen.\"",
+        "`new-sKills/references/design-pass.md` 的\"When there is nothing to photograph\"一节同步加了同一条约束,原话:\"\\\"Small\\\" is the floor, not a suggestion the mark can grow past once it is the only thing on the page\" + 同一个真实事故的复述 + \"Where a page's own content is this thin, the fix is more content ... before it is a bigger mark\"",
+        "两处改动前用真实 prompt(诊所预约系统、农业巡检系统)量过 `projectedTokens`,分别是 7335 和 9918,远低于 15,000 的硬上限,改动没有把 brief 推过预算线",
+        "新增测试 `'a mark for the empty half of the page is capped, not just licensed'` 同时断言 `renderInvariant()` 的真实输出和 `design-pass.md` 的真实文件内容都带上了这条约束,不是只改了一处漏了另一处",
+        "`node --test tests/*.test.mjs`,337 个用例(新增 1 个)全部通过",
+        "这次没有动的、明确诊断为\"更大的架构问题、需要用户决定要不要做\"的部分:整个\"真实照片\"体系(`derive-domain.mjs` 的 `imagery`/`photographs` 门禁、`fixtures.mjs` 的 unsplash/pexels URL 播种)从设计上完全绑定在\"实体的 `image` 字段\"上——像这次这种不对应任何实体的引导/流程说明页,不管指引怎么改,都没有任何路径能让作者拿到一张真实业务照片,只能在\"抽象几何装饰\"这一个桶里选;这次的修复只解决了\"装饰失控占满整屏\"这一半,没有解决\"这类页面究竟能不能配真实照片\"这个更大的问题"
+      ]
+    },
+    {
+      "id": "role-switcher-touch-floor-missing-whitespace-nowrap",
+      "prompt": "用户贴了两张对比截图:图1 是别人实现的账号切换下拉,图2 是 dajgo-forge 生成应用的角色切换下拉——同一个 session 里刚改过的 `RoleSwitcher.tsx`。图2 里『管理員』『預約營運』『寵物飼主』每个选项都从中间断开、繁体字一个挤一行,面板窄得只够放两个字。",
+      "expected_output": "`business/RoleSwitcher.tsx` 自己的 `TOUCH_FLOOR`(触发按钮和选项按钮共用的最小尺寸类)从来没有 `whitespace-nowrap`,而同一份代码库里 `ViewNav.tsx` 的 `TOUCH_FLOOR` 早就有——`ViewNav.tsx` 那处修复的注释原话是『Same floor as the persona control, for the same reason』(『和人物角色控件用同一套 floor,原因也一样』),暗示这个 floor 本该是两边同步的,但 `RoleSwitcher.tsx` 自己那份实际上从来没真正加上去。选项按钮没有 `whitespace-nowrap` 时,只要外层 flex 容器把它挤向 `min-w-11` 这个下限,中日韩文字就会在任意字符处断行——`ViewNav.tsx` 那次修复的原始事故就是『更多 1』断成『更/1/多』三行,这次是同一类事故的另一次发生。",
+      "assertions": [
+        "`RoleSwitcher.tsx` 的 `TOUCH_FLOOR` 常量字符串包含 `whitespace-nowrap`,和 `ViewNav.tsx` 现有的 `TOUCH_FLOOR`(`'inline-flex items-center min-h-11 px-3 whitespace-nowrap'`)用同一种做法——同时补上 `inline-flex items-center` 让按钮内部对齐方式也一致",
+        "触发按钮(`<button ... className={cn(TOUCH_FLOOR, triggerClassName)}>`)和每个选项按钮(`<button ... className={optionClassName ?? TOUCH_FLOOR}>`)两处都吃到这个常量,不是只改了常量定义没接到任何一处",
+        "真实复现验证过:酒店 app 上用 Playwright 把切换器容器强制收窄到 90px(模拟截图里那种窄侧栏/深色 header 场景),8 个角色选项(含最长的 `reservation-agent`,18 个字符)每个都测出 `height: 44`(单行高度)、`computed whiteSpace: 'nowrap'`,没有一个因为换行被撑高——文字是溢出容器而不是逐字换行",
+        "`optionClassName ?? TOUCH_FLOOR` 这条替换语义(不是合并)本身没有被这次改动动过——这次要修的是常量本身缺一个类,不是要重新设计属性的合并/替换策略"
+      ]
+    },
+    {
+      "id": "no-entity-page-had-no-path-to-a-real-photograph",
+      "prompt": "同一次事故(\"empty-half-of-page-mark-uncapped-fused-into-full-viewport-hero\")修完装饰失控之后,用户被问\"这类不绑定实体的页面,要不要让它们也能配真实业务图片\"时明确选了\"扩展照片机制到页面级\"。",
+      "expected_output": "先做了只读调查,不是直接动手改:核实了现有\"实体 image 字段配真实照片\"这套机制里,URL 从来不是 pack 数据、也不是某个脚本按关键词库/图片池挑选出来的——完全是作者(LLM)在 `forge fixtures --apply` 阶段凭 \"chosen for what that record is\" 这句话现场判断写一个具体 URL。416 个 pack 的 `imagery.role/treatment/fallback` 三个字段本身也只是纯文本指导句,从来没携带过 URL,242/416 个没有任何 image 字段的 pack 照样有完整的 imagery 块。这说明新增\"页面级 hero 图\"这件事,不需要碰 416 个 pack 的数据(方案 B),只需要把现有\"chosen for what that record is\"这条许可平行扩展成\"chosen for what the product itself is\",给不绑定实体的页面开一条一样走 unsplash/pexels 两个域名的真实照片路径(方案 A)。同时明确不能让这条新许可反过来吃掉抽象装饰的合法用途——分隔线、图表、领域标记这些东西本来就不该被\"随手一张照片\"取代,所以新增的文字两头都写清楚了:两个选项谁都不是默认项,是作者根据页面内容判断。",
+      "assertions": [
+        "`new-sKills/scripts/render-brief.mjs` 的 `renderInvariant()`(喂给作者、也编译进 `precomputed/component-menu.md`)在\"Where a photograph comes from\"段落后新增一段:不绑定实体的页面(欢迎页/流程说明页)可以用同样的 https + images.unsplash.com/images.pexels.com 规则,\"chosen for what the product itself is rather than for a record\"——并且明确\"Neither is the default over the other\"",
+        "`new-sKills/references/design-pass.md`\"When there is nothing to photograph\"一节的抽象装饰清单后面同步加了同一条许可,原话呼应上一次的事故案例(\"the process-intro example above\")",
+        "`new-sKills/scripts/explain.mjs` 的 `business-photographs` 主题的 `fix` 字段也加了这条,保证 `forge explain \"gate: photographs\"` 这类查询也能查到新许可,不是只有两处文档知道",
+        "这次改动让 `renderInvariant()` 输出从 4145 token 涨到约 4358 token(两轮加起来,含上一条 eval 的克制约束),`tests/forge.test.mjs` 里比较\"文本 brief vs 格式化 JSON\"体积比的测试(`the text brief carries the same facts for half the tokens`)因此从 0.66 松到 0.67,注释延续了该测试已有的\"新增规则天然推高这个比值,不是格式膨胀\"的解释风格,不是随手放宽",
+        "新增测试 `'a page bound to no entity can still reach for a real photograph, not only a mark'`,分别对 `renderInvariant()`、真实 `design-pass.md` 文件内容、`explain('gate: photographs')` 的真实返回值三处独立断言新许可原文都在场",
+        "`node --test tests/*.test.mjs`,338 个用例(本条新增 1 个)全部通过"
+      ]
+    },
+    {
+      "id": "button-lg-size-shorter-than-default-and-sm",
+      "prompt": "用户质问\"为什么不能达到 static-product-ui 的视觉效果呢 我都已经抄了啊\",要求\"直接基于当前 new-sKills 的源码对比一下\"两个 skill 的视觉质量差距，而不是继续问用户抄了什么。",
+      "expected_output": "深度只读比对了两边真实源码(shadcn 变体、token 编译逻辑、指引颗粒度、页面撰写流程里参考文档的读取时机)后发现：(1) 两边 shadcn 变体都是 new-york，圆角数值也接近，不是差异点；(2) 但 `button.tsx` 的 size 阶梯是倒挂的——为了满足浏览器 QA 的 44px 触屏下限，`default`/`sm` 都被改成了 `h-11`，`lg` 却还留着 shadcn 原版的 `h-10`(40px)，是三档里最矮的一档，页面上最想突出的\"大按钮\"实际比普通按钮还矮；(3) 更根本的原因是 dajgo-forge 的 `design-pass.md` 只在\"返工/精修\"阶段被点名读取，不在\"从零撰写 30 个页面\"这个真正决定视觉下限的主流程里被强制读到——所以单纯把 static-product-ui 的指引文字\"抄\"进任何一份文档，因为触发时机不对、`compile-theme.mjs` 是不读 markdown 的确定性脚本、也没有对应的机器 gate(static-product-ui 有真实 `getComputedStyle()` 测的字号/对比度硬性门槛，dajgo-forge 的 house-style gate 只测跨页面一致性不测绝对质量)兜底，视觉效果不会跟着变。",
+      "assertions": [
+        "`new-sKills/templates/web-db-user`、`assets/manus-web-dev/templates/web-db-user` 两份 `button.tsx` 的 `size.lg` 从 `h-10` 改成 `h-12`，带注释说明 default/sm 为什么先被顶到 h-11、lg 为什么被漏改；`assets/manus-web-dev/templates/web-static` 的 button.tsx 核实过是 shadcn 原版阶梯(h-9/h-8/h-10)，没有这个 bug，没有改动",
+        "新增测试 `'the large button size is actually the largest of the three'`，从真实文件内容里用正则解析出 default/sm/lg 三档的真实 h-* 数值，断言 lg 严格大于另外两档",
+        "`node --test tests/*.test.mjs`，339 个用例(本条新增 1 个)全部通过",
+        "这次明确诊断为真实、但没有动手改的更大发现，原样告知用户，不是回避：(a) `compile-theme.mjs` 里 `--business-shadow-surface`/`--business-shadow-overlay` 是全库统一的两个写死字符串，pack 里几乎每一个(抽样 206 条唯一值里至少 30+ 条明确)都在说\"阴影只留给当前激活的一个元素，其余卡片不要阴影\"，而编译出的 CSS 把 `--business-shadow-surface` 无差别套在每一张 `[data-shell=\"card\"]` 上——这不是\"没接上 elevation 字段\"这么简单的 token 缺口，是\"阴影作用范围\"和几乎全部 416 个 pack 的表达意图系统性不符，要真正修需要一种标记\"哪张卡是当前激活项\"的新约定，属于架构决定，没有草率补一个分类函数了事；(b) `visualSystem`(编译进 CSS、生效)和 scaffold 附带的 `design.visualTone`(SKILL.md 明确非绑定、可忽略)可以在同一个 pack 上直接互相矛盾(实测一个 pack 的 canvas token 是浅暖米色，`visualTone` 却写\"近黑色仪表盘画布\")，删不删这个遗留字段是回退设计阶段移除工作的一部分决定，没有单方面动；(c) 缺少绝对下限型机器 gate(字号/对比度)是既有 evals 记录里已经明确搁置过的项，本次没有重新翻案"
+      ]
+    },
+    {
+      "id": "brief-had-no-numeric-visual-floor",
+      "prompt": "用户批准的对比计划第 1 项：static-product-ui 有字号≥14px（次要信息 12-13px，任何情况下不低于12px）、单元格内边距 12-16px、\"首屏当一个整体构图\"这类具体数值规则；dajgo-forge 的 design-pass.md 几乎全是事故复盘式散文，一条可执行数值都没有，而且只在\"返工/精修\"阶段被点名读取，不在首次撰写 30+ 页面的主流程里。",
+      "expected_output": "沿用本次会话已经验证过两次的同一条投放路径——`render-brief.mjs::renderInvariant()`（首轮撰写就会读到，也是\"empty half of the page\"约束和\"页面级真实照片\"许可两次成功落地的地方）——补上三条数值/框架规则：字号下限、单元格内边距范围、首屏整体构图。刻意不照搬 static-product-ui 的栅格列数/gutter px，因为 dajgo-forge 已经有编译好的 `--business-space-inline/-stack/-region` token，新增文字改成\"用这些 token，不要发明第二套间距系统\"，避免引入平行体系。`design-pass.md` 同步写长文版。",
+      "assertions": [
+        "`render-brief.mjs::renderInvariant()` 新增两段：字号/内边距下限（14px/12-13px/12px 三档 + 12-16px 单元格内边距），首屏整体构图原则；`design-pass.md` 新增 `## A numeric floor under the open half` 一节承载长文版",
+        "改动前用真实 prompt（诊所预约、农业巡检）量过 `projectedTokens`，分别是 7748 和 10332，远低于 15k 硬上限",
+        "`renderInvariant()` 变长后 `forge.test.mjs` 里\"文本 brief vs 格式化 JSON\"比例测试真实测出 0.6938，超过当时 0.68 的上限（其间已被并行 session 从 0.67 推到 0.68，处理并入而非覆盖），按该测试自己已有的先例继续如实调到 0.70，注释延续同一种\"新增真规则推高比值\"的解释",
+        "新增测试 `'a numeric floor under type and the first viewport exists in the brief and its long form'` 分别核对 `renderInvariant()` 真实输出和 `design-pass.md` 真实文件内容",
+        "执行中撞上一次跟并行 session 的良性竞态：`npm test` 第一次跑到 `read-access-check-failed` 显示 blocked，直接重跑 `explain('read-access-check-failed')` 发现其实已经正确解析到 `read-access-leak` 主题——是并行 session 同一时刻正在编辑 `explain.mjs`/`browser-qa-collector.mjs` 撞上的瞬时态，不是真 bug，未做任何多余修复，重跑确认即可",
+        "`node --test tests/*.test.mjs`，341 个用例（本条+下一条共新增 2 个）全部通过"
+      ]
+    },
+    {
+      "id": "visualtone-removed-from-scaffold-reference",
+      "prompt": "用户批准的对比计划第 2 项：scaffold 附带的 `design.reference` 块里 `visualTone`（旧参考图管线遗留、SKILL.md 明确\"非绑定可忽略\"）能跟真正编译进 CSS 的 `visualSystem` 直接矛盾——实测一个 pack 画布色是浅暖米色，`visualTone` 却写\"近黑色仪表盘画布\"。用户明确选择\"直接删除这个字段\"。",
+      "expected_output": "先全仓库搜索确认 `visualTone` 只在 `stages.mjs` 一处被读取、拼进 `reference` 对象（另一处命中是 `build.mjs` 里纯说明性质的注释，没有实际代码逻辑），再动手删。只删这一个字段本身：`shell`/`composition`/`fillTarget` 三个同属\"非绑定参考\"家族的字段不动——`fillTarget` 本来就是有真实 gate 在测的例外，`shell`/`composition` 描述布局/结构，不像 `visualTone` 描述色彩基调那样能和已经决定色彩的 `visualSystem` 正面矛盾。416 个 pack 源 JSON 里的 `visualTone` 键本身不做批量删除——代码不再读它之后就是个没人看的死字段，批量改 416 个文件的风险和收益不成比例，跟现有 `knowledge.json` 之类未被路径覆盖的字段处境一样。",
+      "assertions": [
+        "`stages.mjs` 里 `...(visualCharacter.visualTone ? { visualTone: visualCharacter.visualTone } : {})` 整行删除，免责声明文字里 \"and `visualTone`\" 也删掉，改成只提 `shell`/`composition`",
+        "新增注释解释为什么单独挑 `visualTone` 删——用真实 pack 的浅暖米色 canvas vs \"近黑色仪表盘画布\" 矛盾做具体例子，而不是空泛地说\"可能有冲突\"",
+        "`shell`/`composition`/`fillTarget` 三个字段的读取代码一字未动，新增测试专门断言这三个还在（不是误伤了整个 reference 块）",
+        "新增测试 `'the loose scaffold reference no longer carries a field that can contradict the compiled tokens'`，第一版写的一条 `doesNotMatch` 正则因为 dotall 标志 `.*` 跨越了解释性注释里提到的 \"visualTone\" 这个词本身（合理保留，用来说明历史）和后面不相关的 \"informative, not binding\" 短语，产生假阳性失败，改成只断言真正 load-bearing 的 `visualCharacter.visualTone` 这个属性访问已经不存在，避免过度约束",
+        "`node --test tests/*.test.mjs`，341 个用例全部通过"
+      ]
+    },
+    {
+      "id": "no-absolute-visual-floor-signal-added-report-only",
+      "prompt": "用户批准的对比计划第 3 项：dajgo-forge 完全没有绝对下限型的机器视觉检查（house-style 只测跨页面一致性），static-product-ui 有真实 getComputedStyle() 测字号(<12px)和 WCAG 对比度(<3.0)。用户明确选择\"做，但只做报告不阻断\"。",
+      "expected_output": "新增独立文件 `assets/manus-web-dev/scripts/visual-floor-signal.mjs`，把 static-product-ui 真实的 WCAG 相对亮度/对比度公式（parseColor/composite/luminance/contrast/effectiveBackground）原样移植过来，而不是重新发明；跟 `readAccessLeakFinding` 完全一样的接入方式——`visualFloorFindings` 字段无条件出现在每条路由的证据对象里（哪怕是空数组），刻意不进 `BLOCKER_FIELDS`，不影响 `forge verify` 的通过/失败。新增了对应的 `forge explain` 主题（`visual-floor`），带 `warning` 字段说明这是 report-only、升级成阻断门槛要等真实命中数据。改完没有停在\"代码逻辑看起来对\"就算完成——用本地已经在跑的酒店 app（`temp/run-yanmishu-hotel`）真实跑了一遍：装 chromium（缓存版本和 playwright-core 当前版本不匹配，重新装了一次），起 dev server，直接调用新函数，量出 29 条字号发现（10.4-11.2px，仪表盘卡片标签和状态徽标）和 0 条对比度发现，逐条核对了几个具体命中——\"共 20 个页面\"这行 11.2px 是这个 app 自己 CSS 里写死的 `0.7rem`（不是 rem 基准被 density 编译整体压缩的系统性问题），确认信号量出的是真实、可解释的发现，不是测量方法本身的假阳性。",
+      "assertions": [
+        "`visual-floor-signal.mjs` 导出 `inspectVisualFloor(page)`，调用方式跟 `inspectSearchBindings(page)` 等既有的自包含审计函数完全一致，不需要导航/角色切换",
+        "`browser-qa-collector.mjs` 新增的接入点：`visualFloorAudit`（通过 `collectAuditWithBudget`）+ `visualFloorFindings` 字段写入每条路由的证据对象，紧挨着 `readAccessFindings` 之后，带同样\"present unconditionally, even empty\"的注释；`browser-qa-evidence.mjs` 的 `BLOCKER_FIELDS` 没有加这个字段",
+        "新增 `forge explain` 主题 `visual-floor`，覆盖 `visual-floor-text-too-small`/`visual-floor-control-contrast-low` 两种 finding 形状，带 `warning` 字段说明 report-only 的原因",
+        "`explain-coverage.test.mjs`（扫描真实 `.push(\\`category:...\\`)` 字符串、要求每个都能被 `explain()` 解析）没有检测到这两个新 slug——因为它们写在一个嵌套模板字符串里（外层 `BODY` 模板字面量里转义的内层反引号），静态扫描器的正则要求 `.push(` 后紧跟未转义反引号，扫不到转义过的。仍然补了 `forge explain` 主题，因为这两个 slug 在真实运行时会原样出现在 `visualFloorFindings` 里，值得被找到，不是为了应付这个测试",
+        "真实验证：本地起 `temp/run-yanmishu-hotel` 的 dev server，Playwright 直接调用新函数，量出 29 条字号 finding（可读、可解释，逐条追溯到具体的 0.7rem/0.65rem 写死类名）和 0 条对比度 finding，函数本身无报错",
+        "`node --test tests/*.test.mjs`，341 个用例全部通过（这一项没有新增单测——`page.evaluate()` 里的浏览器上下文代码在这个仓库里从来不用 `node --test` 直接单测，`frame-detail.mjs` 也是同样先例，靠真实 Playwright 跑通代替）"
+      ]
+    },
+    {
+      "id": "entitylist-shadow-scoped-to-selected-record",
+      "prompt": "用户批准的对比计划第 4 项（范围已收窄）：抽样全部 416 个 pack 的 elevation 字段，压倒性多数明确说\"阴影只该留给当前选中的一条记录\"，但 compile-theme.mjs 编译出的阴影被无差别套在几乎所有卡片上。前一轮只读调查已经确认\"给每一种记录卡片都做到位\"要巡查约 150 个分散文件，规模太大；这次只做已经有现成基础设施、能真正做到位的一块——EntityList。",
+      "expected_output": "`EntityList`（BusinessComponents/core/EntityList/index.tsx）已经有完整的 `selectedRecordId`/`data-selected`/`data-selected-record-id` 实现，只是没接进阴影 CSS。发现一个只读调查阶段没深挖到的细节：EntityList 卡片模式渲染的是裸 shadcn `Card` 组件，这个组件自带写死的 `shadow-sm` 类——不是靠 `[data-shell=\"card\"]` 规则获得阴影的（EntityList 卡片压根没有 `data-shell` 属性）。所以只加一条\"selected 才给阴影\"的规则不够，未选中的卡片仍然会因为 `shadow-sm` 保留阴影；需要额外一条 `:not([data-selected=\"true\"])` 规则显式覆盖掉 `shadow-sm`。两条新规则都用属性选择器把 specificity 顶到 (0,0,2,0)/(0,0,3,0)，稳定压过 `.shadow-sm` 的 (0,0,1,0)。`[data-shell=\"card\"]`（View 级工作区外壳，不是记录）和 Kanban 记录卡（目前没有 selected 状态基础设施）都刻意没有动。",
+      "assertions": [
+        "`compile-theme.mjs` 的 `VIEW_CHROME_CSS` 新增两条规则：`[data-entity-list-presentation=\"cards\"] [data-record-id]:not([data-selected=\"true\"]) { box-shadow: none; }` 和 `[data-entity-list-presentation=\"cards\"] [data-selected=\"true\"] { box-shadow: var(--business-shadow-surface); }`，带注释解释为什么需要 `:not()` 覆盖（shadcn Card primitive 自带 shadow-sm）",
+        "`[data-business-component=\"surface\"][data-shell=\"card\"]` 和 `[data-view=\"KanbanBoard\"] [data-record-id]` 两条既有规则一字未改",
+        "仓库根目录 `tests/compile-theme.test.mjs`（独立于 new-sKills 自己的 341 用例套件，这次才发现两套套件是分开的，都覆盖了 assets/manus-web-dev 的共享脚本）新增测试 `'a card in an EntityList only carries elevation while it is the selected record'`，调用真实 `compileThemeCss()`，核对新规则和两条未改动规则都在编译输出里",
+        "真实验证分两层：(1) 检查本地两个可跑的真实 app（siemens-bayi、yanmishu-hotel）发现它们的页面都是自定义手写的，实际都没有直接 `<EntityList` JSX 调用，走不通\"在真实运行 app 上截图\"这条路；(2) 改用跟本次会话早前 SidebarGroup 那次同样成功的手法——拿真实 `compileThemeCss()` 编译出的 CSS + 真实 Tailwind bundle + EntityList 组件源码里逐字核对过的真实 DOM 结构/属性，搭复现页面，量出未选中卡片 `computed box-shadow: none`、选中卡片拿到真实的 `--business-shadow-surface` 值、workspace 卡片和 Kanban 卡片的 box-shadow 完全未受影响——四个数字都符合预期，还截图肉眼确认了\"选中的卡片有柔和阴影、未选中的贴合无阴影\"",
+        "`node --test tests/*.test.mjs`（仓库根目录）912 个用例全部通过；`cd new-sKills && npm test` 341 个用例全部通过",
+        "明确没做、写进交付说明的部分：KanbanBoard 和其余约 150 个 BusinessComponents View 文件的记录级阴影范围问题，以及 business/+structures/ 新体系里从零建立\"选中记录\"约定——都是独立的、规模更大的后续工作"
+      ]
+    },
+    {
+      "id": "horizontal-overflow-swallowed-in-repair-loop",
+      "prompt": "用户要求\"直接基于当前 new-sKills 的源码跟 temp/1.zip 再对比一下，看看还有 diff 吗，主要是视觉方面统一了吗\"——对已完成的 4 项修复做独立复核，同时重新过一遍 static-product-ui 的完整检查清单找有没有之前两轮对比都漏掉的新缺口。",
+      "expected_output": "独立复核确认 4 项修复全部真实落地、互不冲突（包括跟另一个并行 session 几乎同时独立完成的 Card shadow-sm 移除+selectedSurfaceProps 工作——不同文件、不同组件体系、命名习惯一致，没有互相覆盖）。复核过程中意外发现一个跟\"视觉对比\"无关、但真实存在的 bug：`horizontalOverflow`（页面横向溢出，一个布尔值）在 `viewportFailed()` 里已经会让构建判定失败，但 `context-brief.mjs` 的 `BROWSER_FAILURE_CATEGORIES`（`begin-repair`/`context-brief` 迭代修复循环实际读取诊断信息的清单）里没有它，导致\"唯一失败原因是横向溢出\"的一轮，`concreteBrowserProblems()` 返回空数组，模型拿到的只是一句没有任何信息量的兜底文案。反证：`manus-app-workflow.mjs` 的 `browserQaProblems()` 早就正确写了这一条，但那个函数只在收尾阶段（`finalizeManusApp()`）才会跑，不在迭代修复循环里——同一份 evidence，两处「翻译成人话」的实现，一处对一处漏，漏的还是日常反复打交道的那条路径，跟之前修过的几个\"gate 存在但解释文字缺失\"的 bug 是同一类型。",
+      "assertions": [
+        "`context-brief.mjs` 的 `BROWSER_FAILURE_CATEGORIES` 数组新增 `'horizontalOverflow'`，带注释解释这个字段是布尔值（不是数组）、`concreteBrowserProblems()` 里 `value === true` 分支正是为这种形状准备的，以及另一处正确实现（`browserQaProblems`）为什么救不了这条路径",
+        "新增测试 `'a horizontal-overflow-only failure reaches the repair loop by name, not as an empty diagnostic'`（`tests/repair-round-budget.test.mjs`），调用真实 `createContextBrief()`，构造一个\"唯一失败原因是 desktop 横向溢出、mobile 没有溢出\"的观测对象，断言 diagnostics 里真的出现 `desktop.horizontalOverflow`、且 false 值的 mobile 那条不会被误报",
+        "顺带修了两处复核时发现的文档滞后：`SKILL.md` 第271-274行仍写着 `design` 块带 `composition`/`visualTone` prose——`visualTone` 字段本身早就删了，这里只是文档没跟上，去掉了 `visualTone` 这半句；`design-pass.md`\"数值下限\"一节新增第四条\"Contrast\"（3.0 WCAG 对比度），此前 `visual-floor-signal.mjs` 已经在检查对比度但这份指引文档从没提过，`render-brief.mjs::renderInvariant()` 同步加了精简版",
+        "两处新增内容都做了完整的三层验证（跟本轮之前几项修复同一标准）：`npm run precompute` 显式重新生成 `precomputed/component-menu.md` 并 grep 确认内容在场；跑了一次真实 `forge brief` + `forge scaffold` 全流程，grep 生成的真实 `brief.md` 确认对比度规则确实到场",
+        "`node --test tests/*.test.mjs`：仓库根目录 913 个用例（本条新增 1 个）、`new-sKills` 342 个用例（本条新增 2 个）全部通过",
+        "明确留给用户判断优先级、这次没有动手做的：static-product-ui 有而 dajgo-forge 仍然没有等价物的两项真实检查——控件自身文字被容器裁切（STATIC_UI_CONTROL_TEXT_CLIPPED 对应能力）、链接 href 有效性（STATIC_UI_LINK_INVALID 对应能力，`ViewLink` 走官方路由的场景已有部分缓解，手写辅助链接场景仍是真空）；以及一条优先级更低的中文字符 tracking/letter-spacing 指引缺失"
+      ]
+    },
+    {
+      "id": "large-navigation-floor-count-not-width-documented",
+      "prompt": "用户贴了两张同一个宠物寄养产品(\"Book & Stay\"/\"安心寄养\")的截图对比，图1（参考产品）视觉精致，图2（用当前 skill 生成的）导航栏挤爆了、hero 图是手绘抽象圆环不是真实照片，追问\"是整体风格都不对啊 不是一张图\"。有源码可查（temp/client，跟这个截图内容完全对得上：home.tsx 的 hero-orbit/pet-portrait 就是截图里那个圆环+耳朵形状，contract.ts 的 navigation 数组精确统计出 12 条目）。",
+      "expected_output": "导航栏挤爆定位到精确根因：`ViewNav.tsx` 的 `LARGE_NAVIGATION = 12`，判定逻辑是 `reachable.length > LARGE_NAVIGATION`——这个产品的 `contract.ts` 里 `navigation` 数组精确统计正好 12 条（主頁/照護說明/服務區域/申請寄養/我的預約/預約處理/容量日曆/內容與政策/稽核與報表/預約詳情/提交結果/私隱與條款），`12 > 12` 判 false，一条都不折叠，全部 12 个长度 4-6 字的繁体中文标签平铺，跟 `.main-nav { display:flex }`（作者自己写的、没有换行/滚动兜底的 CSS）叠加，必然溢出。第一反应\"把 `>` 改成 `>=`\"看起来是修复，实测跑了一遍真实运算发现完全不是——`shown = reachable.slice(0, LARGE_NAVIGATION)` 在 12 条数据下切出来还是全部 12 条（切到 12 的数组切片改变不了 12 条数据本身），`>=` 唯一的效果是多弹出一个\"更多 0\"的按钮，比什么都不做还糟。核实过后放弃了这个\"一看就对\"但实测是错的改法，也没有贸然把 12 这个数字改成别的——因为真正的约束是像素宽度不是数量，中文长标签比英文标签更容易在同样的数量下就顶到头，任何新数字都需要跨多种语言/字体/视口的真实测量才能定，不是猜一个\"看起来更安全\"的数字就能确定对不对，所以只把这个真实的、有精确数据支撑的风险写进了代码注释，没有动判定逻辑本身。同时诚实回答了\"整体风格\"问题的另外两个来源：hero 图用手绘抽象圆环而不是真实照片，是当前（有意设计成宽松、不强制）规则下的合法选择，不是 bug；标题字体是 Inter（清爽但偏通用的无衬线），是 pack 自己的 `visualSystem.typography` 决定，不是 skill 层面能判定对错的东西。",
+      "assertions": [
+        "`new-sKills/templates/web-db-user/client/src/business/ViewNav.tsx` 的 `LARGE_NAVIGATION` 常量上方新增详细注释，引用这次真实事故的精确数据（12 条、具体标签示例、约 1200px 的推算宽度），判定逻辑 `reachable.length > LARGE_NAVIGATION` 本身一个字符都没有改",
+        "同样的注释同步打到了 `temp/client/src/business/ViewNav.tsx`（用户正在跑的这份具体源码），保留了它自己\"Restored by forge scaffold\"的头部注释",
+        "新增测试 `'the large-navigation floor documents its own count-vs-width gap, and the comparison is not silently loosened'`，除了核对新注释文字，专门断言判定逻辑仍然是 `reachable.length > LARGE_NAVIGATION`（不是被后续哪次改动悄悄换成 `>=`）——这条断言不是走过场，是因为写这次修复的过程中真的先手滑写了一版 `>=`，跑了一遍精确运算才发现那版是假修复，加这条测试就是为了不让同一个\"看起来对但实测不对\"的改法以后被谁重新引入",
+        "`node --test tests/*.test.mjs`，343 个用例（本条新增 1 个）全部通过"
+      ]
+    }
+  ]
+}

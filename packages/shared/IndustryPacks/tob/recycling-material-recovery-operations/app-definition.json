@@ -1,0 +1,2546 @@
+{
+  "name": "再生资源分拣",
+  "description": "面向再生资源回收站、分拣中心和打包出货团队的入场称重、供应商台账、分拣批次、质检扣杂、设备产线、包块库存、销售合同、残渣处置和审计日志工作台",
+  "category": "custom",
+  "archetype": "tob-workspace",
+  "requiredKeywords": [
+    "再生资源",
+    "回收",
+    "分拣",
+    "打包",
+    "出货",
+    "recycling",
+    "material recovery"
+  ],
+  "keywords": [
+    "入场称重",
+    "废纸",
+    "废塑料",
+    "扣杂",
+    "包块",
+    "残渣处置",
+    "销售合同",
+    "intake load",
+    "sorting batch",
+    "quality inspection",
+    "bale lot"
+  ],
+  "prioritySignals": [
+    "再生资源",
+    "回收分拣",
+    "入场称重",
+    "material recovery",
+    "recycling operations"
+  ],
+  "negativeKeywords": [
+    "垃圾焚烧",
+    "冷链园区",
+    "仓储 WMS",
+    "盐场",
+    "污水处理",
+    "渔港拍卖"
+  ],
+  "primaryGoals": [
+    "manage recycling facilities, suppliers, intake loads, sorting batches, quality inspections, equipment lines, bale lots, sales contracts, residue disposals, and audit logs",
+    "make material recovery flow traceable from inbound weighing through sorting, inspection, baling, sales, and residue disposal"
+  ],
+  "conversionActions": [
+    "weigh intake load",
+    "inspect contamination",
+    "ship bale lot"
+  ],
+  "modulePacks": [
+    "proof",
+    "booking"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "recycling-material-recovery-operations",
+  "audience": "tob",
+  "app": {
+    "id": "recycling_material_recovery_operations",
+    "name": "再生资源分拣",
+    "layout": "sidebar-right",
+    "theme": "minimal",
+    "primaryColor": "#16a34a",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "RecyclingFacility",
+        "label": "分拣中心",
+        "fields": [
+          {
+            "name": "facilityName",
+            "label": "中心名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "region",
+            "label": "区域",
+            "type": "text"
+          },
+          {
+            "name": "manager",
+            "label": "负责人",
+            "type": "user"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "facilityName"
+      },
+      {
+        "name": "SupplierAccount",
+        "label": "供应商账户",
+        "fields": [
+          {
+            "name": "supplierName",
+            "label": "供应商名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "sourceType",
+            "label": "来源类型",
+            "type": "select",
+            "options": [
+              "Community",
+              "Commercial",
+              "Municipal",
+              "Broker"
+            ]
+          },
+          {
+            "name": "settlementCycle",
+            "label": "结算周期",
+            "type": "select",
+            "options": [
+              "Daily",
+              "Weekly",
+              "Monthly"
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "supplierName"
+      },
+      {
+        "name": "IntakeLoad",
+        "label": "入场称重",
+        "fields": [
+          {
+            "name": "loadNo",
+            "label": "入场单号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "facility",
+            "label": "分拣中心",
+            "type": "relation",
+            "relationEntity": "RecyclingFacility"
+          },
+          {
+            "name": "supplier",
+            "label": "供应商账户",
+            "type": "relation",
+            "relationEntity": "SupplierAccount"
+          },
+          {
+            "name": "materialType",
+            "label": "物料类型",
+            "type": "select",
+            "options": [
+              "Paper",
+              "Plastic",
+              "Metal",
+              "Glass",
+              "Mixed"
+            ]
+          },
+          {
+            "name": "grossWeightKg",
+            "label": "毛重 kg",
+            "type": "number"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Queued",
+                "label": "Queued",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Weighed",
+                "label": "Weighed",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Unloaded",
+                "label": "Unloaded",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Accepted",
+                "label": "Accepted",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Rejected",
+                "label": "Rejected",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Queued",
+                "to": "Weighed",
+                "label": "完成过磅"
+              },
+              {
+                "from": "Weighed",
+                "to": "Unloaded",
+                "label": "卸货入库"
+              },
+              {
+                "from": "Unloaded",
+                "to": "Accepted",
+                "label": "确认接收",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Queued",
+                "to": "Rejected",
+                "label": "拒收退场",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Weighed",
+                "to": "Rejected",
+                "label": "拒收退场",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Unloaded",
+                "to": "Rejected",
+                "label": "拒收退场",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "loadNo",
+        "stateField": "status"
+      },
+      {
+        "name": "SortingBatch",
+        "label": "分拣批次",
+        "fields": [
+          {
+            "name": "batchNo",
+            "label": "批次号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "intakeLoad",
+            "label": "入场称重",
+            "type": "relation",
+            "relationEntity": "IntakeLoad"
+          },
+          {
+            "name": "equipmentLine",
+            "label": "设备产线",
+            "type": "relation",
+            "relationEntity": "EquipmentLine"
+          },
+          {
+            "name": "targetMaterial",
+            "label": "目标物料",
+            "type": "select",
+            "options": [
+              "OCC",
+              "PET",
+              "HDPE",
+              "Aluminum",
+              "Mixed fiber"
+            ]
+          },
+          {
+            "name": "plannedWeightKg",
+            "label": "计划重量 kg",
+            "type": "number"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Planned",
+                "label": "Planned",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Sorting",
+                "label": "Sorting",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Ready inspection",
+                "label": "Ready inspection",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Closed",
+                "label": "Closed",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Held",
+                "label": "Held",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Planned",
+                "to": "Sorting",
+                "label": "开始分拣"
+              },
+              {
+                "from": "Sorting",
+                "to": "Ready inspection",
+                "label": "提交质检"
+              },
+              {
+                "from": "Ready inspection",
+                "to": "Closed",
+                "label": "批次关闭",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Planned",
+                "to": "Held",
+                "label": "暂停批次",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Sorting",
+                "to": "Held",
+                "label": "暂停批次",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Ready inspection",
+                "to": "Held",
+                "label": "暂停批次",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "batchNo",
+        "stateField": "status"
+      },
+      {
+        "name": "QualityInspection",
+        "label": "质检扣杂",
+        "fields": [
+          {
+            "name": "inspectionNo",
+            "label": "质检编号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "sortingBatch",
+            "label": "分拣批次",
+            "type": "relation",
+            "relationEntity": "SortingBatch"
+          },
+          {
+            "name": "inspector",
+            "label": "质检员",
+            "type": "user"
+          },
+          {
+            "name": "contaminationRate",
+            "label": "杂质率",
+            "type": "number"
+          },
+          {
+            "name": "deductionAmount",
+            "label": "扣杂金额",
+            "type": "currency"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Pending",
+                "label": "Pending",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Sampling",
+                "label": "Sampling",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Approved",
+                "label": "Approved",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Disputed",
+                "label": "Disputed",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 68
+              },
+              {
+                "value": "Rejected",
+                "label": "Rejected",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Pending",
+                "to": "Sampling",
+                "label": "抽样检测"
+              },
+              {
+                "from": "Sampling",
+                "to": "Approved",
+                "label": "质检通过",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Sampling",
+                "to": "Disputed",
+                "label": "扣杂争议"
+              },
+              {
+                "from": "Pending",
+                "to": "Rejected",
+                "label": "质检不合格",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Sampling",
+                "to": "Rejected",
+                "label": "质检不合格",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Disputed",
+                "to": "Rejected",
+                "label": "质检不合格",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Approved",
+                "to": "Disputed",
+                "label": "开始处理"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "inspectionNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_QualityInspection_approval_policy",
+            "label": "质检扣杂审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_QualityInspection_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "EquipmentLine",
+        "label": "设备产线",
+        "fields": [
+          {
+            "name": "lineNo",
+            "label": "产线编号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "facility",
+            "label": "分拣中心",
+            "type": "relation",
+            "relationEntity": "RecyclingFacility"
+          },
+          {
+            "name": "lineType",
+            "label": "产线类型",
+            "type": "select",
+            "options": [
+              "Manual sorting",
+              "Optical sorter",
+              "Baler",
+              "Shredder"
+            ]
+          },
+          {
+            "name": "operator",
+            "label": "操作员",
+            "type": "user"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Available",
+                "label": "Available",
+                "color": "green",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Running",
+                "label": "Running",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Cleaning",
+                "label": "Cleaning",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 60
+              },
+              {
+                "value": "Down",
+                "label": "Down",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Available",
+                "to": "Running",
+                "label": "启动产线"
+              },
+              {
+                "from": "Running",
+                "to": "Cleaning",
+                "label": "停线清理"
+              },
+              {
+                "from": "Cleaning",
+                "to": "Available",
+                "label": "恢复可用",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Available",
+                "to": "Down",
+                "label": "设备停机",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Running",
+                "to": "Down",
+                "label": "设备停机",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Cleaning",
+                "to": "Down",
+                "label": "设备停机",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "lineNo",
+        "stateField": "status"
+      },
+      {
+        "name": "BaleLot",
+        "label": "包块库存",
+        "fields": [
+          {
+            "name": "baleNo",
+            "label": "包块编号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "sortingBatch",
+            "label": "分拣批次",
+            "type": "relation",
+            "relationEntity": "SortingBatch"
+          },
+          {
+            "name": "materialGrade",
+            "label": "物料等级",
+            "type": "select",
+            "options": [
+              "A grade",
+              "B grade",
+              "Mixed",
+              "Contaminated"
+            ]
+          },
+          {
+            "name": "weightKg",
+            "label": "重量 kg",
+            "type": "number"
+          },
+          {
+            "name": "warehouseZone",
+            "label": "库区",
+            "type": "text"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Produced",
+                "label": "Produced",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Stored",
+                "label": "Stored",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Reserved",
+                "label": "Reserved",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Shipped",
+                "label": "Shipped",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Hold",
+                "label": "Hold",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Produced",
+                "to": "Stored",
+                "label": "入库上架"
+              },
+              {
+                "from": "Stored",
+                "to": "Reserved",
+                "label": "销售预留"
+              },
+              {
+                "from": "Reserved",
+                "to": "Shipped",
+                "label": "出库发运",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Produced",
+                "to": "Hold",
+                "label": "库存冻结",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Stored",
+                "to": "Hold",
+                "label": "库存冻结",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Reserved",
+                "to": "Hold",
+                "label": "库存冻结",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "baleNo",
+        "stateField": "status"
+      },
+      {
+        "name": "SalesContract",
+        "label": "销售合同",
+        "fields": [
+          {
+            "name": "contractNo",
+            "label": "合同编号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "buyer",
+            "label": "买家",
+            "type": "text"
+          },
+          {
+            "name": "materialGrade",
+            "label": "采购等级",
+            "type": "select",
+            "options": [
+              "A grade",
+              "B grade",
+              "Mixed",
+              "Custom"
+            ]
+          },
+          {
+            "name": "contractAmount",
+            "label": "合同金额",
+            "type": "currency"
+          },
+          {
+            "name": "deliveryWindow",
+            "label": "交付窗口",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Draft",
+                "label": "Draft",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Confirmed",
+                "label": "Confirmed",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Loading",
+                "label": "Loading",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Delivered",
+                "label": "Delivered",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Cancelled",
+                "label": "Cancelled",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Draft",
+                "to": "Confirmed",
+                "label": "确认合同"
+              },
+              {
+                "from": "Confirmed",
+                "to": "Loading",
+                "label": "安排装车"
+              },
+              {
+                "from": "Loading",
+                "to": "Delivered",
+                "label": "交付完成",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Draft",
+                "to": "Cancelled",
+                "label": "取消合同",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Confirmed",
+                "to": "Cancelled",
+                "label": "取消合同",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Loading",
+                "to": "Cancelled",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "contractNo",
+        "stateField": "status"
+      },
+      {
+        "name": "ResidueDisposal",
+        "label": "残渣处置",
+        "fields": [
+          {
+            "name": "disposalNo",
+            "label": "处置编号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "sortingBatch",
+            "label": "分拣批次",
+            "type": "relation",
+            "relationEntity": "SortingBatch"
+          },
+          {
+            "name": "residueType",
+            "label": "残渣类型",
+            "type": "select",
+            "options": [
+              "Rejects",
+              "Dust",
+              "Film residue",
+              "Hazardous mixed"
+            ]
+          },
+          {
+            "name": "weightKg",
+            "label": "重量 kg",
+            "type": "number"
+          },
+          {
+            "name": "vendor",
+            "label": "处置单位",
+            "type": "text"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Logged",
+                "label": "Logged",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Scheduled",
+                "label": "Scheduled",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Transferred",
+                "label": "Transferred",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Exception",
+                "label": "Exception",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Logged",
+                "to": "Scheduled",
+                "label": "安排处置"
+              },
+              {
+                "from": "Scheduled",
+                "to": "Transferred",
+                "label": "完成转运",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Logged",
+                "to": "Exception",
+                "label": "处置异常",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Scheduled",
+                "to": "Exception",
+                "label": "处置异常",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "disposalNo",
+        "stateField": "status"
+      },
+      {
+        "name": "AuditLog",
+        "label": "审计日志",
+        "fields": [
+          {
+            "name": "message",
+            "label": "事件",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "level",
+            "label": "级别",
+            "type": "status",
+            "options": [
+              "info",
+              "warn",
+              "error"
+            ]
+          },
+          {
+            "name": "actor",
+            "label": "操作者",
+            "type": "user"
+          },
+          {
+            "name": "source",
+            "label": "来源",
+            "type": "select",
+            "options": [
+              "intake",
+              "sorting",
+              "quality",
+              "equipment",
+              "bale",
+              "sales",
+              "residue"
+            ]
+          },
+          {
+            "name": "detail",
+            "label": "详情",
+            "type": "richText"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "createdAt",
+            "label": "发生时间",
+            "type": "createdTime"
+          }
+        ],
+        "primaryField": "message",
+        "stateField": "level"
+      }
+    ],
+    "relationships": [
+      {
+        "sourceEntity": "IntakeLoad",
+        "sourceField": "facility",
+        "targetEntity": "RecyclingFacility",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "IntakeLoad",
+        "sourceField": "supplier",
+        "targetEntity": "SupplierAccount",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "SortingBatch",
+        "sourceField": "intakeLoad",
+        "targetEntity": "IntakeLoad",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "SortingBatch",
+        "sourceField": "equipmentLine",
+        "targetEntity": "EquipmentLine",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "QualityInspection",
+        "sourceField": "sortingBatch",
+        "targetEntity": "SortingBatch",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "EquipmentLine",
+        "sourceField": "facility",
+        "targetEntity": "RecyclingFacility",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "BaleLot",
+        "sourceField": "sortingBatch",
+        "targetEntity": "SortingBatch",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "ResidueDisposal",
+        "sourceField": "sortingBatch",
+        "targetEntity": "SortingBatch",
+        "type": "relation"
+      }
+    ],
+    "actions": [
+      {
+        "entity": "QualityInspection",
+        "id": "submit_QualityInspection_approval_policy",
+        "label": "质检扣杂审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_QualityInspection_approval_policy"
+      }
+    ],
+    "queries": [],
+    "roles": {
+      "defaultRole": "operator",
+      "roles": {
+        "admin": {
+          "label": "管理员",
+          "access": "*"
+        },
+        "manager": {
+          "label": "经理",
+          "entities": {
+            "RecyclingFacility": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "SupplierAccount": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "IntakeLoad": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "SortingBatch": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "QualityInspection": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "EquipmentLine": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "BaleLot": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "SalesContract": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ResidueDisposal": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "operator": {
+          "label": "业务人员",
+          "entities": {
+            "RecyclingFacility": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "SupplierAccount": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "IntakeLoad": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "SortingBatch": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "QualityInspection": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "EquipmentLine": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "BaleLot": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "SalesContract": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "ResidueDisposal": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "AuditLog": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            }
+          }
+        },
+        "auditor": {
+          "label": "审计员",
+          "entities": {
+            "RecyclingFacility": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "SupplierAccount": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "IntakeLoad": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "SortingBatch": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "QualityInspection": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "EquipmentLine": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "BaleLot": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "SalesContract": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "ResidueDisposal": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "tenant_admin": {
+          "label": "租户管理员",
+          "entities": {
+            "RecyclingFacility": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "SupplierAccount": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "IntakeLoad": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "SortingBatch": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "QualityInspection": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "EquipmentLine": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "BaleLot": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "SalesContract": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ResidueDisposal": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "super_admin": {
+          "label": "超级管理员",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "RecyclingFacility_tenant_scope": {
+          "type": "sharing",
+          "entity": "RecyclingFacility",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "SupplierAccount_tenant_scope": {
+          "type": "sharing",
+          "entity": "SupplierAccount",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "IntakeLoad_tenant_scope": {
+          "type": "sharing",
+          "entity": "IntakeLoad",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "SortingBatch_tenant_scope": {
+          "type": "sharing",
+          "entity": "SortingBatch",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "QualityInspection_tenant_scope": {
+          "type": "sharing",
+          "entity": "QualityInspection",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "EquipmentLine_tenant_scope": {
+          "type": "sharing",
+          "entity": "EquipmentLine",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "BaleLot_tenant_scope": {
+          "type": "sharing",
+          "entity": "BaleLot",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "SalesContract_tenant_scope": {
+          "type": "sharing",
+          "entity": "SalesContract",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "ResidueDisposal_tenant_scope": {
+          "type": "sharing",
+          "entity": "ResidueDisposal",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "AuditLog_tenant_scope": {
+          "type": "sharing",
+          "entity": "AuditLog",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        }
+      },
+      "assignment": {
+        "RecyclingFacility_assign_current_user": {
+          "type": "assignment",
+          "label": "分拣中心 owner assignment",
+          "entity": "RecyclingFacility",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "manager": "$user.id"
+            }
+          }
+        },
+        "QualityInspection_assign_current_user": {
+          "type": "assignment",
+          "label": "质检扣杂 owner assignment",
+          "entity": "QualityInspection",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "inspector": "$user.id"
+            }
+          }
+        },
+        "EquipmentLine_assign_current_user": {
+          "type": "assignment",
+          "label": "设备产线 owner assignment",
+          "entity": "EquipmentLine",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "operator": "$user.id"
+            }
+          }
+        },
+        "AuditLog_assign_current_user": {
+          "type": "assignment",
+          "label": "审计日志 owner assignment",
+          "entity": "AuditLog",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "actor": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {
+        "recycling-audit-log_admin_visibility": {
+          "type": "visibility",
+          "label": "审计日志 visibility",
+          "roles": [
+            "admin"
+          ],
+          "condition": "user.role == \"admin\"",
+          "effect": {
+            "view": "recycling-audit-log",
+            "visible": true
+          }
+        }
+      },
+      "approval": {
+        "QualityInspection_approval_policy": {
+          "type": "approval",
+          "label": "质检扣杂审批规则",
+          "entity": "QualityInspection",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "triggerStates": [
+              "Pending"
+            ],
+            "approvedState": "Approved"
+          }
+        }
+      },
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_RecyclingFacility_assign_current_user",
+        "label": "分拣中心 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "RecyclingFacility",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "manager": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_QualityInspection_assign_current_user",
+        "label": "质检扣杂 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "QualityInspection",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "inspector": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_EquipmentLine_assign_current_user",
+        "label": "设备产线 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "EquipmentLine",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "operator": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_AuditLog_assign_current_user",
+        "label": "审计日志 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "AuditLog",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "actor": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_QualityInspection_approval_policy",
+        "label": "质检扣杂 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "QualityInspection",
+          "actionId": "submit_QualityInspection_approval_policy",
+          "label": "质检扣杂 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_QualityInspection_approval_policy",
+            "policyId": "policy_QualityInspection_approval_policy",
+            "requiredApprovals": 1
+          },
+          {
+            "id": "mark_approved",
+            "type": "set_state",
+            "field": "status",
+            "to": "Approved"
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "recycling-command-center",
+        "type": "CompositeView",
+        "title": "再生资源运营台",
+        "children": [
+          {
+            "inline": {
+              "id": "recycling-kpi",
+              "type": "StatsGridView",
+              "title": "分拣回收指标",
+              "entity": "IntakeLoad",
+              "columns": 3,
+              "stats": [
+                {
+                  "label": "入场单",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "truck"
+                },
+                {
+                  "label": "分拣批次",
+                  "entity": "SortingBatch",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "shuffle"
+                },
+                {
+                  "label": "包块库存",
+                  "entity": "BaleLot",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "package-check"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "recycling-tabs",
+              "type": "TabContainerView",
+              "title": "回收分拣对象",
+              "tabs": [
+                {
+                  "label": "入场",
+                  "icon": "scale",
+                  "inline": {
+                    "id": "intake-load-list",
+                    "type": "EntityList",
+                    "title": "入场称重",
+                    "entity": "IntakeLoad",
+                    "columns": [
+                      "loadNo",
+                      "supplier",
+                      "materialType",
+                      "grossWeightKg",
+                      "status"
+                    ],
+                    "filters": [
+                      "materialType",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "分拣",
+                  "icon": "shuffle",
+                  "inline": {
+                    "id": "sorting-batch-list",
+                    "type": "EntityList",
+                    "title": "分拣批次",
+                    "entity": "SortingBatch",
+                    "columns": [
+                      "batchNo",
+                      "intakeLoad",
+                      "equipmentLine",
+                      "targetMaterial",
+                      "status"
+                    ],
+                    "filters": [
+                      "targetMaterial",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "质检",
+                  "icon": "clipboard-check",
+                  "inline": {
+                    "id": "quality-inspection-list",
+                    "type": "EntityList",
+                    "title": "质检扣杂",
+                    "entity": "QualityInspection",
+                    "columns": [
+                      "inspectionNo",
+                      "sortingBatch",
+                      "contaminationRate",
+                      "deductionAmount",
+                      "status"
+                    ],
+                    "filters": [
+                      "inspector",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "review"
+                    ]
+                  }
+                },
+                {
+                  "label": "设备",
+                  "icon": "factory",
+                  "inline": {
+                    "id": "equipment-line-inline-list",
+                    "type": "EntityList",
+                    "title": "设备产线",
+                    "entity": "EquipmentLine",
+                    "columns": [
+                      "lineNo",
+                      "facility",
+                      "lineType",
+                      "operator",
+                      "status"
+                    ],
+                    "filters": [
+                      "lineType",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "打包",
+                  "icon": "package-check",
+                  "inline": {
+                    "id": "bale-lot-inline-list",
+                    "type": "EntityList",
+                    "title": "包块库存",
+                    "entity": "BaleLot",
+                    "columns": [
+                      "baleNo",
+                      "materialGrade",
+                      "weightKg",
+                      "warehouseZone",
+                      "status"
+                    ],
+                    "filters": [
+                      "materialGrade",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "export"
+                    ]
+                  }
+                },
+                {
+                  "label": "销售",
+                  "icon": "file-signature",
+                  "inline": {
+                    "id": "sales-contract-inline-list",
+                    "type": "EntityList",
+                    "title": "销售合同",
+                    "entity": "SalesContract",
+                    "columns": [
+                      "contractNo",
+                      "buyer",
+                      "materialGrade",
+                      "contractAmount",
+                      "status"
+                    ],
+                    "filters": [
+                      "materialGrade",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "残渣",
+                  "icon": "trash-2",
+                  "inline": {
+                    "id": "residue-disposal-inline-list",
+                    "type": "EntityList",
+                    "title": "残渣处置",
+                    "entity": "ResidueDisposal",
+                    "columns": [
+                      "disposalNo",
+                      "residueType",
+                      "weightKg",
+                      "vendor",
+                      "status"
+                    ],
+                    "filters": [
+                      "residueType",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "recycling-partner-workspace",
+        "type": "CompositeView",
+        "title": "供应伙伴与销售合同工作台",
+        "children": [
+          {
+            "inline": {
+              "id": "recycling-customer-360",
+              "type": "Customer360View",
+              "title": "供应商 360",
+              "entity": "SupplierAccount",
+              "summaryFields": [
+                "tenant"
+              ],
+              "groupField": "settlementCycle",
+              "categoryField": "sourceType",
+              "subjectField": "supplierName"
+            }
+          },
+          {
+            "inline": {
+              "id": "recycling-account-plan",
+              "type": "AccountPlanView",
+              "title": "供应商合作计划",
+              "entity": "SupplierAccount",
+              "summaryFields": [
+                "tenant"
+              ],
+              "groupField": "settlementCycle",
+              "categoryField": "sourceType",
+              "subjectField": "supplierName"
+            }
+          },
+          {
+            "inline": {
+              "id": "recycling-partner-pipeline",
+              "type": "PartnerPipelineView",
+              "title": "来料伙伴管道",
+              "entity": "IntakeLoad",
+              "summaryFields": [
+                "tenant"
+              ],
+              "targetField": "facility",
+              "categoryField": "materialType",
+              "stageField": "status",
+              "valueField": "grossWeightKg",
+              "sourceField": "supplier",
+              "subjectField": "loadNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "recycling-opportunity-stage",
+              "type": "OpportunityStageView",
+              "title": "再生料销售阶段",
+              "entity": "SalesContract",
+              "summaryFields": [
+                "tenant"
+              ],
+              "dateField": "deliveryWindow",
+              "categoryField": "materialGrade",
+              "stageField": "status",
+              "valueField": "contractAmount",
+              "sourceField": "buyer",
+              "subjectField": "contractNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "recycling-forecast-commit",
+              "type": "ForecastCommitView",
+              "title": "合同收入预测",
+              "entity": "SalesContract",
+              "summaryFields": [
+                "tenant"
+              ],
+              "dateField": "deliveryWindow",
+              "categoryField": "materialGrade",
+              "valueField": "contractAmount",
+              "sourceField": "buyer",
+              "subjectField": "contractNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "recycling-contract-renewal",
+              "type": "ContractRenewalView",
+              "title": "销售合同交付",
+              "entity": "SalesContract",
+              "summaryFields": [
+                "tenant"
+              ],
+              "dateField": "deliveryWindow",
+              "categoryField": "materialGrade",
+              "valueField": "contractAmount",
+              "sourceField": "buyer",
+              "subjectField": "contractNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "recycling-customer-success",
+              "type": "CustomerSuccessView",
+              "title": "来料质量健康度",
+              "entity": "QualityInspection",
+              "summaryFields": [
+                "tenant"
+              ],
+              "scoreField": "contaminationRate",
+              "valueField": "deductionAmount",
+              "sourceField": "sortingBatch",
+              "subjectField": "inspectionNo",
+              "statusField": "status",
+              "ownerField": "inspector"
+            }
+          },
+          {
+            "inline": {
+              "id": "recycling-territory-board",
+              "type": "TerritoryBoardView",
+              "title": "回收基地版图",
+              "entity": "RecyclingFacility",
+              "summaryFields": [
+                "tenant"
+              ],
+              "groupField": "region",
+              "categoryField": "region",
+              "subjectField": "facilityName",
+              "ownerField": "manager"
+            }
+          },
+          {
+            "inline": {
+              "id": "recycling-activity-timeline",
+              "type": "ActivityTimelineView",
+              "title": "回收业务审计时间线",
+              "entity": "AuditLog",
+              "summaryFields": [
+                "tenant"
+              ],
+              "descriptionField": "detail",
+              "dateField": "createdAt",
+              "categoryField": "source",
+              "subjectField": "message",
+              "statusField": "level",
+              "ownerField": "actor"
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "intake-load-board",
+        "type": "KanbanBoard",
+        "title": "入场称重看板",
+        "entity": "IntakeLoad",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "supplier",
+          "materialType",
+          "grossWeightKg"
+        ]
+      },
+      {
+        "id": "sorting-batch-board",
+        "type": "KanbanBoard",
+        "title": "分拣批次看板",
+        "entity": "SortingBatch",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "intakeLoad",
+          "equipmentLine",
+          "targetMaterial"
+        ]
+      },
+      {
+        "id": "quality-inspection-board",
+        "type": "KanbanBoard",
+        "title": "质检扣杂看板",
+        "entity": "QualityInspection",
+        "actions": [
+          "create",
+          "update",
+          "review"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "sortingBatch",
+          "contaminationRate",
+          "deductionAmount"
+        ]
+      },
+      {
+        "id": "equipment-line-board",
+        "type": "KanbanBoard",
+        "title": "设备产线看板",
+        "entity": "EquipmentLine",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "facility",
+          "lineType",
+          "operator"
+        ]
+      },
+      {
+        "id": "bale-lot-list",
+        "type": "EntityList",
+        "title": "包块库存",
+        "entity": "BaleLot",
+        "columns": [
+          "baleNo",
+          "materialGrade",
+          "weightKg",
+          "warehouseZone",
+          "status"
+        ],
+        "filters": [
+          "materialGrade",
+          "status"
+        ],
+        "actions": [
+          "export",
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "sales-contract-board",
+        "type": "KanbanBoard",
+        "title": "销售合同看板",
+        "entity": "SalesContract",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "buyer",
+          "materialGrade",
+          "contractAmount"
+        ]
+      },
+      {
+        "id": "residue-disposal-board",
+        "type": "KanbanBoard",
+        "title": "残渣处置看板",
+        "entity": "ResidueDisposal",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "residueType",
+          "weightKg",
+          "vendor"
+        ]
+      },
+      {
+        "id": "recycling-audit-log",
+        "type": "LogView",
+        "title": "审计日志",
+        "entity": "AuditLog",
+        "timestampField": "createdAt",
+        "messageField": "message",
+        "levelField": "level",
+        "sourceField": "source",
+        "userField": "actor",
+        "detailField": "detail"
+      },
+      {
+        "id": "recycling-agent",
+        "type": "AgentPanel",
+        "title": "再生资源助手",
+        "suggestions": [
+          {
+            "id": "quality-deduction",
+            "title": "汇总扣杂争议",
+            "description": "按供应商、物料类型和杂质率排序质检争议",
+            "actionLabel": "查看质检"
+          },
+          {
+            "id": "bale-shipments",
+            "title": "规划包块出货",
+            "description": "匹配销售合同、包块等级和交付窗口",
+            "actionLabel": "查看销售"
+          }
+        ]
+      },
+      {
+        "id": "recycling-material-recovery-operations--enterprise--record-highlights",
+        "type": "RecordHighlightsView",
+        "title": "Record highlights",
+        "entity": "RecyclingFacility",
+        "summaryFields": [
+          "facilityName",
+          "region",
+          "manager",
+          "tenant"
+        ]
+      },
+      {
+        "id": "recycling-material-recovery-operations--enterprise--global-search",
+        "type": "GlobalSearchView",
+        "title": "Global search",
+        "entity": "RecyclingFacility",
+        "summaryFields": [
+          "facilityName",
+          "region",
+          "manager",
+          "tenant"
+        ]
+      },
+      {
+        "id": "recycling-material-recovery-operations--enterprise--quick-action-bar",
+        "type": "QuickActionBarView",
+        "title": "Quick actions",
+        "entity": "RecyclingFacility",
+        "summaryFields": [
+          "facilityName",
+          "region",
+          "manager",
+          "tenant"
+        ]
+      },
+      {
+        "id": "recycling-material-recovery-operations--enterprise--airecord-summary",
+        "type": "AIRecordSummaryView",
+        "title": "AI record summary",
+        "entity": "RecyclingFacility",
+        "summaryFields": [
+          "facilityName",
+          "region",
+          "manager",
+          "tenant"
+        ]
+      },
+      {
+        "id": "recycling-material-recovery-operations--enterprise--approval-panel",
+        "type": "ApprovalPanelView",
+        "title": "Approval panel",
+        "entity": "RecyclingFacility",
+        "summaryFields": [
+          "facilityName",
+          "region",
+          "manager",
+          "tenant"
+        ]
+      },
+      {
+        "id": "recycling-material-recovery-operations--enterprise--bulk-edit",
+        "type": "BulkEditView",
+        "title": "Bulk edit",
+        "entity": "RecyclingFacility",
+        "summaryFields": [
+          "facilityName",
+          "region",
+          "manager",
+          "tenant"
+        ]
+      },
+      {
+        "id": "recycling-material-recovery-operations--enterprise--import-wizard",
+        "type": "ImportWizardView",
+        "title": "Import wizard",
+        "entity": "RecyclingFacility",
+        "summaryFields": [
+          "facilityName",
+          "region",
+          "manager",
+          "tenant"
+        ]
+      },
+      {
+        "id": "recycling-material-recovery-operations--enterprise--process-timeline",
+        "type": "ProcessTimelineView",
+        "title": "Process timeline",
+        "entity": "RecyclingFacility",
+        "summaryFields": [
+          "facilityName",
+          "region",
+          "manager",
+          "tenant"
+        ]
+      },
+      {
+        "id": "recycling-material-recovery-operations--enterprise--data-quality",
+        "type": "DataQualityView",
+        "title": "Data quality",
+        "entity": "RecyclingFacility",
+        "summaryFields": [
+          "facilityName",
+          "region",
+          "manager",
+          "tenant"
+        ]
+      },
+      {
+        "id": "recycling-material-recovery-operations--enterprise--quick-actions",
+        "type": "QuickActionsView",
+        "title": "Quick actions",
+        "entity": "RecyclingFacility",
+        "summaryFields": [
+          "facilityName",
+          "region",
+          "manager",
+          "tenant"
+        ]
+      },
+      {
+        "id": "recycling-facility-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "分拣中心管理",
+        "entity": "RecyclingFacility",
+        "columns": [
+          "facilityName",
+          "region",
+          "manager",
+          "tenant"
+        ],
+        "search": [
+          "facilityName",
+          "region",
+          "tenant"
+        ],
+        "filters": [],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "supplier-account-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "供应商账户管理",
+        "entity": "SupplierAccount",
+        "columns": [
+          "supplierName",
+          "sourceType",
+          "settlementCycle",
+          "tenant"
+        ],
+        "search": [
+          "supplierName",
+          "tenant"
+        ],
+        "filters": [
+          "sourceType",
+          "settlementCycle"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "再生资源运营台",
+        "view": "recycling-command-center",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "供应伙伴与销售合同工作台",
+        "view": "recycling-partner-workspace",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "入场称重看板",
+        "view": "intake-load-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "分拣批次看板",
+        "view": "sorting-batch-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "质检扣杂看板",
+        "view": "quality-inspection-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "设备产线看板",
+        "view": "equipment-line-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "包块库存",
+        "view": "bale-lot-list",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "销售合同看板",
+        "view": "sales-contract-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      }
+    ]
+  }
+}

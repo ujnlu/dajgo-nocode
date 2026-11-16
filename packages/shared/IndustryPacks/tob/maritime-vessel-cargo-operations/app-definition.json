@@ -1,0 +1,748 @@
+{
+  "name": "船舶与货运运营台",
+  "description": "统一管理航线服务、订舱、舱位确认、货物安全和在途交付。",
+  "category": "logistics",
+  "archetype": "tob-dashboard",
+  "requiredKeywords": [
+    "航运港口",
+    "maritime-shipping",
+    "海运订舱",
+    "航运",
+    "船舶",
+    "港口",
+    "maritime",
+    "shipping",
+    "freight booking"
+  ],
+  "keywords": [
+    "航运港口",
+    "maritime-shipping",
+    "海运订舱",
+    "航运",
+    "船舶",
+    "港口",
+    "maritime",
+    "shipping",
+    "freight booking",
+    "运营后台",
+    "业务受理",
+    "状态机",
+    "operations",
+    "船期、舱位、VGM 与交付节点共用一条航线轨"
+  ],
+  "prioritySignals": [
+    "航运港口",
+    "maritime-shipping",
+    "海运订舱",
+    "航运",
+    "船舶"
+  ],
+  "negativeKeywords": [
+    "航空货运",
+    "城市公交",
+    "普通快递"
+  ],
+  "primaryGoals": [
+    "运营海运服务",
+    "受理并推进海运订舱申请",
+    "监控状态和业务量"
+  ],
+  "conversionActions": [
+    "新建海运服务",
+    "推进海运订舱申请",
+    "查看运营分析"
+  ],
+  "modulePacks": [
+    "proof"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "maritime-vessel-cargo-operations",
+  "audience": "tob",
+  "app": {
+    "id": "maritime_vessel_cargo_operations",
+    "name": "船舶与货运运营台",
+    "subtitle": "统一管理航线服务、订舱、舱位确认、货物安全和在途交付。",
+    "locale": "zh-CN",
+    "layout": "top-nav",
+    "theme": "dark",
+    "primaryColor": "#0369a1",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "ShippingService",
+        "label": "海运服务",
+        "fields": [
+          {
+            "name": "name",
+            "label": "服务名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "serviceType",
+            "label": "服务类型",
+            "type": "select",
+            "options": [
+              "整箱",
+              "拼箱",
+              "特种货物",
+              "港到港"
+            ]
+          },
+          {
+            "name": "description",
+            "label": "服务说明",
+            "type": "richText"
+          },
+          {
+            "name": "image",
+            "label": "服务图片",
+            "type": "image"
+          },
+          {
+            "name": "originPort",
+            "label": "起运港",
+            "type": "text"
+          },
+          {
+            "name": "destinationPort",
+            "label": "目的港",
+            "type": "text"
+          },
+          {
+            "name": "transitDays",
+            "label": "参考航程（天）",
+            "type": "number"
+          }
+        ],
+        "primaryField": "name",
+        "ui": {
+          "compactFields": [
+            "name",
+            "serviceType"
+          ],
+          "searchFields": [
+            "name",
+            "description"
+          ]
+        }
+      },
+      {
+        "name": "FreightBooking",
+        "label": "海运订舱申请",
+        "fields": [
+          {
+            "name": "bookingNo",
+            "label": "业务编号",
+            "type": "text",
+            "required": true,
+            "unique": true,
+            "minLength": 6,
+            "maxLength": 40,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{5,39}$"
+          },
+          {
+            "name": "ownerId",
+            "label": "归属用户 ID",
+            "type": "text",
+            "required": true,
+            "readOnly": true
+          },
+          {
+            "name": "customerName",
+            "label": "托运单位",
+            "type": "text",
+            "required": true,
+            "dataClassification": "pii",
+            "minLength": 2,
+            "maxLength": 80,
+            "pattern": "^(?![0-9]+$).{2,80}$"
+          },
+          {
+            "name": "email",
+            "label": "联系邮箱",
+            "type": "email",
+            "required": true,
+            "dataClassification": "pii",
+            "maxLength": 254,
+            "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"
+          },
+          {
+            "name": "phone",
+            "label": "联系电话",
+            "type": "phone",
+            "dataClassification": "pii",
+            "minLength": 7,
+            "maxLength": 20,
+            "pattern": "^\\+?[0-9][0-9 ()-]{6,19}$"
+          },
+          {
+            "name": "offering",
+            "label": "海运服务",
+            "type": "relation",
+            "required": true,
+            "relationEntity": "ShippingService"
+          },
+          {
+            "name": "cargoDescription",
+            "label": "货物说明",
+            "type": "richText",
+            "required": true
+          },
+          {
+            "name": "containerType",
+            "label": "箱型",
+            "type": "select",
+            "required": true,
+            "options": [
+              "20GP",
+              "40GP",
+              "40HC",
+              "特种箱"
+            ]
+          },
+          {
+            "name": "containerCount",
+            "label": "箱量",
+            "type": "number",
+            "required": true,
+            "min": 1
+          },
+          {
+            "name": "readyDate",
+            "label": "备货日期",
+            "type": "date",
+            "required": true
+          },
+          {
+            "name": "verifiedGrossMass",
+            "label": "核实总重（kg）",
+            "type": "number",
+            "min": 0
+          },
+          {
+            "name": "status",
+            "label": "处理状态",
+            "type": "status",
+            "required": true,
+            "options": [
+              {
+                "value": "requested",
+                "label": "已申请",
+                "color": "#38bdf8",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "capacity_confirmed",
+                "label": "舱位确认",
+                "color": "#24b8d8",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "in_transit",
+                "label": "运输中",
+                "color": "#8b5cf6",
+                "category": "active",
+                "doneRatio": 60
+              },
+              {
+                "value": "delivered",
+                "label": "已交付",
+                "color": "#22c55e",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              }
+            ],
+            "transitions": [
+              {
+                "from": "requested",
+                "to": "capacity_confirmed",
+                "label": "推进至舱位确认",
+                "action": "advance_capacity_confirmed"
+              },
+              {
+                "from": "capacity_confirmed",
+                "to": "in_transit",
+                "label": "推进至运输中",
+                "action": "advance_in_transit"
+              },
+              {
+                "from": "in_transit",
+                "to": "delivered",
+                "label": "推进至已交付",
+                "action": "advance_delivered",
+                "terminalType": "completed"
+              }
+            ]
+          },
+          {
+            "name": "submittedAt",
+            "label": "提交时间",
+            "type": "createdTime",
+            "readOnly": true
+          }
+        ],
+        "primaryField": "bookingNo",
+        "stateField": "status",
+        "ui": {
+          "compactFields": [
+            "bookingNo",
+            "customerName",
+            "offering",
+            "status"
+          ],
+          "searchFields": [
+            "bookingNo",
+            "customerName",
+            "email",
+            "phone"
+          ]
+        }
+      }
+    ],
+    "relationships": [
+      {
+        "sourceEntity": "FreightBooking",
+        "sourceField": "offering",
+        "targetEntity": "ShippingService",
+        "type": "relation"
+      }
+    ],
+    "actions": [],
+    "queries": [],
+    "roles": {
+      "defaultRole": "operator",
+      "roles": {
+        "admin": {
+          "label": "管理员",
+          "access": "*"
+        },
+        "manager": {
+          "label": "经理",
+          "entities": {
+            "ShippingService": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "FreightBooking": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "operator": {
+          "label": "业务人员",
+          "entities": {
+            "ShippingService": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "FreightBooking": {
+              "read": "record.ownerId == user.id",
+              "create": true,
+              "update": "record.ownerId == user.id",
+              "delete": false
+            }
+          }
+        },
+        "auditor": {
+          "label": "审计员",
+          "entities": {
+            "ShippingService": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "FreightBooking": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "super_admin": {
+          "label": "超级管理员",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "FreightBooking_owner_scope": {
+          "type": "sharing",
+          "entity": "FreightBooking",
+          "roles": [
+            "operator"
+          ],
+          "actions": [
+            "read",
+            "update"
+          ],
+          "condition": "record.ownerId == user.id"
+        }
+      },
+      "assignment": {
+        "FreightBooking_assign_current_user": {
+          "type": "assignment",
+          "label": "海运订舱申请 owner assignment",
+          "entity": "FreightBooking",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "ownerId": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {},
+      "approval": {},
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_FreightBooking_assign_current_user",
+        "label": "海运订舱申请 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "FreightBooking",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "ownerId": "$user.id"
+            }
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "maritime-vessel-cargo-operations-route",
+        "type": "CompositeView",
+        "title": "船期、舱位与在途交付",
+        "children": [
+          {
+            "inline": {
+              "id": "maritime-route-planner",
+              "type": "RoutePlannerView",
+              "title": "航线与舱位调度",
+              "entity": "FreightBooking",
+              "summaryFields": [
+                "containerType",
+                "containerCount",
+                "verifiedGrossMass"
+              ],
+              "titleField": "bookingNo",
+              "dateField": "readyDate",
+              "sourceField": "offering",
+              "statusField": "status"
+            }
+          },
+          {
+            "viewId": "maritime-vessel-cargo-operations-workflow"
+          },
+          {
+            "viewId": "maritime-vessel-cargo-operations-dashboard"
+          }
+        ],
+        "spacing": "compact"
+      },
+      {
+        "id": "maritime-vessel-cargo-operations-dashboard",
+        "type": "Dashboard",
+        "title": "航运港口运营总览",
+        "entity": "FreightBooking",
+        "metrics": [
+          {
+            "id": "maritime-vessel-cargo-operations-requests",
+            "label": "海运订舱申请",
+            "entity": "FreightBooking",
+            "aggregate": "count",
+            "trend": "+12.8%"
+          },
+          {
+            "id": "maritime-vessel-cargo-operations-offerings",
+            "label": "海运服务",
+            "entity": "ShippingService",
+            "aggregate": "count",
+            "trend": "+4.2%"
+          }
+        ],
+        "charts": [
+          {
+            "id": "maritime-vessel-cargo-operations-status-chart",
+            "chartType": "donut",
+            "title": "状态分布",
+            "entity": "FreightBooking",
+            "xField": "status",
+            "aggregate": "count"
+          }
+        ]
+      },
+      {
+        "id": "maritime-vessel-cargo-operations-workflow",
+        "type": "KanbanBoard",
+        "title": "海运订舱申请工作台",
+        "entity": "FreightBooking",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "states": [
+          "requested",
+          "capacity_confirmed",
+          "in_transit",
+          "delivered"
+        ],
+        "cardFields": [
+          "bookingNo",
+          "customerName",
+          "offering",
+          "submittedAt"
+        ]
+      },
+      {
+        "id": "maritime-vessel-cargo-operations-submissions",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "海运订舱申请",
+        "entity": "FreightBooking",
+        "columns": [
+          "bookingNo",
+          "customerName",
+          "offering",
+          "status",
+          "submittedAt"
+        ],
+        "search": [
+          "bookingNo",
+          "customerName",
+          "email",
+          "phone"
+        ],
+        "filters": [
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "maritime-vessel-cargo-operations-catalog",
+        "type": "EntityList",
+        "variant": "cards",
+        "title": "海运服务管理",
+        "entity": "ShippingService",
+        "columns": [
+          "name",
+          "serviceType"
+        ],
+        "search": [
+          "name",
+          "description"
+        ],
+        "filters": [
+          "serviceType"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "maritime-vessel-cargo-operations-detail",
+        "type": "EntityDetail",
+        "title": "海运订舱申请详情",
+        "entity": "FreightBooking",
+        "actions": [
+          "update"
+        ],
+        "fields": [
+          "bookingNo",
+          "customerName",
+          "email",
+          "phone",
+          "offering",
+          "cargoDescription",
+          "containerType",
+          "containerCount",
+          "readyDate",
+          "verifiedGrossMass",
+          "status",
+          "submittedAt"
+        ]
+      },
+      {
+        "id": "maritime-vessel-cargo-operations--enterprise--record-highlights",
+        "type": "RecordHighlightsView",
+        "title": "记录摘要",
+        "entity": "ShippingService",
+        "summaryFields": [
+          "name",
+          "serviceType",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "maritime-vessel-cargo-operations--enterprise--global-search",
+        "type": "GlobalSearchView",
+        "title": "全局搜索",
+        "entity": "ShippingService",
+        "summaryFields": [
+          "name",
+          "serviceType",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "maritime-vessel-cargo-operations--enterprise--quick-action-bar",
+        "type": "QuickActionBarView",
+        "title": "快捷操作",
+        "entity": "ShippingService",
+        "summaryFields": [
+          "name",
+          "serviceType",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "maritime-vessel-cargo-operations--enterprise--airecord-summary",
+        "type": "AIRecordSummaryView",
+        "title": "智能记录摘要",
+        "entity": "ShippingService",
+        "summaryFields": [
+          "name",
+          "serviceType",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "maritime-vessel-cargo-operations--enterprise--approval-panel",
+        "type": "ApprovalPanelView",
+        "title": "审批面板",
+        "entity": "ShippingService",
+        "summaryFields": [
+          "name",
+          "serviceType",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "maritime-vessel-cargo-operations--enterprise--bulk-edit",
+        "type": "BulkEditView",
+        "title": "批量编辑",
+        "entity": "ShippingService",
+        "summaryFields": [
+          "name",
+          "serviceType",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "maritime-vessel-cargo-operations--enterprise--import-wizard",
+        "type": "ImportWizardView",
+        "title": "导入向导",
+        "entity": "ShippingService",
+        "summaryFields": [
+          "name",
+          "serviceType",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "maritime-vessel-cargo-operations--enterprise--dispatch-board",
+        "type": "DispatchBoardView",
+        "title": "Dispatch board",
+        "entity": "ShippingService",
+        "summaryFields": [
+          "name",
+          "serviceType",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "maritime-vessel-cargo-operations--enterprise--route-planner",
+        "type": "RoutePlannerView",
+        "title": "Route planner",
+        "entity": "ShippingService",
+        "summaryFields": [
+          "name",
+          "serviceType",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "maritime-vessel-cargo-operations--enterprise--resource-allocation",
+        "type": "ResourceAllocationView",
+        "title": "Resource allocation",
+        "entity": "ShippingService",
+        "summaryFields": [
+          "name",
+          "serviceType",
+          "description",
+          "image"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "船期、舱位与在途交付",
+        "viewId": "maritime-vessel-cargo-operations-route"
+      },
+      {
+        "label": "运营总览",
+        "viewId": "maritime-vessel-cargo-operations-dashboard"
+      },
+      {
+        "label": "业务工作台",
+        "viewId": "maritime-vessel-cargo-operations-workflow"
+      },
+      {
+        "label": "海运订舱申请",
+        "viewId": "maritime-vessel-cargo-operations-submissions"
+      },
+      {
+        "label": "海运服务",
+        "viewId": "maritime-vessel-cargo-operations-catalog"
+      }
+    ]
+  }
+}

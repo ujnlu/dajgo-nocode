@@ -1,0 +1,1 @@
+export { HeatmapViewExample } from "./analyticsScenarios";

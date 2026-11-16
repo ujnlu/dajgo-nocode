@@ -1,0 +1,3779 @@
+{
+  "name": "MPU OS",
+  "subtitle": "Internes Betriebssystem für MPU-Beratung: CRM, Aufträge, Dokumente, Betreuung, Abstinenz, Finanzen, Audit und Governance",
+  "audience": "tob",
+  "locale": "de-DE",
+  "currency": "EUR",
+  "entities": [
+    {
+      "name": "Location",
+      "label": "Standort",
+      "requestTerm": [
+        "Location",
+        "地点",
+        "分支",
+        "多地点"
+      ],
+      "primaryField": "name",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Standort",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "city",
+          "label": "Stadt",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "tenant",
+          "label": "Mandant",
+          "type": "select",
+          "required": true,
+          "options": [
+            "MPU Nord GmbH",
+            "MPU Süd GmbH",
+            "Partnernetz"
+          ]
+        },
+        {
+          "name": "manager",
+          "label": "Standortleitung",
+          "type": "relation",
+          "relationEntity": "Employee"
+        },
+        {
+          "name": "status",
+          "label": "Status",
+          "type": "select",
+          "required": true,
+          "options": [
+            {
+              "value": "Aktiv",
+              "category": "positive"
+            },
+            {
+              "value": "Im Aufbau",
+              "category": "pending"
+            },
+            {
+              "value": "Geschlossen",
+              "category": "neutral"
+            }
+          ]
+        },
+        {
+          "name": "customerCount",
+          "label": "Kunden",
+          "type": "number",
+          "derived": true,
+          "rollup": {
+            "entity": "Customer",
+            "via": "branch",
+            "aggregate": "count"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Employee",
+      "label": "Mitarbeiter",
+      "requestTerm": [
+        "User",
+        "用户",
+        "角色",
+        "TEAMLEITER",
+        "STANDARD_USER"
+      ],
+      "primaryField": "name",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Name",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "email",
+          "label": "E-Mail",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "systemRole",
+          "label": "Systemrolle",
+          "type": "select",
+          "required": true,
+          "options": [
+            "ULTRA_ADMIN",
+            "SUPER_ADMIN",
+            "DOMAIN_ADMIN",
+            "TEAMLEITER",
+            "STANDARD_USER",
+            "KI_SYSTEM"
+          ]
+        },
+        {
+          "name": "domain",
+          "label": "Domäne",
+          "type": "select",
+          "options": [
+            "Vertrieb",
+            "Therapie",
+            "Bildung",
+            "Finanzen",
+            "Audit",
+            "Revision",
+            "Fulfillment"
+          ]
+        },
+        {
+          "name": "branch",
+          "label": "Standort",
+          "type": "relation",
+          "relationEntity": "Location",
+          "required": true
+        },
+        {
+          "name": "subjectType",
+          "label": "Subjekttyp",
+          "type": "select",
+          "options": [
+            "Mitarbeiter",
+            "Partner",
+            "System"
+          ]
+        },
+        {
+          "name": "status",
+          "label": "Status",
+          "type": "select",
+          "required": true,
+          "options": [
+            {
+              "value": "Aktiv",
+              "category": "positive"
+            },
+            {
+              "value": "Eingeladen",
+              "category": "pending"
+            },
+            {
+              "value": "Gesperrt",
+              "category": "negative"
+            }
+          ]
+        },
+        {
+          "name": "lastLoginAt",
+          "label": "Letzter Login",
+          "type": "datetime"
+        },
+        {
+          "name": "openTasks",
+          "label": "Offene Aufgaben",
+          "type": "number",
+          "derived": true,
+          "rollup": {
+            "entity": "FollowUpTask",
+            "via": "assignee",
+            "aggregate": "count",
+            "where": {
+              "field": "status",
+              "in": [
+                "Offen",
+                "In Arbeit"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Package",
+      "label": "Paket",
+      "requestTerm": [
+        "Package Studio",
+        "包工作室",
+        "ProgramDurationProfile",
+        "程序时长配置"
+      ],
+      "primaryField": "name",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Paket",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "price",
+          "label": "Preis",
+          "type": "currency",
+          "required": true,
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "durationWeeks",
+          "label": "Programmdauer (Wochen)",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": 1,
+            "max": 104
+          }
+        },
+        {
+          "name": "abstinenceMonths",
+          "label": "Abstinenznachweis (Monate)",
+          "type": "number",
+          "validation": {
+            "min": 0,
+            "max": 24
+          }
+        },
+        {
+          "name": "includesTherapy",
+          "label": "Therapie enthalten",
+          "type": "boolean"
+        },
+        {
+          "name": "includesNachsorge",
+          "label": "Nachsorge enthalten",
+          "type": "boolean"
+        },
+        {
+          "name": "description",
+          "label": "Beschreibung",
+          "type": "longText"
+        },
+        {
+          "name": "cover",
+          "label": "Bild",
+          "type": "image"
+        },
+        {
+          "name": "active",
+          "label": "Buchbar",
+          "type": "boolean"
+        },
+        {
+          "name": "orderCount",
+          "label": "Aufträge",
+          "type": "number",
+          "derived": true,
+          "rollup": {
+            "entity": "Auftrag",
+            "via": "package",
+            "aggregate": "count"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Lead",
+      "label": "Lead",
+      "requestTerm": [
+        "Lead",
+        "Lead Intake",
+        "Social/Ads Intake"
+      ],
+      "primaryField": "name",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Name",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "phone",
+          "label": "Telefon",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "email",
+          "label": "E-Mail",
+          "type": "text"
+        },
+        {
+          "name": "intakePath",
+          "label": "Zugangspfad",
+          "type": "select",
+          "required": true,
+          "options": [
+            "Lead Intake",
+            "Direktabschluss Vertrieb",
+            "Bestandskunden Import",
+            "Social/Ads Intake"
+          ]
+        },
+        {
+          "name": "branch",
+          "label": "Standort",
+          "type": "relation",
+          "relationEntity": "Location",
+          "required": true
+        },
+        {
+          "name": "assignee",
+          "label": "Vertrieb",
+          "type": "relation",
+          "relationEntity": "Employee"
+        },
+        {
+          "name": "reason",
+          "label": "MPU-Anlass",
+          "type": "select",
+          "options": [
+            "Alkohol",
+            "Drogen",
+            "Punkte",
+            "Straftat",
+            "Sonstiges"
+          ]
+        },
+        {
+          "name": "status",
+          "label": "Status",
+          "type": "status",
+          "options": [
+            {
+              "value": "Neu",
+              "category": "pending"
+            },
+            {
+              "value": "Kontaktiert",
+              "category": "info"
+            },
+            {
+              "value": "Qualifiziert",
+              "category": "warning"
+            },
+            {
+              "value": "Konvertiert",
+              "category": "positive"
+            },
+            {
+              "value": "Verloren",
+              "category": "negative"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "Neu",
+              "to": "Kontaktiert",
+              "label": "Kontakt aufnehmen",
+              "sideEffects": {
+                "contactedAt": "{{ $now }}"
+              }
+            },
+            {
+              "from": "Kontaktiert",
+              "to": "Qualifiziert",
+              "label": "Qualifizieren"
+            },
+            {
+              "from": "Qualifiziert",
+              "to": "Konvertiert",
+              "label": "In Kunden umwandeln",
+              "sideEffects": {
+                "convertedAt": "{{ $now }}"
+              }
+            },
+            {
+              "from": "Kontaktiert",
+              "to": "Verloren",
+              "label": "Als verloren markieren",
+              "requireFields": [
+                "lostReason"
+              ]
+            },
+            {
+              "from": "Qualifiziert",
+              "to": "Verloren",
+              "label": "Als verloren markieren",
+              "requireFields": [
+                "lostReason"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "contactedAt",
+          "label": "Kontaktiert am",
+          "type": "datetime"
+        },
+        {
+          "name": "convertedAt",
+          "label": "Konvertiert am",
+          "type": "datetime"
+        },
+        {
+          "name": "lostReason",
+          "label": "Verlustgrund",
+          "type": "text"
+        },
+        {
+          "name": "notes",
+          "label": "Notizen",
+          "type": "longText"
+        }
+      ]
+    },
+    {
+      "name": "Customer",
+      "label": "Kunde",
+      "requestTerm": [
+        "Customer",
+        "客户",
+        "MPU 核心流程",
+        "Kundenportal"
+      ],
+      "primaryField": "name",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Name",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "email",
+          "label": "E-Mail",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "phone",
+          "label": "Telefon",
+          "type": "text"
+        },
+        {
+          "name": "branch",
+          "label": "Standort",
+          "type": "relation",
+          "relationEntity": "Location",
+          "required": true
+        },
+        {
+          "name": "tenant",
+          "label": "Mandant",
+          "type": "select",
+          "required": true,
+          "options": [
+            "MPU Nord GmbH",
+            "MPU Süd GmbH",
+            "Partnernetz"
+          ]
+        },
+        {
+          "name": "caseManager",
+          "label": "Betreuer",
+          "type": "relation",
+          "relationEntity": "Employee"
+        },
+        {
+          "name": "intakePath",
+          "label": "Zugangspfad",
+          "type": "select",
+          "options": [
+            "Lead Intake",
+            "Direktabschluss Vertrieb",
+            "Bestandskunden Import",
+            "Social/Ads Intake"
+          ]
+        },
+        {
+          "name": "sensitivity",
+          "label": "Sensitivität",
+          "type": "select",
+          "required": true,
+          "options": [
+            {
+              "value": "OEFFENTLICH",
+              "category": "neutral"
+            },
+            {
+              "value": "INTERN",
+              "category": "info"
+            },
+            {
+              "value": "VERTRAULICH",
+              "category": "warning"
+            },
+            {
+              "value": "ART9_SENSITIV",
+              "category": "negative"
+            },
+            {
+              "value": "KRITISCH",
+              "category": "negative"
+            }
+          ]
+        },
+        {
+          "name": "riskLevel",
+          "label": "Risikostufe",
+          "type": "select",
+          "options": [
+            {
+              "value": "Niedrig",
+              "category": "positive"
+            },
+            {
+              "value": "Mittel",
+              "category": "warning"
+            },
+            {
+              "value": "Hoch",
+              "category": "negative"
+            }
+          ]
+        },
+        {
+          "name": "stage",
+          "label": "Prozessphase",
+          "type": "status",
+          "options": [
+            {
+              "value": "Lead",
+              "category": "pending"
+            },
+            {
+              "value": "Auftrag",
+              "category": "info"
+            },
+            {
+              "value": "Vollmacht",
+              "category": "info"
+            },
+            {
+              "value": "Aktenanforderung",
+              "category": "info"
+            },
+            {
+              "value": "Aktenanalyse",
+              "category": "warning"
+            },
+            {
+              "value": "Maßnahme",
+              "category": "warning"
+            },
+            {
+              "value": "Therapie/Beratung",
+              "category": "warning"
+            },
+            {
+              "value": "Abstinenz",
+              "category": "warning"
+            },
+            {
+              "value": "MPU Prüfung",
+              "category": "negative"
+            },
+            {
+              "value": "Nachsorge",
+              "category": "positive"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "Lead",
+              "to": "Auftrag",
+              "label": "Auftrag anlegen"
+            },
+            {
+              "from": "Auftrag",
+              "to": "Vollmacht",
+              "label": "Vollmacht erhalten",
+              "sideEffects": {
+                "vollmachtAt": "{{ $now }}"
+              }
+            },
+            {
+              "from": "Vollmacht",
+              "to": "Aktenanforderung",
+              "label": "Akte anfordern"
+            },
+            {
+              "from": "Aktenanforderung",
+              "to": "Aktenanalyse",
+              "label": "Akte eingegangen"
+            },
+            {
+              "from": "Aktenanalyse",
+              "to": "Maßnahme",
+              "label": "Maßnahme festlegen",
+              "requireFields": [
+                "measurePlan"
+              ]
+            },
+            {
+              "from": "Maßnahme",
+              "to": "Therapie/Beratung",
+              "label": "Therapie starten"
+            },
+            {
+              "from": "Therapie/Beratung",
+              "to": "Abstinenz",
+              "label": "Abstinenzphase beginnen"
+            },
+            {
+              "from": "Abstinenz",
+              "to": "MPU Prüfung",
+              "label": "Zur MPU anmelden",
+              "sideEffects": {
+                "mpuScheduledAt": "{{ $now }}"
+              }
+            },
+            {
+              "from": "MPU Prüfung",
+              "to": "Nachsorge",
+              "label": "MPU bestanden – Nachsorge",
+              "sideEffects": {
+                "mpuPassedAt": "{{ $now }}"
+              }
+            },
+            {
+              "from": "MPU Prüfung",
+              "to": "Maßnahme",
+              "label": "MPU nicht bestanden – neue Maßnahme",
+              "requireFields": [
+                "measurePlan"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "measurePlan",
+          "label": "Maßnahmenplan",
+          "type": "longText"
+        },
+        {
+          "name": "vollmachtAt",
+          "label": "Vollmacht am",
+          "type": "datetime"
+        },
+        {
+          "name": "mpuScheduledAt",
+          "label": "MPU angemeldet am",
+          "type": "datetime"
+        },
+        {
+          "name": "mpuPassedAt",
+          "label": "MPU bestanden am",
+          "type": "datetime"
+        },
+        {
+          "name": "consentArt9",
+          "label": "Art.-9-Einwilligung liegt vor",
+          "type": "boolean"
+        },
+        {
+          "name": "portalEnabled",
+          "label": "Kundenportal freigeschaltet",
+          "type": "boolean"
+        },
+        {
+          "name": "documentCount",
+          "label": "Dokumente",
+          "type": "number",
+          "derived": true,
+          "rollup": {
+            "entity": "Document",
+            "via": "customer",
+            "aggregate": "count"
+          }
+        },
+        {
+          "name": "openTasks",
+          "label": "Offene Aufgaben",
+          "type": "number",
+          "derived": true,
+          "rollup": {
+            "entity": "FollowUpTask",
+            "via": "customer",
+            "aggregate": "count",
+            "where": {
+              "field": "status",
+              "in": [
+                "Offen",
+                "In Arbeit"
+              ]
+            }
+          }
+        },
+        {
+          "name": "paidTotal",
+          "label": "Bezahlt gesamt",
+          "type": "currency",
+          "derived": true,
+          "rollup": {
+            "entity": "Payment",
+            "via": "customer",
+            "aggregate": "sum",
+            "field": "amount",
+            "where": {
+              "field": "status",
+              "equals": "Bezahlt"
+            }
+          }
+        },
+        {
+          "name": "openAmount",
+          "label": "Offene Forderungen",
+          "type": "currency",
+          "derived": true,
+          "rollup": {
+            "entity": "Payment",
+            "via": "customer",
+            "aggregate": "sum",
+            "field": "amount",
+            "where": {
+              "field": "status",
+              "in": [
+                "Offen",
+                "Überfällig"
+              ]
+            }
+          }
+        },
+        {
+          "name": "notes",
+          "label": "Interne Notizen",
+          "type": "longText"
+        }
+      ]
+    },
+    {
+      "name": "Auftrag",
+      "label": "Auftrag",
+      "requestTerm": [
+        "Auftrag",
+        "合同",
+        "Direktabschluss"
+      ],
+      "primaryField": "code",
+      "fields": [
+        {
+          "name": "code",
+          "label": "Auftragsnummer",
+          "type": "text",
+          "required": true,
+          "sourceType": "autonumber",
+          "autonumberFormat": {
+            "prefix": "AU-",
+            "date": "YYYY",
+            "separator": "-",
+            "padding": 4
+          }
+        },
+        {
+          "name": "customer",
+          "label": "Kunde",
+          "type": "relation",
+          "relationEntity": "Customer",
+          "required": true
+        },
+        {
+          "name": "package",
+          "label": "Paket",
+          "type": "relation",
+          "relationEntity": "Package",
+          "required": true
+        },
+        {
+          "name": "amount",
+          "label": "Auftragswert",
+          "type": "currency",
+          "required": true,
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "signedOn",
+          "label": "Unterschrieben am",
+          "type": "date"
+        },
+        {
+          "name": "vollmachtReceived",
+          "label": "Vollmacht liegt vor",
+          "type": "boolean"
+        },
+        {
+          "name": "closer",
+          "label": "Closer",
+          "type": "relation",
+          "relationEntity": "Employee"
+        },
+        {
+          "name": "status",
+          "label": "Status",
+          "type": "status",
+          "options": [
+            {
+              "value": "Entwurf",
+              "category": "pending"
+            },
+            {
+              "value": "Unterschrieben",
+              "category": "info"
+            },
+            {
+              "value": "In Erfüllung",
+              "category": "warning"
+            },
+            {
+              "value": "Abgeschlossen",
+              "category": "positive"
+            },
+            {
+              "value": "Storniert",
+              "category": "negative"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "Entwurf",
+              "to": "Unterschrieben",
+              "label": "Unterschrift erfassen",
+              "requireFields": [
+                "signedOn"
+              ]
+            },
+            {
+              "from": "Unterschrieben",
+              "to": "In Erfüllung",
+              "label": "Fulfillment starten"
+            },
+            {
+              "from": "In Erfüllung",
+              "to": "Abgeschlossen",
+              "label": "Abschließen",
+              "sideEffects": {
+                "completedAt": "{{ $now }}"
+              }
+            },
+            {
+              "from": "Entwurf",
+              "to": "Storniert",
+              "label": "Stornieren",
+              "requireFields": [
+                "cancelReason"
+              ]
+            },
+            {
+              "from": "Unterschrieben",
+              "to": "Storniert",
+              "label": "Stornieren",
+              "requireFields": [
+                "cancelReason"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "completedAt",
+          "label": "Abgeschlossen am",
+          "type": "datetime"
+        },
+        {
+          "name": "cancelReason",
+          "label": "Stornogrund",
+          "type": "text"
+        },
+        {
+          "name": "paidTotal",
+          "label": "Bezahlt",
+          "type": "currency",
+          "derived": true,
+          "rollup": {
+            "entity": "Payment",
+            "via": "auftrag",
+            "aggregate": "sum",
+            "field": "amount",
+            "where": {
+              "field": "status",
+              "equals": "Bezahlt"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Document",
+      "label": "Dokument",
+      "requestTerm": [
+        "Document",
+        "文档",
+        "版本",
+        "OCR",
+        "AI 摘要",
+        "缺失检测"
+      ],
+      "primaryField": "title",
+      "fields": [
+        {
+          "name": "title",
+          "label": "Titel",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "customer",
+          "label": "Kunde",
+          "type": "relation",
+          "relationEntity": "Customer",
+          "required": false
+        },
+        {
+          "name": "docType",
+          "label": "Dokumenttyp",
+          "type": "select",
+          "required": true,
+          "options": [
+            "Vollmacht",
+            "Führerscheinakte",
+            "Gutachten",
+            "Abstinenznachweis",
+            "Rechnung",
+            "Einwilligung",
+            "Sonstiges"
+          ]
+        },
+        {
+          "name": "docVersion",
+          "label": "Version",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": 1,
+            "max": 99
+          }
+        },
+        {
+          "name": "sensitivity",
+          "label": "Sensitivität",
+          "type": "select",
+          "required": true,
+          "options": [
+            {
+              "value": "OEFFENTLICH",
+              "category": "neutral"
+            },
+            {
+              "value": "INTERN",
+              "category": "info"
+            },
+            {
+              "value": "VERTRAULICH",
+              "category": "warning"
+            },
+            {
+              "value": "ART9_SENSITIV",
+              "category": "negative"
+            },
+            {
+              "value": "KRITISCH",
+              "category": "negative"
+            }
+          ]
+        },
+        {
+          "name": "file",
+          "label": "Datei",
+          "type": "file"
+        },
+        {
+          "name": "uploadedBy",
+          "label": "Hochgeladen von",
+          "type": "relation",
+          "relationEntity": "Employee"
+        },
+        {
+          "name": "uploadedOn",
+          "label": "Hochgeladen am",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "portalVisible",
+          "label": "Im Kundenportal sichtbar",
+          "type": "boolean"
+        },
+        {
+          "name": "aiSummary",
+          "label": "KI-Zusammenfassung",
+          "type": "longText"
+        },
+        {
+          "name": "missingPages",
+          "label": "Fehlende Seiten erkannt",
+          "type": "boolean"
+        },
+        {
+          "name": "status",
+          "label": "Status",
+          "type": "status",
+          "options": [
+            {
+              "value": "Hochgeladen",
+              "category": "pending"
+            },
+            {
+              "value": "Geprüft",
+              "category": "positive"
+            },
+            {
+              "value": "Archiviert",
+              "category": "neutral"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "Hochgeladen",
+              "to": "Geprüft",
+              "label": "Prüfen",
+              "sideEffects": {
+                "reviewedAt": "{{ $now }}"
+              }
+            },
+            {
+              "from": "Geprüft",
+              "to": "Archiviert",
+              "label": "Archivieren"
+            }
+          ]
+        },
+        {
+          "name": "reviewedAt",
+          "label": "Geprüft am",
+          "type": "datetime"
+        }
+      ]
+    },
+    {
+      "name": "FollowUpTask",
+      "label": "Aufgabe",
+      "requestTerm": [
+        "FollowUpTask",
+        "跟进任务",
+        "任务管理"
+      ],
+      "primaryField": "title",
+      "fields": [
+        {
+          "name": "title",
+          "label": "Aufgabe",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "customer",
+          "label": "Kunde",
+          "type": "relation",
+          "relationEntity": "Customer"
+        },
+        {
+          "name": "assignee",
+          "label": "Zuständig",
+          "type": "relation",
+          "relationEntity": "Employee",
+          "required": true
+        },
+        {
+          "name": "kind",
+          "label": "Art",
+          "type": "select",
+          "options": [
+            "Anruf",
+            "Dokument anfordern",
+            "Termin",
+            "Zahlung prüfen",
+            "Nachsorge",
+            "Sonstiges"
+          ]
+        },
+        {
+          "name": "dueOn",
+          "label": "Fällig am",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "priority",
+          "label": "Priorität",
+          "type": "select",
+          "options": [
+            {
+              "value": "Hoch",
+              "category": "negative"
+            },
+            {
+              "value": "Mittel",
+              "category": "warning"
+            },
+            {
+              "value": "Niedrig",
+              "category": "neutral"
+            }
+          ]
+        },
+        {
+          "name": "status",
+          "label": "Status",
+          "type": "status",
+          "options": [
+            {
+              "value": "Offen",
+              "category": "pending"
+            },
+            {
+              "value": "In Arbeit",
+              "category": "info"
+            },
+            {
+              "value": "Erledigt",
+              "category": "positive"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "Offen",
+              "to": "In Arbeit",
+              "label": "Starten"
+            },
+            {
+              "from": "In Arbeit",
+              "to": "Erledigt",
+              "label": "Erledigen",
+              "sideEffects": {
+                "doneAt": "{{ $now }}"
+              },
+              "requireFields": [
+                "notes"
+              ]
+            },
+            {
+              "from": "Offen",
+              "to": "Erledigt",
+              "label": "Erledigen",
+              "sideEffects": {
+                "doneAt": "{{ $now }}"
+              },
+              "requireFields": [
+                "notes"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "doneAt",
+          "label": "Erledigt am",
+          "type": "datetime"
+        },
+        {
+          "name": "notes",
+          "label": "Notizen",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "name": "WeeklyCareStep",
+      "label": "Betreuungsschritt",
+      "requestTerm": [
+        "WeeklyCareStep",
+        "每周护理步骤",
+        "Therapie",
+        "Beratung"
+      ],
+      "primaryField": "topic",
+      "fields": [
+        {
+          "name": "topic",
+          "label": "Thema",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "customer",
+          "label": "Kunde",
+          "type": "relation",
+          "relationEntity": "Customer",
+          "required": true
+        },
+        {
+          "name": "weekNumber",
+          "label": "Programmwoche",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": 1,
+            "max": 104
+          }
+        },
+        {
+          "name": "therapist",
+          "label": "Therapeut",
+          "type": "relation",
+          "relationEntity": "Employee"
+        },
+        {
+          "name": "scheduledOn",
+          "label": "Termin",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "format",
+          "label": "Format",
+          "type": "select",
+          "options": [
+            "Einzelgespräch",
+            "Gruppe",
+            "Online",
+            "Selbstlernmodul"
+          ]
+        },
+        {
+          "name": "status",
+          "label": "Status",
+          "type": "status",
+          "options": [
+            {
+              "value": "Geplant",
+              "category": "pending"
+            },
+            {
+              "value": "Durchgeführt",
+              "category": "positive"
+            },
+            {
+              "value": "Versäumt",
+              "category": "negative"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "Geplant",
+              "to": "Durchgeführt",
+              "label": "Als durchgeführt markieren",
+              "sideEffects": {
+                "doneAt": "{{ $now }}"
+              }
+            },
+            {
+              "from": "Geplant",
+              "to": "Versäumt",
+              "label": "Als versäumt markieren",
+              "requireFields": [
+                "notes"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "doneAt",
+          "label": "Durchgeführt am",
+          "type": "datetime"
+        },
+        {
+          "name": "notes",
+          "label": "Notizen",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "name": "AbstinencePhase",
+      "label": "Abstinenzphase",
+      "requestTerm": [
+        "AbstinencePhase",
+        "禁欲阶段",
+        "Abstinenz"
+      ],
+      "primaryField": "code",
+      "fields": [
+        {
+          "name": "code",
+          "label": "Nachweis-Nr.",
+          "type": "text",
+          "required": true,
+          "sourceType": "autonumber",
+          "autonumberFormat": {
+            "prefix": "AB-",
+            "date": "YYYY",
+            "separator": "-",
+            "padding": 4
+          }
+        },
+        {
+          "name": "customer",
+          "label": "Kunde",
+          "type": "relation",
+          "relationEntity": "Customer",
+          "required": true
+        },
+        {
+          "name": "method",
+          "label": "Nachweisart",
+          "type": "select",
+          "required": true,
+          "options": [
+            "Urinscreening",
+            "Haaranalyse",
+            "EtG"
+          ]
+        },
+        {
+          "name": "startDate",
+          "label": "Beginn",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "endDate",
+          "label": "Geplantes Ende",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "controlsPlanned",
+          "label": "Kontrollen geplant",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": 1,
+            "max": 24
+          }
+        },
+        {
+          "name": "controlsDone",
+          "label": "Kontrollen durchgeführt",
+          "type": "number",
+          "validation": {
+            "min": 0,
+            "max": 24
+          }
+        },
+        {
+          "name": "status",
+          "label": "Status",
+          "type": "status",
+          "options": [
+            {
+              "value": "Läuft",
+              "category": "info"
+            },
+            {
+              "value": "Bestanden",
+              "category": "positive"
+            },
+            {
+              "value": "Abgebrochen",
+              "category": "negative"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "Läuft",
+              "to": "Bestanden",
+              "label": "Bestanden"
+            },
+            {
+              "from": "Läuft",
+              "to": "Abgebrochen",
+              "label": "Abbrechen",
+              "requireFields": [
+                "notes"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "notes",
+          "label": "Notizen",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "name": "Payment",
+      "label": "Zahlung",
+      "requestTerm": [
+        "Payment",
+        "支付",
+        "Finanzen"
+      ],
+      "primaryField": "code",
+      "fields": [
+        {
+          "name": "code",
+          "label": "Zahlungs-Nr.",
+          "type": "text",
+          "required": true,
+          "sourceType": "autonumber",
+          "autonumberFormat": {
+            "prefix": "ZA-",
+            "date": "YYYYMM",
+            "separator": "-",
+            "padding": 4
+          }
+        },
+        {
+          "name": "customer",
+          "label": "Kunde",
+          "type": "relation",
+          "relationEntity": "Customer",
+          "required": true
+        },
+        {
+          "name": "auftrag",
+          "label": "Auftrag",
+          "type": "relation",
+          "relationEntity": "Auftrag"
+        },
+        {
+          "name": "amount",
+          "label": "Betrag",
+          "type": "currency",
+          "required": true,
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "dueOn",
+          "label": "Fällig am",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "paidOn",
+          "label": "Bezahlt am",
+          "type": "date"
+        },
+        {
+          "name": "method",
+          "label": "Zahlungsart",
+          "type": "select",
+          "options": [
+            "Überweisung",
+            "SEPA-Lastschrift",
+            "Kreditkarte",
+            "Ratenzahlung"
+          ]
+        },
+        {
+          "name": "status",
+          "label": "Status",
+          "type": "select",
+          "required": true,
+          "options": [
+            {
+              "value": "Offen",
+              "category": "pending"
+            },
+            {
+              "value": "Bezahlt",
+              "category": "positive"
+            },
+            {
+              "value": "Überfällig",
+              "category": "negative"
+            },
+            {
+              "value": "Storniert",
+              "category": "neutral"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Consent",
+      "label": "Einwilligung",
+      "requestTerm": [
+        "Consent",
+        "同意",
+        "版本化",
+        "Art. 9"
+      ],
+      "primaryField": "code",
+      "fields": [
+        {
+          "name": "code",
+          "label": "Einwilligungs-Nr.",
+          "type": "text",
+          "required": true,
+          "sourceType": "autonumber",
+          "autonumberFormat": {
+            "prefix": "EW-",
+            "date": "YYYY",
+            "separator": "-",
+            "padding": 4
+          }
+        },
+        {
+          "name": "customer",
+          "label": "Kunde",
+          "type": "relation",
+          "relationEntity": "Customer",
+          "required": true
+        },
+        {
+          "name": "kind",
+          "label": "Art",
+          "type": "select",
+          "required": true,
+          "options": [
+            "Datenschutz",
+            "Art. 9 Gesundheitsdaten",
+            "Marketing",
+            "Kundenportal"
+          ]
+        },
+        {
+          "name": "consentVersion",
+          "label": "Textversion",
+          "type": "text",
+          "required": true,
+          "validation": {
+            "pattern": "^v\\d+\\.\\d+$"
+          }
+        },
+        {
+          "name": "givenOn",
+          "label": "Erteilt am",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "status",
+          "label": "Status",
+          "type": "status",
+          "options": [
+            {
+              "value": "Aktiv",
+              "category": "positive"
+            },
+            {
+              "value": "Widerrufen",
+              "category": "negative"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "Aktiv",
+              "to": "Widerrufen",
+              "label": "Widerrufen",
+              "requireFields": [
+                "revokeReason"
+              ],
+              "sideEffects": {
+                "revokedAt": "{{ $now }}"
+              }
+            }
+          ]
+        },
+        {
+          "name": "revokedAt",
+          "label": "Widerrufen am",
+          "type": "datetime"
+        },
+        {
+          "name": "revokeReason",
+          "label": "Widerrufsgrund",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "name": "TimelineEvent",
+      "label": "Timeline-Ereignis",
+      "requestTerm": [
+        "TimelineEvent",
+        "时间线事件",
+        "ActivityLog",
+        "活动日志"
+      ],
+      "primaryField": "summary",
+      "fields": [
+        {
+          "name": "summary",
+          "label": "Ereignis",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "customer",
+          "label": "Kunde",
+          "type": "relation",
+          "relationEntity": "Customer",
+          "required": true
+        },
+        {
+          "name": "kind",
+          "label": "Art",
+          "type": "select",
+          "required": true,
+          "options": [
+            "Phasenwechsel",
+            "Dokument",
+            "Zahlung",
+            "Termin",
+            "Kommentar",
+            "System"
+          ]
+        },
+        {
+          "name": "actor",
+          "label": "Ausgelöst von",
+          "type": "relation",
+          "relationEntity": "Employee"
+        },
+        {
+          "name": "occurredAt",
+          "label": "Zeitpunkt",
+          "type": "datetime",
+          "required": true
+        },
+        {
+          "name": "details",
+          "label": "Details",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "name": "InternalComment",
+      "label": "Interner Kommentar",
+      "requestTerm": [
+        "InternalComment",
+        "内部评论"
+      ],
+      "primaryField": "summary",
+      "fields": [
+        {
+          "name": "summary",
+          "label": "Betreff",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "customer",
+          "label": "Kunde",
+          "type": "relation",
+          "relationEntity": "Customer",
+          "required": true
+        },
+        {
+          "name": "author",
+          "label": "Autor",
+          "type": "relation",
+          "relationEntity": "Employee",
+          "required": true
+        },
+        {
+          "name": "body",
+          "label": "Kommentar",
+          "type": "longText",
+          "required": true
+        },
+        {
+          "name": "visibility",
+          "label": "Sichtbarkeit",
+          "type": "select",
+          "required": true,
+          "options": [
+            {
+              "value": "Intern",
+              "category": "warning"
+            },
+            {
+              "value": "Kundenportal",
+              "category": "positive"
+            }
+          ]
+        },
+        {
+          "name": "createdOn",
+          "label": "Erstellt am",
+          "type": "datetime",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "AuditEvent",
+      "label": "Audit-Ereignis",
+      "requestTerm": [
+        "AuditEvent",
+        "审计事件",
+        "审计日志",
+        "不可变"
+      ],
+      "primaryField": "summary",
+      "fields": [
+        {
+          "name": "summary",
+          "label": "Ereignis",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "actor",
+          "label": "Akteur",
+          "type": "relation",
+          "relationEntity": "Employee"
+        },
+        {
+          "name": "action",
+          "label": "Aktion",
+          "type": "select",
+          "required": true,
+          "options": [
+            "Lesen",
+            "Erstellen",
+            "Ändern",
+            "Löschen",
+            "Export",
+            "Login",
+            "Rechteänderung"
+          ]
+        },
+        {
+          "name": "resource",
+          "label": "Ressource",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "sensitivity",
+          "label": "Sensitivität",
+          "type": "select",
+          "options": [
+            {
+              "value": "OEFFENTLICH",
+              "category": "neutral"
+            },
+            {
+              "value": "INTERN",
+              "category": "info"
+            },
+            {
+              "value": "VERTRAULICH",
+              "category": "warning"
+            },
+            {
+              "value": "ART9_SENSITIV",
+              "category": "negative"
+            },
+            {
+              "value": "KRITISCH",
+              "category": "negative"
+            }
+          ]
+        },
+        {
+          "name": "occurredAt",
+          "label": "Zeitpunkt",
+          "type": "datetime",
+          "required": true
+        },
+        {
+          "name": "tenant",
+          "label": "Mandant",
+          "type": "select",
+          "options": [
+            "MPU Nord GmbH",
+            "MPU Süd GmbH",
+            "Partnernetz"
+          ]
+        },
+        {
+          "name": "details",
+          "label": "Details",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "name": "WorkflowDefinition",
+      "label": "Workflow",
+      "requestTerm": [
+        "WorkflowDefinition",
+        "工作流定义",
+        "工作流引擎"
+      ],
+      "primaryField": "name",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Workflow",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "triggerStage",
+          "label": "Auslösende Phase",
+          "type": "select",
+          "required": true,
+          "options": [
+            "Lead",
+            "Auftrag",
+            "Vollmacht",
+            "Aktenanforderung",
+            "Aktenanalyse",
+            "Maßnahme",
+            "Therapie/Beratung",
+            "Abstinenz",
+            "MPU Prüfung",
+            "Nachsorge"
+          ]
+        },
+        {
+          "name": "steps",
+          "label": "Schritte",
+          "type": "longText",
+          "required": true
+        },
+        {
+          "name": "owner",
+          "label": "Verantwortlich",
+          "type": "relation",
+          "relationEntity": "Employee"
+        },
+        {
+          "name": "active",
+          "label": "Aktiv",
+          "type": "boolean"
+        },
+        {
+          "name": "wfVersion",
+          "label": "Version",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "name": "AutomationRule",
+      "label": "Automatisierungsregel",
+      "requestTerm": [
+        "AutomationRule",
+        "自动化规则",
+        "自动化引擎",
+        "风险升级"
+      ],
+      "primaryField": "name",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Regel",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "condition",
+          "label": "Bedingung",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "action",
+          "label": "Aktion",
+          "type": "select",
+          "required": true,
+          "options": [
+            "Aufgabe anlegen",
+            "Benachrichtigung",
+            "Risiko eskalieren",
+            "Phase wechseln",
+            "Dokument anfordern"
+          ]
+        },
+        {
+          "name": "escalationLevel",
+          "label": "Eskalationsstufe",
+          "type": "select",
+          "options": [
+            {
+              "value": "Info",
+              "category": "neutral"
+            },
+            {
+              "value": "Warnung",
+              "category": "warning"
+            },
+            {
+              "value": "Kritisch",
+              "category": "negative"
+            }
+          ]
+        },
+        {
+          "name": "active",
+          "label": "Aktiv",
+          "type": "boolean"
+        },
+        {
+          "name": "lastRunAt",
+          "label": "Zuletzt ausgeführt",
+          "type": "datetime"
+        },
+        {
+          "name": "runCount",
+          "label": "Ausführungen",
+          "type": "number",
+          "validation": {
+            "min": 0
+          }
+        }
+      ]
+    },
+    {
+      "name": "ModuleInstance",
+      "label": "Modulinstanz",
+      "requestTerm": [
+        "ModuleInstance",
+        "模块实例",
+        "系统健康检查",
+        "运行时监控"
+      ],
+      "primaryField": "name",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Modul",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "moduleKey",
+          "label": "Schlüssel",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "moduleVersion",
+          "label": "Version",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "environment",
+          "label": "Umgebung",
+          "type": "select",
+          "options": [
+            "Produktion",
+            "Staging",
+            "Entwicklung"
+          ]
+        },
+        {
+          "name": "health",
+          "label": "Gesundheit",
+          "type": "select",
+          "required": true,
+          "options": [
+            {
+              "value": "Gesund",
+              "category": "positive"
+            },
+            {
+              "value": "Degradiert",
+              "category": "warning"
+            },
+            {
+              "value": "Ausgefallen",
+              "category": "negative"
+            }
+          ]
+        },
+        {
+          "name": "lastHealthCheckAt",
+          "label": "Letzter Health-Check",
+          "type": "datetime"
+        },
+        {
+          "name": "lastBackupAt",
+          "label": "Letztes Backup",
+          "type": "datetime"
+        },
+        {
+          "name": "status",
+          "label": "Status",
+          "type": "select",
+          "required": true,
+          "options": [
+            {
+              "value": "Aktiv",
+              "category": "positive"
+            },
+            {
+              "value": "Wartung",
+              "category": "warning"
+            },
+            {
+              "value": "Inaktiv",
+              "category": "neutral"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "roles": {
+    "defaultRole": "standard_user",
+    "roles": {
+      "ultra_admin": {
+        "label": "Ultra-Admin",
+        "access": "*"
+      },
+      "super_admin": {
+        "label": "Super-Admin",
+        "entities": {
+          "Location": [
+            "*"
+          ],
+          "Employee": [
+            "*"
+          ],
+          "Package": [
+            "*"
+          ],
+          "Lead": [
+            "*"
+          ],
+          "Customer": [
+            "*"
+          ],
+          "Auftrag": [
+            "*"
+          ],
+          "Document": [
+            "*"
+          ],
+          "FollowUpTask": [
+            "*"
+          ],
+          "WeeklyCareStep": [
+            "*"
+          ],
+          "AbstinencePhase": [
+            "*"
+          ],
+          "Payment": [
+            "*"
+          ],
+          "Consent": [
+            "*"
+          ],
+          "TimelineEvent": [
+            "read",
+            "create"
+          ],
+          "InternalComment": [
+            "*"
+          ],
+          "AuditEvent": [
+            "read",
+            "create"
+          ],
+          "WorkflowDefinition": [
+            "*"
+          ],
+          "AutomationRule": [
+            "*"
+          ],
+          "ModuleInstance": [
+            "*"
+          ]
+        }
+      },
+      "domain_admin": {
+        "label": "Domänen-Admin",
+        "entities": {
+          "Location": [
+            "read"
+          ],
+          "Employee": [
+            "read"
+          ],
+          "Package": [
+            "read"
+          ],
+          "Lead": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "transitions": true,
+            "actions": true
+          },
+          "Customer": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "transitions": true,
+            "actions": true
+          },
+          "Auftrag": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "transitions": true
+          },
+          "Document": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "transitions": true,
+            "actions": true
+          },
+          "FollowUpTask": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "transitions": true
+          },
+          "WeeklyCareStep": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "transitions": true
+          },
+          "AbstinencePhase": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "transitions": true
+          },
+          "Payment": [
+            "read",
+            "create",
+            "update"
+          ],
+          "Consent": {
+            "read": true,
+            "create": true,
+            "transitions": true
+          },
+          "TimelineEvent": [
+            "read",
+            "create"
+          ],
+          "InternalComment": [
+            "read",
+            "create",
+            "update"
+          ],
+          "AuditEvent": [
+            "read"
+          ],
+          "WorkflowDefinition": [
+            "read",
+            "update"
+          ],
+          "AutomationRule": [
+            "read",
+            "update"
+          ],
+          "ModuleInstance": [
+            "read"
+          ]
+        }
+      },
+      "teamleiter": {
+        "label": "Teamleiter",
+        "entities": {
+          "Location": [
+            "read"
+          ],
+          "Employee": [
+            "read"
+          ],
+          "Package": [
+            "read"
+          ],
+          "Lead": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "transitions": true,
+            "actions": true
+          },
+          "Customer": {
+            "read": true,
+            "update": true,
+            "transitions": true,
+            "actions": true
+          },
+          "Auftrag": {
+            "read": true,
+            "create": true,
+            "transitions": true
+          },
+          "Document": {
+            "read": true,
+            "create": true,
+            "transitions": true
+          },
+          "FollowUpTask": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "transitions": true
+          },
+          "WeeklyCareStep": {
+            "read": true,
+            "create": true,
+            "transitions": true
+          },
+          "AbstinencePhase": [
+            "read"
+          ],
+          "Payment": [
+            "read"
+          ],
+          "Consent": [
+            "read"
+          ],
+          "TimelineEvent": [
+            "read",
+            "create"
+          ],
+          "InternalComment": [
+            "read",
+            "create"
+          ],
+          "AuditEvent": [
+            "read"
+          ]
+        }
+      },
+      "standard_user": {
+        "label": "Standard-Nutzer",
+        "subject": {
+          "entity": "Employee",
+          "bindRelations": false
+        },
+        "entities": {
+          "Location": [
+            "read"
+          ],
+          "Employee": [
+            "read"
+          ],
+          "Package": [
+            "read"
+          ],
+          "Lead": {
+            "read": "record.assignee == user.subjectId",
+            "create": true,
+            "update": true,
+            "transitions": true,
+            "actions": true
+          },
+          "Customer": {
+            "read": "record.caseManager == user.subjectId",
+            "update": true,
+            "transitions": true
+          },
+          "Auftrag": {
+            "read": "record.closer == user.subjectId",
+            "create": true
+          },
+          "Document": {
+            "read": "record.uploadedBy == user.subjectId",
+            "create": true
+          },
+          "FollowUpTask": {
+            "read": "record.assignee == user.subjectId",
+            "create": true,
+            "update": true,
+            "transitions": true
+          },
+          "WeeklyCareStep": {
+            "read": "record.therapist == user.subjectId",
+            "create": true,
+            "transitions": true
+          },
+          "TimelineEvent": [
+            "read",
+            "create"
+          ],
+          "InternalComment": {
+            "read": "record.author == user.subjectId",
+            "create": true
+          }
+        }
+      },
+      "kundenportal": {
+        "label": "Kundenportal",
+        "subject": {
+          "entity": "Customer",
+          "bindRelations": false
+        },
+        "entities": {
+          "Package": [
+            "read"
+          ],
+          "Auftrag": {
+            "read": "record.customer == user.subjectId"
+          },
+          "Document": {
+            "read": "record.customer == user.subjectId",
+            "create": true
+          },
+          "WeeklyCareStep": {
+            "read": "record.customer == user.subjectId"
+          },
+          "AbstinencePhase": {
+            "read": "record.customer == user.subjectId"
+          },
+          "Payment": {
+            "read": "record.customer == user.subjectId"
+          },
+          "Consent": {
+            "read": "record.customer == user.subjectId",
+            "transitions": true
+          }
+        }
+      },
+      "ki_system": {
+        "label": "KI-System",
+        "entities": {
+          "Customer": [
+            "read"
+          ],
+          "Lead": [
+            "read"
+          ],
+          "Document": [
+            "read",
+            "update"
+          ],
+          "FollowUpTask": [
+            "read",
+            "create"
+          ],
+          "TimelineEvent": [
+            "read",
+            "create"
+          ],
+          "AutomationRule": [
+            "read",
+            "update"
+          ],
+          "ModuleInstance": [
+            "read",
+            "update"
+          ]
+        }
+      }
+    }
+  },
+  "integrations": [
+    {
+      "id": "email",
+      "kind": "smtp",
+      "label": "E-Mail-Benachrichtigungen",
+      "config": {
+        "hostEnv": "SMTP_HOST",
+        "portEnv": "SMTP_PORT",
+        "userEnv": "SMTP_USER",
+        "passwordEnv": "SMTP_PASSWORD",
+        "fromEnv": "SMTP_FROM",
+        "recipientFromPayload": true
+      }
+    },
+    {
+      "id": "ai",
+      "kind": "webhook",
+      "label": "KI-Operationsassistent (OCR, Zusammenfassung, Engpassanalyse)",
+      "config": {
+        "urlEnv": "AI_ASSISTANT_WEBHOOK_URL",
+        "secretEnv": "AI_ASSISTANT_WEBHOOK_SECRET"
+      }
+    }
+  ],
+  "actions": [
+    {
+      "id": "convert-lead",
+      "label": "In Kunden umwandeln",
+      "entity": "Lead",
+      "type": "run_workflow",
+      "workflowId": "wf-convert-lead"
+    },
+    {
+      "id": "escalate-risk",
+      "label": "Risiko eskalieren",
+      "entity": "Customer",
+      "type": "run_workflow",
+      "workflowId": "wf-escalate-risk"
+    },
+    {
+      "id": "request-ai-summary",
+      "label": "KI-Zusammenfassung anfordern",
+      "entity": "Document",
+      "type": "run_workflow",
+      "workflowId": "wf-ai-summary"
+    },
+    {
+      "id": "run-health-check",
+      "label": "Health-Check ausführen",
+      "entity": "ModuleInstance",
+      "type": "run_workflow",
+      "workflowId": "wf-health-check"
+    }
+  ],
+  "workflows": [
+    {
+      "id": "wf-convert-lead",
+      "label": "Lead in Kunden umwandeln (Lead Intake)",
+      "enabled": true,
+      "trigger": {
+        "type": "record_command",
+        "entity": "Lead",
+        "actionId": "convert-lead",
+        "label": "In Kunden umwandeln"
+      },
+      "steps": [
+        {
+          "id": "customer",
+          "type": "create_record",
+          "entity": "Customer",
+          "values": {
+            "name": "$record.name",
+            "email": "$record.email",
+            "phone": "$record.phone",
+            "branch": "$record.branch",
+            "caseManager": "$record.assignee",
+            "intakePath": "$record.intakePath",
+            "tenant": "MPU Nord GmbH",
+            "sensitivity": "VERTRAULICH",
+            "stage": "Lead"
+          }
+        },
+        {
+          "id": "state",
+          "type": "set_state",
+          "entity": "Lead",
+          "to": "Konvertiert"
+        }
+      ]
+    },
+    {
+      "id": "wf-escalate-risk",
+      "label": "Risiko eskalieren und Teamleitung benachrichtigen",
+      "enabled": true,
+      "trigger": {
+        "type": "record_command",
+        "entity": "Customer",
+        "actionId": "escalate-risk",
+        "label": "Risiko eskalieren"
+      },
+      "steps": [
+        {
+          "id": "risk",
+          "type": "update_record",
+          "entity": "Customer",
+          "values": {
+            "riskLevel": "Hoch"
+          }
+        },
+        {
+          "id": "task",
+          "type": "create_record",
+          "entity": "FollowUpTask",
+          "values": {
+            "title": "Risikoeskalation prüfen",
+            "customer": "$record.id",
+            "assignee": "$record.caseManager",
+            "kind": "Sonstiges",
+            "dueOn": "$now",
+            "priority": "Hoch",
+            "status": "Offen"
+          }
+        },
+        {
+          "id": "mail",
+          "type": "notify",
+          "integration": "email",
+          "title": "Risikoeskalation: {{name}}",
+          "body": "Der Kunde {{name}} ({{stage}}) wurde auf Risikostufe Hoch eskaliert."
+        }
+      ]
+    },
+    {
+      "id": "wf-ai-summary",
+      "label": "KI-Zusammenfassung und Fehlseiten-Erkennung anfordern",
+      "enabled": true,
+      "trigger": {
+        "type": "record_command",
+        "entity": "Document",
+        "actionId": "request-ai-summary",
+        "label": "KI-Zusammenfassung anfordern"
+      },
+      "steps": [
+        {
+          "id": "hook",
+          "type": "notify",
+          "integration": "ai",
+          "title": "summarize {{title}}",
+          "body": "Dokument {{title}} (v{{docVersion}}, {{docType}}) zur OCR- und Zusammenfassung anfordern."
+        }
+      ]
+    },
+    {
+      "id": "wf-health-check",
+      "label": "Health-Check des Moduls",
+      "enabled": true,
+      "trigger": {
+        "type": "record_command",
+        "entity": "ModuleInstance",
+        "actionId": "run-health-check",
+        "label": "Health-Check ausführen"
+      },
+      "steps": [
+        {
+          "id": "stamp",
+          "type": "update_record",
+          "entity": "ModuleInstance",
+          "values": {
+            "lastHealthCheckAt": "$now"
+          }
+        }
+      ]
+    }
+  ],
+  "reports": [
+    {
+      "id": "monthly-ops",
+      "label": "Monatsbericht: Leads, Kunden, Zahlungen",
+      "roles": [
+        "ultra_admin",
+        "super_admin",
+        "domain_admin",
+        "teamleiter",
+        "standard_user"
+      ],
+      "currency": "EUR",
+      "sources": [
+        {
+          "key": "leads",
+          "entity": "Lead",
+          "aggregate": "count",
+          "dateField": "contactedAt"
+        },
+        {
+          "key": "converted",
+          "entity": "Lead",
+          "aggregate": "count",
+          "dateField": "convertedAt",
+          "where": [
+            {
+              "field": "status",
+              "operator": "==",
+              "value": "Konvertiert"
+            }
+          ]
+        },
+        {
+          "key": "paid",
+          "entity": "Payment",
+          "field": "amount",
+          "dateField": "paidOn",
+          "where": [
+            {
+              "field": "status",
+              "operator": "==",
+              "value": "Bezahlt"
+            }
+          ]
+        },
+        {
+          "key": "open",
+          "entity": "Payment",
+          "field": "amount",
+          "dateField": "dueOn",
+          "where": [
+            {
+              "field": "status",
+              "operator": "in",
+              "value": [
+                "Offen",
+                "Überfällig"
+              ]
+            }
+          ]
+        }
+      ],
+      "columns": [
+        {
+          "key": "leads",
+          "label": "Kontaktierte Leads"
+        },
+        {
+          "key": "converted",
+          "label": "Konvertiert"
+        },
+        {
+          "key": "paid",
+          "label": "Eingang (€)"
+        },
+        {
+          "key": "open",
+          "label": "Offen / überfällig (€)"
+        }
+      ]
+    }
+  ],
+  "documents": [
+    {
+      "id": "auftrag-sheet",
+      "entity": "Auftrag",
+      "label": "Auftragsbestätigung",
+      "kind": "receipt",
+      "roles": [
+        "ultra_admin",
+        "super_admin",
+        "domain_admin",
+        "teamleiter",
+        "kundenportal"
+      ],
+      "fields": [
+        {
+          "label": "Auftragsnummer",
+          "field": "code"
+        },
+        {
+          "label": "Kunde",
+          "field": "customer"
+        },
+        {
+          "label": "Paket",
+          "field": "package"
+        },
+        {
+          "label": "Auftragswert",
+          "field": "amount"
+        },
+        {
+          "label": "Unterschrieben am",
+          "field": "signedOn"
+        },
+        {
+          "label": "Status",
+          "field": "status"
+        },
+        {
+          "label": "Bezahlt",
+          "field": "paidTotal"
+        }
+      ]
+    },
+    {
+      "id": "payment-receipt",
+      "entity": "Payment",
+      "label": "Zahlungsbeleg",
+      "kind": "receipt",
+      "roles": [
+        "ultra_admin",
+        "super_admin",
+        "domain_admin",
+        "kundenportal"
+      ],
+      "fields": [
+        {
+          "label": "Zahlungs-Nr.",
+          "field": "code"
+        },
+        {
+          "label": "Kunde",
+          "field": "customer"
+        },
+        {
+          "label": "Auftrag",
+          "field": "auftrag"
+        },
+        {
+          "label": "Betrag",
+          "field": "amount"
+        },
+        {
+          "label": "Bezahlt am",
+          "field": "paidOn"
+        },
+        {
+          "label": "Zahlungsart",
+          "field": "method"
+        },
+        {
+          "label": "Status",
+          "field": "status"
+        }
+      ]
+    }
+  ],
+  "queries": [
+    {
+      "id": "open-tasks",
+      "label": "Offene Aufgaben",
+      "source": "FollowUpTask",
+      "where": "record.status == \"Offen\" || record.status == \"In Arbeit\""
+    },
+    {
+      "id": "overdue-payments",
+      "label": "Überfällige Zahlungen",
+      "source": "Payment",
+      "where": "record.status == \"Überfällig\""
+    },
+    {
+      "id": "abstinence-running",
+      "label": "Laufende Abstinenzphasen",
+      "source": "AbstinencePhase",
+      "where": "record.status == \"Läuft\""
+    },
+    {
+      "id": "new-leads",
+      "label": "Neue Leads",
+      "source": "Lead",
+      "where": "record.status == \"Neu\""
+    },
+    {
+      "id": "critical-customers",
+      "label": "Kunden mit hohem Risiko",
+      "source": "Customer",
+      "where": "record.riskLevel == \"Hoch\""
+    },
+    {
+      "id": "modules-unhealthy",
+      "label": "Module mit Störung",
+      "source": "ModuleInstance",
+      "where": "record.health != \"Gesund\""
+    }
+  ],
+  "rules": {
+    "validation": {
+      "employee-email-unique": {
+        "type": "validation",
+        "entity": "Employee",
+        "effect": {
+          "unique": [
+            "email"
+          ],
+          "message": "Diese E-Mail ist bereits vergeben"
+        }
+      },
+      "customer-email-unique": {
+        "type": "validation",
+        "entity": "Customer",
+        "effect": {
+          "unique": [
+            "email"
+          ],
+          "message": "Ein Kunde mit dieser E-Mail existiert bereits"
+        }
+      },
+      "abstinence-dates": {
+        "type": "validation",
+        "entity": "AbstinencePhase",
+        "effect": {
+          "refuse": "record.endDate <= record.startDate",
+          "message": "Das Ende muss nach dem Beginn liegen"
+        }
+      }
+    }
+  },
+  "views": [
+    {
+      "id": "dashboard",
+      "title": "Dashboard",
+      "type": "Dashboard",
+      "entities": [
+        "Customer",
+        "Lead",
+        "FollowUpTask",
+        "Payment"
+      ],
+      "metrics": [
+        {
+          "id": "m-leads",
+          "label": "Neue Leads",
+          "entity": "Lead",
+          "aggregate": "count",
+          "query": "new-leads"
+        },
+        {
+          "id": "m-tasks",
+          "label": "Offene Aufgaben",
+          "entity": "FollowUpTask",
+          "aggregate": "count",
+          "query": "open-tasks"
+        },
+        {
+          "id": "m-overdue",
+          "label": "Überfällige Zahlungen",
+          "entity": "Payment",
+          "aggregate": "count",
+          "query": "overdue-payments"
+        },
+        {
+          "id": "m-abstinence",
+          "label": "Laufende Abstinenzphasen",
+          "entity": "AbstinencePhase",
+          "aggregate": "count",
+          "query": "abstinence-running"
+        },
+        {
+          "id": "m-risk",
+          "label": "Kunden mit hohem Risiko",
+          "entity": "Customer",
+          "aggregate": "count",
+          "query": "critical-customers"
+        },
+        {
+          "id": "m-modules",
+          "label": "Module mit Störung",
+          "entity": "ModuleInstance",
+          "aggregate": "count",
+          "query": "modules-unhealthy"
+        }
+      ],
+      "charts": [
+        {
+          "id": "customers-by-stage",
+          "title": "Kunden je Prozessphase",
+          "entity": "Customer",
+          "xField": "stage",
+          "chartType": "bar",
+          "aggregate": "count"
+        },
+        {
+          "id": "payments-by-month",
+          "title": "Zahlungseingang je Monat",
+          "entity": "Payment",
+          "xField": "paidOn",
+          "chartType": "bar",
+          "aggregate": "sum",
+          "yField": "amount"
+        }
+      ]
+    },
+    {
+      "id": "pipeline",
+      "title": "MPU-Pipeline",
+      "type": "KanbanBoard",
+      "entity": "Customer",
+      "stateField": "stage",
+      "colorField": "riskLevel",
+      "actions": [
+        "create",
+        "update"
+      ],
+      "columns": [
+        "name",
+        "branch",
+        "caseManager",
+        "riskLevel",
+        "sensitivity",
+        "openTasks"
+      ]
+    },
+    {
+      "id": "customers",
+      "title": "Kunden",
+      "type": "EntityList",
+      "entity": "Customer",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "name",
+        "email",
+        "branch",
+        "tenant",
+        "caseManager",
+        "intakePath",
+        "stage",
+        "sensitivity",
+        "riskLevel",
+        "documentCount",
+        "openTasks",
+        "paidTotal",
+        "openAmount"
+      ],
+      "filterFields": [
+        "branch",
+        "tenant",
+        "stage",
+        "sensitivity",
+        "riskLevel",
+        "intakePath"
+      ],
+      "colorField": "stage"
+    },
+    {
+      "id": "leads",
+      "title": "Leads",
+      "type": "KanbanBoard",
+      "entity": "Lead",
+      "stateField": "status",
+      "colorField": "status",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "name",
+        "phone",
+        "intakePath",
+        "branch",
+        "assignee",
+        "reason"
+      ]
+    },
+    {
+      "id": "auftraege",
+      "title": "Aufträge",
+      "type": "EntityList",
+      "entity": "Auftrag",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "code",
+        "customer",
+        "package",
+        "amount",
+        "signedOn",
+        "vollmachtReceived",
+        "closer",
+        "status",
+        "paidTotal"
+      ],
+      "filterFields": [
+        "package",
+        "status",
+        "closer"
+      ],
+      "colorField": "status"
+    },
+    {
+      "id": "packages",
+      "title": "Package Studio",
+      "type": "GalleryView",
+      "entity": "Package",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "cover",
+        "name",
+        "price",
+        "durationWeeks",
+        "abstinenceMonths",
+        "includesTherapy",
+        "includesNachsorge",
+        "active",
+        "orderCount"
+      ],
+      "filterFields": [
+        "active"
+      ]
+    },
+    {
+      "id": "documents",
+      "title": "Dokumente",
+      "type": "AttachmentsView",
+      "entity": "Document",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "title",
+        "customer",
+        "docType",
+        "docVersion",
+        "sensitivity",
+        "uploadedBy",
+        "uploadedOn",
+        "portalVisible",
+        "missingPages",
+        "status"
+      ],
+      "filterFields": [
+        "customer",
+        "docType",
+        "sensitivity",
+        "status",
+        "portalVisible"
+      ],
+      "colorField": "sensitivity"
+    },
+    {
+      "id": "tasks",
+      "title": "Aufgaben",
+      "type": "KanbanBoard",
+      "entity": "FollowUpTask",
+      "stateField": "status",
+      "colorField": "priority",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "title",
+        "customer",
+        "assignee",
+        "kind",
+        "dueOn",
+        "priority"
+      ]
+    },
+    {
+      "id": "care-calendar",
+      "title": "Betreuungskalender",
+      "type": "CalendarView",
+      "entity": "WeeklyCareStep",
+      "actions": [
+        "create",
+        "update"
+      ],
+      "schedule": {
+        "dateField": "scheduledOn",
+        "categoryField": "format",
+        "maxItemsPerDay": 8
+      },
+      "filterFields": [
+        "therapist",
+        "status",
+        "format"
+      ],
+      "colorField": "status"
+    },
+    {
+      "id": "care-steps",
+      "title": "Betreuungsschritte",
+      "type": "EntityList",
+      "entity": "WeeklyCareStep",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "topic",
+        "customer",
+        "weekNumber",
+        "therapist",
+        "scheduledOn",
+        "format",
+        "status"
+      ],
+      "filterFields": [
+        "customer",
+        "therapist",
+        "status"
+      ],
+      "colorField": "status"
+    },
+    {
+      "id": "abstinence",
+      "title": "Abstinenznachweise",
+      "type": "EntityList",
+      "entity": "AbstinencePhase",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "code",
+        "customer",
+        "method",
+        "startDate",
+        "endDate",
+        "controlsPlanned",
+        "controlsDone",
+        "status"
+      ],
+      "filterFields": [
+        "method",
+        "status"
+      ],
+      "colorField": "status"
+    },
+    {
+      "id": "payments",
+      "title": "Finanzen",
+      "type": "EntityList",
+      "entity": "Payment",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "code",
+        "customer",
+        "auftrag",
+        "amount",
+        "dueOn",
+        "paidOn",
+        "method",
+        "status"
+      ],
+      "filterFields": [
+        "status",
+        "method",
+        "dueOn"
+      ],
+      "colorField": "status"
+    },
+    {
+      "id": "consents",
+      "title": "Einwilligungen",
+      "type": "EntityList",
+      "entity": "Consent",
+      "actions": [
+        "create",
+        "update"
+      ],
+      "columns": [
+        "code",
+        "customer",
+        "kind",
+        "consentVersion",
+        "givenOn",
+        "status",
+        "revokedAt"
+      ],
+      "filterFields": [
+        "kind",
+        "status"
+      ],
+      "colorField": "status"
+    },
+    {
+      "id": "timeline",
+      "title": "Timeline",
+      "type": "TimelineView",
+      "entity": "TimelineEvent",
+      "actions": [
+        "create"
+      ],
+      "columns": [
+        "occurredAt",
+        "customer",
+        "kind",
+        "summary",
+        "actor"
+      ],
+      "filterFields": [
+        "customer",
+        "kind",
+        "occurredAt"
+      ],
+      "schedule": {
+        "dateField": "occurredAt"
+      }
+    },
+    {
+      "id": "comments",
+      "title": "Interne Kommentare",
+      "type": "EntityList",
+      "entity": "InternalComment",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "createdOn",
+        "customer",
+        "author",
+        "summary",
+        "visibility"
+      ],
+      "filterFields": [
+        "customer",
+        "visibility"
+      ],
+      "colorField": "visibility"
+    },
+    {
+      "id": "audit",
+      "title": "Audit-Log",
+      "type": "EntityList",
+      "entity": "AuditEvent",
+      "actions": [
+        "create"
+      ],
+      "columns": [
+        "occurredAt",
+        "actor",
+        "action",
+        "resource",
+        "sensitivity",
+        "tenant",
+        "summary"
+      ],
+      "filterFields": [
+        "action",
+        "sensitivity",
+        "tenant",
+        "occurredAt"
+      ],
+      "colorField": "sensitivity"
+    },
+    {
+      "id": "workflows",
+      "title": "Workflow-Engine",
+      "type": "EntityList",
+      "entity": "WorkflowDefinition",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "name",
+        "triggerStage",
+        "owner",
+        "active",
+        "wfVersion"
+      ],
+      "filterFields": [
+        "triggerStage",
+        "active"
+      ]
+    },
+    {
+      "id": "automation",
+      "title": "Automatisierungs-Engine",
+      "type": "EntityList",
+      "entity": "AutomationRule",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "name",
+        "condition",
+        "action",
+        "escalationLevel",
+        "active",
+        "lastRunAt",
+        "runCount"
+      ],
+      "filterFields": [
+        "action",
+        "escalationLevel",
+        "active"
+      ],
+      "colorField": "escalationLevel"
+    },
+    {
+      "id": "modules",
+      "title": "Systemgesundheit & Module",
+      "type": "EntityList",
+      "entity": "ModuleInstance",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "name",
+        "moduleKey",
+        "moduleVersion",
+        "environment",
+        "health",
+        "lastHealthCheckAt",
+        "lastBackupAt",
+        "status"
+      ],
+      "filterFields": [
+        "environment",
+        "health",
+        "status"
+      ],
+      "colorField": "health"
+    },
+    {
+      "id": "locations",
+      "title": "Standorte & Mandanten",
+      "type": "EntityList",
+      "entity": "Location",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "name",
+        "city",
+        "tenant",
+        "manager",
+        "status",
+        "customerCount"
+      ],
+      "filterFields": [
+        "tenant",
+        "status"
+      ]
+    },
+    {
+      "id": "employees",
+      "title": "Rollen & Rechte",
+      "type": "EntityList",
+      "entity": "Employee",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "name",
+        "email",
+        "systemRole",
+        "domain",
+        "branch",
+        "subjectType",
+        "status",
+        "lastLoginAt",
+        "openTasks"
+      ],
+      "filterFields": [
+        "systemRole",
+        "domain",
+        "branch",
+        "status"
+      ]
+    },
+    {
+      "id": "monthly-report",
+      "title": "Monatsbericht",
+      "type": "Dashboard",
+      "systemResource": "report",
+      "reportId": "monthly-ops",
+      "entities": [
+        "Lead",
+        "Payment"
+      ]
+    }
+  ],
+  "navigation": [
+    {
+      "label": "Dashboard",
+      "view": "dashboard",
+      "group": "Übersicht"
+    },
+    {
+      "label": "MPU-Pipeline",
+      "view": "pipeline",
+      "group": "Kunden",
+      "roles": [
+        "ultra_admin",
+        "super_admin",
+        "domain_admin",
+        "teamleiter",
+        "standard_user"
+      ]
+    },
+    {
+      "label": "Kunden",
+      "view": "customers",
+      "group": "Kunden",
+      "roles": [
+        "ultra_admin",
+        "super_admin",
+        "domain_admin",
+        "teamleiter",
+        "standard_user",
+        "ki_system"
+      ]
+    },
+    {
+      "label": "Leads",
+      "view": "leads",
+      "group": "Kunden",
+      "roles": [
+        "ultra_admin",
+        "super_admin",
+        "domain_admin",
+        "teamleiter",
+        "standard_user",
+        "ki_system"
+      ]
+    },
+    {
+      "label": "Aufträge",
+      "view": "auftraege",
+      "group": "Kunden",
+      "roles": [
+        "ultra_admin",
+        "super_admin",
+        "domain_admin",
+        "teamleiter",
+        "standard_user",
+        "kundenportal"
+      ]
+    },
+    {
+      "label": "Package Studio",
+      "view": "packages",
+      "group": "Kunden",
+      "roles": [
+        "ultra_admin",
+        "super_admin",
+        "domain_admin",
+        "teamleiter",
+        "standard_user",
+        "kundenportal"
+      ]
+    },
+    {
+      "label": "Dokumente",
+      "view": "documents",
+      "group": "Betreuung",
+      "roles": [
+        "ultra_admin",
+        "super_admin",
+        "domain_admin",
+        "teamleiter",
+        "standard_user",
+        "kundenportal",
+        "ki_system"
+      ]
+    },
+    {
+      "label": "Aufgaben",
+      "view": "tasks",
+      "group": "Betreuung",
+      "roles": [
+        "ultra_admin",
+        "super_admin",
+        "domain_admin",
+        "teamleiter",
+        "standard_user",
+        "ki_system"
+      ]
+    },
+    {
+      "label": "Betreuungskalender",
+      "view": "care-calendar",
+      "group": "Betreuung",
+      "roles": [
+        "ultra_admin",
+        "super_admin",
+        "domain_admin",
+        "teamleiter",
+        "standard_user",
+        "kundenportal"
+      ]
+    },
+    {
+      "label": "Betreuungsschritte",
+      "view": "care-steps",
+      "group": "Betreuung",
+      "roles": [
+        "ultra_admin",
+        "super_admin",
+        "domain_admin",
+        "teamleiter",
+        "standard_user",
+        "kundenportal"
+      ]
+    },
+    {
+      "label": "Abstinenznachweise",
+      "view": "abstinence",
+      "group": "Betreuung",
+      "roles": [
+        "ultra_admin",
+        "super_admin",
+        "domain_admin",
+        "teamleiter",
+        "kundenportal"
+      ]
+    },
+    {
+      "label": "Finanzen",
+      "view": "payments",
+      "group": "Finanzen",
+      "roles": [
+        "ultra_admin",
+        "super_admin",
+        "domain_admin",
+        "teamleiter",
+        "kundenportal"
+      ]
+    },
+    {
+      "label": "Monatsbericht",
+      "view": "monthly-report",
+      "group": "Finanzen",
+      "roles": [
+        "ultra_admin",
+        "super_admin",
+        "domain_admin",
+        "teamleiter",
+        "standard_user"
+      ]
+    },
+    {
+      "label": "Einwilligungen",
+      "view": "consents",
+      "group": "Compliance",
+      "roles": [
+        "ultra_admin",
+        "super_admin",
+        "domain_admin",
+        "teamleiter",
+        "kundenportal"
+      ]
+    },
+    {
+      "label": "Timeline",
+      "view": "timeline",
+      "group": "Compliance",
+      "roles": [
+        "ultra_admin",
+        "super_admin",
+        "domain_admin",
+        "teamleiter",
+        "standard_user",
+        "ki_system"
+      ]
+    },
+    {
+      "label": "Interne Kommentare",
+      "view": "comments",
+      "group": "Compliance",
+      "roles": [
+        "ultra_admin",
+        "super_admin",
+        "domain_admin",
+        "teamleiter",
+        "standard_user"
+      ]
+    },
+    {
+      "label": "Audit-Log",
+      "view": "audit",
+      "group": "Compliance",
+      "roles": [
+        "ultra_admin",
+        "super_admin",
+        "domain_admin",
+        "teamleiter"
+      ]
+    },
+    {
+      "label": "Workflow-Engine",
+      "view": "workflows",
+      "group": "Governance",
+      "roles": [
+        "ultra_admin",
+        "super_admin",
+        "domain_admin"
+      ]
+    },
+    {
+      "label": "Automatisierung",
+      "view": "automation",
+      "group": "Governance",
+      "roles": [
+        "ultra_admin",
+        "super_admin",
+        "domain_admin",
+        "ki_system"
+      ]
+    },
+    {
+      "label": "Systemgesundheit",
+      "view": "modules",
+      "group": "Governance",
+      "roles": [
+        "ultra_admin",
+        "super_admin",
+        "domain_admin",
+        "ki_system"
+      ]
+    },
+    {
+      "label": "Standorte",
+      "view": "locations",
+      "group": "Governance",
+      "roles": [
+        "ultra_admin",
+        "super_admin",
+        "domain_admin",
+        "teamleiter",
+        "standard_user"
+      ]
+    },
+    {
+      "label": "Rollen & Rechte",
+      "view": "employees",
+      "group": "Governance",
+      "roles": [
+        "ultra_admin",
+        "super_admin",
+        "domain_admin",
+        "teamleiter",
+        "standard_user"
+      ]
+    }
+  ],
+  "roleLandingViews": {
+    "ultra_admin": "dashboard",
+    "super_admin": "dashboard",
+    "domain_admin": "dashboard",
+    "teamleiter": "dashboard",
+    "standard_user": "dashboard",
+    "kundenportal": "dashboard",
+    "ki_system": "dashboard"
+  },
+  "entityPresentation": [
+    {
+      "entityName": "Customer",
+      "preferredPattern": "Stage-driven pipeline with risk colouring",
+      "rationale": "10 MPU-Phasen"
+    },
+    {
+      "entityName": "Lead",
+      "preferredPattern": "Intake pipeline",
+      "rationale": "vier Zugangspfade"
+    },
+    {
+      "entityName": "Auftrag",
+      "preferredPattern": "Order ledger",
+      "rationale": "Paket, Wert, Zahlung"
+    },
+    {
+      "entityName": "Package",
+      "preferredPattern": "Pricing cards",
+      "rationale": "Package Studio"
+    },
+    {
+      "entityName": "Document",
+      "preferredPattern": "Versioned document archive with sensitivity",
+      "rationale": "Versionierung und Sensitivität"
+    },
+    {
+      "entityName": "FollowUpTask",
+      "preferredPattern": "Priority task board",
+      "rationale": "Aufgabenmanagement"
+    },
+    {
+      "entityName": "WeeklyCareStep",
+      "preferredPattern": "Weekly programme schedule",
+      "rationale": "wöchentliche Betreuung"
+    },
+    {
+      "entityName": "AbstinencePhase",
+      "preferredPattern": "Evidence tracker",
+      "rationale": "Kontrollen geplant/durchgeführt"
+    },
+    {
+      "entityName": "Payment",
+      "preferredPattern": "Receivables ledger",
+      "rationale": "offen/bezahlt/überfällig"
+    },
+    {
+      "entityName": "Consent",
+      "preferredPattern": "Versioned consent register",
+      "rationale": "widerrufbar"
+    },
+    {
+      "entityName": "TimelineEvent",
+      "preferredPattern": "Chronological feed",
+      "rationale": "Kundenzeitlinie"
+    },
+    {
+      "entityName": "InternalComment",
+      "preferredPattern": "Comment log with visibility",
+      "rationale": "Intern vs Kundenportal"
+    },
+    {
+      "entityName": "AuditEvent",
+      "preferredPattern": "Immutable audit trail",
+      "rationale": "nur lesen/anhängen"
+    },
+    {
+      "entityName": "WorkflowDefinition",
+      "preferredPattern": "Configuration list",
+      "rationale": "Workflow-Engine"
+    },
+    {
+      "entityName": "AutomationRule",
+      "preferredPattern": "Rule list with escalation level",
+      "rationale": "Risiko-Eskalation"
+    },
+    {
+      "entityName": "ModuleInstance",
+      "preferredPattern": "Health status board",
+      "rationale": "Systemgesundheit"
+    },
+    {
+      "entityName": "Location",
+      "preferredPattern": "Branch directory",
+      "rationale": "Mandanten"
+    },
+    {
+      "entityName": "Employee",
+      "preferredPattern": "Role roster",
+      "rationale": "RBAC"
+    }
+  ],
+  "evalAccess": {
+    "passcode": "EvalOnly!2026",
+    "loginPath": "/login",
+    "accounts": [
+      {
+        "identifier": "eval.role1@example.test",
+        "role": "super_admin"
+      },
+      {
+        "identifier": "eval.teamleiter@example.test",
+        "role": "teamleiter"
+      },
+      {
+        "identifier": "eval.vertrieb@example.test",
+        "role": "standard_user"
+      },
+      {
+        "identifier": "eval.kunde@example.test",
+        "role": "kundenportal"
+      },
+      {
+        "identifier": "eval.domain@example.test",
+        "role": "domain_admin"
+      }
+    ]
+  }
+}

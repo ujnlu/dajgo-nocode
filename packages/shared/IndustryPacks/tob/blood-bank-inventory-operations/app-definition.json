@@ -1,0 +1,2573 @@
+{
+  "name": "血站血液库存",
+  "description": "面向血站、中心血库和医院输血科的献血预约、采血登记、血袋库存、成分制备、检验放行、配血申请、发血调拨、隔离追溯和审计日志工作台",
+  "category": "custom",
+  "archetype": "tob-workspace",
+  "requiredKeywords": [
+    "血站",
+    "血液",
+    "库存",
+    "献血",
+    "配血",
+    "blood bank",
+    "blood inventory"
+  ],
+  "keywords": [
+    "采血",
+    "血袋",
+    "血型",
+    "成分制备",
+    "检验放行",
+    "交叉配血",
+    "发血",
+    "隔离追溯",
+    "donation session",
+    "blood unit",
+    "component batch",
+    "compatibility request"
+  ],
+  "prioritySignals": [
+    "血站",
+    "血液库存",
+    "成分制备",
+    "blood bank",
+    "blood inventory"
+  ],
+  "negativeKeywords": [
+    "医疗诊所",
+    "住院手术",
+    "药房处方",
+    "临床试验",
+    "冷链园区",
+    "宠物医院"
+  ],
+  "primaryGoals": [
+    "manage collection sites, donor appointments, donation sessions, blood units, component batches, test releases, compatibility requests, distribution orders, quarantine holds, and audit logs",
+    "keep blood collection, inventory, testing, compatibility, and distribution traceable"
+  ],
+  "conversionActions": [
+    "schedule donor appointment",
+    "release blood unit",
+    "dispatch distribution order"
+  ],
+  "modulePacks": [
+    "proof",
+    "booking"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "blood-bank-inventory-operations",
+  "audience": "tob",
+  "app": {
+    "id": "blood_bank_inventory_operations",
+    "name": "血站血液库存",
+    "layout": "sidebar-right",
+    "theme": "vibrant",
+    "primaryColor": "#dc2626",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "CollectionSite",
+        "label": "采血点",
+        "fields": [
+          {
+            "name": "siteName",
+            "label": "采血点名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "region",
+            "label": "片区",
+            "type": "text"
+          },
+          {
+            "name": "supervisor",
+            "label": "负责人",
+            "type": "user"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "siteName"
+      },
+      {
+        "name": "DonorProfile",
+        "label": "献血者",
+        "fields": [
+          {
+            "name": "donorName",
+            "label": "献血者",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "donorNo",
+            "label": "献血编号",
+            "type": "text"
+          },
+          {
+            "name": "bloodType",
+            "label": "血型",
+            "type": "select",
+            "options": [
+              "A+",
+              "A-",
+              "B+",
+              "B-",
+              "AB+",
+              "AB-",
+              "O+",
+              "O-"
+            ]
+          },
+          {
+            "name": "lastDonationAt",
+            "label": "上次献血",
+            "type": "date"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "donorName"
+      },
+      {
+        "name": "DonorAppointment",
+        "label": "献血预约",
+        "fields": [
+          {
+            "name": "appointmentNo",
+            "label": "预约号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "donor",
+            "label": "献血者",
+            "type": "relation",
+            "relationEntity": "DonorProfile"
+          },
+          {
+            "name": "site",
+            "label": "采血点",
+            "type": "relation",
+            "relationEntity": "CollectionSite"
+          },
+          {
+            "name": "scheduledAt",
+            "label": "预约时间",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Booked",
+                "label": "Booked",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Checked in",
+                "label": "Checked in",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Screened",
+                "label": "Screened",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Completed",
+                "label": "Completed",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Deferred",
+                "label": "Deferred",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Booked",
+                "to": "Checked in",
+                "label": "签到登记"
+              },
+              {
+                "from": "Checked in",
+                "to": "Screened",
+                "label": "健康征询"
+              },
+              {
+                "from": "Screened",
+                "to": "Completed",
+                "label": "完成预约",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Checked in",
+                "to": "Deferred",
+                "label": "暂缓献血",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Screened",
+                "to": "Deferred",
+                "label": "暂缓献血",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Booked",
+                "to": "Deferred",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "appointmentNo",
+        "stateField": "status"
+      },
+      {
+        "name": "DonationSession",
+        "label": "采血登记",
+        "fields": [
+          {
+            "name": "sessionNo",
+            "label": "采血单号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "appointment",
+            "label": "献血预约",
+            "type": "relation",
+            "relationEntity": "DonorAppointment"
+          },
+          {
+            "name": "collectionType",
+            "label": "采集类型",
+            "type": "select",
+            "options": [
+              "Whole blood",
+              "Platelet apheresis",
+              "Plasma"
+            ]
+          },
+          {
+            "name": "volumeMl",
+            "label": "采集毫升",
+            "type": "number"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Preparing",
+                "label": "Preparing",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Collecting",
+                "label": "Collecting",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Packed",
+                "label": "Packed",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Accepted",
+                "label": "Accepted",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Adverse reaction",
+                "label": "Adverse reaction",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Preparing",
+                "to": "Collecting",
+                "label": "开始采血"
+              },
+              {
+                "from": "Collecting",
+                "to": "Packed",
+                "label": "封装血袋"
+              },
+              {
+                "from": "Packed",
+                "to": "Accepted",
+                "label": "接收入库",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Collecting",
+                "to": "Adverse reaction",
+                "label": "不良反应",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Preparing",
+                "to": "Adverse reaction",
+                "label": "取消",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Packed",
+                "to": "Adverse reaction",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "sessionNo",
+        "stateField": "status"
+      },
+      {
+        "name": "BloodUnit",
+        "label": "血袋库存",
+        "fields": [
+          {
+            "name": "unitNo",
+            "label": "血袋编号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "donationSession",
+            "label": "采血登记",
+            "type": "relation",
+            "relationEntity": "DonationSession"
+          },
+          {
+            "name": "bloodType",
+            "label": "血型",
+            "type": "select",
+            "options": [
+              "A+",
+              "A-",
+              "B+",
+              "B-",
+              "AB+",
+              "AB-",
+              "O+",
+              "O-"
+            ]
+          },
+          {
+            "name": "expiryDate",
+            "label": "有效期",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Collected",
+                "label": "Collected",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Testing",
+                "label": "Testing",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Released",
+                "label": "Released",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Reserved",
+                "label": "Reserved",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 68
+              },
+              {
+                "value": "Quarantined",
+                "label": "Quarantined",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Collected",
+                "to": "Testing",
+                "label": "送检"
+              },
+              {
+                "from": "Testing",
+                "to": "Released",
+                "label": "检验放行",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Released",
+                "to": "Reserved",
+                "label": "锁定配血"
+              },
+              {
+                "from": "Collected",
+                "to": "Quarantined",
+                "label": "隔离追溯",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Testing",
+                "to": "Quarantined",
+                "label": "隔离追溯",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Released",
+                "to": "Quarantined",
+                "label": "隔离追溯",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Reserved",
+                "to": "Quarantined",
+                "label": "隔离追溯",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "unitNo",
+        "stateField": "status"
+      },
+      {
+        "name": "ComponentBatch",
+        "label": "成分制备",
+        "fields": [
+          {
+            "name": "batchNo",
+            "label": "批次号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "bloodUnit",
+            "label": "血袋库存",
+            "type": "relation",
+            "relationEntity": "BloodUnit"
+          },
+          {
+            "name": "componentType",
+            "label": "成分类型",
+            "type": "select",
+            "options": [
+              "Red cells",
+              "Platelets",
+              "Plasma",
+              "Cryoprecipitate"
+            ]
+          },
+          {
+            "name": "preparedAt",
+            "label": "制备时间",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Queued",
+                "label": "Queued",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Processing",
+                "label": "Processing",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "QC review",
+                "label": "QC review",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Released",
+                "label": "Released",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Discarded",
+                "label": "Discarded",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Queued",
+                "to": "Processing",
+                "label": "开始制备"
+              },
+              {
+                "from": "Processing",
+                "to": "QC review",
+                "label": "质控复核"
+              },
+              {
+                "from": "QC review",
+                "to": "Released",
+                "label": "成分放行",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Processing",
+                "to": "Discarded",
+                "label": "报废处理",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "QC review",
+                "to": "Discarded",
+                "label": "报废处理",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Queued",
+                "to": "Discarded",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "batchNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_ComponentBatch_approval_policy",
+            "label": "成分制备审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_ComponentBatch_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "CompatibilityRequest",
+        "label": "配血申请",
+        "fields": [
+          {
+            "name": "requestNo",
+            "label": "申请单号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "hospital",
+            "label": "用血医院",
+            "type": "text"
+          },
+          {
+            "name": "bloodType",
+            "label": "需求血型",
+            "type": "select",
+            "options": [
+              "A+",
+              "A-",
+              "B+",
+              "B-",
+              "AB+",
+              "AB-",
+              "O+",
+              "O-"
+            ]
+          },
+          {
+            "name": "urgency",
+            "label": "紧急度",
+            "type": "select",
+            "options": [
+              "Routine",
+              "Urgent",
+              "Emergency"
+            ]
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Received",
+                "label": "Received",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Matching",
+                "label": "Matching",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Reserved",
+                "label": "Reserved",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Issued",
+                "label": "Issued",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "No stock",
+                "label": "No stock",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Received",
+                "to": "Matching",
+                "label": "交叉配血"
+              },
+              {
+                "from": "Matching",
+                "to": "Reserved",
+                "label": "库存锁定"
+              },
+              {
+                "from": "Reserved",
+                "to": "Issued",
+                "label": "发血完成",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Received",
+                "to": "No stock",
+                "label": "库存不足",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Matching",
+                "to": "No stock",
+                "label": "库存不足",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Reserved",
+                "to": "No stock",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "requestNo",
+        "stateField": "status"
+      },
+      {
+        "name": "DistributionOrder",
+        "label": "发血调拨",
+        "fields": [
+          {
+            "name": "orderNo",
+            "label": "调拨单号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "compatibilityRequest",
+            "label": "配血申请",
+            "type": "relation",
+            "relationEntity": "CompatibilityRequest"
+          },
+          {
+            "name": "destination",
+            "label": "目的地",
+            "type": "text"
+          },
+          {
+            "name": "coldChainBox",
+            "label": "冷链箱",
+            "type": "text"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Packed",
+                "label": "Packed",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "In transit",
+                "label": "In transit",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Received",
+                "label": "Received",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Temperature breach",
+                "label": "Temperature breach",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Packed",
+                "to": "In transit",
+                "label": "冷链发运"
+              },
+              {
+                "from": "In transit",
+                "to": "Received",
+                "label": "医院签收",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Packed",
+                "to": "Temperature breach",
+                "label": "温控异常",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "In transit",
+                "to": "Temperature breach",
+                "label": "温控异常",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "orderNo",
+        "stateField": "status"
+      },
+      {
+        "name": "QuarantineHold",
+        "label": "隔离追溯",
+        "fields": [
+          {
+            "name": "holdNo",
+            "label": "隔离单号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "bloodUnit",
+            "label": "血袋库存",
+            "type": "relation",
+            "relationEntity": "BloodUnit"
+          },
+          {
+            "name": "reason",
+            "label": "原因",
+            "type": "select",
+            "options": [
+              "Reactive test",
+              "Temperature breach",
+              "Label issue",
+              "Recall"
+            ]
+          },
+          {
+            "name": "owner",
+            "label": "负责人",
+            "type": "user"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Opened",
+                "label": "Opened",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Investigating",
+                "label": "Investigating",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Released",
+                "label": "Released",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Destroyed",
+                "label": "Destroyed",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Opened",
+                "to": "Investigating",
+                "label": "启动调查"
+              },
+              {
+                "from": "Investigating",
+                "to": "Released",
+                "label": "解除隔离",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Investigating",
+                "to": "Destroyed",
+                "label": "销毁处理",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Opened",
+                "to": "Destroyed",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "holdNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_QuarantineHold_approval_policy",
+            "label": "隔离追溯审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_QuarantineHold_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "AuditLog",
+        "label": "审计日志",
+        "fields": [
+          {
+            "name": "message",
+            "label": "事件",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "level",
+            "label": "级别",
+            "type": "status",
+            "options": [
+              "info",
+              "warn",
+              "error"
+            ]
+          },
+          {
+            "name": "actor",
+            "label": "操作者",
+            "type": "user"
+          },
+          {
+            "name": "source",
+            "label": "来源",
+            "type": "select",
+            "options": [
+              "appointment",
+              "donation",
+              "unit",
+              "component",
+              "compatibility",
+              "distribution",
+              "quarantine"
+            ]
+          },
+          {
+            "name": "detail",
+            "label": "详情",
+            "type": "richText"
+          },
+          {
+            "name": "tenant",
+            "label": "组织",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "createdAt",
+            "label": "发生时间",
+            "type": "createdTime"
+          }
+        ],
+        "primaryField": "message",
+        "stateField": "level"
+      }
+    ],
+    "relationships": [
+      {
+        "sourceEntity": "DonorAppointment",
+        "sourceField": "donor",
+        "targetEntity": "DonorProfile",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "DonorAppointment",
+        "sourceField": "site",
+        "targetEntity": "CollectionSite",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "DonationSession",
+        "sourceField": "appointment",
+        "targetEntity": "DonorAppointment",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "BloodUnit",
+        "sourceField": "donationSession",
+        "targetEntity": "DonationSession",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "ComponentBatch",
+        "sourceField": "bloodUnit",
+        "targetEntity": "BloodUnit",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "DistributionOrder",
+        "sourceField": "compatibilityRequest",
+        "targetEntity": "CompatibilityRequest",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "QuarantineHold",
+        "sourceField": "bloodUnit",
+        "targetEntity": "BloodUnit",
+        "type": "relation"
+      }
+    ],
+    "actions": [
+      {
+        "entity": "ComponentBatch",
+        "id": "submit_ComponentBatch_approval_policy",
+        "label": "成分制备审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_ComponentBatch_approval_policy"
+      },
+      {
+        "entity": "QuarantineHold",
+        "id": "submit_QuarantineHold_approval_policy",
+        "label": "隔离追溯审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_QuarantineHold_approval_policy"
+      }
+    ],
+    "queries": [],
+    "roles": {
+      "defaultRole": "operator",
+      "roles": {
+        "admin": {
+          "label": "管理员",
+          "access": "*"
+        },
+        "manager": {
+          "label": "经理",
+          "entities": {
+            "CollectionSite": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "DonorProfile": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "DonorAppointment": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "DonationSession": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "BloodUnit": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ComponentBatch": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "CompatibilityRequest": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "DistributionOrder": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "QuarantineHold": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "operator": {
+          "label": "业务人员",
+          "entities": {
+            "CollectionSite": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "DonorProfile": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "DonorAppointment": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "DonationSession": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "BloodUnit": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "ComponentBatch": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "CompatibilityRequest": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "DistributionOrder": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "QuarantineHold": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "AuditLog": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            }
+          }
+        },
+        "auditor": {
+          "label": "审计员",
+          "entities": {
+            "CollectionSite": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "DonorProfile": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "DonorAppointment": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "DonationSession": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "BloodUnit": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "ComponentBatch": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "CompatibilityRequest": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "DistributionOrder": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "QuarantineHold": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "tenant_admin": {
+          "label": "租户管理员",
+          "entities": {
+            "CollectionSite": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "DonorProfile": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "DonorAppointment": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "DonationSession": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "BloodUnit": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ComponentBatch": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "CompatibilityRequest": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "DistributionOrder": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "QuarantineHold": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "super_admin": {
+          "label": "超级管理员",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "CollectionSite_tenant_scope": {
+          "type": "sharing",
+          "entity": "CollectionSite",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "DonorProfile_tenant_scope": {
+          "type": "sharing",
+          "entity": "DonorProfile",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "DonorAppointment_tenant_scope": {
+          "type": "sharing",
+          "entity": "DonorAppointment",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "DonationSession_tenant_scope": {
+          "type": "sharing",
+          "entity": "DonationSession",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "BloodUnit_tenant_scope": {
+          "type": "sharing",
+          "entity": "BloodUnit",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "ComponentBatch_tenant_scope": {
+          "type": "sharing",
+          "entity": "ComponentBatch",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "CompatibilityRequest_tenant_scope": {
+          "type": "sharing",
+          "entity": "CompatibilityRequest",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "DistributionOrder_tenant_scope": {
+          "type": "sharing",
+          "entity": "DistributionOrder",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "QuarantineHold_tenant_scope": {
+          "type": "sharing",
+          "entity": "QuarantineHold",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "AuditLog_tenant_scope": {
+          "type": "sharing",
+          "entity": "AuditLog",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        }
+      },
+      "assignment": {
+        "CollectionSite_assign_current_user": {
+          "type": "assignment",
+          "label": "采血点 owner assignment",
+          "entity": "CollectionSite",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "supervisor": "$user.id"
+            }
+          }
+        },
+        "QuarantineHold_assign_current_user": {
+          "type": "assignment",
+          "label": "隔离追溯 owner assignment",
+          "entity": "QuarantineHold",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "owner": "$user.id"
+            }
+          }
+        },
+        "AuditLog_assign_current_user": {
+          "type": "assignment",
+          "label": "审计日志 owner assignment",
+          "entity": "AuditLog",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "actor": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {
+        "bloodbank-audit-log_admin_visibility": {
+          "type": "visibility",
+          "label": "审计日志 visibility",
+          "roles": [
+            "admin"
+          ],
+          "condition": "user.role == \"admin\"",
+          "effect": {
+            "view": "bloodbank-audit-log",
+            "visible": true
+          }
+        }
+      },
+      "approval": {
+        "ComponentBatch_approval_policy": {
+          "type": "approval",
+          "label": "成分制备审批规则",
+          "entity": "ComponentBatch",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "triggerStates": [
+              "QC review"
+            ]
+          }
+        },
+        "QuarantineHold_approval_policy": {
+          "type": "approval",
+          "label": "隔离追溯审批规则",
+          "entity": "QuarantineHold",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status"
+          }
+        }
+      },
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_CollectionSite_assign_current_user",
+        "label": "采血点 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "CollectionSite",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "supervisor": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_QuarantineHold_assign_current_user",
+        "label": "隔离追溯 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "QuarantineHold",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "owner": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_AuditLog_assign_current_user",
+        "label": "审计日志 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "AuditLog",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "actor": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_ComponentBatch_approval_policy",
+        "label": "成分制备 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "ComponentBatch",
+          "actionId": "submit_ComponentBatch_approval_policy",
+          "label": "成分制备 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_ComponentBatch_approval_policy",
+            "policyId": "policy_ComponentBatch_approval_policy",
+            "requiredApprovals": 1
+          }
+        ]
+      },
+      {
+        "id": "rule_QuarantineHold_approval_policy",
+        "label": "隔离追溯 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "QuarantineHold",
+          "actionId": "submit_QuarantineHold_approval_policy",
+          "label": "隔离追溯 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_QuarantineHold_approval_policy",
+            "policyId": "policy_QuarantineHold_approval_policy",
+            "requiredApprovals": 1
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "bloodbank-command-center",
+        "type": "CompositeView",
+        "title": "血液库存运营中心",
+        "children": [
+          {
+            "inline": {
+              "id": "bloodbank-kpi",
+              "type": "StatsGridView",
+              "title": "血液库存指标",
+              "entity": "BloodUnit",
+              "columns": 3,
+              "stats": [
+                {
+                  "label": "血袋",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "droplets"
+                },
+                {
+                  "label": "配血申请",
+                  "entity": "CompatibilityRequest",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "heart-pulse"
+                },
+                {
+                  "label": "隔离追溯",
+                  "entity": "QuarantineHold",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "shield-alert"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "bloodbank-sla-monitor",
+              "type": "SLAMonitorView",
+              "title": "配血请求 SLA",
+              "entity": "CompatibilityRequest",
+              "summaryFields": [
+                "hospital",
+                "tenant"
+              ],
+              "priorityField": "urgency",
+              "categoryField": "bloodType",
+              "sourceField": "hospital",
+              "subjectField": "requestNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "bloodbank-resource-utilization",
+              "type": "ResourceUtilizationView",
+              "title": "血袋库存利用率",
+              "entity": "BloodUnit",
+              "summaryFields": [
+                "donationSession",
+                "tenant"
+              ],
+              "dueField": "expiryDate",
+              "categoryField": "bloodType",
+              "sourceField": "donationSession",
+              "subjectField": "unitNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "bloodbank-approval-center",
+              "type": "ApprovalCenterView",
+              "title": "隔离放行审批",
+              "entity": "QuarantineHold",
+              "summaryFields": [
+                "bloodUnit",
+                "tenant"
+              ],
+              "categoryField": "reason",
+              "sourceField": "bloodUnit",
+              "subjectField": "holdNo",
+              "statusField": "status",
+              "ownerField": "owner"
+            }
+          },
+          {
+            "inline": {
+              "id": "bloodbank-tabs",
+              "type": "TabContainerView",
+              "title": "血液业务对象",
+              "tabs": [
+                {
+                  "label": "预约",
+                  "icon": "calendar-clock",
+                  "inline": {
+                    "id": "donor-appointment-list",
+                    "type": "EntityList",
+                    "title": "献血预约",
+                    "entity": "DonorAppointment",
+                    "columns": [
+                      "appointmentNo",
+                      "donor",
+                      "site",
+                      "scheduledAt",
+                      "status"
+                    ],
+                    "filters": [
+                      "site",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "采血",
+                  "icon": "droplet",
+                  "inline": {
+                    "id": "donation-session-list",
+                    "type": "EntityList",
+                    "title": "采血登记",
+                    "entity": "DonationSession",
+                    "columns": [
+                      "sessionNo",
+                      "appointment",
+                      "collectionType",
+                      "volumeMl",
+                      "status"
+                    ],
+                    "filters": [
+                      "collectionType",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "库存",
+                  "icon": "warehouse",
+                  "inline": {
+                    "id": "blood-unit-inline-list",
+                    "type": "EntityList",
+                    "title": "血袋库存",
+                    "entity": "BloodUnit",
+                    "columns": [
+                      "unitNo",
+                      "bloodType",
+                      "expiryDate",
+                      "status"
+                    ],
+                    "filters": [
+                      "bloodType",
+                      "status",
+                      "expiryDate"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "export"
+                    ]
+                  }
+                },
+                {
+                  "label": "制备",
+                  "icon": "beaker",
+                  "inline": {
+                    "id": "component-batch-list",
+                    "type": "EntityList",
+                    "title": "成分制备",
+                    "entity": "ComponentBatch",
+                    "columns": [
+                      "batchNo",
+                      "bloodUnit",
+                      "componentType",
+                      "preparedAt",
+                      "status"
+                    ],
+                    "filters": [
+                      "componentType",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "review"
+                    ]
+                  }
+                },
+                {
+                  "label": "配血",
+                  "icon": "heart-pulse",
+                  "inline": {
+                    "id": "compatibility-list",
+                    "type": "EntityList",
+                    "title": "配血申请",
+                    "entity": "CompatibilityRequest",
+                    "columns": [
+                      "requestNo",
+                      "hospital",
+                      "bloodType",
+                      "urgency",
+                      "status"
+                    ],
+                    "filters": [
+                      "bloodType",
+                      "urgency",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "发血",
+                  "icon": "truck",
+                  "inline": {
+                    "id": "distribution-list",
+                    "type": "EntityList",
+                    "title": "发血调拨",
+                    "entity": "DistributionOrder",
+                    "columns": [
+                      "orderNo",
+                      "compatibilityRequest",
+                      "destination",
+                      "coldChainBox",
+                      "status"
+                    ],
+                    "filters": [
+                      "destination",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "bloodbank-donor-workspace",
+        "type": "CompositeView",
+        "title": "献血者关系与供血服务工作台",
+        "children": [
+          {
+            "inline": {
+              "id": "bloodbank-customer-360",
+              "type": "Customer360View",
+              "title": "献血者 360",
+              "entity": "DonorProfile",
+              "summaryFields": [
+                "tenant"
+              ],
+              "dateField": "lastDonationAt",
+              "categoryField": "bloodType",
+              "sourceField": "donorNo",
+              "subjectField": "donorName"
+            }
+          },
+          {
+            "inline": {
+              "id": "bloodbank-account-plan",
+              "type": "AccountPlanView",
+              "title": "献血者关怀计划",
+              "entity": "DonorProfile",
+              "summaryFields": [
+                "tenant"
+              ],
+              "dateField": "lastDonationAt",
+              "categoryField": "bloodType",
+              "sourceField": "donorNo",
+              "subjectField": "donorName"
+            }
+          },
+          {
+            "inline": {
+              "id": "bloodbank-lead-routing",
+              "type": "LeadRoutingView",
+              "title": "献血预约分流",
+              "entity": "DonorAppointment",
+              "summaryFields": [
+                "tenant"
+              ],
+              "dateField": "scheduledAt",
+              "targetField": "site",
+              "sourceField": "donor",
+              "subjectField": "appointmentNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "bloodbank-sales-cadence",
+              "type": "SalesCadenceView",
+              "title": "献血预约服务节奏",
+              "entity": "DonorAppointment",
+              "summaryFields": [
+                "tenant"
+              ],
+              "dateField": "scheduledAt",
+              "targetField": "site",
+              "sourceField": "donor",
+              "subjectField": "appointmentNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "bloodbank-contact-relationship",
+              "type": "ContactRelationshipView",
+              "title": "献血者与采集点关系",
+              "entity": "DonorAppointment",
+              "summaryFields": [
+                "tenant"
+              ],
+              "dateField": "scheduledAt",
+              "targetField": "site",
+              "sourceField": "donor",
+              "subjectField": "appointmentNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "bloodbank-customer-success",
+              "type": "CustomerSuccessView",
+              "title": "献血者活跃健康度",
+              "entity": "DonorProfile",
+              "summaryFields": [
+                "tenant"
+              ],
+              "dateField": "lastDonationAt",
+              "categoryField": "bloodType",
+              "sourceField": "donorNo",
+              "subjectField": "donorName"
+            }
+          },
+          {
+            "inline": {
+              "id": "bloodbank-contract-renewal",
+              "type": "ContractRenewalView",
+              "title": "血液库存到期管理",
+              "entity": "BloodUnit",
+              "summaryFields": [
+                "tenant"
+              ],
+              "dateField": "expiryDate",
+              "categoryField": "bloodType",
+              "sourceField": "donationSession",
+              "subjectField": "unitNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "bloodbank-service-console",
+              "type": "ServiceConsoleView",
+              "title": "临床用血服务台",
+              "entity": "CompatibilityRequest",
+              "summaryFields": [
+                "tenant"
+              ],
+              "priorityField": "urgency",
+              "categoryField": "bloodType",
+              "sourceField": "hospital",
+              "subjectField": "requestNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "bloodbank-activity-timeline",
+              "type": "ActivityTimelineView",
+              "title": "血站业务审计时间线",
+              "entity": "AuditLog",
+              "summaryFields": [
+                "tenant"
+              ],
+              "descriptionField": "detail",
+              "dateField": "createdAt",
+              "categoryField": "source",
+              "subjectField": "message",
+              "statusField": "level",
+              "ownerField": "actor"
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "donor-appointment-calendar",
+        "type": "CalendarView",
+        "title": "献血预约日历",
+        "entity": "DonorAppointment",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "titleField": "appointmentNo",
+        "dateField": "scheduledAt",
+        "colorField": "status"
+      },
+      {
+        "id": "donation-session-board",
+        "type": "KanbanBoard",
+        "title": "采血登记看板",
+        "entity": "DonationSession",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "appointment",
+          "collectionType",
+          "volumeMl"
+        ]
+      },
+      {
+        "id": "blood-unit-list",
+        "type": "EntityList",
+        "title": "血袋库存台账",
+        "entity": "BloodUnit",
+        "columns": [
+          "unitNo",
+          "donationSession",
+          "bloodType",
+          "expiryDate",
+          "status"
+        ],
+        "filters": [
+          "bloodType",
+          "status",
+          "expiryDate"
+        ],
+        "actions": [
+          "export",
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "component-batch-board",
+        "type": "KanbanBoard",
+        "title": "成分制备看板",
+        "entity": "ComponentBatch",
+        "actions": [
+          "create",
+          "update",
+          "review"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "bloodUnit",
+          "componentType",
+          "preparedAt"
+        ]
+      },
+      {
+        "id": "compatibility-request-board",
+        "type": "KanbanBoard",
+        "title": "配血申请看板",
+        "entity": "CompatibilityRequest",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "hospital",
+          "bloodType",
+          "urgency"
+        ]
+      },
+      {
+        "id": "distribution-order-board",
+        "type": "KanbanBoard",
+        "title": "发血调拨看板",
+        "entity": "DistributionOrder",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "compatibilityRequest",
+          "destination",
+          "coldChainBox"
+        ]
+      },
+      {
+        "id": "quarantine-hold-board",
+        "type": "KanbanBoard",
+        "title": "隔离追溯看板",
+        "entity": "QuarantineHold",
+        "actions": [
+          "create",
+          "update",
+          "review"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "bloodUnit",
+          "reason",
+          "owner"
+        ]
+      },
+      {
+        "id": "bloodbank-audit-log",
+        "type": "LogView",
+        "title": "审计日志",
+        "entity": "AuditLog",
+        "timestampField": "createdAt",
+        "messageField": "message",
+        "levelField": "level",
+        "sourceField": "source",
+        "userField": "actor",
+        "detailField": "detail"
+      },
+      {
+        "id": "bloodbank-agent",
+        "type": "AgentPanel",
+        "title": "血站助手",
+        "suggestions": [
+          {
+            "id": "shortage-risk",
+            "title": "识别血型短缺",
+            "description": "按血型、有效期和紧急配血需求排序库存风险",
+            "actionLabel": "查看库存"
+          },
+          {
+            "id": "quarantine-impact",
+            "title": "评估隔离影响",
+            "description": "关联隔离血袋、成分批次和发血调拨订单",
+            "actionLabel": "查看隔离"
+          }
+        ]
+      },
+      {
+        "id": "blood-bank-inventory-operations--enterprise--record-highlights",
+        "type": "RecordHighlightsView",
+        "title": "Record highlights",
+        "entity": "CollectionSite",
+        "summaryFields": [
+          "siteName",
+          "region",
+          "supervisor",
+          "tenant"
+        ]
+      },
+      {
+        "id": "blood-bank-inventory-operations--enterprise--global-search",
+        "type": "GlobalSearchView",
+        "title": "Global search",
+        "entity": "CollectionSite",
+        "summaryFields": [
+          "siteName",
+          "region",
+          "supervisor",
+          "tenant"
+        ]
+      },
+      {
+        "id": "blood-bank-inventory-operations--enterprise--quick-action-bar",
+        "type": "QuickActionBarView",
+        "title": "Quick actions",
+        "entity": "CollectionSite",
+        "summaryFields": [
+          "siteName",
+          "region",
+          "supervisor",
+          "tenant"
+        ]
+      },
+      {
+        "id": "blood-bank-inventory-operations--enterprise--airecord-summary",
+        "type": "AIRecordSummaryView",
+        "title": "AI record summary",
+        "entity": "CollectionSite",
+        "summaryFields": [
+          "siteName",
+          "region",
+          "supervisor",
+          "tenant"
+        ]
+      },
+      {
+        "id": "blood-bank-inventory-operations--enterprise--approval-panel",
+        "type": "ApprovalPanelView",
+        "title": "Approval panel",
+        "entity": "CollectionSite",
+        "summaryFields": [
+          "siteName",
+          "region",
+          "supervisor",
+          "tenant"
+        ]
+      },
+      {
+        "id": "blood-bank-inventory-operations--enterprise--bulk-edit",
+        "type": "BulkEditView",
+        "title": "Bulk edit",
+        "entity": "CollectionSite",
+        "summaryFields": [
+          "siteName",
+          "region",
+          "supervisor",
+          "tenant"
+        ]
+      },
+      {
+        "id": "blood-bank-inventory-operations--enterprise--import-wizard",
+        "type": "ImportWizardView",
+        "title": "Import wizard",
+        "entity": "CollectionSite",
+        "summaryFields": [
+          "siteName",
+          "region",
+          "supervisor",
+          "tenant"
+        ]
+      },
+      {
+        "id": "blood-bank-inventory-operations--enterprise--process-timeline",
+        "type": "ProcessTimelineView",
+        "title": "Process timeline",
+        "entity": "CollectionSite",
+        "summaryFields": [
+          "siteName",
+          "region",
+          "supervisor",
+          "tenant"
+        ]
+      },
+      {
+        "id": "blood-bank-inventory-operations--enterprise--data-quality",
+        "type": "DataQualityView",
+        "title": "Data quality",
+        "entity": "CollectionSite",
+        "summaryFields": [
+          "siteName",
+          "region",
+          "supervisor",
+          "tenant"
+        ]
+      },
+      {
+        "id": "blood-bank-inventory-operations--enterprise--quick-actions",
+        "type": "QuickActionsView",
+        "title": "Quick actions",
+        "entity": "CollectionSite",
+        "summaryFields": [
+          "siteName",
+          "region",
+          "supervisor",
+          "tenant"
+        ]
+      },
+      {
+        "id": "collection-site-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "采血点管理",
+        "entity": "CollectionSite",
+        "columns": [
+          "siteName",
+          "region",
+          "supervisor",
+          "tenant"
+        ],
+        "search": [
+          "siteName",
+          "region",
+          "tenant"
+        ],
+        "filters": [],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "donor-profile-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "献血者管理",
+        "entity": "DonorProfile",
+        "columns": [
+          "donorName",
+          "donorNo",
+          "bloodType",
+          "lastDonationAt",
+          "tenant"
+        ],
+        "search": [
+          "donorName",
+          "donorNo",
+          "tenant"
+        ],
+        "filters": [
+          "bloodType"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "quarantine-hold-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "隔离追溯管理",
+        "entity": "QuarantineHold",
+        "columns": [
+          "holdNo",
+          "bloodUnit",
+          "reason",
+          "owner",
+          "status",
+          "tenant"
+        ],
+        "search": [
+          "holdNo",
+          "tenant"
+        ],
+        "filters": [
+          "reason",
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "血液库存运营中心",
+        "view": "bloodbank-command-center",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "献血者关系与供血服务工作台",
+        "view": "bloodbank-donor-workspace",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "献血预约日历",
+        "view": "donor-appointment-calendar",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "采血登记看板",
+        "view": "donation-session-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "血袋库存台账",
+        "view": "blood-unit-list",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "成分制备看板",
+        "view": "component-batch-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "配血申请看板",
+        "view": "compatibility-request-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "发血调拨看板",
+        "view": "distribution-order-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      }
+    ]
+  }
+}

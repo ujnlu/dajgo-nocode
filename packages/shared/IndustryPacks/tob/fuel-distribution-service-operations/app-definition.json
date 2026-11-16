@@ -1,0 +1,761 @@
+{
+  "name": "燃料分销服务运营台",
+  "description": "管理燃料配送方案、客户补给申请和交付回单。",
+  "category": "custom",
+  "archetype": "tob-dashboard",
+  "requiredKeywords": [
+    "石油天然气与能源服务",
+    "oil-gas-energy-services",
+    "燃料分销服务",
+    "燃料配送",
+    "能源补给",
+    "分销调度",
+    "柴油配送",
+    "航油保障",
+    "应急补给"
+  ],
+  "keywords": [
+    "石油天然气与能源服务",
+    "oil-gas-energy-services",
+    "燃料分销服务",
+    "燃料配送",
+    "能源补给",
+    "分销调度",
+    "柴油配送",
+    "航油保障",
+    "应急补给",
+    "运营后台",
+    "业务受理",
+    "状态机",
+    "operations"
+  ],
+  "prioritySignals": [
+    "石油天然气与能源服务",
+    "oil-gas-energy-services",
+    "燃料分销服务",
+    "燃料配送",
+    "能源补给"
+  ],
+  "negativeKeywords": [
+    "通用空白模板",
+    "个人作品集"
+  ],
+  "primaryGoals": [
+    "运营燃料配送方案",
+    "受理并推进补给申请",
+    "监控状态和业务量"
+  ],
+  "conversionActions": [
+    "新建燃料配送方案",
+    "推进补给申请",
+    "查看运营分析"
+  ],
+  "modulePacks": [
+    "proof"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "fuel-distribution-service-operations",
+  "audience": "tob",
+  "app": {
+    "id": "fuel_distribution_service_operations",
+    "name": "燃料分销服务运营台",
+    "subtitle": "管理燃料配送方案、客户补给申请和交付回单。",
+    "locale": "zh-CN",
+    "layout": "sidebar-left",
+    "theme": "dark",
+    "primaryColor": "#d97706",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "FuelDistributionServiceOffering",
+        "label": "燃料配送方案",
+        "fields": [
+          {
+            "name": "name",
+            "label": "燃料配送方案名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "serviceType",
+            "label": "服务类型",
+            "type": "select",
+            "required": true,
+            "options": [
+              "柴油配送",
+              "航油保障",
+              "应急补给"
+            ]
+          },
+          {
+            "name": "description",
+            "label": "服务说明",
+            "type": "richText"
+          },
+          {
+            "name": "image",
+            "label": "展示图片",
+            "type": "image"
+          },
+          {
+            "name": "feeFrom",
+            "label": "参考起价",
+            "type": "currency",
+            "currencySymbol": "¥"
+          },
+          {
+            "name": "leadTimeDays",
+            "label": "预计周期（天）",
+            "type": "number",
+            "min": 0
+          }
+        ],
+        "primaryField": "name",
+        "ui": {
+          "compactFields": [
+            "name",
+            "serviceType",
+            "feeFrom"
+          ],
+          "searchFields": [
+            "name",
+            "description"
+          ]
+        }
+      },
+      {
+        "name": "FuelDistributionServiceRequest",
+        "label": "补给申请",
+        "fields": [
+          {
+            "name": "requestNo",
+            "label": "业务编号",
+            "type": "text",
+            "required": true,
+            "unique": true,
+            "minLength": 6,
+            "maxLength": 40,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{5,39}$"
+          },
+          {
+            "name": "ownerId",
+            "label": "归属用户 ID",
+            "type": "text",
+            "required": true,
+            "readOnly": true
+          },
+          {
+            "name": "customerName",
+            "label": "申请人 / 客户",
+            "type": "text",
+            "required": true,
+            "dataClassification": "pii",
+            "minLength": 2,
+            "maxLength": 80,
+            "pattern": "^(?![0-9]+$).{2,80}$"
+          },
+          {
+            "name": "email",
+            "label": "联系邮箱",
+            "type": "email",
+            "required": true,
+            "dataClassification": "pii",
+            "maxLength": 254,
+            "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"
+          },
+          {
+            "name": "phone",
+            "label": "联系电话",
+            "type": "phone",
+            "dataClassification": "pii",
+            "minLength": 7,
+            "maxLength": 20,
+            "pattern": "^\\+?[0-9][0-9 ()-]{6,19}$"
+          },
+          {
+            "name": "offering",
+            "label": "燃料配送方案",
+            "type": "relation",
+            "required": true,
+            "relationEntity": "FuelDistributionServiceOffering"
+          },
+          {
+            "name": "requestedDate",
+            "label": "期望日期",
+            "type": "date",
+            "required": true
+          },
+          {
+            "name": "priority",
+            "label": "优先级",
+            "type": "select",
+            "required": true,
+            "options": [
+              "常规",
+              "优先",
+              "紧急"
+            ]
+          },
+          {
+            "name": "requirement",
+            "label": "具体需求",
+            "type": "richText",
+            "required": true
+          },
+          {
+            "name": "status",
+            "label": "处理状态",
+            "type": "status",
+            "required": true,
+            "options": [
+              {
+                "value": "submitted",
+                "label": "已下单",
+                "color": "#64748b",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "review",
+                "label": "调度确认",
+                "color": "#f59e0b",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "in_progress",
+                "label": "配送中",
+                "color": "#d97706",
+                "category": "active",
+                "doneRatio": 60
+              },
+              {
+                "value": "completed",
+                "label": "已签收",
+                "color": "#16a34a",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              }
+            ],
+            "transitions": [
+              {
+                "from": "submitted",
+                "to": "review",
+                "label": "推进至调度确认",
+                "action": "advance_review"
+              },
+              {
+                "from": "review",
+                "to": "in_progress",
+                "label": "推进至配送中",
+                "action": "advance_in_progress"
+              },
+              {
+                "from": "in_progress",
+                "to": "completed",
+                "label": "推进至已签收",
+                "action": "advance_completed",
+                "terminalType": "completed"
+              }
+            ]
+          },
+          {
+            "name": "submittedAt",
+            "label": "提交时间",
+            "type": "createdTime",
+            "readOnly": true
+          }
+        ],
+        "primaryField": "requestNo",
+        "stateField": "status",
+        "ui": {
+          "compactFields": [
+            "requestNo",
+            "customerName",
+            "offering",
+            "status"
+          ],
+          "searchFields": [
+            "requestNo",
+            "customerName",
+            "email",
+            "phone"
+          ]
+        },
+        "actions": [
+          {
+            "id": "submit_FuelDistributionServiceRequest_approval_policy",
+            "label": "补给申请审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_FuelDistributionServiceRequest_approval_policy"
+          }
+        ]
+      }
+    ],
+    "relationships": [
+      {
+        "sourceEntity": "FuelDistributionServiceRequest",
+        "sourceField": "offering",
+        "targetEntity": "FuelDistributionServiceOffering",
+        "type": "relation"
+      }
+    ],
+    "actions": [
+      {
+        "entity": "FuelDistributionServiceRequest",
+        "id": "submit_FuelDistributionServiceRequest_approval_policy",
+        "label": "补给申请审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_FuelDistributionServiceRequest_approval_policy"
+      }
+    ],
+    "queries": [],
+    "roles": {
+      "defaultRole": "operator",
+      "roles": {
+        "admin": {
+          "label": "管理员",
+          "access": "*"
+        },
+        "manager": {
+          "label": "经理",
+          "entities": {
+            "FuelDistributionServiceOffering": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "FuelDistributionServiceRequest": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "operator": {
+          "label": "业务人员",
+          "entities": {
+            "FuelDistributionServiceOffering": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "FuelDistributionServiceRequest": {
+              "read": "record.ownerId == user.id",
+              "create": true,
+              "update": "record.ownerId == user.id",
+              "delete": false
+            }
+          }
+        },
+        "auditor": {
+          "label": "审计员",
+          "entities": {
+            "FuelDistributionServiceOffering": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "FuelDistributionServiceRequest": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "super_admin": {
+          "label": "超级管理员",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "FuelDistributionServiceRequest_owner_scope": {
+          "type": "sharing",
+          "entity": "FuelDistributionServiceRequest",
+          "roles": [
+            "operator"
+          ],
+          "actions": [
+            "read",
+            "update"
+          ],
+          "condition": "record.ownerId == user.id"
+        }
+      },
+      "assignment": {
+        "FuelDistributionServiceRequest_assign_current_user": {
+          "type": "assignment",
+          "label": "补给申请 owner assignment",
+          "entity": "FuelDistributionServiceRequest",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "ownerId": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {},
+      "approval": {
+        "FuelDistributionServiceRequest_approval_policy": {
+          "type": "approval",
+          "label": "补给申请审批规则",
+          "entity": "FuelDistributionServiceRequest",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "triggerStates": [
+              "submitted"
+            ],
+            "approvedState": "completed"
+          }
+        }
+      },
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_FuelDistributionServiceRequest_assign_current_user",
+        "label": "补给申请 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "FuelDistributionServiceRequest",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "ownerId": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_FuelDistributionServiceRequest_approval_policy",
+        "label": "补给申请审批规则",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "FuelDistributionServiceRequest",
+          "actionId": "submit_FuelDistributionServiceRequest_approval_policy",
+          "label": "补给申请审批规则"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_FuelDistributionServiceRequest_approval_policy",
+            "policyId": "policy_FuelDistributionServiceRequest_approval_policy",
+            "requiredApprovals": 1
+          },
+          {
+            "id": "mark_approved",
+            "type": "set_state",
+            "field": "status",
+            "to": "completed"
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "fuel-distribution-service-operations-dashboard",
+        "type": "Dashboard",
+        "title": "石油天然气与能源服务运营总览",
+        "entity": "FuelDistributionServiceRequest",
+        "metrics": [
+          {
+            "id": "fuel-distribution-service-operations-requests",
+            "label": "补给申请",
+            "entity": "FuelDistributionServiceRequest",
+            "aggregate": "count",
+            "trend": "+12.8%"
+          },
+          {
+            "id": "fuel-distribution-service-operations-offerings",
+            "label": "燃料配送方案",
+            "entity": "FuelDistributionServiceOffering",
+            "aggregate": "count",
+            "trend": "+4.2%"
+          }
+        ],
+        "charts": [
+          {
+            "id": "fuel-distribution-service-operations-status-chart",
+            "chartType": "donut",
+            "title": "状态分布",
+            "entity": "FuelDistributionServiceRequest",
+            "xField": "status",
+            "aggregate": "count"
+          }
+        ]
+      },
+      {
+        "id": "fuel-distribution-service-operations-workflow",
+        "type": "KanbanBoard",
+        "title": "补给申请工作台",
+        "entity": "FuelDistributionServiceRequest",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "states": [
+          "submitted",
+          "review",
+          "in_progress",
+          "completed"
+        ],
+        "cardFields": [
+          "requestNo",
+          "customerName",
+          "offering",
+          "submittedAt"
+        ]
+      },
+      {
+        "id": "fuel-distribution-service-operations-submissions",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "补给申请",
+        "entity": "FuelDistributionServiceRequest",
+        "columns": [
+          "requestNo",
+          "customerName",
+          "offering",
+          "status",
+          "submittedAt"
+        ],
+        "search": [
+          "requestNo",
+          "customerName",
+          "email",
+          "phone"
+        ],
+        "filters": [
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "fuel-distribution-service-operations-catalog",
+        "type": "EntityList",
+        "variant": "cards",
+        "title": "燃料配送方案管理",
+        "entity": "FuelDistributionServiceOffering",
+        "columns": [
+          "name",
+          "serviceType",
+          "feeFrom"
+        ],
+        "search": [
+          "name",
+          "description"
+        ],
+        "filters": [
+          "serviceType"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "fuel-distribution-service-operations-detail",
+        "type": "EntityDetail",
+        "title": "补给申请详情",
+        "entity": "FuelDistributionServiceRequest",
+        "actions": [
+          "update"
+        ],
+        "fields": [
+          "requestNo",
+          "customerName",
+          "email",
+          "phone",
+          "offering",
+          "requestedDate",
+          "priority",
+          "requirement",
+          "status",
+          "submittedAt"
+        ]
+      },
+      {
+        "id": "fuel-distribution-service-operations--enterprise--record-highlights",
+        "type": "RecordHighlightsView",
+        "title": "记录摘要",
+        "entity": "FuelDistributionServiceOffering",
+        "summaryFields": [
+          "name",
+          "serviceType",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "fuel-distribution-service-operations--enterprise--global-search",
+        "type": "GlobalSearchView",
+        "title": "全局搜索",
+        "entity": "FuelDistributionServiceOffering",
+        "summaryFields": [
+          "name",
+          "serviceType",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "fuel-distribution-service-operations--enterprise--quick-action-bar",
+        "type": "QuickActionBarView",
+        "title": "快捷操作",
+        "entity": "FuelDistributionServiceOffering",
+        "summaryFields": [
+          "name",
+          "serviceType",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "fuel-distribution-service-operations--enterprise--airecord-summary",
+        "type": "AIRecordSummaryView",
+        "title": "智能记录摘要",
+        "entity": "FuelDistributionServiceOffering",
+        "summaryFields": [
+          "name",
+          "serviceType",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "fuel-distribution-service-operations--enterprise--approval-panel",
+        "type": "ApprovalPanelView",
+        "title": "审批面板",
+        "entity": "FuelDistributionServiceOffering",
+        "summaryFields": [
+          "name",
+          "serviceType",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "fuel-distribution-service-operations--enterprise--bulk-edit",
+        "type": "BulkEditView",
+        "title": "批量编辑",
+        "entity": "FuelDistributionServiceOffering",
+        "summaryFields": [
+          "name",
+          "serviceType",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "fuel-distribution-service-operations--enterprise--import-wizard",
+        "type": "ImportWizardView",
+        "title": "导入向导",
+        "entity": "FuelDistributionServiceOffering",
+        "summaryFields": [
+          "name",
+          "serviceType",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "fuel-distribution-service-operations--enterprise--process-timeline",
+        "type": "ProcessTimelineView",
+        "title": "流程时间线",
+        "entity": "FuelDistributionServiceOffering",
+        "summaryFields": [
+          "name",
+          "serviceType",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "fuel-distribution-service-operations--enterprise--data-quality",
+        "type": "DataQualityView",
+        "title": "数据质量",
+        "entity": "FuelDistributionServiceOffering",
+        "summaryFields": [
+          "name",
+          "serviceType",
+          "description",
+          "image"
+        ]
+      },
+      {
+        "id": "fuel-distribution-service-operations--enterprise--quick-actions",
+        "type": "QuickActionsView",
+        "title": "快捷操作",
+        "entity": "FuelDistributionServiceOffering",
+        "summaryFields": [
+          "name",
+          "serviceType",
+          "description",
+          "image"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "运营总览",
+        "viewId": "fuel-distribution-service-operations-dashboard"
+      },
+      {
+        "label": "业务工作台",
+        "viewId": "fuel-distribution-service-operations-workflow"
+      },
+      {
+        "label": "补给申请",
+        "viewId": "fuel-distribution-service-operations-submissions"
+      },
+      {
+        "label": "燃料配送方案",
+        "viewId": "fuel-distribution-service-operations-catalog"
+      }
+    ]
+  }
+}

@@ -1,0 +1,2308 @@
+{
+  "name": "档案馆数字化",
+  "description": "面向档案馆、企事业档案室和数字化加工团队的全宗管理、卷宗编目、扫描批次、质检、密级开放、借调利用和库房位置工作台",
+  "category": "custom",
+  "archetype": "tob-workspace",
+  "requiredKeywords": [
+    "档案馆",
+    "档案数字化",
+    "档案",
+    "卷宗",
+    "密级",
+    "借调",
+    "archive",
+    "records",
+    "digitization",
+    "classification"
+  ],
+  "keywords": [
+    "扫描",
+    "编目",
+    "保管期限",
+    "开放鉴定",
+    "利用申请",
+    "脱敏",
+    "馆藏档案",
+    "OCR",
+    "metadata",
+    "access request",
+    "retention"
+  ],
+  "prioritySignals": [
+    "档案馆数字化",
+    "档案密级",
+    "卷宗借调",
+    "数字化质检",
+    "archive digitization",
+    "records classification"
+  ],
+  "negativeKeywords": [
+    "图书馆",
+    "博物馆",
+    "政务材料",
+    "非遗",
+    "殡仪馆"
+  ],
+  "primaryGoals": [
+    "manage archive collections, record files, digitization batches, scan QC, and access requests",
+    "track security levels, declassification review, storage locations, file assets, and audit logs"
+  ],
+  "conversionActions": [
+    "start digitization batch",
+    "review access request",
+    "approve declassification"
+  ],
+  "modulePacks": [
+    "editorial",
+    "proof"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "archive-digitization-records",
+  "audience": "tob",
+  "app": {
+    "id": "archive_digitization_records",
+    "name": "档案馆数字化",
+    "layout": "sidebar-left",
+    "theme": "minimal",
+    "primaryColor": "#0f766e",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "ArchiveCollection",
+        "label": "档案全宗",
+        "fields": [
+          {
+            "name": "name",
+            "label": "全宗名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "collectionNo",
+            "label": "全宗号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "period",
+            "label": "年代",
+            "type": "text"
+          },
+          {
+            "name": "retentionLevel",
+            "label": "保管期限",
+            "type": "select",
+            "options": [
+              "永久",
+              "长期",
+              "短期"
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "馆区",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "name"
+      },
+      {
+        "name": "RecordFile",
+        "label": "卷宗",
+        "fields": [
+          {
+            "name": "fileNo",
+            "label": "卷宗号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "title",
+            "label": "题名",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "collection",
+            "label": "全宗",
+            "type": "relation",
+            "relationEntity": "ArchiveCollection"
+          },
+          {
+            "name": "coverImage",
+            "label": "封面",
+            "type": "image"
+          },
+          {
+            "name": "securityLevel",
+            "label": "密级",
+            "type": "select",
+            "options": [
+              "公开",
+              "内部",
+              "机密",
+              "秘密"
+            ]
+          },
+          {
+            "name": "retentionLevel",
+            "label": "保管期限",
+            "type": "select",
+            "options": [
+              "永久",
+              "长期",
+              "短期"
+            ]
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              "已归档",
+              "数字化中",
+              "质检中",
+              "已开放",
+              "限制利用"
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "馆区",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "title",
+        "stateField": "status"
+      },
+      {
+        "name": "DigitizationBatch",
+        "label": "数字化批次",
+        "fields": [
+          {
+            "name": "batchNo",
+            "label": "批次号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "collection",
+            "label": "全宗",
+            "type": "relation",
+            "relationEntity": "ArchiveCollection"
+          },
+          {
+            "name": "scanner",
+            "label": "扫描员",
+            "type": "user"
+          },
+          {
+            "name": "dueDate",
+            "label": "截止日期",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Queued",
+                "label": "待扫描",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Scanning",
+                "label": "扫描中",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "QC review",
+                "label": "质检复核中",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Completed",
+                "label": "已入库",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Paused",
+                "label": "已暂停",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Queued",
+                "to": "Scanning",
+                "label": "开始扫描"
+              },
+              {
+                "from": "Scanning",
+                "to": "QC review",
+                "label": "提交质检"
+              },
+              {
+                "from": "QC review",
+                "to": "Completed",
+                "label": "完成入库",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Queued",
+                "to": "Paused",
+                "label": "暂停批次",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Scanning",
+                "to": "Paused",
+                "label": "暂停批次",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "QC review",
+                "to": "Paused",
+                "label": "停用",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "馆区",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "batchNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_DigitizationBatch_approval_policy",
+            "label": "数字化批次审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_DigitizationBatch_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "ScanItem",
+        "label": "扫描条目",
+        "fields": [
+          {
+            "name": "itemNo",
+            "label": "条目号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "batch",
+            "label": "批次",
+            "type": "relation",
+            "relationEntity": "DigitizationBatch"
+          },
+          {
+            "name": "recordFile",
+            "label": "卷宗",
+            "type": "relation",
+            "relationEntity": "RecordFile"
+          },
+          {
+            "name": "image",
+            "label": "影像",
+            "type": "image"
+          },
+          {
+            "name": "fileType",
+            "label": "文件类型",
+            "type": "select",
+            "options": [
+              "TIFF 影像",
+              "PDF 影像",
+              "JPEG 影像",
+              "OCR 结构化数据"
+            ]
+          },
+          {
+            "name": "fileSize",
+            "label": "文件大小",
+            "type": "text"
+          },
+          {
+            "name": "filePath",
+            "label": "档案影像文件",
+            "type": "file"
+          },
+          {
+            "name": "scanStatus",
+            "label": "扫描状态",
+            "type": "status",
+            "options": [
+              "待扫描",
+              "已采集",
+              "图像处理中",
+              "扫描异常"
+            ]
+          },
+          {
+            "name": "ocrStatus",
+            "label": "OCR 状态",
+            "type": "status",
+            "options": [
+              "待识别",
+              "识别完成",
+              "人工复核",
+              "识别失败"
+            ]
+          },
+          {
+            "name": "ocrConfidence",
+            "label": "OCR 置信度",
+            "type": "number"
+          },
+          {
+            "name": "qcStatus",
+            "label": "质检状态",
+            "type": "status",
+            "options": [
+              "待质检",
+              "通过",
+              "返工"
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "馆区",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "itemNo",
+        "stateField": "qcStatus",
+        "actions": [
+          {
+            "id": "submit_ScanItem_approval_policy",
+            "label": "扫描条目审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_ScanItem_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "AccessRequest",
+        "label": "利用申请",
+        "fields": [
+          {
+            "name": "requestNo",
+            "label": "申请号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "recordFile",
+            "label": "卷宗",
+            "type": "relation",
+            "relationEntity": "RecordFile"
+          },
+          {
+            "name": "applicant",
+            "label": "申请人",
+            "type": "text"
+          },
+          {
+            "name": "purpose",
+            "label": "利用目的",
+            "type": "select",
+            "options": [
+              "学术研究",
+              "法律证明",
+              "内部工作",
+              "公共服务"
+            ]
+          },
+          {
+            "name": "dueDate",
+            "label": "截止日期",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Submitted",
+                "label": "已提交",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Reviewing",
+                "label": "审核中",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Approved",
+                "label": "已批准",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Rejected",
+                "label": "已拒绝",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Submitted",
+                "to": "Reviewing",
+                "label": "开始审核"
+              },
+              {
+                "from": "Reviewing",
+                "to": "Approved",
+                "label": "批准利用",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Reviewing",
+                "to": "Rejected",
+                "label": "拒绝申请",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "馆区",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "requestNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_AccessRequest_approval_policy",
+            "label": "利用申请审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_AccessRequest_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "DeclassificationReview",
+        "label": "开放鉴定",
+        "fields": [
+          {
+            "name": "reviewNo",
+            "label": "鉴定号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "recordFile",
+            "label": "卷宗",
+            "type": "relation",
+            "relationEntity": "RecordFile"
+          },
+          {
+            "name": "reviewDate",
+            "label": "鉴定日期",
+            "type": "date"
+          },
+          {
+            "name": "reviewer",
+            "label": "鉴定人",
+            "type": "user"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Open",
+                "label": "待鉴定",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Reviewing",
+                "label": "鉴定中",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Declassified",
+                "label": "已开放",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Restricted",
+                "label": "继续限制",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Open",
+                "to": "Reviewing",
+                "label": "开始鉴定"
+              },
+              {
+                "from": "Reviewing",
+                "to": "Declassified",
+                "label": "开放利用",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Reviewing",
+                "to": "Restricted",
+                "label": "继续限制",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Open",
+                "to": "Restricted",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "馆区",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "reviewNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_DeclassificationReview_approval_policy",
+            "label": "开放鉴定审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_DeclassificationReview_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "StorageLocation",
+        "label": "库房位置",
+        "fields": [
+          {
+            "name": "name",
+            "label": "位置名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "room",
+            "label": "库房",
+            "type": "text"
+          },
+          {
+            "name": "shelf",
+            "label": "架位",
+            "type": "text"
+          },
+          {
+            "name": "capacity",
+            "label": "容量",
+            "type": "number"
+          },
+          {
+            "name": "latitude",
+            "label": "纬度",
+            "type": "number"
+          },
+          {
+            "name": "longitude",
+            "label": "经度",
+            "type": "number"
+          },
+          {
+            "name": "tenant",
+            "label": "馆区",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "name"
+      },
+      {
+        "name": "AuditLog",
+        "label": "审计日志",
+        "fields": [
+          {
+            "name": "message",
+            "label": "事件",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "level",
+            "label": "级别",
+            "type": "status",
+            "options": [
+              {
+                "value": "info",
+                "label": "信息",
+                "color": "blue",
+                "category": "active"
+              },
+              {
+                "value": "warn",
+                "label": "提醒",
+                "color": "yellow",
+                "category": "open"
+              },
+              {
+                "value": "error",
+                "label": "异常",
+                "color": "red",
+                "category": "cancelled"
+              }
+            ]
+          },
+          {
+            "name": "actor",
+            "label": "操作者",
+            "type": "user"
+          },
+          {
+            "name": "source",
+            "label": "来源",
+            "type": "select",
+            "options": [
+              "卷宗",
+              "数字化",
+              "利用",
+              "密级",
+              "库房"
+            ]
+          },
+          {
+            "name": "detail",
+            "label": "详情",
+            "type": "richText"
+          },
+          {
+            "name": "tenant",
+            "label": "馆区",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "createdAt",
+            "label": "发生时间",
+            "type": "createdTime"
+          }
+        ],
+        "primaryField": "message",
+        "stateField": "level"
+      }
+    ],
+    "relationships": [
+      {
+        "sourceEntity": "RecordFile",
+        "sourceField": "collection",
+        "targetEntity": "ArchiveCollection",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "DigitizationBatch",
+        "sourceField": "collection",
+        "targetEntity": "ArchiveCollection",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "ScanItem",
+        "sourceField": "batch",
+        "targetEntity": "DigitizationBatch",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "ScanItem",
+        "sourceField": "recordFile",
+        "targetEntity": "RecordFile",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "AccessRequest",
+        "sourceField": "recordFile",
+        "targetEntity": "RecordFile",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "DeclassificationReview",
+        "sourceField": "recordFile",
+        "targetEntity": "RecordFile",
+        "type": "relation"
+      }
+    ],
+    "actions": [
+      {
+        "entity": "DigitizationBatch",
+        "id": "submit_DigitizationBatch_approval_policy",
+        "label": "数字化批次审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_DigitizationBatch_approval_policy"
+      },
+      {
+        "entity": "ScanItem",
+        "id": "submit_ScanItem_approval_policy",
+        "label": "扫描条目审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_ScanItem_approval_policy"
+      },
+      {
+        "entity": "AccessRequest",
+        "id": "submit_AccessRequest_approval_policy",
+        "label": "利用申请审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_AccessRequest_approval_policy"
+      },
+      {
+        "entity": "DeclassificationReview",
+        "id": "submit_DeclassificationReview_approval_policy",
+        "label": "开放鉴定审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_DeclassificationReview_approval_policy"
+      }
+    ],
+    "queries": [],
+    "roles": {
+      "defaultRole": "operator",
+      "roles": {
+        "admin": {
+          "label": "管理员",
+          "access": "*"
+        },
+        "manager": {
+          "label": "经理",
+          "entities": {
+            "ArchiveCollection": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "RecordFile": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "DigitizationBatch": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ScanItem": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AccessRequest": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "DeclassificationReview": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "StorageLocation": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "operator": {
+          "label": "业务人员",
+          "entities": {
+            "ArchiveCollection": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "RecordFile": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "DigitizationBatch": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "ScanItem": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "AccessRequest": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "DeclassificationReview": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "StorageLocation": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "AuditLog": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            }
+          }
+        },
+        "auditor": {
+          "label": "审计员",
+          "entities": {
+            "ArchiveCollection": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "RecordFile": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "DigitizationBatch": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "ScanItem": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "AccessRequest": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "DeclassificationReview": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "StorageLocation": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "tenant_admin": {
+          "label": "租户管理员",
+          "entities": {
+            "ArchiveCollection": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "RecordFile": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "DigitizationBatch": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ScanItem": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AccessRequest": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "DeclassificationReview": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "StorageLocation": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "super_admin": {
+          "label": "超级管理员",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "ArchiveCollection_tenant_scope": {
+          "type": "sharing",
+          "entity": "ArchiveCollection",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "RecordFile_tenant_scope": {
+          "type": "sharing",
+          "entity": "RecordFile",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "DigitizationBatch_tenant_scope": {
+          "type": "sharing",
+          "entity": "DigitizationBatch",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "ScanItem_tenant_scope": {
+          "type": "sharing",
+          "entity": "ScanItem",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "AccessRequest_tenant_scope": {
+          "type": "sharing",
+          "entity": "AccessRequest",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "DeclassificationReview_tenant_scope": {
+          "type": "sharing",
+          "entity": "DeclassificationReview",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "StorageLocation_tenant_scope": {
+          "type": "sharing",
+          "entity": "StorageLocation",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "AuditLog_tenant_scope": {
+          "type": "sharing",
+          "entity": "AuditLog",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        }
+      },
+      "assignment": {
+        "DigitizationBatch_assign_current_user": {
+          "type": "assignment",
+          "label": "数字化批次 owner assignment",
+          "entity": "DigitizationBatch",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "scanner": "$user.id"
+            }
+          }
+        },
+        "DeclassificationReview_assign_current_user": {
+          "type": "assignment",
+          "label": "开放鉴定 owner assignment",
+          "entity": "DeclassificationReview",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "reviewer": "$user.id"
+            }
+          }
+        },
+        "AuditLog_assign_current_user": {
+          "type": "assignment",
+          "label": "审计日志 owner assignment",
+          "entity": "AuditLog",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "actor": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {
+        "archive-audit-log_admin_visibility": {
+          "type": "visibility",
+          "label": "审计日志 visibility",
+          "roles": [
+            "admin"
+          ],
+          "condition": "user.role == \"admin\"",
+          "effect": {
+            "view": "archive-audit-log",
+            "visible": true
+          }
+        }
+      },
+      "approval": {
+        "DigitizationBatch_approval_policy": {
+          "type": "approval",
+          "label": "数字化批次审批规则",
+          "entity": "DigitizationBatch",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "triggerStates": [
+              "QC review"
+            ],
+            "approvedState": "Completed"
+          }
+        },
+        "ScanItem_approval_policy": {
+          "type": "approval",
+          "label": "扫描条目审批规则",
+          "entity": "ScanItem",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "qcStatus",
+            "triggerStates": [
+              "待质检"
+            ],
+            "approvedState": "通过"
+          }
+        },
+        "AccessRequest_approval_policy": {
+          "type": "approval",
+          "label": "利用申请审批规则",
+          "entity": "AccessRequest",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "triggerStates": [
+              "Submitted"
+            ],
+            "approvedState": "Approved"
+          }
+        },
+        "DeclassificationReview_approval_policy": {
+          "type": "approval",
+          "label": "开放鉴定审批规则",
+          "entity": "DeclassificationReview",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "triggerStates": [
+              "Reviewing"
+            ]
+          }
+        }
+      },
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_DigitizationBatch_assign_current_user",
+        "label": "数字化批次 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "DigitizationBatch",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "scanner": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_DeclassificationReview_assign_current_user",
+        "label": "开放鉴定 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "DeclassificationReview",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "reviewer": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_AuditLog_assign_current_user",
+        "label": "审计日志 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "AuditLog",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "actor": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_DigitizationBatch_approval_policy",
+        "label": "数字化批次 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "DigitizationBatch",
+          "actionId": "submit_DigitizationBatch_approval_policy",
+          "label": "数字化批次 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_DigitizationBatch_approval_policy",
+            "policyId": "policy_DigitizationBatch_approval_policy",
+            "requiredApprovals": 1
+          },
+          {
+            "id": "mark_approved",
+            "type": "set_state",
+            "field": "status",
+            "to": "Completed"
+          }
+        ]
+      },
+      {
+        "id": "rule_ScanItem_approval_policy",
+        "label": "扫描条目 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "ScanItem",
+          "actionId": "submit_ScanItem_approval_policy",
+          "label": "扫描条目 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_ScanItem_approval_policy",
+            "policyId": "policy_ScanItem_approval_policy",
+            "requiredApprovals": 1
+          },
+          {
+            "id": "mark_approved",
+            "type": "set_state",
+            "field": "qcStatus",
+            "to": "通过"
+          }
+        ]
+      },
+      {
+        "id": "rule_AccessRequest_approval_policy",
+        "label": "利用申请 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "AccessRequest",
+          "actionId": "submit_AccessRequest_approval_policy",
+          "label": "利用申请 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_AccessRequest_approval_policy",
+            "policyId": "policy_AccessRequest_approval_policy",
+            "requiredApprovals": 1
+          },
+          {
+            "id": "mark_approved",
+            "type": "set_state",
+            "field": "status",
+            "to": "Approved"
+          }
+        ]
+      },
+      {
+        "id": "rule_DeclassificationReview_approval_policy",
+        "label": "开放鉴定 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "DeclassificationReview",
+          "actionId": "submit_DeclassificationReview_approval_policy",
+          "label": "开放鉴定 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_DeclassificationReview_approval_policy",
+            "policyId": "policy_DeclassificationReview_approval_policy",
+            "requiredApprovals": 1
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "archive-command-center",
+        "type": "CompositeView",
+        "title": "档案数字化中心",
+        "children": [
+          {
+            "inline": {
+              "id": "scan-evidence-gallery",
+              "type": "GalleryView",
+              "title": "扫描影像与 OCR 证据",
+              "entity": "ScanItem",
+              "columns": 3,
+              "badgeField": "qcStatus",
+              "actions": [
+                "create",
+                "update",
+                "review"
+              ],
+              "titleField": "itemNo",
+              "coverField": "image",
+              "subtitleField": "recordFile",
+              "visibleFields": [
+                "scanStatus",
+                "ocrStatus",
+                "ocrConfidence",
+                "fileType"
+              ],
+              "imageFit": "contain"
+            }
+          },
+          {
+            "inline": {
+              "id": "digitization-pipeline",
+              "type": "EntityList",
+              "title": "扫描 → OCR → 质检流水线",
+              "entity": "ScanItem",
+              "columns": [
+                "itemNo",
+                "batch",
+                "recordFile",
+                "scanStatus",
+                "ocrStatus",
+                "ocrConfidence",
+                "qcStatus"
+              ],
+              "filters": [
+                "scanStatus",
+                "ocrStatus",
+                "qcStatus"
+              ],
+              "actions": [
+                "create",
+                "update",
+                "review"
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "archive-audit-trail",
+              "type": "AuditTrailView",
+              "title": "扫描质检轨迹",
+              "entity": "ScanItem",
+              "summaryFields": [
+                "batch",
+                "scanStatus",
+                "ocrStatus",
+                "ocrConfidence",
+                "tenant"
+              ],
+              "descriptionField": "filePath",
+              "categoryField": "fileType",
+              "sourceField": "recordFile",
+              "subjectField": "itemNo",
+              "statusField": "qcStatus"
+            }
+          },
+          {
+            "inline": {
+              "id": "archive-kpi",
+              "type": "StatsGridView",
+              "title": "档案指标",
+              "entity": "RecordFile",
+              "columns": 3,
+              "stats": [
+                {
+                  "label": "卷宗",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "folder"
+                },
+                {
+                  "label": "数字化批次",
+                  "entity": "DigitizationBatch",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "scan"
+                },
+                {
+                  "label": "利用申请",
+                  "entity": "AccessRequest",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "file-search"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "archive-sla-monitor",
+              "type": "SLAMonitorView",
+              "title": "数字化批次 SLA",
+              "entity": "DigitizationBatch",
+              "summaryFields": [
+                "collection",
+                "tenant"
+              ],
+              "dueField": "dueDate",
+              "sourceField": "collection",
+              "subjectField": "batchNo",
+              "statusField": "status",
+              "ownerField": "scanner"
+            }
+          },
+          {
+            "inline": {
+              "id": "archive-approval-center",
+              "type": "ApprovalCenterView",
+              "title": "开放解密审批",
+              "entity": "DeclassificationReview",
+              "summaryFields": [
+                "recordFile",
+                "tenant"
+              ],
+              "dateField": "reviewDate",
+              "sourceField": "recordFile",
+              "subjectField": "reviewNo",
+              "statusField": "status",
+              "ownerField": "reviewer"
+            }
+          },
+          {
+            "inline": {
+              "id": "archive-tabs",
+              "type": "TabContainerView",
+              "title": "档案对象",
+              "tabs": [
+                {
+                  "label": "全宗",
+                  "icon": "archive",
+                  "inline": {
+                    "id": "collection-list",
+                    "type": "EntityList",
+                    "title": "档案全宗",
+                    "entity": "ArchiveCollection",
+                    "columns": [
+                      "collectionNo",
+                      "name",
+                      "period",
+                      "retentionLevel"
+                    ],
+                    "filters": [
+                      "retentionLevel"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "export"
+                    ]
+                  }
+                },
+                {
+                  "label": "卷宗",
+                  "icon": "folder",
+                  "inline": {
+                    "id": "record-file-list",
+                    "type": "EntityList",
+                    "title": "卷宗目录",
+                    "entity": "RecordFile",
+                    "columns": [
+                      "fileNo",
+                      "title",
+                      "collection",
+                      "securityLevel",
+                      "retentionLevel",
+                      "status"
+                    ],
+                    "filters": [
+                      "securityLevel",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "export"
+                    ]
+                  }
+                },
+                {
+                  "label": "批次",
+                  "icon": "scan",
+                  "inline": {
+                    "id": "batch-list",
+                    "type": "EntityList",
+                    "title": "数字化批次",
+                    "entity": "DigitizationBatch",
+                    "columns": [
+                      "batchNo",
+                      "collection",
+                      "scanner",
+                      "dueDate",
+                      "status"
+                    ],
+                    "filters": [
+                      "status",
+                      "dueDate"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "利用",
+                  "icon": "file-search",
+                  "inline": {
+                    "id": "access-list",
+                    "type": "EntityList",
+                    "title": "利用申请",
+                    "entity": "AccessRequest",
+                    "columns": [
+                      "requestNo",
+                      "recordFile",
+                      "applicant",
+                      "purpose",
+                      "dueDate",
+                      "status"
+                    ],
+                    "filters": [
+                      "status",
+                      "purpose"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "approve"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "archive-access-workspace",
+        "type": "CompositeView",
+        "title": "档案利用与数字化服务工作台",
+        "children": [
+          {
+            "inline": {
+              "id": "archive-customer-360",
+              "type": "Customer360View",
+              "title": "档案申请人 360",
+              "entity": "AccessRequest",
+              "summaryFields": [
+                "requestNo",
+                "tenant"
+              ],
+              "dueField": "dueDate",
+              "categoryField": "purpose",
+              "sourceField": "recordFile",
+              "subjectField": "applicant",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "archive-lead-routing",
+              "type": "LeadRoutingView",
+              "title": "档案利用申请分流",
+              "entity": "AccessRequest",
+              "summaryFields": [
+                "tenant"
+              ],
+              "targetField": "recordFile",
+              "dueField": "dueDate",
+              "categoryField": "purpose",
+              "sourceField": "applicant",
+              "subjectField": "requestNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "archive-service-console",
+              "type": "ServiceConsoleView",
+              "title": "档案访问服务台",
+              "entity": "AccessRequest",
+              "summaryFields": [
+                "tenant"
+              ],
+              "targetField": "recordFile",
+              "dueField": "dueDate",
+              "categoryField": "purpose",
+              "sourceField": "applicant",
+              "subjectField": "requestNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "archive-contact-relationship",
+              "type": "ContactRelationshipView",
+              "title": "申请人与档案关系",
+              "entity": "AccessRequest",
+              "summaryFields": [
+                "dueDate",
+                "tenant"
+              ],
+              "targetField": "recordFile",
+              "categoryField": "purpose",
+              "sourceField": "applicant",
+              "subjectField": "requestNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "archive-customer-success",
+              "type": "CustomerSuccessView",
+              "title": "扫描质检健康度",
+              "entity": "ScanItem",
+              "summaryFields": [
+                "fileSize",
+                "filePath",
+                "tenant"
+              ],
+              "targetField": "recordFile",
+              "categoryField": "fileType",
+              "sourceField": "batch",
+              "subjectField": "itemNo",
+              "statusField": "qcStatus"
+            }
+          },
+          {
+            "inline": {
+              "id": "archive-sales-cadence",
+              "type": "SalesCadenceView",
+              "title": "档案数字化节奏",
+              "entity": "DigitizationBatch",
+              "summaryFields": [
+                "tenant"
+              ],
+              "dueField": "dueDate",
+              "sourceField": "collection",
+              "subjectField": "batchNo",
+              "statusField": "status",
+              "ownerField": "scanner"
+            }
+          },
+          {
+            "inline": {
+              "id": "archive-territory-board",
+              "type": "TerritoryBoardView",
+              "title": "档案库房版图",
+              "entity": "StorageLocation",
+              "summaryFields": [
+                "latitude",
+                "longitude",
+                "tenant"
+              ],
+              "groupField": "shelf",
+              "categoryField": "room",
+              "valueField": "capacity",
+              "subjectField": "name"
+            }
+          },
+          {
+            "inline": {
+              "id": "archive-activity-timeline",
+              "type": "ActivityTimelineView",
+              "title": "档案业务审计时间线",
+              "entity": "AuditLog",
+              "summaryFields": [
+                "tenant"
+              ],
+              "descriptionField": "detail",
+              "dateField": "createdAt",
+              "categoryField": "source",
+              "subjectField": "message",
+              "statusField": "level",
+              "ownerField": "actor"
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "record-catalog",
+        "type": "CatalogView",
+        "title": "卷宗目录检索",
+        "entity": "RecordFile",
+        "columns": 4,
+        "imageField": "coverImage",
+        "descriptionField": "fileNo",
+        "categoryField": "securityLevel",
+        "ratingField": "retentionLevel",
+        "nameField": "title"
+      },
+      {
+        "id": "digitization-board",
+        "type": "KanbanBoard",
+        "title": "数字化批次看板",
+        "entity": "DigitizationBatch",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "collection",
+          "scanner",
+          "dueDate"
+        ]
+      },
+      {
+        "id": "scan-qc-board",
+        "type": "KanbanBoard",
+        "title": "扫描质检看板",
+        "entity": "ScanItem",
+        "actions": [
+          "create",
+          "update",
+          "review"
+        ],
+        "stateField": "qcStatus",
+        "cardFields": [
+          "batch",
+          "recordFile",
+          "fileType",
+          "fileSize"
+        ]
+      },
+      {
+        "id": "access-request-board",
+        "type": "KanbanBoard",
+        "title": "档案影像 OCR 质检看板",
+        "entity": "ScanItem",
+        "actions": [
+          "create",
+          "update",
+          "review"
+        ],
+        "stateField": "qcStatus",
+        "cardFields": [
+          "recordFile",
+          "batch",
+          "fileType",
+          "ocrStatus",
+          "ocrConfidence"
+        ]
+      },
+      {
+        "id": "declassification-board",
+        "type": "KanbanBoard",
+        "title": "密级开放鉴定",
+        "entity": "DeclassificationReview",
+        "actions": [
+          "create",
+          "update",
+          "approve"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "recordFile",
+          "reviewDate",
+          "reviewer"
+        ]
+      },
+      {
+        "id": "storage-map",
+        "type": "MapView",
+        "title": "库房位置地图",
+        "entity": "StorageLocation",
+        "titleField": "name",
+        "descriptionField": "shelf",
+        "latField": "latitude",
+        "lngField": "longitude"
+      },
+      {
+        "id": "archive-file-manager",
+        "type": "FileManagerView",
+        "title": "数字化文件库",
+        "entity": "ScanItem",
+        "layout": "grid",
+        "typeField": "fileType",
+        "nameField": "itemNo"
+      },
+      {
+        "id": "archive-analytics",
+        "type": "ChartView",
+        "title": "档案利用分析",
+        "charts": [
+          {
+            "id": "record-status",
+            "chartType": "funnel",
+            "title": "卷宗状态",
+            "entity": "RecordFile",
+            "xField": "status",
+            "aggregate": "count"
+          },
+          {
+            "id": "security-level",
+            "chartType": "donut",
+            "title": "密级分布",
+            "entity": "RecordFile",
+            "xField": "securityLevel",
+            "aggregate": "count"
+          },
+          {
+            "id": "access-purpose",
+            "chartType": "bar",
+            "title": "利用目的",
+            "entity": "AccessRequest",
+            "xField": "purpose",
+            "aggregate": "count"
+          }
+        ]
+      },
+      {
+        "id": "archive-audit-log",
+        "type": "LogView",
+        "title": "审计日志",
+        "entity": "AuditLog",
+        "timestampField": "createdAt",
+        "messageField": "message",
+        "levelField": "level",
+        "sourceField": "source",
+        "userField": "actor",
+        "detailField": "detail"
+      },
+      {
+        "id": "archive-agent",
+        "type": "AgentPanel",
+        "title": "档案数字化助手",
+        "suggestions": [
+          {
+            "id": "qc-rework",
+            "title": "整理返工条目",
+            "description": "按批次、卷宗和文件类型汇总质检返工扫描件",
+            "actionLabel": "查看质检"
+          },
+          {
+            "id": "access-risk",
+            "title": "审核借调风险",
+            "description": "结合密级、用途和开放鉴定状态检查利用申请",
+            "actionLabel": "查看申请"
+          },
+          {
+            "id": "digitization-delay",
+            "title": "追踪超期批次",
+            "description": "找出即将到期、暂停和待质检数字化批次",
+            "actionLabel": "查看批次"
+          }
+        ]
+      },
+      {
+        "id": "archive-digitization-records--enterprise--record-highlights",
+        "type": "RecordHighlightsView",
+        "title": "Record highlights",
+        "entity": "ArchiveCollection",
+        "summaryFields": [
+          "name",
+          "collectionNo",
+          "period",
+          "retentionLevel"
+        ]
+      },
+      {
+        "id": "archive-digitization-records--enterprise--global-search",
+        "type": "GlobalSearchView",
+        "title": "Global search",
+        "entity": "ArchiveCollection",
+        "summaryFields": [
+          "name",
+          "collectionNo",
+          "period",
+          "retentionLevel"
+        ]
+      },
+      {
+        "id": "archive-digitization-records--enterprise--quick-action-bar",
+        "type": "QuickActionBarView",
+        "title": "Quick actions",
+        "entity": "ArchiveCollection",
+        "summaryFields": [
+          "name",
+          "collectionNo",
+          "period",
+          "retentionLevel"
+        ]
+      },
+      {
+        "id": "archive-digitization-records--enterprise--airecord-summary",
+        "type": "AIRecordSummaryView",
+        "title": "AI record summary",
+        "entity": "ArchiveCollection",
+        "summaryFields": [
+          "name",
+          "collectionNo",
+          "period",
+          "retentionLevel"
+        ]
+      },
+      {
+        "id": "archive-digitization-records--enterprise--approval-panel",
+        "type": "ApprovalPanelView",
+        "title": "Approval panel",
+        "entity": "ArchiveCollection",
+        "summaryFields": [
+          "name",
+          "collectionNo",
+          "period",
+          "retentionLevel"
+        ]
+      },
+      {
+        "id": "archive-digitization-records--enterprise--bulk-edit",
+        "type": "BulkEditView",
+        "title": "Bulk edit",
+        "entity": "ArchiveCollection",
+        "summaryFields": [
+          "name",
+          "collectionNo",
+          "period",
+          "retentionLevel"
+        ]
+      },
+      {
+        "id": "archive-digitization-records--enterprise--import-wizard",
+        "type": "ImportWizardView",
+        "title": "Import wizard",
+        "entity": "ArchiveCollection",
+        "summaryFields": [
+          "name",
+          "collectionNo",
+          "period",
+          "retentionLevel"
+        ]
+      },
+      {
+        "id": "archive-digitization-records--enterprise--process-timeline",
+        "type": "ProcessTimelineView",
+        "title": "Process timeline",
+        "entity": "ArchiveCollection",
+        "summaryFields": [
+          "name",
+          "collectionNo",
+          "period",
+          "retentionLevel"
+        ]
+      },
+      {
+        "id": "archive-digitization-records--enterprise--data-quality",
+        "type": "DataQualityView",
+        "title": "Data quality",
+        "entity": "ArchiveCollection",
+        "summaryFields": [
+          "name",
+          "collectionNo",
+          "period",
+          "retentionLevel"
+        ]
+      },
+      {
+        "id": "archive-digitization-records--enterprise--quick-actions",
+        "type": "QuickActionsView",
+        "title": "Quick actions",
+        "entity": "ArchiveCollection",
+        "summaryFields": [
+          "name",
+          "collectionNo",
+          "period",
+          "retentionLevel"
+        ]
+      },
+      {
+        "id": "declassification-review-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "开放鉴定管理",
+        "entity": "DeclassificationReview",
+        "columns": [
+          "reviewNo",
+          "recordFile",
+          "reviewDate",
+          "reviewer",
+          "status",
+          "tenant"
+        ],
+        "search": [
+          "reviewNo",
+          "tenant"
+        ],
+        "filters": [
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "storage-location-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "库房位置管理",
+        "entity": "StorageLocation",
+        "columns": [
+          "name",
+          "room",
+          "shelf",
+          "capacity",
+          "latitude",
+          "longitude"
+        ],
+        "search": [
+          "name",
+          "room",
+          "shelf",
+          "tenant"
+        ],
+        "filters": [],
+        "actions": [
+          "create",
+          "update"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "档案数字化中心",
+        "view": "archive-command-center",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "档案利用与数字化服务工作台",
+        "view": "archive-access-workspace",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "卷宗目录检索",
+        "view": "record-catalog",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "数字化批次看板",
+        "view": "digitization-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "扫描质检看板",
+        "view": "scan-qc-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "档案影像 OCR 质检",
+        "view": "access-request-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "密级开放鉴定",
+        "view": "declassification-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "库房位置地图",
+        "view": "storage-map",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      }
+    ]
+  }
+}

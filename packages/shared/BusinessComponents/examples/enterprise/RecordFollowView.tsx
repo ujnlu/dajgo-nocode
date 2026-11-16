@@ -1,0 +1,1 @@
+export { RecordFollowViewExample } from "./analyticsScenarios";

@@ -1,0 +1,1 @@
+export { MassUpdateViewExample } from "./analyticsScenarios";

@@ -1,0 +1,498 @@
+{
+  "name": "Haftalik Plan",
+  "subtitle": "Antrenorun takimi icin haftalik antrenman plani, seanslar ve driller",
+  "audience": "tob",
+  "locale": "tr-TR",
+  "entities": [
+    {
+      "name": "Team",
+      "label": "Takim",
+      "requestTerm": [
+        "团队"
+      ],
+      "primaryField": "name",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Takim adi",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "ageGroup",
+          "label": "Yas grubu",
+          "type": "text",
+          "options": [
+            "U12",
+            "U14",
+            "U16",
+            "U18",
+            "Yetiskin"
+          ]
+        },
+        {
+          "name": "season",
+          "label": "Sezon",
+          "type": "text"
+        },
+        {
+          "name": "notes",
+          "label": "Notlar",
+          "type": "longText"
+        }
+      ]
+    },
+    {
+      "name": "WeeklyPlan",
+      "label": "Haftalik Plan",
+      "requestTerm": [
+        "计划",
+        "每周训练计划"
+      ],
+      "primaryField": "title",
+      "fields": [
+        {
+          "name": "title",
+          "label": "Baslik",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "team",
+          "label": "Takim",
+          "type": "relation",
+          "relationEntity": "Team",
+          "required": true
+        },
+        {
+          "name": "weekStart",
+          "label": "Hafta baslangici",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "status",
+          "label": "Durum",
+          "type": "status",
+          "required": true,
+          "options": [
+            {
+              "value": "draft",
+              "label": "Taslak",
+              "category": "pending"
+            },
+            {
+              "value": "published",
+              "label": "Yayinda",
+              "category": "positive"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "draft",
+              "to": "published",
+              "label": "Yayinla",
+              "sideEffects": {
+                "publishedAt": "{{ $now }}"
+              }
+            }
+          ]
+        },
+        {
+          "name": "publishedAt",
+          "label": "Yayin tarihi",
+          "type": "datetime"
+        },
+        {
+          "name": "notes",
+          "label": "Notlar",
+          "type": "longText"
+        },
+        {
+          "name": "sessionCount",
+          "label": "Seans sayisi",
+          "type": "number",
+          "derived": true,
+          "rollup": {
+            "entity": "Session",
+            "via": "plan",
+            "aggregate": "count"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Session",
+      "label": "Seans",
+      "requestTerm": [
+        "会话"
+      ],
+      "primaryField": "title",
+      "fields": [
+        {
+          "name": "title",
+          "label": "Seans basligi",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "plan",
+          "label": "Haftalik Plan",
+          "type": "relation",
+          "relationEntity": "WeeklyPlan",
+          "required": true
+        },
+        {
+          "name": "day",
+          "label": "Gun",
+          "type": "text",
+          "required": true,
+          "options": [
+            "Pazartesi",
+            "Sali",
+            "Carsamba",
+            "Persembe",
+            "Cuma",
+            "Cumartesi",
+            "Pazar"
+          ]
+        },
+        {
+          "name": "startTime",
+          "label": "Baslangic saati",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "duration",
+          "label": "Sure (dk)",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": 1
+          }
+        },
+        {
+          "name": "location",
+          "label": "Yer",
+          "type": "text"
+        },
+        {
+          "name": "notes",
+          "label": "Notlar",
+          "type": "longText"
+        },
+        {
+          "name": "drillCount",
+          "label": "Drill sayisi",
+          "type": "number",
+          "derived": true,
+          "rollup": {
+            "entity": "Drill",
+            "via": "session",
+            "aggregate": "count"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Drill",
+      "label": "Drill",
+      "requestTerm": [
+        "练习"
+      ],
+      "primaryField": "title",
+      "fields": [
+        {
+          "name": "title",
+          "label": "Drill basligi",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "session",
+          "label": "Seans",
+          "type": "relation",
+          "relationEntity": "Session",
+          "required": true
+        },
+        {
+          "name": "description",
+          "label": "Aciklama",
+          "type": "longText"
+        },
+        {
+          "name": "duration",
+          "label": "Sure (dk)",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": 1
+          }
+        },
+        {
+          "name": "category",
+          "label": "Kategori",
+          "type": "text",
+          "required": true,
+          "options": [
+            "Isinma",
+            "Teknik",
+            "Taktik",
+            "Kondisyon",
+            "Oyun",
+            "Sogutma"
+          ]
+        },
+        {
+          "name": "sortOrder",
+          "label": "Sira",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": 1
+          }
+        }
+      ]
+    }
+  ],
+  "roles": {
+    "defaultRole": "coach",
+    "roles": {
+      "coach": {
+        "label": "Antrenor",
+        "entities": {
+          "Team": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "delete": true,
+            "transitions": true,
+            "actions": true
+          },
+          "WeeklyPlan": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "delete": true,
+            "transitions": true,
+            "actions": true
+          },
+          "Session": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "delete": true,
+            "transitions": true,
+            "actions": true
+          },
+          "Drill": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "delete": true,
+            "transitions": true,
+            "actions": true
+          }
+        }
+      }
+    }
+  },
+  "views": [
+    {
+      "id": "dashboard",
+      "route": "/dashboard",
+      "title": "Ozet",
+      "type": "Dashboard",
+      "entities": [
+        "WeeklyPlan",
+        "Session",
+        "Drill"
+      ],
+      "metrics": [
+        {
+          "id": "plans",
+          "label": "Haftalik planlar",
+          "entity": "WeeklyPlan",
+          "aggregate": "count"
+        },
+        {
+          "id": "sessions",
+          "label": "Seanslar",
+          "entity": "Session",
+          "aggregate": "count"
+        },
+        {
+          "id": "drills",
+          "label": "Driller",
+          "entity": "Drill",
+          "aggregate": "count"
+        }
+      ]
+    },
+    {
+      "id": "plans",
+      "route": "/app/plans",
+      "title": "Planlar",
+      "type": "EntityList",
+      "entity": "WeeklyPlan",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "title",
+        "team",
+        "weekStart",
+        "status",
+        "sessionCount"
+      ],
+      "colorField": "status",
+      "filterFields": [
+        "team",
+        "status"
+      ]
+    },
+    {
+      "id": "plan-new",
+      "route": "/app/plans/new",
+      "title": "Yeni plan olustur",
+      "type": "EntityForm",
+      "entity": "WeeklyPlan"
+    },
+    {
+      "id": "plan-detail",
+      "title": "Plan detayi",
+      "type": "EntityDetail",
+      "entity": "WeeklyPlan"
+    },
+    {
+      "id": "sessions",
+      "route": "/app/sessions",
+      "title": "Seanslar",
+      "type": "EntityList",
+      "entity": "Session",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "plan",
+        "day",
+        "title",
+        "startTime",
+        "duration",
+        "location",
+        "drillCount"
+      ],
+      "filterFields": [
+        "plan",
+        "day"
+      ]
+    },
+    {
+      "id": "drills",
+      "route": "/app/drills",
+      "title": "Driller",
+      "type": "EntityList",
+      "entity": "Drill",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "session",
+        "sortOrder",
+        "title",
+        "category",
+        "duration"
+      ],
+      "colorField": "category",
+      "filterFields": [
+        "session",
+        "category"
+      ]
+    },
+    {
+      "id": "teams",
+      "route": "/app/teams",
+      "title": "Takimlar",
+      "type": "EntityList",
+      "entity": "Team",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "name",
+        "ageGroup",
+        "season"
+      ]
+    }
+  ],
+  "navigation": [
+    {
+      "label": "Ozet",
+      "view": "dashboard"
+    },
+    {
+      "label": "Planlar",
+      "view": "plans",
+      "group": "Antrenman"
+    },
+    {
+      "label": "Seanslar",
+      "view": "sessions",
+      "group": "Antrenman"
+    },
+    {
+      "label": "Driller",
+      "view": "drills",
+      "group": "Antrenman"
+    },
+    {
+      "label": "Takimlar",
+      "view": "teams",
+      "group": "Kulup"
+    }
+  ],
+  "roleLandingViews": {
+    "coach": "dashboard"
+  },
+  "entityPresentation": [
+    {
+      "entityName": "WeeklyPlan",
+      "preferredPattern": "Plan cards with team, week and lifecycle badge; detail lists sessions grouped by weekday",
+      "rationale": "A coach reads a week as a plan and drills into its sessions"
+    },
+    {
+      "entityName": "Session",
+      "preferredPattern": "Weekday-grouped session list with time and duration",
+      "rationale": "Sessions are read by day"
+    },
+    {
+      "entityName": "Drill",
+      "preferredPattern": "Ordered drill list with category badge and minutes",
+      "rationale": "Drills are read in order inside a session"
+    },
+    {
+      "entityName": "Team",
+      "preferredPattern": "Compact team directory",
+      "rationale": "Few rows, chosen from a select"
+    }
+  ],
+  "evalAccess": {
+    "passcode": "EvalOnly!2026",
+    "loginPath": "/login",
+    "accounts": [
+      {
+        "identifier": "eval.role1@example.test",
+        "role": "coach"
+      }
+    ]
+  }
+}

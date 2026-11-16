@@ -1,0 +1,2500 @@
+{
+  "name": "港口泊位调度",
+  "description": "面向港口、码头和船代运营的船舶计划、泊位排程、引航拖轮、潮汐窗口、货物作业和审计工作台",
+  "category": "logistics",
+  "archetype": "tob-scheduler",
+  "requiredKeywords": [
+    "港口",
+    "码头",
+    "泊位",
+    "靠泊",
+    "引航",
+    "拖轮",
+    "潮汐",
+    "船舶计划",
+    "port",
+    "berth",
+    "vessel",
+    "pilotage",
+    "tug"
+  ],
+  "keywords": [
+    "船舶",
+    "离泊",
+    "ETA",
+    "ETD",
+    "装卸",
+    "潮位",
+    "引航员",
+    "码头作业",
+    "vessel call",
+    "marine",
+    "terminal",
+    "cargo operation",
+    "tide window"
+  ],
+  "prioritySignals": [
+    "港口泊位",
+    "泊位调度",
+    "引航拖轮",
+    "潮汐窗口",
+    "berth scheduling",
+    "port call"
+  ],
+  "negativeKeywords": [
+    "快递",
+    "仓库库存",
+    "图书馆",
+    "博物馆",
+    "影院",
+    "非遗"
+  ],
+  "primaryGoals": [
+    "schedule vessel calls, berth plans, pilots, and tug dispatches",
+    "monitor tide windows, cargo operations, and port audit logs"
+  ],
+  "conversionActions": [
+    "assign berth",
+    "dispatch tug",
+    "approve port call"
+  ],
+  "modulePacks": [
+    "booking",
+    "proof"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "port-berth-scheduling",
+  "audience": "tob",
+  "app": {
+    "id": "port_berth_scheduling",
+    "name": "港口泊位调度",
+    "locale": "zh-CN",
+    "currency": "CNY",
+    "timezone": "Asia/Shanghai",
+    "layout": "sidebar-left",
+    "theme": "minimal",
+    "primaryColor": "#0f766e",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "Vessel",
+        "label": "船舶",
+        "fields": [
+          {
+            "name": "name",
+            "label": "船名",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "imoNo",
+            "label": "IMO 编号",
+            "type": "text"
+          },
+          {
+            "name": "vesselType",
+            "label": "船型",
+            "type": "select",
+            "options": [
+              "Container",
+              "Bulk",
+              "Tanker",
+              "RoRo",
+              "Passenger"
+            ]
+          },
+          {
+            "name": "loa",
+            "label": "船长",
+            "type": "number"
+          },
+          {
+            "name": "draft",
+            "label": "吃水",
+            "type": "number"
+          },
+          {
+            "name": "agent",
+            "label": "船代",
+            "type": "text"
+          },
+          {
+            "name": "tenant",
+            "label": "港区",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "name"
+      },
+      {
+        "name": "Berth",
+        "label": "泊位",
+        "fields": [
+          {
+            "name": "code",
+            "label": "泊位号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "terminal",
+            "label": "码头",
+            "type": "text"
+          },
+          {
+            "name": "maxLoa",
+            "label": "最大船长",
+            "type": "number"
+          },
+          {
+            "name": "maxDraft",
+            "label": "最大吃水",
+            "type": "number"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Available",
+                "label": "Available",
+                "color": "#94a3b8",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Occupied",
+                "label": "Occupied",
+                "color": "#d97706",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Maintenance",
+                "label": "Maintenance",
+                "color": "#d97706",
+                "category": "active",
+                "doneRatio": 90
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Available",
+                "to": "Occupied",
+                "label": "开始处理"
+              },
+              {
+                "from": "Occupied",
+                "to": "Available",
+                "label": "流转到Available"
+              },
+              {
+                "from": "Available",
+                "to": "Maintenance",
+                "label": "开始处理"
+              },
+              {
+                "from": "Maintenance",
+                "to": "Available",
+                "label": "流转到Available"
+              }
+            ]
+          },
+          {
+            "name": "latitude",
+            "label": "纬度",
+            "type": "number"
+          },
+          {
+            "name": "longitude",
+            "label": "经度",
+            "type": "number"
+          },
+          {
+            "name": "tenant",
+            "label": "港区",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "code",
+        "stateField": "status"
+      },
+      {
+        "name": "PortCall",
+        "label": "船舶计划",
+        "fields": [
+          {
+            "name": "callNo",
+            "label": "计划号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "vessel",
+            "label": "船舶",
+            "type": "relation",
+            "required": true,
+            "relationEntity": "Vessel"
+          },
+          {
+            "name": "etaDate",
+            "label": "预计到港",
+            "type": "date"
+          },
+          {
+            "name": "etdDate",
+            "label": "预计离港",
+            "type": "date"
+          },
+          {
+            "name": "cargoType",
+            "label": "货类",
+            "type": "select",
+            "options": [
+              "Container",
+              "Bulk grain",
+              "Oil",
+              "Vehicle",
+              "General cargo"
+            ]
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Declared",
+                "label": "Declared",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Accepted",
+                "label": "Accepted",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Alongside",
+                "label": "Alongside",
+                "color": "cyan",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Departed",
+                "label": "Departed",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Cancelled",
+                "label": "Cancelled",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Declared",
+                "to": "Accepted",
+                "label": "接受计划"
+              },
+              {
+                "from": "Accepted",
+                "to": "Alongside",
+                "label": "确认靠泊"
+              },
+              {
+                "from": "Alongside",
+                "to": "Departed",
+                "label": "确认离泊",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Declared",
+                "to": "Cancelled",
+                "label": "取消计划",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Accepted",
+                "to": "Cancelled",
+                "label": "取消计划",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Alongside",
+                "to": "Cancelled",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "港区",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "callNo",
+        "stateField": "status"
+      },
+      {
+        "name": "BerthPlan",
+        "label": "泊位计划",
+        "fields": [
+          {
+            "name": "planNo",
+            "label": "泊位计划号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "portCall",
+            "label": "船舶计划",
+            "type": "relation",
+            "required": true,
+            "relationEntity": "PortCall"
+          },
+          {
+            "name": "berth",
+            "label": "泊位",
+            "type": "relation",
+            "relationEntity": "Berth"
+          },
+          {
+            "name": "plannedStart",
+            "label": "计划靠泊",
+            "type": "date"
+          },
+          {
+            "name": "plannedEnd",
+            "label": "计划离泊",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Draft",
+                "label": "Draft",
+                "color": "#94a3b8",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Assigned",
+                "label": "Assigned",
+                "color": "#d97706",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Confirmed",
+                "label": "Confirmed",
+                "color": "#d97706",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Conflict",
+                "label": "Conflict"
+              },
+              {
+                "value": "Closed",
+                "label": "Closed",
+                "color": "#10b981",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Draft",
+                "to": "Assigned",
+                "label": "分配"
+              },
+              {
+                "from": "Assigned",
+                "to": "Confirmed",
+                "label": "确认"
+              },
+              {
+                "from": "Confirmed",
+                "to": "Conflict",
+                "label": "流转到Conflict"
+              },
+              {
+                "from": "Conflict",
+                "to": "Closed",
+                "label": "确认完成",
+                "terminalType": "completed"
+              }
+            ]
+          },
+          {
+            "name": "planner",
+            "label": "计划员",
+            "type": "user"
+          },
+          {
+            "name": "tenant",
+            "label": "港区",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "planNo",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_BerthPlan_approval_policy",
+            "label": "泊位计划审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_BerthPlan_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "PilotAssignment",
+        "label": "引航任务",
+        "fields": [
+          {
+            "name": "assignmentNo",
+            "label": "任务号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "portCall",
+            "label": "船舶计划",
+            "type": "relation",
+            "relationEntity": "PortCall"
+          },
+          {
+            "name": "pilotName",
+            "label": "引航员",
+            "type": "text"
+          },
+          {
+            "name": "serviceTime",
+            "label": "服务时间",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Requested",
+                "label": "Requested",
+                "color": "#94a3b8",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Assigned",
+                "label": "Assigned",
+                "color": "#d97706",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Boarded",
+                "label": "Boarded"
+              },
+              {
+                "value": "Completed",
+                "label": "Completed",
+                "color": "#10b981",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Requested",
+                "to": "Assigned",
+                "label": "分配"
+              },
+              {
+                "from": "Assigned",
+                "to": "Boarded",
+                "label": "流转到Boarded"
+              },
+              {
+                "from": "Boarded",
+                "to": "Completed",
+                "label": "确认完成",
+                "terminalType": "completed"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "港区",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "assignmentNo",
+        "stateField": "status"
+      },
+      {
+        "name": "Tugboat",
+        "label": "拖轮",
+        "fields": [
+          {
+            "name": "name",
+            "label": "拖轮名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "bollardPull",
+            "label": "拖力",
+            "type": "number"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Available",
+                "label": "Available",
+                "color": "#94a3b8",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Dispatched",
+                "label": "Dispatched"
+              },
+              {
+                "value": "Maintenance",
+                "label": "Maintenance",
+                "color": "#d97706",
+                "category": "active",
+                "doneRatio": 90
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Available",
+                "to": "Dispatched",
+                "label": "流转到Dispatched"
+              },
+              {
+                "from": "Dispatched",
+                "to": "Available",
+                "label": "流转到Available"
+              },
+              {
+                "from": "Available",
+                "to": "Maintenance",
+                "label": "开始处理"
+              },
+              {
+                "from": "Maintenance",
+                "to": "Available",
+                "label": "流转到Available"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "港区",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "name",
+        "stateField": "status"
+      },
+      {
+        "name": "TugDispatch",
+        "label": "拖轮调度",
+        "fields": [
+          {
+            "name": "dispatchNo",
+            "label": "调度号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "portCall",
+            "label": "船舶计划",
+            "type": "relation",
+            "relationEntity": "PortCall"
+          },
+          {
+            "name": "tugboat",
+            "label": "拖轮",
+            "type": "relation",
+            "relationEntity": "Tugboat"
+          },
+          {
+            "name": "serviceType",
+            "label": "服务类型",
+            "type": "select",
+            "options": [
+              "Berthing",
+              "Unberthing",
+              "Shifting"
+            ]
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Requested",
+                "label": "Requested",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Assigned",
+                "label": "Assigned",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Working",
+                "label": "Working",
+                "color": "cyan",
+                "category": "active",
+                "doneRatio": 45
+              },
+              {
+                "value": "Completed",
+                "label": "Completed",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Cancelled",
+                "label": "Cancelled",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Requested",
+                "to": "Assigned",
+                "label": "分配拖轮"
+              },
+              {
+                "from": "Assigned",
+                "to": "Working",
+                "label": "开始作业"
+              },
+              {
+                "from": "Working",
+                "to": "Completed",
+                "label": "完成作业",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Requested",
+                "to": "Cancelled",
+                "label": "取消调度",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Assigned",
+                "to": "Cancelled",
+                "label": "取消调度",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Working",
+                "to": "Cancelled",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "港区",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "dispatchNo",
+        "stateField": "status"
+      },
+      {
+        "name": "TideWindow",
+        "label": "潮汐窗口",
+        "fields": [
+          {
+            "name": "windowNo",
+            "label": "窗口号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "windowDate",
+            "label": "日期",
+            "type": "date"
+          },
+          {
+            "name": "tideHeight",
+            "label": "潮位",
+            "type": "number"
+          },
+          {
+            "name": "windLevel",
+            "label": "风力",
+            "type": "number"
+          },
+          {
+            "name": "riskLevel",
+            "label": "风险",
+            "type": "status",
+            "options": [
+              "Low",
+              "Watch",
+              "High"
+            ]
+          },
+          {
+            "name": "note",
+            "label": "备注",
+            "type": "text"
+          },
+          {
+            "name": "tenant",
+            "label": "港区",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "windowNo",
+        "stateField": "riskLevel"
+      },
+      {
+        "name": "CargoOperation",
+        "label": "货物作业",
+        "fields": [
+          {
+            "name": "operationNo",
+            "label": "作业号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "portCall",
+            "label": "船舶计划",
+            "type": "relation",
+            "relationEntity": "PortCall"
+          },
+          {
+            "name": "step",
+            "label": "作业步骤",
+            "type": "select",
+            "options": [
+              "Documents",
+              "Berthing",
+              "Loading",
+              "Inspection",
+              "Departure"
+            ]
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Open",
+                "label": "Open",
+                "color": "#94a3b8",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Working",
+                "label": "Working",
+                "color": "#d97706",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "Blocked",
+                "label": "Blocked",
+                "color": "#d97706",
+                "category": "active",
+                "doneRatio": 60
+              },
+              {
+                "value": "Done",
+                "label": "Done",
+                "color": "#10b981",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Open",
+                "to": "Working",
+                "label": "开始处理"
+              },
+              {
+                "from": "Working",
+                "to": "Blocked",
+                "label": "暂停"
+              },
+              {
+                "from": "Blocked",
+                "to": "Done",
+                "label": "确认完成",
+                "terminalType": "completed"
+              }
+            ]
+          },
+          {
+            "name": "tonnage",
+            "label": "吨数",
+            "type": "number"
+          },
+          {
+            "name": "tenant",
+            "label": "港区",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "operationNo",
+        "stateField": "status"
+      },
+      {
+        "name": "AuditLog",
+        "label": "审计日志",
+        "fields": [
+          {
+            "name": "message",
+            "label": "事件",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "level",
+            "label": "级别",
+            "type": "status",
+            "options": [
+              "info",
+              "warn",
+              "error"
+            ]
+          },
+          {
+            "name": "actor",
+            "label": "操作者",
+            "type": "user"
+          },
+          {
+            "name": "source",
+            "label": "来源",
+            "type": "select",
+            "options": [
+              "port-call",
+              "berth",
+              "pilot",
+              "tug",
+              "tide"
+            ]
+          },
+          {
+            "name": "detail",
+            "label": "详情",
+            "type": "richText"
+          },
+          {
+            "name": "tenant",
+            "label": "港区",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "createdAt",
+            "label": "发生时间",
+            "type": "createdTime"
+          }
+        ],
+        "primaryField": "message",
+        "stateField": "level"
+      }
+    ],
+    "relationships": [
+      {
+        "sourceEntity": "PortCall",
+        "sourceField": "vessel",
+        "targetEntity": "Vessel",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "BerthPlan",
+        "sourceField": "portCall",
+        "targetEntity": "PortCall",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "BerthPlan",
+        "sourceField": "berth",
+        "targetEntity": "Berth",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "PilotAssignment",
+        "sourceField": "portCall",
+        "targetEntity": "PortCall",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "TugDispatch",
+        "sourceField": "portCall",
+        "targetEntity": "PortCall",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "TugDispatch",
+        "sourceField": "tugboat",
+        "targetEntity": "Tugboat",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "CargoOperation",
+        "sourceField": "portCall",
+        "targetEntity": "PortCall",
+        "type": "relation"
+      }
+    ],
+    "actions": [
+      {
+        "entity": "BerthPlan",
+        "id": "submit_BerthPlan_approval_policy",
+        "label": "泊位计划审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_BerthPlan_approval_policy"
+      }
+    ],
+    "queries": [],
+    "roles": {
+      "defaultRole": "operator",
+      "roles": {
+        "admin": {
+          "label": "管理员",
+          "access": "*"
+        },
+        "manager": {
+          "label": "经理",
+          "entities": {
+            "Vessel": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "Berth": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": true,
+              "delete": false
+            },
+            "PortCall": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": true,
+              "delete": false
+            },
+            "BerthPlan": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": true,
+              "delete": false
+            },
+            "PilotAssignment": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": true,
+              "delete": false
+            },
+            "Tugboat": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": true,
+              "delete": false
+            },
+            "TugDispatch": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": true,
+              "delete": false
+            },
+            "TideWindow": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": true,
+              "delete": false
+            },
+            "CargoOperation": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "operator": {
+          "label": "业务人员",
+          "entities": {
+            "Vessel": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "Berth": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "transitions": true,
+              "delete": false
+            },
+            "PortCall": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "transitions": true,
+              "delete": false
+            },
+            "BerthPlan": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "transitions": true,
+              "delete": false
+            },
+            "PilotAssignment": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "transitions": true,
+              "delete": false
+            },
+            "Tugboat": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "transitions": true,
+              "delete": false
+            },
+            "TugDispatch": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "transitions": true,
+              "delete": false
+            },
+            "TideWindow": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "transitions": true,
+              "delete": false
+            },
+            "CargoOperation": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "transitions": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            }
+          }
+        },
+        "auditor": {
+          "label": "审计员",
+          "entities": {
+            "Vessel": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "Berth": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "transitions": false,
+              "delete": false
+            },
+            "PortCall": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "transitions": false,
+              "delete": false
+            },
+            "BerthPlan": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "transitions": false,
+              "delete": false
+            },
+            "PilotAssignment": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "transitions": false,
+              "delete": false
+            },
+            "Tugboat": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "transitions": false,
+              "delete": false
+            },
+            "TugDispatch": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "transitions": false,
+              "delete": false
+            },
+            "TideWindow": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "transitions": false,
+              "delete": false
+            },
+            "CargoOperation": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "transitions": false,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "tenant_admin": {
+          "label": "租户管理员",
+          "entities": {
+            "Vessel": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "Berth": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": true,
+              "delete": false
+            },
+            "PortCall": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": true,
+              "delete": false
+            },
+            "BerthPlan": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": true,
+              "delete": false
+            },
+            "PilotAssignment": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": true,
+              "delete": false
+            },
+            "Tugboat": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": true,
+              "delete": false
+            },
+            "TugDispatch": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": true,
+              "delete": false
+            },
+            "TideWindow": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": true,
+              "delete": false
+            },
+            "CargoOperation": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "transitions": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "super_admin": {
+          "label": "超级管理员",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "Vessel_tenant_scope": {
+          "type": "sharing",
+          "entity": "Vessel",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "Berth_tenant_scope": {
+          "type": "sharing",
+          "entity": "Berth",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "PortCall_tenant_scope": {
+          "type": "sharing",
+          "entity": "PortCall",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "BerthPlan_tenant_scope": {
+          "type": "sharing",
+          "entity": "BerthPlan",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "PilotAssignment_tenant_scope": {
+          "type": "sharing",
+          "entity": "PilotAssignment",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "Tugboat_tenant_scope": {
+          "type": "sharing",
+          "entity": "Tugboat",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "TugDispatch_tenant_scope": {
+          "type": "sharing",
+          "entity": "TugDispatch",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "TideWindow_tenant_scope": {
+          "type": "sharing",
+          "entity": "TideWindow",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "CargoOperation_tenant_scope": {
+          "type": "sharing",
+          "entity": "CargoOperation",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "AuditLog_tenant_scope": {
+          "type": "sharing",
+          "entity": "AuditLog",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        }
+      },
+      "assignment": {
+        "BerthPlan_assign_current_user": {
+          "type": "assignment",
+          "label": "泊位计划 owner assignment",
+          "entity": "BerthPlan",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "planner": "$user.id"
+            }
+          }
+        },
+        "AuditLog_assign_current_user": {
+          "type": "assignment",
+          "label": "审计日志 owner assignment",
+          "entity": "AuditLog",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "actor": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {
+        "port-audit-log_admin_visibility": {
+          "type": "visibility",
+          "label": "审计日志 visibility",
+          "roles": [
+            "admin"
+          ],
+          "condition": "user.role == \"admin\"",
+          "effect": {
+            "view": "port-audit-log",
+            "visible": true
+          }
+        }
+      },
+      "approval": {
+        "BerthPlan_approval_policy": {
+          "type": "approval",
+          "label": "泊位计划审批规则",
+          "entity": "BerthPlan",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "approvedState": "Closed"
+          }
+        }
+      },
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_BerthPlan_assign_current_user",
+        "label": "泊位计划 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "BerthPlan",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "planner": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_AuditLog_assign_current_user",
+        "label": "审计日志 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "AuditLog",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "actor": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_BerthPlan_approval_policy",
+        "label": "泊位计划 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "BerthPlan",
+          "actionId": "submit_BerthPlan_approval_policy",
+          "label": "泊位计划 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_BerthPlan_approval_policy",
+            "policyId": "policy_BerthPlan_approval_policy",
+            "requiredApprovals": 1
+          },
+          {
+            "id": "mark_approved",
+            "type": "set_state",
+            "field": "status",
+            "to": "Closed"
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "port-command-center",
+        "type": "CompositeView",
+        "title": "港口调度中心",
+        "children": [
+          {
+            "inline": {
+              "id": "port-kpi",
+              "type": "StatsGridView",
+              "title": "港口指标",
+              "entity": "PortCall",
+              "columns": 3,
+              "stats": [
+                {
+                  "label": "船舶计划",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "🚢"
+                },
+                {
+                  "label": "泊位计划",
+                  "entity": "BerthPlan",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "⚓"
+                },
+                {
+                  "label": "货物吨数",
+                  "entity": "CargoOperation",
+                  "field": "tonnage",
+                  "aggregation": "sum",
+                  "format": "number",
+                  "icon": "📦"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "port-sla-monitor",
+              "type": "SLAMonitorView",
+              "title": "泊位计划 SLA",
+              "entity": "BerthPlan",
+              "summaryFields": [
+                "portCall",
+                "tenant"
+              ],
+              "dateField": "plannedStart",
+              "dueField": "plannedEnd",
+              "groupField": "berth",
+              "sourceField": "portCall",
+              "subjectField": "planNo",
+              "statusField": "status",
+              "ownerField": "planner"
+            }
+          },
+          {
+            "inline": {
+              "id": "port-resource-utilization",
+              "type": "ResourceUtilizationView",
+              "title": "拖轮资源利用率",
+              "entity": "Tugboat",
+              "summaryFields": [
+                "tenant"
+              ],
+              "metricField": "bollardPull",
+              "categoryField": "status",
+              "subjectField": "name",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "port-risk-radar",
+              "type": "RiskRadarView",
+              "title": "潮汐窗口风险",
+              "entity": "TideWindow",
+              "summaryFields": [
+                "tenant"
+              ],
+              "descriptionField": "note",
+              "dateField": "windowDate",
+              "priorityField": "riskLevel",
+              "metricField": "tideHeight",
+              "categoryField": "windLevel",
+              "subjectField": "windowNo",
+              "statusField": "riskLevel"
+            }
+          },
+          {
+            "inline": {
+              "id": "port-tabs",
+              "type": "TabContainerView",
+              "title": "港口对象",
+              "tabs": [
+                {
+                  "label": "船舶",
+                  "icon": "ship",
+                  "inline": {
+                    "id": "port-call-list",
+                    "type": "EntityList",
+                    "title": "船舶计划",
+                    "entity": "PortCall",
+                    "columns": [
+                      "callNo",
+                      "vessel",
+                      "etaDate",
+                      "etdDate",
+                      "cargoType",
+                      "status"
+                    ],
+                    "filters": [
+                      "status",
+                      "cargoType"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "export"
+                    ]
+                  }
+                },
+                {
+                  "label": "泊位",
+                  "icon": "anchor",
+                  "inline": {
+                    "id": "berth-plan-list",
+                    "type": "EntityList",
+                    "title": "泊位计划",
+                    "entity": "BerthPlan",
+                    "columns": [
+                      "planNo",
+                      "portCall",
+                      "berth",
+                      "plannedStart",
+                      "plannedEnd",
+                      "status",
+                      "planner"
+                    ],
+                    "filters": [
+                      "status",
+                      "berth"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "approve"
+                    ]
+                  }
+                },
+                {
+                  "label": "海事",
+                  "icon": "navigation",
+                  "inline": {
+                    "id": "marine-list",
+                    "type": "EntityList",
+                    "title": "引航与拖轮",
+                    "entity": "TugDispatch",
+                    "columns": [
+                      "dispatchNo",
+                      "portCall",
+                      "tugboat",
+                      "serviceType",
+                      "status"
+                    ],
+                    "filters": [
+                      "status",
+                      "serviceType"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "潮汐",
+                  "icon": "waves",
+                  "inline": {
+                    "id": "tide-list",
+                    "type": "EntityList",
+                    "title": "潮汐窗口",
+                    "entity": "TideWindow",
+                    "columns": [
+                      "windowNo",
+                      "windowDate",
+                      "tideHeight",
+                      "windLevel",
+                      "riskLevel",
+                      "note"
+                    ],
+                    "filters": [
+                      "riskLevel",
+                      "windowDate"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "port-vessel-workspace",
+        "type": "CompositeView",
+        "title": "船舶客户与靠泊服务工作台",
+        "children": [
+          {
+            "inline": {
+              "id": "port-customer-360",
+              "type": "Customer360View",
+              "title": "船舶 360",
+              "entity": "Vessel",
+              "summaryFields": [
+                "tenant"
+              ],
+              "targetField": "agent",
+              "metricField": "draft",
+              "categoryField": "vesselType",
+              "valueField": "loa",
+              "sourceField": "imoNo",
+              "subjectField": "name"
+            }
+          },
+          {
+            "inline": {
+              "id": "port-account-plan",
+              "type": "AccountPlanView",
+              "title": "船舶代理服务计划",
+              "entity": "Vessel",
+              "summaryFields": [
+                "tenant"
+              ],
+              "targetField": "agent",
+              "metricField": "draft",
+              "categoryField": "vesselType",
+              "valueField": "loa",
+              "sourceField": "imoNo",
+              "subjectField": "name"
+            }
+          },
+          {
+            "inline": {
+              "id": "port-opportunity-stage",
+              "type": "OpportunityStageView",
+              "title": "港口靠泊阶段",
+              "entity": "PortCall",
+              "summaryFields": [
+                "tenant"
+              ],
+              "dateField": "etaDate",
+              "dueField": "etdDate",
+              "categoryField": "cargoType",
+              "stageField": "status",
+              "sourceField": "vessel",
+              "subjectField": "callNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "port-sales-cadence",
+              "type": "SalesCadenceView",
+              "title": "泊位服务节奏",
+              "entity": "BerthPlan",
+              "summaryFields": [
+                "tenant"
+              ],
+              "dateField": "plannedStart",
+              "targetField": "berth",
+              "dueField": "plannedEnd",
+              "sourceField": "portCall",
+              "subjectField": "planNo",
+              "statusField": "status",
+              "ownerField": "planner"
+            }
+          },
+          {
+            "inline": {
+              "id": "port-partner-pipeline",
+              "type": "PartnerPipelineView",
+              "title": "船舶靠港管道",
+              "entity": "PortCall",
+              "summaryFields": [
+                "tenant"
+              ],
+              "dateField": "etaDate",
+              "dueField": "etdDate",
+              "categoryField": "cargoType",
+              "stageField": "status",
+              "sourceField": "vessel",
+              "subjectField": "callNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "port-customer-success",
+              "type": "CustomerSuccessView",
+              "title": "装卸作业健康度",
+              "entity": "CargoOperation",
+              "summaryFields": [
+                "tenant"
+              ],
+              "categoryField": "step",
+              "valueField": "tonnage",
+              "sourceField": "portCall",
+              "subjectField": "operationNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "port-territory-board",
+              "type": "TerritoryBoardView",
+              "title": "港口泊位版图",
+              "entity": "Berth",
+              "summaryFields": [
+                "latitude",
+                "longitude",
+                "tenant"
+              ],
+              "groupField": "terminal",
+              "metricField": "maxDraft",
+              "categoryField": "terminal",
+              "valueField": "maxLoa",
+              "subjectField": "code",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "port-activity-timeline",
+              "type": "ActivityTimelineView",
+              "title": "港口调度审计时间线",
+              "entity": "AuditLog",
+              "summaryFields": [
+                "tenant"
+              ],
+              "descriptionField": "detail",
+              "dateField": "createdAt",
+              "categoryField": "source",
+              "subjectField": "message",
+              "statusField": "level",
+              "ownerField": "actor"
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "vessel-schedule-calendar",
+        "type": "CalendarView",
+        "title": "船舶计划日历",
+        "entity": "PortCall",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "titleField": "callNo",
+        "dateField": "etaDate",
+        "colorField": "status"
+      },
+      {
+        "id": "berth-plan-board",
+        "type": "KanbanBoard",
+        "title": "泊位计划看板",
+        "entity": "BerthPlan",
+        "actions": [
+          "create",
+          "update",
+          "approve"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "portCall",
+          "berth",
+          "plannedStart",
+          "plannedEnd",
+          "planner"
+        ]
+      },
+      {
+        "id": "tug-dispatch-board",
+        "type": "KanbanBoard",
+        "title": "拖轮调度看板",
+        "entity": "TugDispatch",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "portCall",
+          "tugboat",
+          "serviceType"
+        ]
+      },
+      {
+        "id": "pilot-roster",
+        "type": "EntityList",
+        "title": "引航员排班",
+        "entity": "PilotAssignment",
+        "columns": [
+          "assignmentNo",
+          "portCall",
+          "pilotName",
+          "serviceTime",
+          "status"
+        ],
+        "filters": [
+          "status",
+          "serviceTime"
+        ],
+        "actions": [
+          "export",
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "tide-window-dashboard",
+        "type": "ChartView",
+        "title": "潮汐与气象窗口",
+        "charts": [
+          {
+            "id": "tide-risk",
+            "chartType": "donut",
+            "title": "潮汐风险",
+            "entity": "TideWindow",
+            "xField": "riskLevel",
+            "aggregate": "count"
+          },
+          {
+            "id": "tide-height",
+            "chartType": "bar",
+            "title": "潮位窗口",
+            "entity": "TideWindow",
+            "xField": "windowDate",
+            "yField": "tideHeight",
+            "aggregate": "average"
+          }
+        ]
+      },
+      {
+        "id": "cargo-progress",
+        "type": "ProgressView",
+        "title": "货物作业进度",
+        "entity": "CargoOperation",
+        "layout": "horizontal",
+        "dateField": "operationNo",
+        "statusField": "status",
+        "stepField": "step"
+      },
+      {
+        "id": "berth-map",
+        "type": "MapView",
+        "title": "泊位地图",
+        "entity": "Berth",
+        "titleField": "code",
+        "descriptionField": "terminal",
+        "latField": "latitude",
+        "lngField": "longitude"
+      },
+      {
+        "id": "port-analytics",
+        "type": "ChartView",
+        "title": "港口运行分析",
+        "charts": [
+          {
+            "id": "call-status",
+            "chartType": "funnel",
+            "title": "计划状态",
+            "entity": "PortCall",
+            "xField": "status",
+            "aggregate": "count"
+          },
+          {
+            "id": "cargo-type",
+            "chartType": "bar",
+            "title": "货类分布",
+            "entity": "PortCall",
+            "xField": "cargoType",
+            "aggregate": "count"
+          },
+          {
+            "id": "tug-status",
+            "chartType": "donut",
+            "title": "拖轮状态",
+            "entity": "TugDispatch",
+            "xField": "status",
+            "aggregate": "count"
+          }
+        ]
+      },
+      {
+        "id": "port-audit-log",
+        "type": "LogView",
+        "title": "审计日志",
+        "entity": "AuditLog",
+        "timestampField": "createdAt",
+        "messageField": "message",
+        "levelField": "level",
+        "sourceField": "source",
+        "userField": "actor",
+        "detailField": "detail"
+      },
+      {
+        "id": "port-agent",
+        "type": "AgentPanel",
+        "title": "港口调度助手",
+        "suggestions": [
+          {
+            "id": "berth-conflict",
+            "title": "检查泊位冲突",
+            "description": "找出泊位时间重叠和船舶吃水不匹配问题",
+            "actionLabel": "检查泊位"
+          },
+          {
+            "id": "marine-ready",
+            "title": "核对引航拖轮",
+            "description": "汇总即将靠泊但未分配引航或拖轮的计划",
+            "actionLabel": "查看海事"
+          },
+          {
+            "id": "tide-risk",
+            "title": "潮汐风险提醒",
+            "description": "按潮位、风力和风险等级提示调度窗口",
+            "actionLabel": "查看潮汐"
+          }
+        ]
+      },
+      {
+        "id": "port-berth-scheduling--enterprise--record-highlights",
+        "type": "RecordHighlightsView",
+        "title": "Record highlights",
+        "entity": "Vessel",
+        "summaryFields": [
+          "name",
+          "imoNo",
+          "vesselType",
+          "loa"
+        ]
+      },
+      {
+        "id": "port-berth-scheduling--enterprise--global-search",
+        "type": "GlobalSearchView",
+        "title": "Global search",
+        "entity": "Vessel",
+        "summaryFields": [
+          "name",
+          "imoNo",
+          "vesselType",
+          "loa"
+        ]
+      },
+      {
+        "id": "port-berth-scheduling--enterprise--quick-action-bar",
+        "type": "QuickActionBarView",
+        "title": "Quick actions",
+        "entity": "Vessel",
+        "summaryFields": [
+          "name",
+          "imoNo",
+          "vesselType",
+          "loa"
+        ]
+      },
+      {
+        "id": "port-berth-scheduling--enterprise--airecord-summary",
+        "type": "AIRecordSummaryView",
+        "title": "AI record summary",
+        "entity": "Vessel",
+        "summaryFields": [
+          "name",
+          "imoNo",
+          "vesselType",
+          "loa"
+        ]
+      },
+      {
+        "id": "port-berth-scheduling--enterprise--approval-panel",
+        "type": "ApprovalPanelView",
+        "title": "Approval panel",
+        "entity": "Vessel",
+        "summaryFields": [
+          "name",
+          "imoNo",
+          "vesselType",
+          "loa"
+        ]
+      },
+      {
+        "id": "port-berth-scheduling--enterprise--bulk-edit",
+        "type": "BulkEditView",
+        "title": "Bulk edit",
+        "entity": "Vessel",
+        "summaryFields": [
+          "name",
+          "imoNo",
+          "vesselType",
+          "loa"
+        ]
+      },
+      {
+        "id": "port-berth-scheduling--enterprise--import-wizard",
+        "type": "ImportWizardView",
+        "title": "Import wizard",
+        "entity": "Vessel",
+        "summaryFields": [
+          "name",
+          "imoNo",
+          "vesselType",
+          "loa"
+        ]
+      },
+      {
+        "id": "port-berth-scheduling--enterprise--dispatch-board",
+        "type": "DispatchBoardView",
+        "title": "Dispatch board",
+        "entity": "Vessel",
+        "summaryFields": [
+          "name",
+          "imoNo",
+          "vesselType",
+          "loa"
+        ]
+      },
+      {
+        "id": "port-berth-scheduling--enterprise--route-planner",
+        "type": "RoutePlannerView",
+        "title": "Route planner",
+        "entity": "Vessel",
+        "summaryFields": [
+          "name",
+          "imoNo",
+          "vesselType",
+          "loa"
+        ]
+      },
+      {
+        "id": "port-berth-scheduling--enterprise--resource-allocation",
+        "type": "ResourceAllocationView",
+        "title": "Resource allocation",
+        "entity": "Vessel",
+        "summaryFields": [
+          "name",
+          "imoNo",
+          "vesselType",
+          "loa"
+        ]
+      },
+      {
+        "id": "vessel-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "船舶管理",
+        "entity": "Vessel",
+        "columns": [
+          "name",
+          "imoNo",
+          "vesselType",
+          "loa",
+          "draft",
+          "agent"
+        ],
+        "search": [
+          "name",
+          "imoNo",
+          "agent",
+          "tenant"
+        ],
+        "filters": [
+          "vesselType"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "berth-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "泊位管理",
+        "entity": "Berth",
+        "columns": [
+          "code",
+          "terminal",
+          "maxLoa",
+          "maxDraft",
+          "status",
+          "latitude"
+        ],
+        "search": [
+          "code",
+          "terminal",
+          "tenant"
+        ],
+        "filters": [
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "tugboat-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "拖轮管理",
+        "entity": "Tugboat",
+        "columns": [
+          "name",
+          "bollardPull",
+          "status",
+          "tenant"
+        ],
+        "search": [
+          "name",
+          "tenant"
+        ],
+        "filters": [
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "cargo-operation-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "货物作业管理",
+        "entity": "CargoOperation",
+        "columns": [
+          "operationNo",
+          "portCall",
+          "step",
+          "status",
+          "tonnage",
+          "tenant"
+        ],
+        "search": [
+          "operationNo",
+          "tenant"
+        ],
+        "filters": [
+          "step",
+          "status"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "港口调度中心",
+        "view": "port-command-center",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "auditor",
+          "tenant_admin",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "船舶客户与靠泊服务工作台",
+        "view": "port-vessel-workspace",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "船舶计划日历",
+        "view": "vessel-schedule-calendar",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "auditor",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "泊位计划看板",
+        "view": "berth-plan-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "auditor",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "泊位地图",
+        "view": "berth-map",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "auditor",
+          "tenant_admin",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "拖轮调度看板",
+        "view": "tug-dispatch-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "引航员排班",
+        "view": "pilot-roster",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "潮汐与气象窗口",
+        "view": "tide-window-dashboard",
+        "roles": [
+          "admin",
+          "manager",
+          "auditor",
+          "tenant_admin",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "货物作业进度",
+        "view": "cargo-progress",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "auditor",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "港口审计日志",
+        "view": "port-audit-log",
+        "roles": [
+          "admin",
+          "auditor",
+          "tenant_admin",
+          "super_admin"
+        ]
+      },
+      {
+        "label": "船舶主数据",
+        "view": "vessel-management",
+        "roles": [
+          "super_admin"
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,2456 @@
+{
+  "name": "Niro ERP",
+  "subtitle": "Çok seviyeli reçete (BOM), iş emri serbest bırakma, kesim kuyruğu ve yerleşim raporları, atölye ilerlemesi ve üretim panosu",
+  "audience": "tob",
+  "locale": "tr-TR",
+  "languages": [
+    "tr-TR",
+    "en-US"
+  ],
+  "currency": "TRY",
+  "visualSystem": {
+    "colorTokens": [
+      {
+        "token": "canvas",
+        "value": "#f4f6f8"
+      },
+      {
+        "token": "surface",
+        "value": "#ffffff"
+      },
+      {
+        "token": "text",
+        "value": "#15202b"
+      },
+      {
+        "token": "accent",
+        "value": "#c0392b"
+      },
+      {
+        "token": "border",
+        "value": "#d9dfe6"
+      }
+    ],
+    "typography": [
+      {
+        "role": "display",
+        "family": "\"Manrope\", ui-sans-serif, system-ui, sans-serif"
+      },
+      {
+        "role": "body",
+        "family": "\"Inter\", ui-sans-serif, system-ui, sans-serif"
+      },
+      {
+        "role": "utility",
+        "family": "ui-monospace, SFMono-Regular, Menlo, monospace"
+      }
+    ],
+    "density": "compact",
+    "radius": "small"
+  },
+  "entities": [
+    {
+      "name": "Product",
+      "label": "Ürün",
+      "requestTerm": "产品",
+      "primaryField": "sku",
+      "fields": [
+        {
+          "name": "sku",
+          "label": "SKU (kod/varyant)",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "code",
+          "label": "Ürün kodu",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "name",
+          "label": "Ürün adı",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "variantCode",
+          "label": "Varyant kodu (ürün içinde benzersiz)",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "kind",
+          "label": "Tür",
+          "type": "text",
+          "required": true,
+          "options": [
+            {
+              "value": "Mamul",
+              "category": "positive"
+            },
+            {
+              "value": "Yarı mamul",
+              "category": "neutral"
+            },
+            {
+              "value": "Sac hammadde",
+              "category": "neutral"
+            },
+            {
+              "value": "Satın alınan parça",
+              "category": "neutral"
+            }
+          ]
+        },
+        {
+          "name": "unit",
+          "label": "Birim",
+          "type": "text",
+          "required": true,
+          "options": [
+            {
+              "value": "adet",
+              "category": "neutral"
+            },
+            {
+              "value": "kg",
+              "category": "neutral"
+            },
+            {
+              "value": "m",
+              "category": "neutral"
+            },
+            {
+              "value": "levha",
+              "category": "neutral"
+            }
+          ]
+        },
+        {
+          "name": "active",
+          "label": "Aktif",
+          "type": "boolean"
+        },
+        {
+          "name": "createdOn",
+          "label": "Oluşturma tarihi",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "stockQty",
+          "label": "Stok (uygun lotlar)",
+          "type": "number",
+          "derived": true,
+          "rollup": {
+            "entity": "Lot",
+            "via": "product",
+            "aggregate": "sum",
+            "field": "quantity",
+            "where": {
+              "field": "status",
+              "equals": "Uygun"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "WorkCenter",
+      "label": "İş merkezi",
+      "requestTerm": "工作中心",
+      "primaryField": "name",
+      "fields": [
+        {
+          "name": "name",
+          "label": "İş merkezi adı",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "code",
+          "label": "Kod",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "isCutting",
+          "label": "Kesim merkezi (IsCutting)",
+          "type": "boolean"
+        },
+        {
+          "name": "operationType",
+          "label": "Operasyon tipi",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "capacityPerShift",
+          "label": "Vardiya kapasitesi (dk)",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "status",
+          "label": "Durum",
+          "type": "status",
+          "options": [
+            {
+              "value": "Aktif",
+              "category": "positive"
+            },
+            {
+              "value": "Bakımda",
+              "category": "pending"
+            },
+            {
+              "value": "Devre dışı",
+              "category": "negative"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "Aktif",
+              "to": "Bakımda",
+              "label": "Bakıma al",
+              "allowedRoles": [
+                "admin",
+                "planner"
+              ]
+            },
+            {
+              "from": "Bakımda",
+              "to": "Aktif",
+              "label": "Bakımdan çıkar",
+              "allowedRoles": [
+                "admin",
+                "planner"
+              ]
+            },
+            {
+              "from": "Aktif",
+              "to": "Devre dışı",
+              "label": "Devre dışı bırak",
+              "allowedRoles": [
+                "admin"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "sequence",
+          "label": "Atölye sırası (kesim=1, büküm=2, montaj=3)",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": 1,
+            "max": 20
+          }
+        }
+      ]
+    },
+    {
+      "name": "Employee",
+      "label": "Çalışan",
+      "requestTerm": "工人",
+      "primaryField": "fullName",
+      "fields": [
+        {
+          "name": "fullName",
+          "label": "Ad Soyad",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "email",
+          "label": "E-posta (giriş)",
+          "type": "email",
+          "required": true
+        },
+        {
+          "name": "password",
+          "label": "Şifre",
+          "type": "text"
+        },
+        {
+          "name": "role",
+          "label": "Rol",
+          "type": "text",
+          "required": true,
+          "options": [
+            {
+              "value": "worker",
+              "label": "Üretim işçisi",
+              "category": "neutral"
+            },
+            {
+              "value": "operator",
+              "label": "İstasyon operatörü",
+              "category": "neutral"
+            }
+          ]
+        },
+        {
+          "name": "workCenter",
+          "label": "Yetkili iş merkezi",
+          "type": "relation",
+          "relationEntity": "WorkCenter"
+        },
+        {
+          "name": "shift",
+          "label": "Vardiya",
+          "type": "text",
+          "required": true,
+          "options": [
+            {
+              "value": "Sabah",
+              "category": "neutral"
+            },
+            {
+              "value": "Öğle",
+              "category": "neutral"
+            },
+            {
+              "value": "Gece",
+              "category": "neutral"
+            }
+          ]
+        },
+        {
+          "name": "hiredOn",
+          "label": "İşe giriş",
+          "type": "date",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "Recipe",
+      "label": "Reçete (BOM)",
+      "requestTerm": "配方",
+      "primaryField": "name",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Reçete adı",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "outputProduct",
+          "label": "Çıktı ürün",
+          "type": "relation",
+          "relationEntity": "Product",
+          "description": "Fantom (şablon) reçetelerde boş bırakılır; stok kartı sonradan atanır."
+        },
+        {
+          "name": "isPhantom",
+          "label": "Phantom (şablon) reçete",
+          "type": "boolean"
+        },
+        {
+          "name": "customer",
+          "label": "Müşteriye özel (boş = standart)",
+          "type": "text"
+        },
+        {
+          "name": "revision",
+          "label": "Revizyon",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": 1,
+            "max": 99
+          }
+        },
+        {
+          "name": "status",
+          "label": "Durum",
+          "type": "status",
+          "options": [
+            {
+              "value": "Taslak",
+              "category": "neutral"
+            },
+            {
+              "value": "Onaylı",
+              "category": "positive"
+            },
+            {
+              "value": "Arşiv",
+              "category": "negative"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "Taslak",
+              "to": "Onaylı",
+              "label": "Onayla",
+              "allowedRoles": [
+                "admin",
+                "planner"
+              ]
+            },
+            {
+              "from": "Onaylı",
+              "to": "Arşiv",
+              "label": "Arşivle",
+              "allowedRoles": [
+                "admin",
+                "planner"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "updatedOn",
+          "label": "Güncelleme",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "itemCount",
+          "label": "Bileşen sayısı",
+          "type": "number",
+          "derived": true,
+          "rollup": {
+            "entity": "RecipeItem",
+            "via": "recipe",
+            "aggregate": "count"
+          }
+        }
+      ]
+    },
+    {
+      "name": "RecipeItem",
+      "label": "Reçete bileşeni",
+      "requestTerm": "配方项",
+      "primaryField": "line",
+      "primaryFieldRepeats": true,
+      "fields": [
+        {
+          "name": "line",
+          "label": "Satır",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "recipe",
+          "label": "Reçete",
+          "type": "relation",
+          "relationEntity": "Recipe",
+          "required": true
+        },
+        {
+          "name": "group",
+          "label": "Grup",
+          "type": "text",
+          "required": true,
+          "options": [
+            {
+              "value": "Gövde",
+              "category": "neutral"
+            },
+            {
+              "value": "Kapak",
+              "category": "neutral"
+            },
+            {
+              "value": "Bağlantı",
+              "category": "neutral"
+            },
+            {
+              "value": "Elektrik",
+              "category": "neutral"
+            },
+            {
+              "value": "Ambalaj",
+              "category": "neutral"
+            }
+          ]
+        },
+        {
+          "name": "component",
+          "label": "Bileşen ürün",
+          "type": "relation",
+          "relationEntity": "Product",
+          "required": true
+        },
+        {
+          "name": "partType",
+          "label": "Parça tipi",
+          "type": "text",
+          "required": true,
+          "options": [
+            {
+              "value": "Sabit",
+              "category": "neutral"
+            },
+            {
+              "value": "Varyant",
+              "category": "neutral"
+            },
+            {
+              "value": "Opsiyonel",
+              "category": "neutral"
+            },
+            {
+              "value": "Phantom referansı",
+              "category": "pending"
+            }
+          ]
+        },
+        {
+          "name": "quantityPer",
+          "label": "Birim başına miktar",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": 0.001
+          }
+        },
+        {
+          "name": "operation",
+          "label": "Operasyon",
+          "type": "text",
+          "required": true,
+          "options": [
+            {
+              "value": "Kesim",
+              "category": "neutral"
+            },
+            {
+              "value": "Büküm",
+              "category": "neutral"
+            },
+            {
+              "value": "Kaynak",
+              "category": "neutral"
+            },
+            {
+              "value": "Montaj",
+              "category": "neutral"
+            },
+            {
+              "value": "Boya",
+              "category": "neutral"
+            }
+          ]
+        },
+        {
+          "name": "workCenter",
+          "label": "İş merkezi",
+          "type": "relation",
+          "relationEntity": "WorkCenter",
+          "required": true
+        },
+        {
+          "name": "sequence",
+          "label": "Sıra",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": 1,
+            "max": 50
+          }
+        }
+      ]
+    },
+    {
+      "name": "SalesOrder",
+      "label": "Sipariş",
+      "requestTerm": "订单",
+      "primaryField": "orderNo",
+      "fields": [
+        {
+          "name": "orderNo",
+          "label": "Sipariş no",
+          "type": "text",
+          "required": true,
+          "sourceType": "autonumber",
+          "autonumberFormat": {
+            "prefix": "SO-",
+            "padding": 4
+          }
+        },
+        {
+          "name": "customer",
+          "label": "Müşteri",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "product",
+          "label": "Ürün",
+          "type": "relation",
+          "relationEntity": "Product",
+          "required": true
+        },
+        {
+          "name": "serialNo",
+          "label": "Seri no",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "quantity",
+          "label": "Miktar",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": 1
+          }
+        },
+        {
+          "name": "dueDate",
+          "label": "Termin",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "status",
+          "label": "Durum",
+          "type": "status",
+          "options": [
+            {
+              "value": "Açık",
+              "category": "pending"
+            },
+            {
+              "value": "Üretimde",
+              "category": "pending"
+            },
+            {
+              "value": "Teslim edildi",
+              "category": "positive"
+            },
+            {
+              "value": "Kapatıldı",
+              "category": "neutral"
+            },
+            {
+              "value": "İptal",
+              "category": "negative"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "Açık",
+              "to": "Üretimde",
+              "label": "Üretime al",
+              "allowedRoles": [
+                "admin",
+                "planner"
+              ]
+            },
+            {
+              "from": "Üretimde",
+              "to": "Teslim edildi",
+              "label": "Teslim et",
+              "allowedRoles": [
+                "admin",
+                "planner"
+              ]
+            },
+            {
+              "from": "Teslim edildi",
+              "to": "Kapatıldı",
+              "label": "Siparişi kapat (muhasebe)",
+              "allowedRoles": [
+                "admin",
+                "accountant"
+              ]
+            },
+            {
+              "from": "Açık",
+              "to": "İptal",
+              "label": "İptal",
+              "allowedRoles": [
+                "admin",
+                "planner"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "deliveredOn",
+          "label": "Teslim tarihi",
+          "type": "date",
+          "derived": true
+        },
+        {
+          "name": "closedOn",
+          "label": "Kapatma tarihi",
+          "type": "date",
+          "derived": true
+        },
+        {
+          "name": "createdOn",
+          "label": "Sipariş tarihi",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "workOrderCount",
+          "label": "İş emri sayısı",
+          "type": "number",
+          "derived": true,
+          "rollup": {
+            "entity": "WorkOrder",
+            "via": "salesOrder",
+            "aggregate": "count"
+          }
+        }
+      ]
+    },
+    {
+      "name": "WorkOrder",
+      "label": "İş emri",
+      "requestTerm": "工单",
+      "primaryField": "woNo",
+      "fields": [
+        {
+          "name": "woNo",
+          "label": "İş emri no",
+          "type": "text",
+          "required": true,
+          "sourceType": "autonumber",
+          "autonumberFormat": {
+            "prefix": "WO-",
+            "padding": 4
+          }
+        },
+        {
+          "name": "salesOrder",
+          "label": "Sipariş",
+          "type": "relation",
+          "relationEntity": "SalesOrder",
+          "required": true
+        },
+        {
+          "name": "recipe",
+          "label": "Reçete",
+          "type": "relation",
+          "relationEntity": "Recipe",
+          "required": true
+        },
+        {
+          "name": "product",
+          "label": "Üretilecek ürün",
+          "type": "relation",
+          "relationEntity": "Product",
+          "required": true
+        },
+        {
+          "name": "parentWoNo",
+          "label": "Üst iş emri no (alt emirlerde)",
+          "type": "text",
+          "derived": true
+        },
+        {
+          "name": "quantity",
+          "label": "Planlanan miktar",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": 1
+          }
+        },
+        {
+          "name": "completedQty",
+          "label": "Tamamlanan miktar",
+          "type": "number",
+          "derived": true,
+          "rollup": {
+            "entity": "OperationLog",
+            "via": "workOrder",
+            "aggregate": "sum",
+            "field": "goodQty",
+            "where": {
+              "field": "operation",
+              "equals": "Montaj"
+            }
+          }
+        },
+        {
+          "name": "progress",
+          "label": "İlerleme %",
+          "type": "percent",
+          "derived": true,
+          "formula": "if(quantity > 0, min(round(completedQty / quantity * 100), 100), 0)"
+        },
+        {
+          "name": "worker",
+          "label": "Sorumlu işçi",
+          "type": "relation",
+          "relationEntity": "Employee"
+        },
+        {
+          "name": "materialsAvailable",
+          "label": "Malzeme uygunluğu",
+          "type": "text",
+          "derived": true
+        },
+        {
+          "name": "plannedStart",
+          "label": "Planlanan başlangıç",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "startedAt",
+          "label": "Fiili başlangıç",
+          "type": "datetime",
+          "derived": true
+        },
+        {
+          "name": "endedAt",
+          "label": "Fiili bitiş",
+          "type": "datetime",
+          "derived": true
+        },
+        {
+          "name": "status",
+          "label": "Durum",
+          "type": "status",
+          "options": [
+            {
+              "value": "Taslak",
+              "category": "neutral"
+            },
+            {
+              "value": "Serbest",
+              "category": "pending"
+            },
+            {
+              "value": "Kesimde",
+              "category": "pending"
+            },
+            {
+              "value": "Bükümde",
+              "category": "pending"
+            },
+            {
+              "value": "Montajda",
+              "category": "pending"
+            },
+            {
+              "value": "Tamamlandı",
+              "category": "positive"
+            },
+            {
+              "value": "Beklemede",
+              "category": "negative"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "Taslak",
+              "to": "Serbest",
+              "label": "Serbest bırak (malzeme kontrolü)",
+              "allowedRoles": [
+                "admin",
+                "planner"
+              ]
+            },
+            {
+              "from": "Taslak",
+              "to": "Beklemede",
+              "label": "Beklemeye al",
+              "allowedRoles": [
+                "admin",
+                "planner"
+              ]
+            },
+            {
+              "from": "Beklemede",
+              "to": "Taslak",
+              "label": "Taslağa döndür",
+              "allowedRoles": [
+                "admin",
+                "planner"
+              ]
+            },
+            {
+              "from": "Serbest",
+              "to": "Kesimde",
+              "label": "Kesime al",
+              "allowedRoles": [
+                "admin",
+                "planner",
+                "cuttingSupervisor",
+                "operator"
+              ]
+            },
+            {
+              "from": "Kesimde",
+              "to": "Bükümde",
+              "label": "Kesim bitti → Büküm",
+              "allowedRoles": [
+                "admin",
+                "operator",
+                "worker",
+                "cuttingSupervisor"
+              ]
+            },
+            {
+              "from": "Bükümde",
+              "to": "Montajda",
+              "label": "Büküm bitti → Montaj",
+              "allowedRoles": [
+                "admin",
+                "operator",
+                "worker"
+              ]
+            },
+            {
+              "from": "Montajda",
+              "to": "Tamamlandı",
+              "label": "Montaj bitti",
+              "allowedRoles": [
+                "admin",
+                "operator",
+                "worker"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Lot",
+      "label": "Stok lotu",
+      "requestTerm": "库存批次",
+      "primaryField": "lotNo",
+      "fields": [
+        {
+          "name": "lotNo",
+          "label": "Lot no",
+          "type": "text",
+          "required": true,
+          "sourceType": "autonumber",
+          "autonumberFormat": {
+            "prefix": "LOT-",
+            "padding": 4
+          }
+        },
+        {
+          "name": "product",
+          "label": "Ürün",
+          "type": "relation",
+          "relationEntity": "Product",
+          "required": true
+        },
+        {
+          "name": "width",
+          "label": "En (mm)",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "length",
+          "label": "Boy (mm)",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "thickness",
+          "label": "Kalınlık (mm)",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "density",
+          "label": "Yoğunluk (g/cm³)",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "quantity",
+          "label": "Miktar",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "receiptNo",
+          "label": "Giriş irsaliyesi",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "sourceReport",
+          "label": "Kaynak yerleşim raporu (artık lot)",
+          "type": "relation",
+          "relationEntity": "NestingReport"
+        },
+        {
+          "name": "status",
+          "label": "Durum",
+          "type": "status",
+          "options": [
+            {
+              "value": "Uygun",
+              "category": "positive"
+            },
+            {
+              "value": "Rezerve",
+              "category": "pending"
+            },
+            {
+              "value": "Tüketildi",
+              "category": "negative"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "Uygun",
+              "to": "Rezerve",
+              "label": "Rezerve et",
+              "allowedRoles": [
+                "admin",
+                "planner",
+                "cuttingSupervisor"
+              ]
+            },
+            {
+              "from": "Rezerve",
+              "to": "Uygun",
+              "label": "Rezervi kaldır",
+              "allowedRoles": [
+                "admin",
+                "planner"
+              ]
+            },
+            {
+              "from": "Rezerve",
+              "to": "Tüketildi",
+              "label": "Tüketildi",
+              "allowedRoles": [
+                "admin",
+                "cuttingSupervisor",
+                "operator"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "receivedOn",
+          "label": "Giriş tarihi",
+          "type": "date",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "NestingReport",
+      "label": "Yerleşim (nesting) raporu",
+      "requestTerm": "嵌套报告",
+      "primaryField": "reportNo",
+      "fields": [
+        {
+          "name": "reportNo",
+          "label": "Rapor no",
+          "type": "text",
+          "required": true,
+          "sourceType": "autonumber",
+          "autonumberFormat": {
+            "prefix": "NR-",
+            "padding": 4
+          }
+        },
+        {
+          "name": "workOrder",
+          "label": "İş emri",
+          "type": "relation",
+          "relationEntity": "WorkOrder",
+          "required": true
+        },
+        {
+          "name": "workCenter",
+          "label": "Kesim merkezi",
+          "type": "relation",
+          "relationEntity": "WorkCenter",
+          "required": true
+        },
+        {
+          "name": "sheetsPlanned",
+          "label": "Planlanan levha",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": 1
+          }
+        },
+        {
+          "name": "partsPlanned",
+          "label": "Planlanan parça",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": 1
+          }
+        },
+        {
+          "name": "tools",
+          "label": "Takımlar",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "estimatedMinutes",
+          "label": "Tahmini süre (dk)",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": 1
+          }
+        },
+        {
+          "name": "sheetsActual",
+          "label": "Gerçek levha",
+          "type": "number",
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "partsActual",
+          "label": "Gerçek parça",
+          "type": "number",
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "scrapKg",
+          "label": "Artık (kg)",
+          "type": "number",
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "status",
+          "label": "Durum",
+          "type": "status",
+          "options": [
+            {
+              "value": "Hazır",
+              "category": "pending"
+            },
+            {
+              "value": "Kesiliyor",
+              "category": "pending"
+            },
+            {
+              "value": "Kesildi",
+              "category": "positive"
+            },
+            {
+              "value": "İptal",
+              "category": "negative"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "Hazır",
+              "to": "Kesiliyor",
+              "label": "Kesime başla",
+              "allowedRoles": [
+                "admin",
+                "cuttingSupervisor",
+                "operator"
+              ]
+            },
+            {
+              "from": "Kesiliyor",
+              "to": "Kesildi",
+              "label": "Kesimi kaydet",
+              "allowedRoles": [
+                "admin",
+                "cuttingSupervisor",
+                "operator"
+              ],
+              "requireFields": [
+                "sheetsActual",
+                "partsActual",
+                "scrapKg"
+              ]
+            },
+            {
+              "from": "Hazır",
+              "to": "İptal",
+              "label": "İptal",
+              "allowedRoles": [
+                "admin",
+                "cuttingSupervisor"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "createdOn",
+          "label": "Oluşturma",
+          "type": "date",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "UnplannedPart",
+      "label": "Plansız parça (tampon)",
+      "requestTerm": "计划外零件",
+      "primaryField": "label",
+      "primaryFieldRepeats": true,
+      "fields": [
+        {
+          "name": "label",
+          "label": "Parça",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "product",
+          "label": "Ürün",
+          "type": "relation",
+          "relationEntity": "Product",
+          "required": true
+        },
+        {
+          "name": "report",
+          "label": "Kaynak rapor",
+          "type": "relation",
+          "relationEntity": "NestingReport",
+          "required": true
+        },
+        {
+          "name": "quantity",
+          "label": "Miktar",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": 1
+          }
+        },
+        {
+          "name": "reason",
+          "label": "Neden",
+          "type": "text",
+          "required": true,
+          "options": [
+            {
+              "value": "Levha doldurma",
+              "category": "neutral"
+            },
+            {
+              "value": "Fire azaltma",
+              "category": "neutral"
+            },
+            {
+              "value": "Yedek",
+              "category": "neutral"
+            }
+          ]
+        },
+        {
+          "name": "status",
+          "label": "Durum",
+          "type": "status",
+          "options": [
+            {
+              "value": "Tamponda",
+              "category": "pending"
+            },
+            {
+              "value": "Kullanıldı",
+              "category": "positive"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "Tamponda",
+              "to": "Kullanıldı",
+              "label": "Bir iş emrinde kullan",
+              "allowedRoles": [
+                "admin",
+                "planner",
+                "cuttingSupervisor"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "cutOn",
+          "label": "Kesim tarihi",
+          "type": "date",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "OperationLog",
+      "label": "Operasyon kaydı",
+      "requestTerm": "操作",
+      "primaryField": "label",
+      "primaryFieldRepeats": true,
+      "fields": [
+        {
+          "name": "label",
+          "label": "Kayıt",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "workOrder",
+          "label": "İş emri",
+          "type": "relation",
+          "relationEntity": "WorkOrder",
+          "required": true
+        },
+        {
+          "name": "workCenter",
+          "label": "İş merkezi",
+          "type": "relation",
+          "relationEntity": "WorkCenter",
+          "required": true
+        },
+        {
+          "name": "worker",
+          "label": "İşçi",
+          "type": "relation",
+          "relationEntity": "Employee",
+          "required": true
+        },
+        {
+          "name": "operation",
+          "label": "Operasyon",
+          "type": "text",
+          "required": true,
+          "options": [
+            {
+              "value": "Kesim",
+              "category": "neutral"
+            },
+            {
+              "value": "Büküm",
+              "category": "neutral"
+            },
+            {
+              "value": "Kaynak",
+              "category": "neutral"
+            },
+            {
+              "value": "Montaj",
+              "category": "neutral"
+            },
+            {
+              "value": "Boya",
+              "category": "neutral"
+            }
+          ]
+        },
+        {
+          "name": "startedAt",
+          "label": "Başlangıç",
+          "type": "datetime",
+          "required": true
+        },
+        {
+          "name": "endedAt",
+          "label": "Bitiş",
+          "type": "datetime"
+        },
+        {
+          "name": "goodQty",
+          "label": "Sağlam adet",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "scrapQty",
+          "label": "Fire adet",
+          "type": "number",
+          "validation": {
+            "min": 0
+          }
+        },
+        {
+          "name": "lot",
+          "label": "Kullanılan lot",
+          "type": "relation",
+          "relationEntity": "Lot"
+        }
+      ]
+    }
+  ],
+  "translations": {
+    "en-US": {
+      "entities": {
+        "Product": {
+          "label": "Product",
+          "fields": {
+            "code": "Product code",
+            "name": "Product name",
+            "variantCode": "Variant code (unique within product)",
+            "kind": "Kind",
+            "unit": "Unit",
+            "active": "Active",
+            "createdOn": "Created on",
+            "stockQty": "Stock (available lots)",
+            "sku": "SKU (code/variant)"
+          }
+        },
+        "WorkCenter": {
+          "label": "Work center",
+          "fields": {
+            "name": "Work center name",
+            "code": "Code",
+            "isCutting": "Cutting center (IsCutting)",
+            "operationType": "Operation type",
+            "capacityPerShift": "Capacity per shift (min)",
+            "status": "Status",
+            "sequence": "Shop-floor sequence (cut=1, bend=2, assemble=3)"
+          }
+        },
+        "Employee": {
+          "label": "Employee",
+          "fields": {
+            "fullName": "Full name",
+            "email": "Email (login)",
+            "password": "Password",
+            "role": "Role",
+            "workCenter": "Authorized work center",
+            "shift": "Shift",
+            "hiredOn": "Hired on"
+          }
+        },
+        "Recipe": {
+          "label": "Recipe (BOM)",
+          "fields": {
+            "name": "Recipe name",
+            "outputProduct": "Output product",
+            "isPhantom": "Phantom (template) recipe",
+            "customer": "Customer-specific (blank = standard)",
+            "revision": "Revision",
+            "status": "Status",
+            "updatedOn": "Updated on",
+            "itemCount": "Component count"
+          }
+        },
+        "RecipeItem": {
+          "label": "Recipe component",
+          "fields": {
+            "line": "Line",
+            "recipe": "Recipe",
+            "group": "Group",
+            "component": "Component product",
+            "partType": "Part type",
+            "quantityPer": "Quantity per unit",
+            "operation": "Operation",
+            "workCenter": "Work center",
+            "sequence": "Sequence"
+          }
+        },
+        "SalesOrder": {
+          "label": "Sales order",
+          "fields": {
+            "orderNo": "Order no",
+            "customer": "Customer",
+            "product": "Product",
+            "serialNo": "Serial no",
+            "quantity": "Quantity",
+            "dueDate": "Due date",
+            "status": "Status",
+            "deliveredOn": "Delivered on",
+            "closedOn": "Closed on",
+            "createdOn": "Order date",
+            "workOrderCount": "Work orders"
+          }
+        },
+        "WorkOrder": {
+          "label": "Work order",
+          "fields": {
+            "woNo": "Work order no",
+            "salesOrder": "Sales order",
+            "recipe": "Recipe",
+            "product": "Product to make",
+            "quantity": "Planned quantity",
+            "completedQty": "Completed quantity",
+            "progress": "Progress %",
+            "worker": "Responsible worker",
+            "materialsAvailable": "Material availability",
+            "plannedStart": "Planned start",
+            "startedAt": "Actual start",
+            "endedAt": "Actual end",
+            "status": "Status",
+            "parentWoNo": "Parent work order no (sub-orders)"
+          }
+        },
+        "Lot": {
+          "label": "Inventory lot",
+          "fields": {
+            "lotNo": "Lot no",
+            "product": "Product",
+            "width": "Width (mm)",
+            "length": "Length (mm)",
+            "thickness": "Thickness (mm)",
+            "density": "Density (g/cm³)",
+            "quantity": "Quantity",
+            "receiptNo": "Receipt no",
+            "sourceReport": "Source nesting report (remnant lot)",
+            "status": "Status",
+            "receivedOn": "Received on"
+          }
+        },
+        "NestingReport": {
+          "label": "Nesting report",
+          "fields": {
+            "reportNo": "Report no",
+            "workOrder": "Work order",
+            "workCenter": "Cutting center",
+            "sheetsPlanned": "Planned sheets",
+            "partsPlanned": "Planned parts",
+            "tools": "Tools",
+            "estimatedMinutes": "Estimated minutes",
+            "sheetsActual": "Actual sheets",
+            "partsActual": "Actual parts",
+            "scrapKg": "Scrap (kg)",
+            "status": "Status",
+            "createdOn": "Created on"
+          }
+        },
+        "UnplannedPart": {
+          "label": "Unplanned part (buffer)",
+          "fields": {
+            "label": "Part",
+            "product": "Product",
+            "report": "Source report",
+            "quantity": "Quantity",
+            "reason": "Reason",
+            "status": "Status",
+            "cutOn": "Cut on"
+          }
+        },
+        "OperationLog": {
+          "label": "Operation log",
+          "fields": {
+            "label": "Entry",
+            "workOrder": "Work order",
+            "workCenter": "Work center",
+            "worker": "Worker",
+            "operation": "Operation",
+            "startedAt": "Started at",
+            "endedAt": "Ended at",
+            "goodQty": "Good quantity",
+            "scrapQty": "Scrap quantity",
+            "lot": "Lot used"
+          }
+        }
+      },
+      "views": {
+        "dashboard": "Production dashboard",
+        "orders": "Sales orders",
+        "workorders": "Work orders",
+        "board": "Shop-floor board",
+        "cutting-queue": "Cutting queue",
+        "nesting": "Nesting reports",
+        "unplanned": "Unplanned parts buffer",
+        "lots": "Inventory lots",
+        "operations": "Operation logs",
+        "recipes": "Recipes (BOM)",
+        "recipe-items": "Recipe components",
+        "products": "Products",
+        "workcenters": "Work centers",
+        "employees": "Employees"
+      },
+      "navigation": {
+        "dashboard": "Production dashboard",
+        "orders": "Sales orders",
+        "workorders": "Work orders",
+        "board": "Shop-floor board",
+        "cutting-queue": "Cutting queue",
+        "nesting": "Nesting reports",
+        "unplanned": "Unplanned parts",
+        "lots": "Inventory lots",
+        "operations": "Operation logs",
+        "recipes": "Recipes (BOM)",
+        "recipe-items": "Recipe components",
+        "products": "Products",
+        "workcenters": "Work centers",
+        "employees": "Employees"
+      }
+    }
+  },
+  "queries": [
+    {
+      "id": "cutting-queue",
+      "label": "Kesim kuyruğu",
+      "source": "WorkOrder",
+      "where": "record.status == \"Serbest\" || record.status == \"Kesimde\"",
+      "sort": [
+        {
+          "field": "plannedStart",
+          "dir": "asc"
+        }
+      ]
+    },
+    {
+      "id": "wip",
+      "label": "Üretimdeki iş emirleri",
+      "source": "WorkOrder",
+      "where": "record.status == \"Kesimde\" || record.status == \"Bükümde\" || record.status == \"Montajda\""
+    },
+    {
+      "id": "done",
+      "label": "Tamamlanan iş emirleri",
+      "source": "WorkOrder",
+      "where": "record.status == \"Tamamlandı\""
+    },
+    {
+      "id": "delivered-orders",
+      "label": "Teslim edilen siparişler",
+      "source": "SalesOrder",
+      "where": "record.status == \"Teslim edildi\""
+    },
+    {
+      "id": "open-orders",
+      "label": "Açık siparişler",
+      "source": "SalesOrder",
+      "where": "record.status == \"Açık\" || record.status == \"Üretimde\""
+    }
+  ],
+  "roles": {
+    "defaultRole": "viewer",
+    "roles": {
+      "admin": {
+        "label": "Sistem yöneticisi",
+        "access": "*"
+      },
+      "accountant": {
+        "label": "Muhasebe",
+        "entities": {
+          "SalesOrder": {
+            "read": true,
+            "update": true,
+            "updateFields": [
+              "status"
+            ]
+          },
+          "WorkOrder": {
+            "read": true
+          },
+          "Product": {
+            "read": true
+          },
+          "Lot": {
+            "read": true
+          },
+          "Recipe": {
+            "read": true
+          }
+        }
+      },
+      "planner": {
+        "label": "Planlamacı",
+        "entities": {
+          "SalesOrder": {
+            "read": true,
+            "create": true,
+            "update": true
+          },
+          "WorkOrder": {
+            "read": true,
+            "create": true,
+            "update": true
+          },
+          "Recipe": {
+            "read": true,
+            "create": true,
+            "update": true
+          },
+          "RecipeItem": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "delete": true
+          },
+          "Product": {
+            "read": true,
+            "create": true,
+            "update": true
+          },
+          "Lot": {
+            "read": true,
+            "create": true,
+            "update": true
+          },
+          "WorkCenter": {
+            "read": true,
+            "update": true
+          },
+          "Employee": {
+            "read": true
+          },
+          "NestingReport": {
+            "read": true
+          },
+          "UnplannedPart": {
+            "read": true,
+            "update": true
+          },
+          "OperationLog": {
+            "read": true
+          }
+        }
+      },
+      "cuttingSupervisor": {
+        "label": "Kesim planlama şefi",
+        "entities": {
+          "WorkOrder": {
+            "read": true,
+            "update": true,
+            "updateFields": [
+              "status"
+            ]
+          },
+          "NestingReport": {
+            "read": true,
+            "create": true,
+            "update": true
+          },
+          "UnplannedPart": {
+            "read": true,
+            "create": true,
+            "update": true
+          },
+          "Lot": {
+            "read": true,
+            "create": true,
+            "update": true
+          },
+          "Product": {
+            "read": true
+          },
+          "WorkCenter": {
+            "read": true
+          },
+          "Recipe": {
+            "read": true
+          },
+          "RecipeItem": {
+            "read": true
+          },
+          "OperationLog": {
+            "read": true
+          }
+        }
+      },
+      "worker": {
+        "label": "Üretim işçisi",
+        "subject": {
+          "entity": "Employee",
+          "roleField": "role",
+          "activeWhen": {
+            "field": "role",
+            "values": [
+              "worker"
+            ]
+          }
+        },
+        "entities": {
+          "Employee": {
+            "read": "record.fullName == user.subjectId",
+            "update": "record.fullName == user.subjectId",
+            "updateFields": [
+              "password"
+            ]
+          },
+          "WorkOrder": {
+            "read": true,
+            "update": true,
+            "updateFields": [
+              "status"
+            ]
+          },
+          "OperationLog": {
+            "read": "record.worker == user.subjectId",
+            "create": true,
+            "update": "record.worker == user.subjectId"
+          },
+          "WorkCenter": {
+            "read": true
+          },
+          "Lot": {
+            "read": true
+          },
+          "Product": {
+            "read": true
+          }
+        }
+      },
+      "operator": {
+        "label": "İstasyon operatörü",
+        "subject": {
+          "entity": "Employee",
+          "roleField": "role",
+          "activeWhen": {
+            "field": "role",
+            "values": [
+              "operator"
+            ]
+          }
+        },
+        "entities": {
+          "Employee": {
+            "read": "record.fullName == user.subjectId",
+            "update": "record.fullName == user.subjectId",
+            "updateFields": [
+              "password"
+            ]
+          },
+          "WorkOrder": {
+            "read": "record.worker == user.subjectId",
+            "update": "record.worker == user.subjectId",
+            "updateFields": [
+              "status"
+            ]
+          },
+          "OperationLog": {
+            "read": "record.worker == user.subjectId",
+            "create": true
+          },
+          "NestingReport": {
+            "read": true,
+            "update": true,
+            "updateFields": [
+              "status",
+              "sheetsActual",
+              "partsActual",
+              "scrapKg"
+            ]
+          },
+          "Lot": {
+            "read": true,
+            "update": true,
+            "updateFields": [
+              "status"
+            ]
+          },
+          "WorkCenter": {
+            "read": true
+          },
+          "Product": {
+            "read": true
+          }
+        }
+      },
+      "viewer": {
+        "label": "Pano izleyici",
+        "entities": {
+          "WorkOrder": {
+            "read": true
+          },
+          "SalesOrder": {
+            "read": true
+          },
+          "Product": {
+            "read": true
+          },
+          "WorkCenter": {
+            "read": true
+          },
+          "Lot": {
+            "read": true
+          },
+          "OperationLog": {
+            "read": true
+          },
+          "NestingReport": {
+            "read": true
+          }
+        }
+      }
+    }
+  },
+  "views": [
+    {
+      "id": "dashboard",
+      "title": "Üretim panosu",
+      "type": "Dashboard",
+      "route": "/dashboard",
+      "entities": [
+        "WorkOrder",
+        "SalesOrder",
+        "OperationLog",
+        "Lot"
+      ],
+      "metrics": [
+        {
+          "id": "wip",
+          "label": "Üretimdeki iş emirleri",
+          "entity": "WorkOrder",
+          "aggregate": "count",
+          "query": "wip"
+        },
+        {
+          "id": "done",
+          "label": "Tamamlanan iş emirleri",
+          "entity": "WorkOrder",
+          "aggregate": "count",
+          "query": "done"
+        },
+        {
+          "id": "queue",
+          "label": "Kesim kuyruğu",
+          "entity": "WorkOrder",
+          "aggregate": "count",
+          "query": "cutting-queue"
+        },
+        {
+          "id": "open",
+          "label": "Açık siparişler",
+          "entity": "SalesOrder",
+          "aggregate": "count",
+          "query": "open-orders"
+        },
+        {
+          "id": "good",
+          "label": "Sağlam adet (operasyonlar)",
+          "entity": "OperationLog",
+          "field": "goodQty",
+          "aggregate": "sum"
+        }
+      ]
+    },
+    {
+      "id": "orders",
+      "title": "Siparişler",
+      "type": "EntityList",
+      "entity": "SalesOrder",
+      "actions": [
+        "create",
+        "update"
+      ],
+      "columns": [
+        "orderNo",
+        "customer",
+        "product",
+        "serialNo",
+        "quantity",
+        "dueDate",
+        "status",
+        "deliveredOn",
+        "closedOn",
+        "workOrderCount"
+      ],
+      "filterFields": [
+        "status",
+        "product",
+        "customer",
+        "dueDate"
+      ],
+      "colorField": "status"
+    },
+    {
+      "id": "workorders",
+      "title": "İş emirleri",
+      "type": "EntityList",
+      "entity": "WorkOrder",
+      "actions": [
+        "create",
+        "update"
+      ],
+      "columns": [
+        "woNo",
+        "salesOrder",
+        "product",
+        "recipe",
+        "quantity",
+        "completedQty",
+        "progress",
+        "worker",
+        "materialsAvailable",
+        "plannedStart",
+        "status",
+        "parentWoNo"
+      ],
+      "filterFields": [
+        "status",
+        "product",
+        "worker",
+        "plannedStart"
+      ],
+      "colorField": "status"
+    },
+    {
+      "id": "board",
+      "title": "Atölye panosu",
+      "type": "KanbanBoard",
+      "entity": "WorkOrder",
+      "stateField": "status",
+      "route": "/board",
+      "cardFields": [
+        "woNo",
+        "product",
+        "quantity",
+        "progress",
+        "worker"
+      ]
+    },
+    {
+      "id": "cutting-queue",
+      "title": "Kesim kuyruğu",
+      "type": "EntityList",
+      "entity": "WorkOrder",
+      "query": "cutting-queue",
+      "columns": [
+        "woNo",
+        "product",
+        "recipe",
+        "quantity",
+        "plannedStart",
+        "status",
+        "materialsAvailable"
+      ],
+      "filterFields": [
+        "status",
+        "product"
+      ],
+      "colorField": "status"
+    },
+    {
+      "id": "nesting",
+      "title": "Yerleşim raporları",
+      "type": "EntityList",
+      "entity": "NestingReport",
+      "actions": [
+        "create",
+        "update"
+      ],
+      "columns": [
+        "reportNo",
+        "workOrder",
+        "workCenter",
+        "sheetsPlanned",
+        "partsPlanned",
+        "tools",
+        "estimatedMinutes",
+        "sheetsActual",
+        "partsActual",
+        "scrapKg",
+        "status",
+        "createdOn"
+      ],
+      "filterFields": [
+        "status",
+        "workCenter"
+      ],
+      "colorField": "status"
+    },
+    {
+      "id": "unplanned",
+      "title": "Plansız parça tamponu",
+      "type": "EntityList",
+      "entity": "UnplannedPart",
+      "actions": [
+        "create",
+        "update"
+      ],
+      "columns": [
+        "label",
+        "product",
+        "report",
+        "quantity",
+        "reason",
+        "status",
+        "cutOn"
+      ],
+      "filterFields": [
+        "status",
+        "product",
+        "reason"
+      ],
+      "colorField": "status"
+    },
+    {
+      "id": "lots",
+      "title": "Stok lotları",
+      "type": "EntityList",
+      "entity": "Lot",
+      "actions": [
+        "create",
+        "update"
+      ],
+      "columns": [
+        "lotNo",
+        "product",
+        "width",
+        "length",
+        "thickness",
+        "density",
+        "quantity",
+        "receiptNo",
+        "sourceReport",
+        "status",
+        "receivedOn"
+      ],
+      "filterFields": [
+        "product",
+        "status",
+        "thickness"
+      ],
+      "colorField": "status"
+    },
+    {
+      "id": "operations",
+      "title": "Operasyon kayıtları",
+      "type": "EntityList",
+      "entity": "OperationLog",
+      "actions": [
+        "create",
+        "update"
+      ],
+      "columns": [
+        "label",
+        "workOrder",
+        "workCenter",
+        "worker",
+        "operation",
+        "startedAt",
+        "endedAt",
+        "goodQty",
+        "scrapQty",
+        "lot"
+      ],
+      "filterFields": [
+        "workOrder",
+        "worker",
+        "operation",
+        "startedAt"
+      ]
+    },
+    {
+      "id": "recipes",
+      "title": "Reçeteler (BOM)",
+      "type": "EntityList",
+      "entity": "Recipe",
+      "actions": [
+        "create",
+        "update"
+      ],
+      "columns": [
+        "name",
+        "outputProduct",
+        "isPhantom",
+        "customer",
+        "revision",
+        "itemCount",
+        "status",
+        "updatedOn"
+      ],
+      "filterFields": [
+        "status",
+        "isPhantom",
+        "outputProduct"
+      ],
+      "colorField": "status"
+    },
+    {
+      "id": "recipe-items",
+      "title": "Reçete bileşenleri",
+      "type": "EntityList",
+      "entity": "RecipeItem",
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "columns": [
+        "recipe",
+        "line",
+        "group",
+        "component",
+        "partType",
+        "quantityPer",
+        "operation",
+        "workCenter",
+        "sequence"
+      ],
+      "filterFields": [
+        "recipe",
+        "group",
+        "partType",
+        "operation"
+      ],
+      "pageSize": 30
+    },
+    {
+      "id": "products",
+      "title": "Ürünler",
+      "type": "EntityList",
+      "entity": "Product",
+      "actions": [
+        "create",
+        "update"
+      ],
+      "columns": [
+        "sku",
+        "code",
+        "name",
+        "variantCode",
+        "kind",
+        "unit",
+        "active",
+        "stockQty",
+        "createdOn"
+      ],
+      "filterFields": [
+        "kind",
+        "active"
+      ]
+    },
+    {
+      "id": "workcenters",
+      "title": "İş merkezleri",
+      "type": "EntityList",
+      "entity": "WorkCenter",
+      "actions": [
+        "create",
+        "update"
+      ],
+      "columns": [
+        "name",
+        "code",
+        "isCutting",
+        "operationType",
+        "sequence",
+        "capacityPerShift",
+        "status"
+      ],
+      "filterFields": [
+        "isCutting",
+        "status"
+      ],
+      "colorField": "status"
+    },
+    {
+      "id": "employees",
+      "title": "Çalışanlar",
+      "type": "EntityList",
+      "entity": "Employee",
+      "actions": [
+        "create",
+        "update"
+      ],
+      "columns": [
+        "fullName",
+        "email",
+        "role",
+        "workCenter",
+        "shift",
+        "hiredOn"
+      ],
+      "filterFields": [
+        "role",
+        "workCenter",
+        "shift"
+      ]
+    }
+  ],
+  "navigation": [
+    {
+      "label": "Üretim panosu",
+      "view": "dashboard",
+      "group": "Pano"
+    },
+    {
+      "label": "Atölye panosu",
+      "view": "board",
+      "group": "Pano",
+      "roles": [
+        "admin",
+        "planner",
+        "cuttingSupervisor",
+        "worker",
+        "viewer",
+        "accountant",
+        "operator"
+      ]
+    },
+    {
+      "label": "Siparişler",
+      "view": "orders",
+      "group": "Satış",
+      "roles": [
+        "admin",
+        "accountant",
+        "planner",
+        "viewer"
+      ]
+    },
+    {
+      "label": "İş emirleri",
+      "view": "workorders",
+      "group": "Üretim"
+    },
+    {
+      "label": "Kesim kuyruğu",
+      "view": "cutting-queue",
+      "group": "Üretim"
+    },
+    {
+      "label": "Yerleşim raporları",
+      "view": "nesting",
+      "group": "Kesim",
+      "roles": [
+        "admin",
+        "planner",
+        "cuttingSupervisor",
+        "operator",
+        "viewer"
+      ]
+    },
+    {
+      "label": "Plansız parça tamponu",
+      "view": "unplanned",
+      "group": "Kesim",
+      "roles": [
+        "admin",
+        "planner",
+        "cuttingSupervisor"
+      ]
+    },
+    {
+      "label": "Stok lotları",
+      "view": "lots",
+      "group": "Stok"
+    },
+    {
+      "label": "Operasyon kayıtları",
+      "view": "operations",
+      "group": "Üretim",
+      "roles": [
+        "admin",
+        "planner",
+        "cuttingSupervisor",
+        "worker",
+        "operator",
+        "viewer"
+      ]
+    },
+    {
+      "label": "Reçeteler (BOM)",
+      "view": "recipes",
+      "group": "Mühendislik",
+      "roles": [
+        "admin",
+        "planner",
+        "cuttingSupervisor",
+        "accountant"
+      ]
+    },
+    {
+      "label": "Reçete bileşenleri",
+      "view": "recipe-items",
+      "group": "Mühendislik",
+      "roles": [
+        "admin",
+        "planner",
+        "cuttingSupervisor"
+      ]
+    },
+    {
+      "label": "Ürünler",
+      "view": "products",
+      "group": "Mühendislik"
+    },
+    {
+      "label": "İş merkezleri",
+      "view": "workcenters",
+      "group": "Mühendislik"
+    },
+    {
+      "label": "Çalışanlar",
+      "view": "employees",
+      "group": "Yönetim",
+      "roles": [
+        "admin",
+        "planner",
+        "worker",
+        "operator"
+      ]
+    }
+  ],
+  "roleLandingViews": {
+    "admin": "dashboard",
+    "accountant": "dashboard",
+    "planner": "dashboard",
+    "cuttingSupervisor": "dashboard",
+    "worker": "dashboard",
+    "operator": "dashboard",
+    "viewer": "dashboard"
+  },
+  "support": {
+    "notice": "İş emri serbest bırakılırken malzeme uygunluğu kontrol edilir: uygun lot yetersizse serbest bırakma reddedilir ve eksik miktar için otomatik alt iş emri açılır. Kesim işaretli iş merkezleri kesim kuyruğunu besler; teslim edilen siparişler yalnızca muhasebe tarafından kapatılır ve değiştirilemez."
+  },
+  "evalAccess": {
+    "passcode": "EvalOnly!2026",
+    "loginPath": "/login",
+    "accounts": [
+      {
+        "identifier": "eval.role1@example.test",
+        "role": "accountant"
+      },
+      {
+        "identifier": "eval.role2@example.test",
+        "role": "worker",
+        "subject": {
+          "entity": "Employee",
+          "id": "initial-employee-1"
+        }
+      },
+      {
+        "identifier": "eval.role3@example.test",
+        "role": "operator",
+        "subject": {
+          "entity": "Employee",
+          "id": "initial-employee-2"
+        }
+      },
+      {
+        "identifier": "eval.role4@example.test",
+        "role": "cuttingSupervisor"
+      },
+      {
+        "identifier": "eval.role5@example.test",
+        "role": "planner"
+      },
+      {
+        "identifier": "eval.role6@example.test",
+        "role": "viewer"
+      }
+    ]
+  }
+}

@@ -1,0 +1,1120 @@
+{
+  "name": "智能审批路由系统",
+  "description": "规则路由、多级审批、SLA 跟踪和审批日志的内部申请系统",
+  "category": "project",
+  "archetype": "tob-pipeline",
+  "requiredKeywords": [
+    "approval tracker",
+    "审批路由",
+    "内部申请",
+    "smartroute",
+    "expensedesk",
+    "多级审批"
+  ],
+  "keywords": [
+    "报销",
+    "采购",
+    "SLA",
+    "规则",
+    "路由",
+    "审批",
+    "权限",
+    "申请"
+  ],
+  "prioritySignals": [
+    "request & approval tracker",
+    "smartroute",
+    "expensedesk",
+    "structured internal approval"
+  ],
+  "negativeKeywords": [
+    "官网",
+    "网站",
+    "落地页",
+    "landing page",
+    "portfolio"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "lovable-approval-router",
+  "audience": "tob",
+  "app": {
+    "id": "lovable_approval_router",
+    "name": "智能审批路由系统",
+    "subtitle": "规则路由、多级审批、SLA 跟踪和审批日志的内部申请系统",
+    "layout": "sidebar-left",
+    "theme": "minimal",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email",
+        "google"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "InternalRequest",
+        "label": "内部申请",
+        "fields": [
+          {
+            "name": "title",
+            "label": "申请标题",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "owner",
+            "label": "负责人",
+            "type": "user"
+          },
+          {
+            "name": "priority",
+            "label": "优先级",
+            "type": "select",
+            "options": [
+              "高",
+              "中",
+              "低"
+            ]
+          },
+          {
+            "name": "status",
+            "label": "审批状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "草稿",
+                "label": "草稿",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "待审批",
+                "label": "待审批",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "已批准",
+                "label": "已批准",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "已拒绝",
+                "label": "已拒绝",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "草稿",
+                "to": "待审批",
+                "label": "提交审批"
+              },
+              {
+                "from": "待审批",
+                "to": "已批准",
+                "label": "批准",
+                "terminalType": "completed"
+              },
+              {
+                "from": "待审批",
+                "to": "已拒绝",
+                "label": "拒绝",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "已拒绝",
+                "to": "草稿",
+                "label": "重新打开到草稿"
+              }
+            ]
+          },
+          {
+            "name": "dueDate",
+            "label": "截止日期",
+            "type": "date"
+          },
+          {
+            "name": "notes",
+            "label": "备注",
+            "type": "richText"
+          },
+          {
+            "name": "requestType",
+            "label": "申请类型",
+            "type": "select",
+            "options": [
+              "采购",
+              "权限",
+              "差旅",
+              "报销",
+              "合同"
+            ]
+          },
+          {
+            "name": "amount",
+            "label": "金额",
+            "type": "currency",
+            "currencySymbol": "¥"
+          },
+          {
+            "name": "department",
+            "label": "部门",
+            "type": "department"
+          }
+        ],
+        "primaryField": "title",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_InternalRequest_approval_policy",
+            "label": "内部申请审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_InternalRequest_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "ApprovalPolicy",
+        "label": "路由规则",
+        "fields": [
+          {
+            "name": "name",
+            "label": "规则名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "owner",
+            "label": "负责人",
+            "type": "user"
+          },
+          {
+            "name": "priority",
+            "label": "优先级",
+            "type": "select",
+            "options": [
+              "高",
+              "中",
+              "低"
+            ]
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "待处理",
+                "label": "待处理",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "进行中",
+                "label": "进行中",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "待复核",
+                "label": "待复核",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 60
+              },
+              {
+                "value": "已完成",
+                "label": "已完成",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              }
+            ],
+            "transitions": [
+              {
+                "from": "待处理",
+                "to": "进行中",
+                "label": "开始处理"
+              },
+              {
+                "from": "进行中",
+                "to": "待复核",
+                "label": "提交复核"
+              },
+              {
+                "from": "待复核",
+                "to": "已完成",
+                "label": "确认完成",
+                "terminalType": "completed"
+              }
+            ]
+          },
+          {
+            "name": "dueDate",
+            "label": "截止日期",
+            "type": "date"
+          },
+          {
+            "name": "notes",
+            "label": "备注",
+            "type": "richText"
+          },
+          {
+            "name": "requestType",
+            "label": "申请类型",
+            "type": "select",
+            "options": [
+              "采购",
+              "权限",
+              "差旅",
+              "报销",
+              "合同"
+            ]
+          },
+          {
+            "name": "threshold",
+            "label": "金额阈值",
+            "type": "currency",
+            "currencySymbol": "¥"
+          },
+          {
+            "name": "approverRole",
+            "label": "审批角色",
+            "type": "select",
+            "options": [
+              "直属经理",
+              "财务",
+              "法务",
+              "IT 管理员"
+            ]
+          }
+        ],
+        "primaryField": "name",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_ApprovalPolicy_approval_policy",
+            "label": "路由规则审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_ApprovalPolicy_approval_policy"
+          }
+        ]
+      },
+      {
+        "name": "ApprovalLog",
+        "label": "审批日志",
+        "fields": [
+          {
+            "name": "message",
+            "label": "日志",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "owner",
+            "label": "负责人",
+            "type": "user"
+          },
+          {
+            "name": "priority",
+            "label": "优先级",
+            "type": "select",
+            "options": [
+              "高",
+              "中",
+              "低"
+            ]
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "待处理",
+                "label": "待处理",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "进行中",
+                "label": "进行中",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 30
+              },
+              {
+                "value": "待复核",
+                "label": "待复核",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 60
+              },
+              {
+                "value": "已完成",
+                "label": "已完成",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              }
+            ],
+            "transitions": [
+              {
+                "from": "待处理",
+                "to": "进行中",
+                "label": "开始处理"
+              },
+              {
+                "from": "进行中",
+                "to": "待复核",
+                "label": "提交复核"
+              },
+              {
+                "from": "待复核",
+                "to": "已完成",
+                "label": "确认完成",
+                "terminalType": "completed"
+              }
+            ]
+          },
+          {
+            "name": "dueDate",
+            "label": "截止日期",
+            "type": "date"
+          },
+          {
+            "name": "notes",
+            "label": "备注",
+            "type": "richText"
+          },
+          {
+            "name": "request",
+            "label": "申请",
+            "type": "relation",
+            "relationEntity": "InternalRequest"
+          },
+          {
+            "name": "actor",
+            "label": "操作者",
+            "type": "user"
+          },
+          {
+            "name": "createdAt",
+            "label": "时间",
+            "type": "date"
+          }
+        ],
+        "primaryField": "message",
+        "stateField": "status",
+        "actions": [
+          {
+            "id": "submit_ApprovalLog_approval_policy",
+            "label": "审批日志审批规则",
+            "type": "run_workflow",
+            "icon": "send",
+            "workflowId": "rule_ApprovalLog_approval_policy"
+          }
+        ]
+      }
+    ],
+    "relationships": [
+      {
+        "sourceEntity": "ApprovalLog",
+        "sourceField": "request",
+        "targetEntity": "InternalRequest",
+        "type": "relation"
+      }
+    ],
+    "actions": [
+      {
+        "entity": "InternalRequest",
+        "id": "submit_InternalRequest_approval_policy",
+        "label": "内部申请审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_InternalRequest_approval_policy"
+      },
+      {
+        "entity": "ApprovalPolicy",
+        "id": "submit_ApprovalPolicy_approval_policy",
+        "label": "路由规则审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_ApprovalPolicy_approval_policy"
+      },
+      {
+        "entity": "ApprovalLog",
+        "id": "submit_ApprovalLog_approval_policy",
+        "label": "审批日志审批规则",
+        "type": "run_workflow",
+        "icon": "send",
+        "workflowId": "rule_ApprovalLog_approval_policy"
+      }
+    ],
+    "queries": [],
+    "roles": {
+      "defaultRole": "operator",
+      "roles": {
+        "admin": {
+          "label": "管理员",
+          "access": "*"
+        },
+        "manager": {
+          "label": "经理",
+          "entities": {
+            "InternalRequest": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ApprovalPolicy": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "ApprovalLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "operator": {
+          "label": "业务人员",
+          "entities": {
+            "InternalRequest": {
+              "read": "record.owner == user.id",
+              "create": true,
+              "update": "record.owner == user.id",
+              "delete": false
+            },
+            "ApprovalPolicy": {
+              "read": "record.owner == user.id",
+              "create": true,
+              "update": "record.owner == user.id",
+              "delete": false
+            },
+            "ApprovalLog": {
+              "read": "record.owner == user.id",
+              "create": true,
+              "update": "record.owner == user.id",
+              "delete": false
+            }
+          }
+        },
+        "auditor": {
+          "label": "审计员",
+          "entities": {
+            "InternalRequest": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "ApprovalPolicy": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "ApprovalLog": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "super_admin": {
+          "label": "超级管理员",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "InternalRequest_owner_scope": {
+          "type": "sharing",
+          "entity": "InternalRequest",
+          "roles": [
+            "operator"
+          ],
+          "actions": [
+            "read",
+            "update"
+          ],
+          "condition": "record.owner == user.id"
+        },
+        "ApprovalPolicy_owner_scope": {
+          "type": "sharing",
+          "entity": "ApprovalPolicy",
+          "roles": [
+            "operator"
+          ],
+          "actions": [
+            "read",
+            "update"
+          ],
+          "condition": "record.owner == user.id"
+        },
+        "ApprovalLog_owner_scope": {
+          "type": "sharing",
+          "entity": "ApprovalLog",
+          "roles": [
+            "operator"
+          ],
+          "actions": [
+            "read",
+            "update"
+          ],
+          "condition": "record.owner == user.id"
+        }
+      },
+      "assignment": {
+        "InternalRequest_assign_current_user": {
+          "type": "assignment",
+          "label": "内部申请 owner assignment",
+          "entity": "InternalRequest",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "owner": "$user.id"
+            }
+          }
+        },
+        "ApprovalPolicy_assign_current_user": {
+          "type": "assignment",
+          "label": "路由规则 owner assignment",
+          "entity": "ApprovalPolicy",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "owner": "$user.id"
+            }
+          }
+        },
+        "ApprovalLog_assign_current_user": {
+          "type": "assignment",
+          "label": "审批日志 owner assignment",
+          "entity": "ApprovalLog",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "owner": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {},
+      "approval": {
+        "InternalRequest_approval_policy": {
+          "type": "approval",
+          "label": "内部申请审批规则",
+          "entity": "InternalRequest",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "triggerStates": [
+              "待审批"
+            ],
+            "approvedState": "已批准"
+          }
+        },
+        "ApprovalPolicy_approval_policy": {
+          "type": "approval",
+          "label": "路由规则审批规则",
+          "entity": "ApprovalPolicy",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "triggerStates": [
+              "待处理"
+            ],
+            "approvedState": "已完成"
+          }
+        },
+        "ApprovalLog_approval_policy": {
+          "type": "approval",
+          "label": "审批日志审批规则",
+          "entity": "ApprovalLog",
+          "roles": [
+            "manager",
+            "admin"
+          ],
+          "effect": {
+            "approverRoles": [
+              "manager",
+              "admin"
+            ],
+            "requiredApprovals": 1,
+            "stateField": "status",
+            "triggerStates": [
+              "待处理"
+            ],
+            "approvedState": "已完成"
+          }
+        }
+      },
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_InternalRequest_assign_current_user",
+        "label": "内部申请 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "InternalRequest",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "owner": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_ApprovalPolicy_assign_current_user",
+        "label": "路由规则 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "ApprovalPolicy",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "owner": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_ApprovalLog_assign_current_user",
+        "label": "审批日志 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "ApprovalLog",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "owner": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_InternalRequest_approval_policy",
+        "label": "内部申请 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "InternalRequest",
+          "actionId": "submit_InternalRequest_approval_policy",
+          "label": "内部申请 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_InternalRequest_approval_policy",
+            "policyId": "policy_InternalRequest_approval_policy",
+            "requiredApprovals": 1
+          },
+          {
+            "id": "mark_approved",
+            "type": "set_state",
+            "field": "status",
+            "to": "已批准"
+          }
+        ]
+      },
+      {
+        "id": "rule_ApprovalPolicy_approval_policy",
+        "label": "路由规则 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "ApprovalPolicy",
+          "actionId": "submit_ApprovalPolicy_approval_policy",
+          "label": "路由规则 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_ApprovalPolicy_approval_policy",
+            "policyId": "policy_ApprovalPolicy_approval_policy",
+            "requiredApprovals": 1
+          },
+          {
+            "id": "mark_approved",
+            "type": "set_state",
+            "field": "status",
+            "to": "已完成"
+          }
+        ]
+      },
+      {
+        "id": "rule_ApprovalLog_approval_policy",
+        "label": "审批日志 approval policy",
+        "enabled": true,
+        "trigger": {
+          "type": "record_command",
+          "entity": "ApprovalLog",
+          "actionId": "submit_ApprovalLog_approval_policy",
+          "label": "审批日志 approval policy"
+        },
+        "steps": [
+          {
+            "id": "approval_gate",
+            "type": "approval_gate",
+            "message": "Approval is required before this action can continue",
+            "levelId": "level_ApprovalLog_approval_policy",
+            "policyId": "policy_ApprovalLog_approval_policy",
+            "requiredApprovals": 1
+          },
+          {
+            "id": "mark_approved",
+            "type": "set_state",
+            "field": "status",
+            "to": "已完成"
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "request-board",
+        "type": "KanbanBoard",
+        "title": "申请审批看板",
+        "entity": "InternalRequest",
+        "actions": [
+          "create",
+          "update",
+          "approve"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "requestType",
+          "amount",
+          "department",
+          "owner"
+        ]
+      },
+      {
+        "id": "policy-config",
+        "type": "WorkflowConfigView",
+        "title": "审批路由配置",
+        "entity": "ApprovalPolicy",
+        "stateField": "status"
+      },
+      {
+        "id": "approval-log",
+        "type": "LogView",
+        "title": "审批日志",
+        "entity": "ApprovalLog",
+        "timestampField": "createdAt",
+        "messageField": "message",
+        "sourceField": "request",
+        "userField": "actor"
+      },
+      {
+        "id": "lovable-approval-router-agent",
+        "type": "AgentPanel",
+        "title": "AI 助手",
+        "suggestions": [
+          {
+            "id": "summarize",
+            "title": "总结当前工作区",
+            "description": "根据表格、看板和状态生成本周摘要。"
+          },
+          {
+            "id": "next-actions",
+            "title": "生成下一步动作",
+            "description": "识别阻塞项、负责人和优先级。"
+          },
+          {
+            "id": "draft-update",
+            "title": "生成对外更新",
+            "description": "把内部状态整理成客户、团队或管理层可读的说明。"
+          }
+        ]
+      },
+      {
+        "id": "lovable-approval-router--enterprise--record-highlights",
+        "type": "RecordHighlightsView",
+        "title": "Record highlights",
+        "entity": "InternalRequest",
+        "summaryFields": [
+          "title",
+          "owner",
+          "priority",
+          "status"
+        ]
+      },
+      {
+        "id": "lovable-approval-router--enterprise--global-search",
+        "type": "GlobalSearchView",
+        "title": "Global search",
+        "entity": "InternalRequest",
+        "summaryFields": [
+          "title",
+          "owner",
+          "priority",
+          "status"
+        ]
+      },
+      {
+        "id": "lovable-approval-router--enterprise--quick-action-bar",
+        "type": "QuickActionBarView",
+        "title": "Quick actions",
+        "entity": "InternalRequest",
+        "summaryFields": [
+          "title",
+          "owner",
+          "priority",
+          "status"
+        ]
+      },
+      {
+        "id": "lovable-approval-router--enterprise--airecord-summary",
+        "type": "AIRecordSummaryView",
+        "title": "AI record summary",
+        "entity": "InternalRequest",
+        "summaryFields": [
+          "title",
+          "owner",
+          "priority",
+          "status"
+        ]
+      },
+      {
+        "id": "lovable-approval-router--enterprise--approval-panel",
+        "type": "ApprovalPanelView",
+        "title": "Approval panel",
+        "entity": "InternalRequest",
+        "summaryFields": [
+          "title",
+          "owner",
+          "priority",
+          "status"
+        ]
+      },
+      {
+        "id": "lovable-approval-router--enterprise--bulk-edit",
+        "type": "BulkEditView",
+        "title": "Bulk edit",
+        "entity": "InternalRequest",
+        "summaryFields": [
+          "title",
+          "owner",
+          "priority",
+          "status"
+        ]
+      },
+      {
+        "id": "lovable-approval-router--enterprise--import-wizard",
+        "type": "ImportWizardView",
+        "title": "Import wizard",
+        "entity": "InternalRequest",
+        "summaryFields": [
+          "title",
+          "owner",
+          "priority",
+          "status"
+        ]
+      },
+      {
+        "id": "lovable-approval-router--enterprise--workload",
+        "type": "WorkloadView",
+        "title": "Workload",
+        "entity": "InternalRequest",
+        "summaryFields": [
+          "title",
+          "owner",
+          "priority",
+          "status"
+        ]
+      },
+      {
+        "id": "lovable-approval-router--enterprise--milestone-tracker",
+        "type": "MilestoneTrackerView",
+        "title": "Milestones",
+        "entity": "InternalRequest",
+        "summaryFields": [
+          "title",
+          "owner",
+          "priority",
+          "status"
+        ]
+      },
+      {
+        "id": "lovable-approval-router--enterprise--dependency-map",
+        "type": "DependencyMapView",
+        "title": "Dependencies",
+        "entity": "InternalRequest",
+        "summaryFields": [
+          "title",
+          "owner",
+          "priority",
+          "status"
+        ]
+      },
+      {
+        "id": "internal-request-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "内部申请管理",
+        "entity": "InternalRequest",
+        "columns": [
+          "title",
+          "owner",
+          "priority",
+          "status",
+          "dueDate",
+          "notes"
+        ],
+        "search": [
+          "title"
+        ],
+        "filters": [
+          "priority",
+          "status",
+          "requestType"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "approval-policy-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "路由规则管理",
+        "entity": "ApprovalPolicy",
+        "columns": [
+          "name",
+          "owner",
+          "priority",
+          "status",
+          "dueDate",
+          "notes"
+        ],
+        "search": [
+          "name"
+        ],
+        "filters": [
+          "priority",
+          "status",
+          "requestType"
+        ],
+        "actions": [
+          "create",
+          "update"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "申请审批看板",
+        "view": "request-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator"
+        ]
+      },
+      {
+        "label": "审批路由配置",
+        "view": "policy-config",
+        "roles": [
+          "admin",
+          "manager",
+          "operator"
+        ]
+      },
+      {
+        "label": "审批日志",
+        "view": "approval-log",
+        "roles": [
+          "admin",
+          "manager",
+          "operator"
+        ]
+      },
+      {
+        "label": "AI 助手",
+        "view": "lovable-approval-router-agent",
+        "roles": [
+          "admin",
+          "manager",
+          "operator"
+        ]
+      }
+    ]
+  }
+}

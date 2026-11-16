@@ -1,0 +1,1075 @@
+{
+  "name": "行政管理中心",
+  "subtitle": "费用、资产、预算与合同审批",
+  "locale": "zh-CN",
+  "audience": "tob",
+  "seo": {
+    "title": "行政管理中心 · 费用与合同审批",
+    "description": "内部行政管理系统：月度费用与在职人数看板、资产与库存台账、部门预算与差异对比、合同四段审批与版本归档。"
+  },
+  "entities": [
+    {
+      "name": "MonthlyCost",
+      "label": "月度费用汇总",
+      "primaryField": "period",
+      "fields": [
+        {
+          "name": "period",
+          "label": "月份",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "headcount",
+          "label": "在职人数",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "officeCost",
+          "label": "办公费用",
+          "type": "currency"
+        },
+        {
+          "name": "teamBuildingCost",
+          "label": "团建费用",
+          "type": "currency"
+        },
+        {
+          "name": "assetCost",
+          "label": "资产采购",
+          "type": "currency"
+        },
+        {
+          "name": "rentCost",
+          "label": "房租与服务费",
+          "type": "currency"
+        },
+        {
+          "name": "totalCost",
+          "label": "总花费",
+          "type": "currency",
+          "derived": true,
+          "formula": "officeCost + teamBuildingCost + assetCost + rentCost"
+        },
+        {
+          "name": "perCapita",
+          "label": "人均月花费",
+          "type": "currency",
+          "derived": true,
+          "formula": "totalCost / headcount"
+        },
+        {
+          "name": "note",
+          "label": "备注",
+          "type": "longText"
+        }
+      ]
+    },
+    {
+      "name": "ExpenseRecord",
+      "label": "费用明细",
+      "primaryField": "title",
+      "fields": [
+        {
+          "name": "title",
+          "label": "费用事项",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "period",
+          "label": "所属月份",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "department",
+          "label": "部门",
+          "type": "text",
+          "required": true,
+          "options": [
+            "行政部",
+            "技术部",
+            "市场部",
+            "财务部",
+            "人事部"
+          ]
+        },
+        {
+          "name": "category",
+          "label": "费用类别",
+          "type": "text",
+          "required": true,
+          "options": [
+            "办公用品",
+            "团建活动",
+            "资产采购",
+            "房租物业",
+            "差旅交通",
+            "固定服务费"
+          ]
+        },
+        {
+          "name": "amount",
+          "label": "金额",
+          "type": "currency",
+          "required": true
+        },
+        {
+          "name": "headcountCovered",
+          "label": "覆盖人数",
+          "type": "number"
+        },
+        {
+          "name": "receipt",
+          "label": "票据图片",
+          "type": "image",
+          "batchUpload": "records"
+        },
+        {
+          "name": "recordedOn",
+          "label": "记账日期",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "source",
+          "label": "录入方式",
+          "type": "text",
+          "options": [
+            "手工录入",
+            "图片识别",
+            "CSV 导入",
+            "Excel 导入"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "InventoryItem",
+      "label": "库存类目",
+      "primaryField": "itemName",
+      "fields": [
+        {
+          "name": "itemName",
+          "label": "类目名称",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "totalQuantity",
+          "label": "总存量",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "issuedQuantity",
+          "label": "已派发",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "remainingQuantity",
+          "label": "剩余数量",
+          "type": "number",
+          "derived": true,
+          "formula": "totalQuantity - issuedQuantity",
+          "highlightWhen": {
+            "operator": "lt",
+            "value": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "EmployeeAsset",
+      "label": "员工资产",
+      "primaryField": "assetTag",
+      "fields": [
+        {
+          "name": "assetTag",
+          "label": "资产编号",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "employeeName",
+          "label": "使用人",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "department",
+          "label": "部门",
+          "type": "text",
+          "required": true,
+          "options": [
+            "行政部",
+            "技术部",
+            "市场部",
+            "财务部",
+            "人事部"
+          ]
+        },
+        {
+          "name": "item",
+          "label": "库存类目",
+          "type": "relation",
+          "required": true,
+          "relationEntity": "InventoryItem"
+        },
+        {
+          "name": "deviceStatus",
+          "label": "设备状态",
+          "type": "status",
+          "required": true,
+          "options": [
+            {
+              "value": "在用",
+              "category": "active"
+            },
+            {
+              "value": "维修中",
+              "category": "active"
+            },
+            {
+              "value": "已归还",
+              "category": "done"
+            },
+            {
+              "value": "报废",
+              "category": "done"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "在用",
+              "to": "维修中",
+              "label": "报修"
+            },
+            {
+              "from": "维修中",
+              "to": "在用",
+              "label": "修复归位"
+            },
+            {
+              "from": "在用",
+              "to": "已归还",
+              "label": "归还"
+            },
+            {
+              "from": "维修中",
+              "to": "报废",
+              "label": "判定报废"
+            },
+            {
+              "from": "已归还",
+              "to": "在用",
+              "label": "再次派发"
+            }
+          ]
+        },
+        {
+          "name": "issuedOn",
+          "label": "领用日期",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "remark",
+          "label": "备注",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "name": "DepartmentBudget",
+      "label": "部门预算",
+      "primaryField": "budgetName",
+      "fields": [
+        {
+          "name": "budgetName",
+          "label": "预算名称",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "department",
+          "label": "部门",
+          "type": "text",
+          "required": true,
+          "options": [
+            "行政部",
+            "技术部",
+            "市场部",
+            "财务部",
+            "人事部"
+          ]
+        },
+        {
+          "name": "period",
+          "label": "预算周期",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "plannedHeadcount",
+          "label": "预算人数",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "perCapitaBudget",
+          "label": "人均预算",
+          "type": "currency",
+          "required": true
+        },
+        {
+          "name": "budgetAmount",
+          "label": "预算总额",
+          "type": "currency",
+          "derived": true,
+          "formula": "plannedHeadcount * perCapitaBudget"
+        },
+        {
+          "name": "actualAmount",
+          "label": "实际支出",
+          "type": "currency",
+          "required": true
+        },
+        {
+          "name": "variance",
+          "label": "结余/超支",
+          "type": "currency",
+          "derived": true,
+          "formula": "budgetAmount - actualAmount",
+          "highlightWhen": {
+            "operator": "lt",
+            "value": 0
+          }
+        },
+        {
+          "name": "teamBuildingAmount",
+          "label": "其中团建费用",
+          "type": "currency"
+        },
+        {
+          "name": "isHistorical",
+          "label": "历史数据",
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "name": "Contract",
+      "label": "合同",
+      "primaryField": "contractName",
+      "fields": [
+        {
+          "name": "contractName",
+          "label": "合同名称",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "counterparty",
+          "label": "签约对方",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "department",
+          "label": "申请部门",
+          "type": "text",
+          "required": true,
+          "options": [
+            "行政部",
+            "技术部",
+            "市场部",
+            "财务部",
+            "人事部"
+          ]
+        },
+        {
+          "name": "amount",
+          "label": "合同金额",
+          "type": "currency",
+          "required": true
+        },
+        {
+          "name": "submittedBy",
+          "label": "业务方",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "approvalStage",
+          "label": "审批节点",
+          "type": "status",
+          "required": true,
+          "options": [
+            {
+              "value": "业务方提交",
+              "category": "active"
+            },
+            {
+              "value": "法务审核",
+              "category": "active"
+            },
+            {
+              "value": "业务确认",
+              "category": "active"
+            },
+            {
+              "value": "财务操作",
+              "category": "active"
+            },
+            {
+              "value": "已归档",
+              "category": "done"
+            },
+            {
+              "value": "已退回",
+              "category": "blocked"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "业务方提交",
+              "to": "法务审核",
+              "label": "提交法务"
+            },
+            {
+              "from": "法务审核",
+              "to": "业务确认",
+              "label": "法务通过"
+            },
+            {
+              "from": "法务审核",
+              "to": "已退回",
+              "label": "法务退回",
+              "requireFields": [
+                "returnReason"
+              ]
+            },
+            {
+              "from": "业务确认",
+              "to": "财务操作",
+              "label": "业务确认"
+            },
+            {
+              "from": "业务确认",
+              "to": "已退回",
+              "label": "业务退回",
+              "requireFields": [
+                "returnReason"
+              ]
+            },
+            {
+              "from": "财务操作",
+              "to": "已归档",
+              "label": "财务完成并归档"
+            },
+            {
+              "from": "已退回",
+              "to": "业务方提交",
+              "label": "重新提交"
+            }
+          ]
+        },
+        {
+          "name": "startsOn",
+          "label": "生效日期",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "expiresOn",
+          "label": "到期日期",
+          "type": "date",
+          "required": true,
+          "highlightWhen": {
+            "operator": "beforeToday"
+          }
+        },
+        {
+          "name": "isRecurring",
+          "label": "周期性自动发起",
+          "type": "boolean"
+        },
+        {
+          "name": "recurringKind",
+          "label": "周期类型",
+          "type": "text",
+          "options": [
+            "月度房租",
+            "固定服务费"
+          ]
+        },
+        {
+          "name": "returnReason",
+          "label": "退回原因",
+          "type": "longText"
+        },
+        {
+          "name": "termDays",
+          "label": "合同期限（天）",
+          "type": "number",
+          "derived": true,
+          "formula": "expiresOn - startsOn"
+        }
+      ]
+    },
+    {
+      "name": "ContractVersion",
+      "label": "合同版本",
+      "primaryField": "versionLabel",
+      "fields": [
+        {
+          "name": "versionLabel",
+          "label": "版本",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "contract",
+          "label": "所属合同",
+          "type": "relation",
+          "required": true,
+          "relationEntity": "Contract"
+        },
+        {
+          "name": "stage",
+          "label": "上传节点",
+          "type": "text",
+          "required": true,
+          "options": [
+            "业务方提交",
+            "法务审核",
+            "业务确认",
+            "财务操作"
+          ]
+        },
+        {
+          "name": "uploadedBy",
+          "label": "上传人",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "uploadedOn",
+          "label": "上传时间",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "document",
+          "label": "合同原件",
+          "type": "file"
+        },
+        {
+          "name": "changeNote",
+          "label": "变更说明",
+          "type": "longText"
+        }
+      ]
+    }
+  ],
+  "roles": {
+    "defaultRole": "admin",
+    "roles": {
+      "admin": {
+        "label": "行政管理员",
+        "access": "*"
+      }
+    }
+  },
+  "views": [
+    {
+      "id": "dashboard",
+      "type": "Dashboard",
+      "title": "首页工作台",
+      "route": "/dashboard",
+      "entity": "MonthlyCost",
+      "entities": [
+        "MonthlyCost",
+        "InventoryItem",
+        "EmployeeAsset"
+      ],
+      "metrics": [
+        {
+          "id": "total-spend",
+          "label": "总花费",
+          "entity": "MonthlyCost",
+          "field": "totalCost",
+          "aggregate": "sum"
+        },
+        {
+          "id": "headcount",
+          "label": "每月在职人数",
+          "entity": "MonthlyCost",
+          "field": "headcount",
+          "aggregate": "average"
+        },
+        {
+          "id": "per-capita",
+          "label": "人均月花费",
+          "entity": "MonthlyCost",
+          "field": "perCapita",
+          "aggregate": "average"
+        },
+        {
+          "id": "stock-remaining",
+          "label": "库存剩余",
+          "entity": "InventoryItem",
+          "field": "remainingQuantity",
+          "aggregate": "sum"
+        },
+        {
+          "id": "issued-assets",
+          "label": "已派发资产",
+          "entity": "EmployeeAsset",
+          "aggregate": "count"
+        }
+      ],
+      "charts": [
+        {
+          "id": "cost-trend",
+          "title": "总花费趋势",
+          "entity": "MonthlyCost",
+          "xField": "period",
+          "yField": "totalCost",
+          "chartType": "line",
+          "aggregate": "sum"
+        },
+        {
+          "id": "category-share",
+          "title": "各项人均月花费占比",
+          "entity": "ExpenseRecord",
+          "xField": "category",
+          "yField": "amount",
+          "chartType": "donut",
+          "aggregate": "sum"
+        }
+      ]
+    },
+    {
+      "id": "monthly-cost",
+      "type": "EntityList",
+      "title": "月度费用与人数",
+      "entity": "MonthlyCost",
+      "columns": [
+        "period",
+        "headcount",
+        "totalCost",
+        "perCapita",
+        "teamBuildingCost"
+      ],
+      "filterFields": [
+        "period"
+      ],
+      "pageSize": 24,
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ]
+    },
+    {
+      "id": "expenses",
+      "type": "EntityList",
+      "title": "费用与成本",
+      "entity": "ExpenseRecord",
+      "columns": [
+        "title",
+        "period",
+        "department",
+        "category",
+        "amount",
+        "recordedOn",
+        "receipt"
+      ],
+      "filterFields": [
+        "department",
+        "category",
+        "period"
+      ],
+      "pageSize": 25,
+      "metrics": [
+        {
+          "id": "expense-total",
+          "label": "费用合计",
+          "entity": "ExpenseRecord",
+          "field": "amount",
+          "aggregate": "sum"
+        },
+        {
+          "id": "expense-headcount",
+          "label": "覆盖人数",
+          "entity": "ExpenseRecord",
+          "field": "headcountCovered",
+          "aggregate": "average"
+        },
+        {
+          "id": "expense-average",
+          "label": "单项人均",
+          "entity": "ExpenseRecord",
+          "field": "amount",
+          "aggregate": "average"
+        }
+      ],
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ]
+    },
+    {
+      "id": "inventory",
+      "type": "EntityList",
+      "title": "采购与库存",
+      "entity": "InventoryItem",
+      "columns": [
+        "itemName",
+        "totalQuantity",
+        "issuedQuantity",
+        "remainingQuantity"
+      ],
+      "metrics": [
+        {
+          "id": "stock-total",
+          "label": "总存量",
+          "entity": "InventoryItem",
+          "field": "totalQuantity",
+          "aggregate": "sum"
+        },
+        {
+          "id": "stock-issued",
+          "label": "已派发",
+          "entity": "InventoryItem",
+          "field": "issuedQuantity",
+          "aggregate": "sum"
+        },
+        {
+          "id": "stock-left",
+          "label": "剩余数量",
+          "entity": "InventoryItem",
+          "field": "remainingQuantity",
+          "aggregate": "sum"
+        }
+      ],
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ]
+    },
+    {
+      "id": "employee-assets",
+      "type": "EntityList",
+      "title": "员工资产",
+      "entity": "EmployeeAsset",
+      "columns": [
+        "assetTag",
+        "employeeName",
+        "department",
+        "item",
+        "deviceStatus",
+        "issuedOn"
+      ],
+      "filterFields": [
+        "department",
+        "deviceStatus"
+      ],
+      "pageSize": 25,
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ]
+    },
+    {
+      "id": "budget-variance",
+      "type": "EntityList",
+      "title": "预算与实际差异",
+      "entity": "DepartmentBudget",
+      "columns": [
+        "budgetName",
+        "department",
+        "period",
+        "plannedHeadcount",
+        "perCapitaBudget",
+        "budgetAmount",
+        "actualAmount",
+        "variance",
+        "isHistorical"
+      ],
+      "filterFields": [
+        "department",
+        "period"
+      ],
+      "pageSize": 25,
+      "metrics": [
+        {
+          "id": "budget-total",
+          "label": "预算总额",
+          "entity": "DepartmentBudget",
+          "field": "budgetAmount",
+          "aggregate": "sum"
+        },
+        {
+          "id": "actual-total",
+          "label": "实际支出",
+          "entity": "DepartmentBudget",
+          "field": "actualAmount",
+          "aggregate": "sum"
+        },
+        {
+          "id": "variance-total",
+          "label": "结余/超支",
+          "entity": "DepartmentBudget",
+          "field": "variance",
+          "aggregate": "sum"
+        },
+        {
+          "id": "teambuilding-total",
+          "label": "团建费用",
+          "entity": "DepartmentBudget",
+          "field": "teamBuildingAmount",
+          "aggregate": "sum"
+        }
+      ],
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ]
+    },
+    {
+      "id": "contracts",
+      "type": "KanbanBoard",
+      "title": "合同审批",
+      "entity": "Contract",
+      "stateField": "approvalStage",
+      "columns": [
+        "contractName",
+        "counterparty",
+        "department",
+        "amount",
+        "approvalStage",
+        "expiresOn"
+      ],
+      "filterFields": [
+        "department",
+        "approvalStage"
+      ],
+      "actions": [
+        "create",
+        "update"
+      ]
+    },
+    {
+      "id": "contract-list",
+      "type": "EntityList",
+      "title": "合同台账",
+      "entity": "Contract",
+      "columns": [
+        "contractName",
+        "counterparty",
+        "department",
+        "amount",
+        "approvalStage",
+        "startsOn",
+        "expiresOn",
+        "isRecurring"
+      ],
+      "filterFields": [
+        "department",
+        "approvalStage",
+        "recurringKind"
+      ],
+      "pageSize": 25,
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ]
+    },
+    {
+      "id": "contract-versions",
+      "type": "EntityList",
+      "title": "合同版本归档",
+      "entity": "ContractVersion",
+      "columns": [
+        "versionLabel",
+        "contract",
+        "stage",
+        "uploadedBy",
+        "uploadedOn",
+        "document"
+      ],
+      "filterFields": [
+        "stage"
+      ],
+      "pageSize": 25,
+      "actions": [
+        "create",
+        "update",
+        "delete"
+      ]
+    },
+    {
+      "id": "budget-chart",
+      "type": "Chart",
+      "title": "部门预算使用",
+      "entity": "DepartmentBudget",
+      "charts": [
+        {
+          "id": "budget-by-department",
+          "title": "按部门的预算使用",
+          "entity": "DepartmentBudget",
+          "xField": "department",
+          "yField": "actualAmount",
+          "chartType": "bar",
+          "aggregate": "sum"
+        }
+      ]
+    }
+  ],
+  "navigation": [
+    {
+      "view": "dashboard",
+      "label": "首页工作台"
+    },
+    {
+      "view": "expenses",
+      "label": "费用与成本",
+      "group": "费用"
+    },
+    {
+      "view": "monthly-cost",
+      "label": "月度费用与人数",
+      "group": "费用"
+    },
+    {
+      "view": "inventory",
+      "label": "采购与库存",
+      "group": "资产"
+    },
+    {
+      "view": "employee-assets",
+      "label": "员工资产",
+      "group": "资产"
+    },
+    {
+      "view": "budget-variance",
+      "label": "预算与实际差异",
+      "group": "预算"
+    },
+    {
+      "view": "contracts",
+      "label": "合同审批",
+      "group": "合同"
+    },
+    {
+      "view": "contract-list",
+      "label": "合同台账",
+      "group": "合同"
+    },
+    {
+      "view": "contract-versions",
+      "label": "合同版本归档",
+      "group": "合同"
+    },
+    {
+      "view": "budget-chart",
+      "label": "部门预算图表",
+      "group": "预算"
+    }
+  ],
+  "roleLandingViews": {
+    "admin": "dashboard"
+  },
+  "integrations": [
+    {
+      "id": "feishu-approval-todo",
+      "kind": "feishu_todo",
+      "label": "飞书待办推送"
+    },
+    {
+      "id": "feishu-expiry-reminder",
+      "kind": "feishu_todo",
+      "label": "合同到期飞书提醒"
+    }
+  ],
+  "evalAccess": {
+    "passcode": "EvalOnly!2026",
+    "accounts": [
+      {
+        "identifier": "eval.admin@verdent.local",
+        "role": "admin"
+      }
+    ]
+  },
+  "visualSystem": {
+    "colorTokens": [
+      {
+        "token": "canvas",
+        "value": "#f6f7f9"
+      },
+      {
+        "token": "surface",
+        "value": "#ffffff"
+      },
+      {
+        "token": "text",
+        "value": "#1b2330"
+      },
+      {
+        "token": "accent",
+        "value": "#1f5fa8"
+      },
+      {
+        "token": "border",
+        "value": "#dde3ec"
+      }
+    ],
+    "typography": [
+      {
+        "role": "display",
+        "family": "Inter Tight, Helvetica Neue, sans-serif"
+      },
+      {
+        "role": "body",
+        "family": "Inter, Segoe UI, sans-serif"
+      },
+      {
+        "role": "utility",
+        "family": "Inter, Segoe UI, sans-serif"
+      }
+    ],
+    "density": "compact",
+    "radius": "small"
+  },
+  "actions": [
+    {
+      "id": "update-headcount",
+      "label": "编辑在职人数",
+      "entity": "MonthlyCost",
+      "type": "update_record"
+    },
+    {
+      "id": "import-expenses",
+      "label": "批量录入费用",
+      "entity": "ExpenseRecord",
+      "type": "create_record"
+    },
+    {
+      "id": "start-recurring-contract",
+      "label": "发起周期性审批",
+      "entity": "Contract",
+      "type": "create_record"
+    }
+  ]
+}

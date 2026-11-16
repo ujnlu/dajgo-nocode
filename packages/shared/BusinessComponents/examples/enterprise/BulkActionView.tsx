@@ -1,0 +1,1 @@
+export { BulkActionViewExample } from "./analyticsScenarios";

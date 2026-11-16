@@ -1,0 +1,727 @@
+{
+  "name": "PT COMEX",
+  "subtitle": "巴西进口清关业务管理系统",
+  "locale": "zh-CN",
+  "audience": "tob",
+  "seo": {
+    "title": "PT COMEX · 清关业务管理系统",
+    "description": "客户建档、清单导入与 NCM 分析、码头方案与报价审批、正式订单、国际物流与货柜跟踪、清关与配送结果、财务结算与佣金。"
+  },
+  "roles": {
+    "defaultRole": "sales",
+    "roles": {
+      "superAdmin": { "label": "超级管理员", "access": "*" },
+      "owner": { "label": "老板 / 管理者", "access": "*" },
+      "sales": {
+        "label": "销售 / 客户经理",
+        "entities": {
+          "Customer": { "read": true, "create": true, "update": true },
+          "InquiryOrder": { "read": true, "create": true, "update": true },
+          "PackingList": { "read": true, "create": true, "update": true },
+          "ProductLine": { "read": true, "create": true, "update": true },
+          "TerminalPlan": { "read": true },
+          "Quote": { "read": true, "create": true, "update": true },
+          "SalesOrder": { "read": true },
+          "CommunicationLog": { "read": true, "create": true, "update": true },
+          "TaskItem": { "read": true, "create": true, "update": true },
+          "FileRecord": { "read": true, "create": true }
+        }
+      },
+      "service": {
+        "label": "客服 / 运营",
+        "entities": {
+          "Customer": { "read": true, "update": true },
+          "InquiryOrder": { "read": true },
+          "SalesOrder": { "read": true },
+          "CommunicationLog": { "read": true, "create": true, "update": true },
+          "TaskItem": { "read": true, "create": true, "update": true },
+          "FileRecord": { "read": true, "create": true },
+          "Shipment": { "read": true }
+        }
+      },
+      "productAnalyst": {
+        "label": "产品分析人员",
+        "entities": {
+          "ProductLine": { "read": true, "create": true, "update": true },
+          "NcmCode": { "read": true, "create": true, "update": true },
+          "Certification": { "read": true, "create": true, "update": true },
+          "InquiryOrder": { "read": true },
+          "PackingList": { "read": true },
+          "TaskItem": { "read": true, "create": true, "update": true }
+        }
+      },
+      "quoter": {
+        "label": "报价人员",
+        "entities": {
+          "TerminalPlan": { "read": true, "create": true, "update": true },
+          "Quote": { "read": true, "create": true, "update": true },
+          "InquiryOrder": { "read": true, "update": true },
+          "ProductLine": { "read": true },
+          "PortTariff": { "read": true, "create": true, "update": true },
+          "TaskItem": { "read": true, "create": true, "update": true }
+        }
+      },
+      "logistics": {
+        "label": "物流 / 清关跟进",
+        "entities": {
+          "SalesOrder": { "read": true, "update": true },
+          "Shipment": { "read": true, "create": true, "update": true },
+          "CustomsResult": { "read": true, "create": true, "update": true },
+          "DeliveryResult": { "read": true, "create": true, "update": true },
+          "FileRecord": { "read": true, "create": true },
+          "TaskItem": { "read": true, "create": true, "update": true }
+        }
+      },
+      "finance": {
+        "label": "财务人员",
+        "entities": {
+          "SalesOrder": { "read": true },
+          "PaymentRecord": { "read": true, "create": true, "update": true },
+          "Settlement": { "read": true, "create": true, "update": true },
+          "Customer": { "read": true },
+          "TaskItem": { "read": true, "create": true, "update": true }
+        }
+      }
+    }
+  },
+  "entities": [
+    {
+      "name": "Customer",
+      "label": "客户",
+      "primaryField": "customerName",
+      "fields": [
+        { "name": "customerName", "label": "客户名称", "type": "text", "required": true },
+        { "name": "cnpj", "label": "CNPJ / 税号", "type": "text", "required": true },
+        { "name": "country", "label": "国家", "type": "text", "required": true, "options": ["巴西", "中国", "巴拉圭", "阿根廷"] },
+        { "name": "owner", "label": "主负责人", "type": "text", "required": true },
+        { "name": "contactName", "label": "联系人", "type": "text", "required": true },
+        { "name": "contactChannel", "label": "沟通渠道", "type": "text", "required": true, "options": ["微信", "WhatsApp", "邮件", "电话", "面谈", "线下"] },
+        { "name": "duplicateSuspect", "label": "重复疑似", "type": "boolean" },
+        { "name": "createdOn", "label": "建档日期", "type": "date", "required": true }
+      ]
+    },
+    {
+      "name": "InquiryOrder",
+      "label": "进口业务单",
+      "primaryField": "inquiryNo",
+      "fields": [
+        { "name": "inquiryNo", "label": "业务单号", "type": "text", "required": true },
+        { "name": "customer", "label": "客户", "type": "relation", "relationEntity": "Customer", "required": true },
+        { "name": "salesOwner", "label": "销售负责人", "type": "text", "required": true },
+        { "name": "stage", "label": "业务单状态", "type": "status", "required": true,
+          "options": [
+            { "value": "草稿", "category": "pending" },
+            { "value": "等待资料", "category": "pending" },
+            { "value": "分析中", "category": "active" },
+            { "value": "码头评估", "category": "active" },
+            { "value": "可报价", "category": "active" },
+            { "value": "已关闭", "category": "done" },
+            { "value": "客户放弃", "category": "blocked" }
+          ],
+          "transitions": [
+            { "from": "草稿", "to": "等待资料", "label": "提交清单" },
+            { "from": "等待资料", "to": "分析中", "label": "资料齐备" },
+            { "from": "分析中", "to": "码头评估", "label": "进入码头评估" },
+            { "from": "码头评估", "to": "可报价", "label": "方案确定" },
+            { "from": "分析中", "to": "等待资料", "label": "退回补资料", "requireFields": ["blockReason"] },
+            { "from": "可报价", "to": "已关闭", "label": "关闭业务单", "requireFields": ["blockReason"] },
+            { "from": "等待资料", "to": "客户放弃", "label": "客户放弃", "requireFields": ["blockReason"] }
+          ] },
+        { "name": "riskBlocked", "label": "风险阻断", "type": "boolean" },
+        { "name": "blockReason", "label": "阻断 / 关闭原因", "type": "longText" },
+        { "name": "cargoReadyOn", "label": "预计备货日", "type": "date" },
+        { "name": "originPort", "label": "起运港", "type": "text", "options": ["宁波", "上海", "深圳", "青岛", "厦门"] }
+      ]
+    },
+    {
+      "name": "PackingList",
+      "label": "清单版本",
+      "primaryField": "listNo",
+      "fields": [
+        { "name": "listNo", "label": "清单版本号", "type": "text", "required": true },
+        { "name": "inquiry", "label": "业务单", "type": "relation", "relationEntity": "InquiryOrder", "required": true },
+        { "name": "listKind", "label": "清单类型", "type": "text", "required": true, "options": ["初始清单", "修订清单", "最终装箱单"] },
+        { "name": "listState", "label": "清单状态", "type": "status", "required": true,
+          "options": [
+            { "value": "已上传", "category": "pending" },
+            { "value": "映射中", "category": "active" },
+            { "value": "待确认", "category": "active" },
+            { "value": "已生效", "category": "done" },
+            { "value": "解析失败", "category": "blocked" },
+            { "value": "已被新版本替代", "category": "done" }
+          ],
+          "transitions": [
+            { "from": "已上传", "to": "映射中", "label": "开始映射" },
+            { "from": "映射中", "to": "待确认", "label": "映射完成" },
+            { "from": "待确认", "to": "已生效", "label": "确认生效" },
+            { "from": "已上传", "to": "解析失败", "label": "标记解析失败", "requireFields": ["failReason"] },
+            { "from": "映射中", "to": "解析失败", "label": "标记解析失败", "requireFields": ["failReason"] },
+            { "from": "已生效", "to": "已被新版本替代", "label": "被新版本替代" }
+          ] },
+        { "name": "lineCount", "label": "商品行数", "type": "number", "required": true },
+        { "name": "totalQuantity", "label": "总数量", "type": "number", "required": true },
+        { "name": "totalAmount", "label": "总金额", "type": "currency", "required": true },
+        { "name": "sourceFile", "label": "原件", "type": "file" },
+        { "name": "uploadedOn", "label": "上传日期", "type": "date", "required": true },
+        { "name": "failReason", "label": "失败 / 替代原因", "type": "longText" }
+      ]
+    },
+    {
+      "name": "NcmCode",
+      "label": "NCM 编码库",
+      "primaryField": "ncm",
+      "fields": [
+        { "name": "ncm", "label": "NCM", "type": "text", "required": true },
+        { "name": "description", "label": "品名描述", "type": "text", "required": true },
+        { "name": "iiRate", "label": "II 税率(%)", "type": "number", "required": true },
+        { "name": "ipiRate", "label": "IPI 税率(%)", "type": "number" },
+        { "name": "regulator", "label": "监管机构", "type": "text", "options": ["ANVISA", "INMETRO", "MAPA", "ANATEL", "IBAMA", "无"] },
+        { "name": "versionNo", "label": "版本", "type": "text", "required": true },
+        { "name": "active", "label": "当前有效", "type": "boolean" }
+      ]
+    },
+    {
+      "name": "ProductLine",
+      "label": "商品行与 NCM",
+      "primaryField": "lineNo",
+      "fields": [
+        { "name": "lineNo", "label": "行号", "type": "text", "required": true },
+        { "name": "packingList", "label": "清单版本", "type": "relation", "relationEntity": "PackingList", "required": true },
+        { "name": "productName", "label": "商品名称", "type": "text", "required": true },
+        { "name": "ncm", "label": "采用 NCM", "type": "relation", "relationEntity": "NcmCode" },
+        { "name": "ncmSource", "label": "NCM 来源", "type": "text", "required": true, "options": ["商品库复用", "AI 候选", "人工确认", "官方校验"] },
+        { "name": "quantity", "label": "数量", "type": "number", "required": true },
+        { "name": "unitPrice", "label": "单价(USD)", "type": "currency", "required": true },
+        { "name": "lineAmount", "label": "小计(USD)", "type": "currency", "derived": true, "formula": "quantity * unitPrice" },
+        { "name": "complianceState", "label": "合规状态", "type": "status", "required": true,
+          "options": [
+            { "value": "商品库已复用", "category": "done" },
+            { "value": "待补资料", "category": "pending" },
+            { "value": "待核实", "category": "pending" },
+            { "value": "核实中", "category": "active" },
+            { "value": "官方校验", "category": "active" },
+            { "value": "已确认", "category": "done" },
+            { "value": "无法确定", "category": "blocked" },
+            { "value": "认证缺失", "category": "blocked" },
+            { "value": "高风险阻断", "category": "blocked" }
+          ],
+          "transitions": [
+            { "from": "待补资料", "to": "待核实", "label": "资料齐备" },
+            { "from": "待核实", "to": "核实中", "label": "开始核实" },
+            { "from": "核实中", "to": "官方校验", "label": "送官方校验" },
+            { "from": "官方校验", "to": "已确认", "label": "确认采用" },
+            { "from": "核实中", "to": "无法确定", "label": "无法确定", "requireFields": ["riskNote"] },
+            { "from": "核实中", "to": "认证缺失", "label": "认证缺失", "requireFields": ["riskNote"] },
+            { "from": "核实中", "to": "高风险阻断", "label": "高风险阻断", "requireFields": ["riskNote"] },
+            { "from": "认证缺失", "to": "核实中", "label": "补齐后重核" },
+            { "from": "高风险阻断", "to": "核实中", "label": "解除阻断后重核" }
+          ] },
+        { "name": "declarationScope", "label": "报关申报范围", "type": "text", "required": true, "options": ["待确认", "需报关申报", "不纳入申报"] },
+        { "name": "riskNote", "label": "风险 / 阻断说明", "type": "longText" }
+      ]
+    },
+    {
+      "name": "Certification",
+      "label": "认证与监管资产",
+      "primaryField": "certNo",
+      "fields": [
+        { "name": "certNo", "label": "证书编号", "type": "text", "required": true },
+        { "name": "regulator", "label": "监管机构", "type": "text", "required": true, "options": ["ANVISA", "INMETRO", "MAPA", "ANATEL", "IBAMA"] },
+        { "name": "scope", "label": "适用范围", "type": "text", "required": true },
+        { "name": "holder", "label": "持证主体", "type": "text", "required": true },
+        { "name": "certState", "label": "认证状态", "type": "status", "required": true,
+          "options": [
+            { "value": "待判定", "category": "pending" },
+            { "value": "需要认证", "category": "pending" },
+            { "value": "办理中", "category": "active" },
+            { "value": "已有效", "category": "done" },
+            { "value": "已过期", "category": "blocked" },
+            { "value": "不适用", "category": "done" }
+          ],
+          "transitions": [
+            { "from": "待判定", "to": "需要认证", "label": "判定需要" },
+            { "from": "待判定", "to": "不适用", "label": "判定不适用" },
+            { "from": "需要认证", "to": "办理中", "label": "开始办理" },
+            { "from": "办理中", "to": "已有效", "label": "取得证书" },
+            { "from": "已有效", "to": "已过期", "label": "标记过期" },
+            { "from": "已过期", "to": "办理中", "label": "重新办理" }
+          ] },
+        { "name": "validUntil", "label": "有效期至", "type": "date", "highlightWhen": { "operator": "beforeToday" } },
+        { "name": "document", "label": "证书原件", "type": "file" }
+      ]
+    },
+    {
+      "name": "PortTariff",
+      "label": "港口与码头费率",
+      "primaryField": "terminalName",
+      "fields": [
+        { "name": "terminalName", "label": "码头", "type": "text", "required": true },
+        { "name": "port", "label": "港口", "type": "text", "required": true, "options": ["Santos", "Paranaguá", "Itajaí", "Navegantes", "Rio de Janeiro"] },
+        { "name": "handlingFee", "label": "码头操作费(BRL)", "type": "currency", "required": true },
+        { "name": "storageFeePerDay", "label": "堆存费/天(BRL)", "type": "currency", "required": true },
+        { "name": "freeDays", "label": "免堆天数", "type": "number", "required": true },
+        { "name": "sourceVersion", "label": "成本来源版本", "type": "text", "required": true },
+        { "name": "validUntil", "label": "有效期至", "type": "date", "required": true, "highlightWhen": { "operator": "beforeToday" } }
+      ]
+    },
+    {
+      "name": "TerminalPlan",
+      "label": "整柜码头方案",
+      "primaryField": "planNo",
+      "fields": [
+        { "name": "planNo", "label": "方案编号", "type": "text", "required": true },
+        { "name": "inquiry", "label": "业务单", "type": "relation", "relationEntity": "InquiryOrder", "required": true },
+        { "name": "tariff", "label": "码头费率", "type": "relation", "relationEntity": "PortTariff", "required": true },
+        { "name": "carrier", "label": "船公司", "type": "text", "required": true, "options": ["Maersk", "MSC", "COSCO", "CMA CGM"] },
+        { "name": "containerType", "label": "柜型", "type": "text", "required": true, "options": ["20GP", "40GP", "40HQ"] },
+        { "name": "oceanFreight", "label": "海运费(USD)", "type": "currency", "required": true },
+        { "name": "terminalCost", "label": "码头成本(BRL)", "type": "currency", "required": true },
+        { "name": "totalCost", "label": "方案总成本(BRL)", "type": "currency", "derived": true, "formula": "terminalCost + oceanFreight * 5.4" },
+        { "name": "recommended", "label": "系统推荐", "type": "boolean" },
+        { "name": "chosen", "label": "已选用", "type": "boolean" },
+        { "name": "chooseReason", "label": "选择非推荐的理由", "type": "longText" },
+        { "name": "quoteRef", "label": "报价查询 ID", "type": "text", "required": true },
+        { "name": "quotedAt", "label": "报价时间", "type": "datetime", "required": true },
+        { "name": "validUntil", "label": "有效期至", "type": "date", "required": true }
+      ]
+    },
+    {
+      "name": "Quote",
+      "label": "报价版本",
+      "primaryField": "quoteNo",
+      "fields": [
+        { "name": "quoteNo", "label": "报价单号", "type": "text", "required": true },
+        { "name": "inquiry", "label": "业务单", "type": "relation", "relationEntity": "InquiryOrder", "required": true },
+        { "name": "packingList", "label": "绑定清单版本", "type": "relation", "relationEntity": "PackingList", "required": true },
+        { "name": "terminalPlan", "label": "绑定码头方案", "type": "relation", "relationEntity": "TerminalPlan", "required": true },
+        { "name": "versionNo", "label": "版本号", "type": "number", "required": true },
+        { "name": "supersedes", "label": "替代的版本", "type": "text" },
+        { "name": "exchangeRate", "label": "汇率快照(USD→BRL)", "type": "number", "required": true },
+        { "name": "goodsAmount", "label": "货值(USD)", "type": "currency", "required": true },
+        { "name": "internalCost", "label": "内部成本(BRL)", "type": "currency", "required": true },
+        { "name": "customerAmount", "label": "客户报价(BRL)", "type": "currency", "required": true },
+        { "name": "margin", "label": "利润(BRL)", "type": "currency", "derived": true, "formula": "customerAmount - internalCost" },
+        { "name": "quoteState", "label": "报价状态", "type": "status", "required": true,
+          "options": [
+            { "value": "草稿", "category": "pending" },
+            { "value": "待资料复核", "category": "pending" },
+            { "value": "待老板审批", "category": "active" },
+            { "value": "已批准", "category": "active" },
+            { "value": "已发送", "category": "active" },
+            { "value": "已接受", "category": "done" },
+            { "value": "已退回", "category": "blocked" },
+            { "value": "已拒绝", "category": "blocked" },
+            { "value": "已过期", "category": "blocked" },
+            { "value": "被新版本替代", "category": "done" }
+          ],
+          "transitions": [
+            { "from": "草稿", "to": "待资料复核", "label": "提交资料复核" },
+            { "from": "待资料复核", "to": "待老板审批", "label": "资料复核通过" },
+            { "from": "待资料复核", "to": "已退回", "label": "资料复核退回", "requireFields": ["reviewNote"] },
+            { "from": "待老板审批", "to": "已批准", "label": "老板批准" },
+            { "from": "待老板审批", "to": "已退回", "label": "审批退回", "requireFields": ["reviewNote"] },
+            { "from": "已批准", "to": "已发送", "label": "发送客户" },
+            { "from": "已发送", "to": "已接受", "label": "客户确认", "requireFields": ["confirmedBy", "confirmEvidence"] },
+            { "from": "已发送", "to": "已拒绝", "label": "客户拒绝", "requireFields": ["reviewNote"] },
+            { "from": "已退回", "to": "草稿", "label": "退回修改" },
+            { "from": "已批准", "to": "被新版本替代", "label": "被新版本替代" },
+            { "from": "已发送", "to": "已过期", "label": "标记过期" }
+          ] },
+        { "name": "confirmedBy", "label": "客户确认人", "type": "text" },
+        { "name": "confirmEvidence", "label": "确认证据", "type": "longText" },
+        { "name": "reviewNote", "label": "复核 / 退回意见", "type": "longText" },
+        { "name": "validUntil", "label": "报价有效期", "type": "date", "required": true, "highlightWhen": { "operator": "beforeToday" } }
+      ]
+    },
+    {
+      "name": "SalesOrder",
+      "label": "正式订单",
+      "primaryField": "orderNo",
+      "fields": [
+        { "name": "orderNo", "label": "订单号", "type": "text", "required": true },
+        { "name": "customer", "label": "客户", "type": "relation", "relationEntity": "Customer", "required": true },
+        { "name": "quote", "label": "来源报价版本", "type": "relation", "relationEntity": "Quote", "required": true },
+        { "name": "orderState", "label": "订单状态", "type": "status", "required": true,
+          "options": [
+            { "value": "已确认", "category": "active" },
+            { "value": "执行中", "category": "active" },
+            { "value": "待结算", "category": "active" },
+            { "value": "已归档", "category": "done" },
+            { "value": "暂停", "category": "blocked" },
+            { "value": "取消", "category": "blocked" },
+            { "value": "结算阻断", "category": "blocked" }
+          ],
+          "transitions": [
+            { "from": "已确认", "to": "执行中", "label": "开始执行" },
+            { "from": "执行中", "to": "待结算", "label": "进入结算" },
+            { "from": "待结算", "to": "已归档", "label": "结算完成并归档" },
+            { "from": "执行中", "to": "暂停", "label": "暂停", "requireFields": ["blockReason"] },
+            { "from": "暂停", "to": "执行中", "label": "恢复执行" },
+            { "from": "执行中", "to": "取消", "label": "取消订单", "requireFields": ["blockReason"] },
+            { "from": "待结算", "to": "结算阻断", "label": "结算阻断", "requireFields": ["blockReason"] },
+            { "from": "结算阻断", "to": "待结算", "label": "阻断解除" }
+          ] },
+        { "name": "confirmedOn", "label": "确认日期", "type": "date", "required": true },
+        { "name": "totalAmount", "label": "订单金额(BRL)", "type": "currency", "required": true },
+        { "name": "blockReason", "label": "暂停 / 取消 / 阻断原因", "type": "longText" }
+      ]
+    },
+    {
+      "name": "Shipment",
+      "label": "运输批次与货柜",
+      "primaryField": "containerNo",
+      "fields": [
+        { "name": "containerNo", "label": "统一柜 ID", "type": "text", "required": true },
+        { "name": "order", "label": "订单", "type": "relation", "relationEntity": "SalesOrder", "required": true },
+        { "name": "billOfLading", "label": "提单号", "type": "text", "required": true },
+        { "name": "bookingNo", "label": "Booking / SO 号", "type": "text" },
+        { "name": "partnerNo", "label": "合作方柜号", "type": "text" },
+        { "name": "carrier", "label": "船公司", "type": "text", "required": true, "options": ["Maersk", "MSC", "COSCO", "CMA CGM"] },
+        { "name": "originPort", "label": "起运港", "type": "text", "required": true, "options": ["宁波", "上海", "深圳", "青岛", "厦门"] },
+        { "name": "destinationPort", "label": "目的港", "type": "text", "required": true, "options": ["Santos", "Paranaguá", "Itajaí", "Navegantes", "Rio de Janeiro"] },
+        { "name": "originalEtd", "label": "原始 ETD", "type": "date", "required": true },
+        { "name": "latestEta", "label": "最新 ETA", "type": "date", "required": true },
+        { "name": "etaSource", "label": "ETA 来源", "type": "text", "required": true, "options": ["SeaRates", "船司接口", "人工回录"] },
+        { "name": "delayReason", "label": "延误原因", "type": "text" },
+        { "name": "shipmentState", "label": "物流状态", "type": "status", "required": true,
+          "options": [
+            { "value": "待订舱", "category": "pending" },
+            { "value": "已订舱", "category": "active" },
+            { "value": "待装柜", "category": "active" },
+            { "value": "已装柜", "category": "active" },
+            { "value": "在途", "category": "active" },
+            { "value": "已到港", "category": "done" },
+            { "value": "甩柜", "category": "blocked" },
+            { "value": "延误", "category": "blocked" }
+          ],
+          "transitions": [
+            { "from": "待订舱", "to": "已订舱", "label": "确认订舱" },
+            { "from": "已订舱", "to": "待装柜", "label": "进入装柜" },
+            { "from": "待装柜", "to": "已装柜", "label": "装柜完成" },
+            { "from": "已装柜", "to": "在途", "label": "开船" },
+            { "from": "在途", "to": "已到港", "label": "到港" },
+            { "from": "已订舱", "to": "甩柜", "label": "甩柜", "requireFields": ["delayReason"] },
+            { "from": "在途", "to": "延误", "label": "登记延误", "requireFields": ["delayReason"] },
+            { "from": "延误", "to": "在途", "label": "恢复在途" }
+          ] }
+      ]
+    },
+    {
+      "name": "CustomsResult",
+      "label": "清关与提柜结果",
+      "primaryField": "declarationNo",
+      "fields": [
+        { "name": "declarationNo", "label": "申报单号 (DI/DUIMP)", "type": "text", "required": true },
+        { "name": "shipment", "label": "货柜", "type": "relation", "relationEntity": "Shipment", "required": true },
+        { "name": "channel", "label": "通道", "type": "text", "options": ["绿色", "黄色", "红色", "灰色", "未回录"] },
+        { "name": "taxAmount", "label": "税费(BRL)", "type": "currency" },
+        { "name": "clearedOn", "label": "放行日期", "type": "date" },
+        { "name": "blockingRecord", "label": "存在阻断记录", "type": "boolean" },
+        { "name": "blockingNote", "label": "阻断说明", "type": "longText" },
+        { "name": "pickupState", "label": "提柜结果", "type": "status", "required": true,
+          "options": [
+            { "value": "待回录提柜", "category": "pending" },
+            { "value": "已回录提柜", "category": "active" },
+            { "value": "已回录入仓", "category": "active" },
+            { "value": "已回录签收", "category": "done" },
+            { "value": "证据缺失", "category": "blocked" }
+          ],
+          "transitions": [
+            { "from": "待回录提柜", "to": "已回录提柜", "label": "回录提柜" },
+            { "from": "已回录提柜", "to": "已回录入仓", "label": "回录入仓" },
+            { "from": "已回录入仓", "to": "已回录签收", "label": "回录签收" },
+            { "from": "待回录提柜", "to": "证据缺失", "label": "标记证据缺失", "requireFields": ["blockingNote"] }
+          ] },
+        { "name": "thirdParty", "label": "第三方", "type": "text" },
+        { "name": "evidence", "label": "原始文件", "type": "file" }
+      ]
+    },
+    {
+      "name": "DeliveryResult",
+      "label": "配送结果",
+      "primaryField": "deliveryNo",
+      "fields": [
+        { "name": "deliveryNo", "label": "配送单号", "type": "text", "required": true },
+        { "name": "customs", "label": "清关结果", "type": "relation", "relationEntity": "CustomsResult", "required": true },
+        { "name": "warehouse", "label": "第三方仓库", "type": "text", "required": true },
+        { "name": "address", "label": "配送地址", "type": "text", "required": true },
+        { "name": "receivedQuantity", "label": "实收件数", "type": "number", "required": true },
+        { "name": "damagedQuantity", "label": "破损件数", "type": "number" },
+        { "name": "shortQuantity", "label": "短少件数", "type": "number" },
+        { "name": "deliveryState", "label": "配送状态", "type": "status", "required": true,
+          "options": [
+            { "value": "待配送", "category": "pending" },
+            { "value": "配送中", "category": "active" },
+            { "value": "已签收", "category": "done" },
+            { "value": "破损短少", "category": "blocked" },
+            { "value": "配送失败", "category": "blocked" }
+          ],
+          "transitions": [
+            { "from": "待配送", "to": "配送中", "label": "开始配送" },
+            { "from": "配送中", "to": "已签收", "label": "签收" },
+            { "from": "配送中", "to": "破损短少", "label": "登记破损短少", "requireFields": ["issueNote"] },
+            { "from": "配送中", "to": "配送失败", "label": "配送失败", "requireFields": ["issueNote"] },
+            { "from": "破损短少", "to": "已签收", "label": "差异结案" }
+          ] },
+        { "name": "signedOn", "label": "签收日期", "type": "date" },
+        { "name": "issueNote", "label": "异常说明", "type": "longText" }
+      ]
+    },
+    {
+      "name": "PaymentRecord",
+      "label": "付款与收款",
+      "primaryField": "paymentNo",
+      "fields": [
+        { "name": "paymentNo", "label": "付款单号", "type": "text", "required": true },
+        { "name": "order", "label": "订单", "type": "relation", "relationEntity": "SalesOrder", "required": true },
+        { "name": "direction", "label": "方向", "type": "text", "required": true, "options": ["收款", "付款"] },
+        { "name": "category", "label": "费用分类", "type": "text", "required": true, "options": ["预付款", "海运费", "码头费", "税费", "配送费", "尾款", "附加费"] },
+        { "name": "amount", "label": "金额(BRL)", "type": "currency", "required": true },
+        { "name": "payerName", "label": "付款方", "type": "text", "required": true },
+        { "name": "bankReference", "label": "银行参考号", "type": "text" },
+        { "name": "voucher", "label": "凭证", "type": "file" },
+        { "name": "payerMismatch", "label": "付款方与客户不一致", "type": "boolean" },
+        { "name": "paidOn", "label": "发生日期", "type": "date", "required": true },
+        { "name": "dueOn", "label": "应付日期", "type": "date", "highlightWhen": { "operator": "beforeToday" } }
+      ]
+    },
+    {
+      "name": "Settlement",
+      "label": "结算与佣金",
+      "primaryField": "settlementNo",
+      "fields": [
+        { "name": "settlementNo", "label": "结算单号", "type": "text", "required": true },
+        { "name": "order", "label": "订单", "type": "relation", "relationEntity": "SalesOrder", "required": true },
+        { "name": "quotedAmount", "label": "原报价(BRL)", "type": "currency", "required": true },
+        { "name": "actualAmount", "label": "实际(BRL)", "type": "currency", "required": true },
+        { "name": "difference", "label": "差异(BRL)", "type": "currency", "derived": true, "formula": "actualAmount - quotedAmount", "highlightWhen": { "operator": "lt", "value": 0 } },
+        { "name": "receivedAmount", "label": "已收(BRL)", "type": "currency", "required": true },
+        { "name": "balance", "label": "应补 / 应退(BRL)", "type": "currency", "derived": true, "formula": "actualAmount - receivedAmount" },
+        { "name": "commission", "label": "佣金(BRL)", "type": "currency" },
+        { "name": "settledOn", "label": "结算日期", "type": "date" },
+        { "name": "archived", "label": "已归档", "type": "boolean" }
+      ]
+    },
+    {
+      "name": "CommunicationLog",
+      "label": "客户沟通记录",
+      "primaryField": "logNo",
+      "fields": [
+        { "name": "logNo", "label": "记录号", "type": "text", "required": true },
+        { "name": "customer", "label": "客户", "type": "relation", "relationEntity": "Customer", "required": true },
+        { "name": "channel", "label": "渠道", "type": "text", "required": true, "options": ["微信", "WhatsApp", "电话", "邮件", "面谈", "线下"] },
+        { "name": "speaker", "label": "真实沟通人", "type": "text", "required": true },
+        { "name": "recordedBy", "label": "内部记录人", "type": "text", "required": true },
+        { "name": "happenedAt", "label": "发生时间", "type": "datetime", "required": true },
+        { "name": "summary", "label": "摘要", "type": "longText", "required": true },
+        { "name": "isCommitment", "label": "含关键承诺", "type": "boolean" },
+        { "name": "attachment", "label": "附件", "type": "file" }
+      ]
+    },
+    {
+      "name": "TaskItem",
+      "label": "任务与异常",
+      "primaryField": "taskNo",
+      "fields": [
+        { "name": "taskNo", "label": "任务号", "type": "text", "required": true },
+        { "name": "title", "label": "标题", "type": "text", "required": true },
+        { "name": "customer", "label": "关联客户", "type": "relation", "relationEntity": "Customer" },
+        { "name": "assignee", "label": "负责人", "type": "text", "required": true },
+        { "name": "kind", "label": "类型", "type": "text", "required": true, "options": ["资料待补", "报价审批", "付款提醒", "船期变化", "认证到期", "清关异常", "配送异常", "口径冲突"] },
+        { "name": "priority", "label": "优先级", "type": "text", "required": true, "options": ["高", "中", "低"] },
+        { "name": "taskState", "label": "任务状态", "type": "status", "required": true,
+          "options": [
+            { "value": "待处理", "category": "pending" },
+            { "value": "处理中", "category": "active" },
+            { "value": "待确认", "category": "active" },
+            { "value": "已完成", "category": "done" },
+            { "value": "已升级", "category": "blocked" },
+            { "value": "已关闭", "category": "done" }
+          ],
+          "transitions": [
+            { "from": "待处理", "to": "处理中", "label": "开始处理" },
+            { "from": "处理中", "to": "待确认", "label": "提交确认" },
+            { "from": "待确认", "to": "已完成", "label": "确认完成" },
+            { "from": "处理中", "to": "已升级", "label": "升级", "requireFields": ["escalateNote"] },
+            { "from": "已升级", "to": "处理中", "label": "回到处理" },
+            { "from": "待处理", "to": "已关闭", "label": "关闭", "requireFields": ["escalateNote"] }
+          ] },
+        { "name": "dueOn", "label": "到期日", "type": "date", "highlightWhen": { "operator": "beforeToday" } },
+        { "name": "escalateNote", "label": "升级 / 关闭说明", "type": "longText" }
+      ]
+    },
+    {
+      "name": "FileRecord",
+      "label": "文件归档",
+      "primaryField": "fileNo",
+      "fields": [
+        { "name": "fileNo", "label": "文件编号", "type": "text", "required": true },
+        { "name": "customer", "label": "客户", "type": "relation", "relationEntity": "Customer", "required": true },
+        { "name": "category", "label": "文件类别", "type": "text", "required": true, "options": ["清单原件", "报价单", "提单", "清关资料", "凭证", "证书", "结算单"] },
+        { "name": "versionNo", "label": "版本", "type": "number", "required": true },
+        { "name": "externalSendAllowed", "label": "允许外部发送", "type": "boolean" },
+        { "name": "uploadedBy", "label": "上传人", "type": "text", "required": true },
+        { "name": "uploadedOn", "label": "上传日期", "type": "date", "required": true },
+        { "name": "document", "label": "文件", "type": "file" }
+      ]
+    }
+  ],
+  "actions": [
+    { "id": "import-packing-list", "label": "导入清单", "entity": "PackingList", "type": "create_record" },
+    { "id": "create-quote-version", "label": "生成新报价版本", "entity": "Quote", "type": "create_record" },
+    { "id": "confirm-order", "label": "建立正式订单", "entity": "SalesOrder", "type": "create_record" },
+    { "id": "record-communication", "label": "登记客户沟通", "entity": "CommunicationLog", "type": "create_record" },
+    { "id": "record-payment", "label": "登记收付款", "entity": "PaymentRecord", "type": "create_record" }
+  ],
+  "views": [
+    { "id": "admin", "type": "EntityList", "title": "系统与员工", "route": "/admin", "entity": "FileRecord",
+      "columns": ["fileNo", "customer", "category", "versionNo", "externalSendAllowed", "uploadedBy", "uploadedOn"],
+      "filterFields": ["category", "externalSendAllowed"], "pageSize": 25, "actions": ["create", "update", "delete"] },
+    { "id": "approvals", "type": "KanbanBoard", "title": "审批工作台", "route": "/workbench/approvals", "entity": "Quote",
+      "stateField": "quoteState",
+      "columns": ["quoteNo", "inquiry", "versionNo", "customerAmount", "internalCost", "margin", "quoteState", "validUntil"],
+      "filterFields": ["quoteState"], "actions": ["create", "update"] },
+    { "id": "business", "type": "EntityList", "title": "客户与业务单", "route": "/business", "entity": "InquiryOrder",
+      "columns": ["inquiryNo", "customer", "salesOwner", "stage", "riskBlocked", "originPort", "cargoReadyOn"],
+      "filterFields": ["stage", "riskBlocked", "salesOwner"], "pageSize": 25, "actions": ["create", "update"],
+      "metrics": [
+        { "id": "inq-count", "label": "业务单数", "entity": "InquiryOrder", "aggregate": "count" },
+        { "id": "cust-count", "label": "客户数", "entity": "Customer", "aggregate": "count" },
+        { "id": "quote-amount", "label": "报价合计", "entity": "Quote", "field": "customerAmount", "aggregate": "sum" }
+      ] },
+    { "id": "communications", "type": "EntityList", "title": "沟通与任务", "route": "/communications", "entity": "CommunicationLog",
+      "columns": ["logNo", "customer", "channel", "speaker", "recordedBy", "happenedAt", "isCommitment"],
+      "filterFields": ["channel", "isCommitment"], "pageSize": 25, "actions": ["create", "update"] },
+    { "id": "products", "type": "EntityList", "title": "商品与 NCM", "route": "/products", "entity": "ProductLine",
+      "columns": ["lineNo", "productName", "ncm", "ncmSource", "quantity", "unitPrice", "lineAmount", "complianceState", "declarationScope"],
+      "filterFields": ["complianceState", "declarationScope", "ncmSource"], "pageSize": 25, "actions": ["create", "update"],
+      "metrics": [
+        { "id": "line-count", "label": "商品行数", "entity": "ProductLine", "aggregate": "count" },
+        { "id": "line-amount", "label": "货值合计", "entity": "ProductLine", "field": "lineAmount", "aggregate": "sum" },
+        { "id": "ncm-count", "label": "NCM 条目", "entity": "NcmCode", "aggregate": "count" }
+      ] },
+    { "id": "quotes", "type": "EntityList", "title": "报价与码头方案", "route": "/quotes", "entity": "Quote",
+      "columns": ["quoteNo", "inquiry", "versionNo", "terminalPlan", "exchangeRate", "goodsAmount", "internalCost", "customerAmount", "margin", "quoteState"],
+      "filterFields": ["quoteState"], "pageSize": 25, "actions": ["create", "update"],
+      "metrics": [
+        { "id": "q-amount", "label": "客户报价合计", "entity": "Quote", "field": "customerAmount", "aggregate": "sum" },
+        { "id": "q-cost", "label": "内部成本合计", "entity": "Quote", "field": "internalCost", "aggregate": "sum" },
+        { "id": "q-margin", "label": "利润合计", "entity": "Quote", "field": "margin", "aggregate": "sum" }
+      ] },
+    { "id": "logistics", "type": "KanbanBoard", "title": "物流与货柜", "route": "/logistics", "entity": "Shipment",
+      "stateField": "shipmentState",
+      "columns": ["containerNo", "order", "billOfLading", "carrier", "originPort", "destinationPort", "latestEta", "shipmentState"],
+      "filterFields": ["carrier", "destinationPort", "shipmentState"], "actions": ["create", "update"] },
+    { "id": "finance", "type": "EntityList", "title": "财务与结算", "route": "/finance", "entity": "Settlement",
+      "columns": ["settlementNo", "order", "quotedAmount", "actualAmount", "difference", "receivedAmount", "balance", "commission", "archived"],
+      "filterFields": ["archived"], "pageSize": 25, "actions": ["create", "update"],
+      "metrics": [
+        { "id": "s-quoted", "label": "原报价合计", "entity": "Settlement", "field": "quotedAmount", "aggregate": "sum" },
+        { "id": "s-actual", "label": "实际合计", "entity": "Settlement", "field": "actualAmount", "aggregate": "sum" },
+        { "id": "s-balance", "label": "应补/应退", "entity": "Settlement", "field": "balance", "aggregate": "sum" },
+        { "id": "s-commission", "label": "佣金合计", "entity": "Settlement", "field": "commission", "aggregate": "sum" }
+      ] },
+    { "id": "customers", "type": "EntityList", "title": "客户", "entity": "Customer",
+      "columns": ["customerName", "cnpj", "country", "owner", "contactName", "contactChannel", "duplicateSuspect"],
+      "filterFields": ["country", "owner", "duplicateSuspect"], "pageSize": 25, "actions": ["create", "update"] },
+    { "id": "packing-lists", "type": "EntityList", "title": "清单版本", "entity": "PackingList",
+      "columns": ["listNo", "inquiry", "listKind", "listState", "lineCount", "totalQuantity", "totalAmount", "uploadedOn"],
+      "filterFields": ["listKind", "listState"], "pageSize": 25, "actions": ["create", "update"] },
+    { "id": "ncm", "type": "EntityList", "title": "NCM 编码库", "entity": "NcmCode",
+      "columns": ["ncm", "description", "iiRate", "ipiRate", "regulator", "versionNo", "active"],
+      "filterFields": ["regulator", "active"], "pageSize": 25, "actions": ["create", "update"] },
+    { "id": "certifications", "type": "EntityList", "title": "认证与监管", "entity": "Certification",
+      "columns": ["certNo", "regulator", "scope", "holder", "certState", "validUntil"],
+      "filterFields": ["regulator", "certState"], "pageSize": 25, "actions": ["create", "update"] },
+    { "id": "tariffs", "type": "EntityList", "title": "港口与码头费率", "entity": "PortTariff",
+      "columns": ["terminalName", "port", "handlingFee", "storageFeePerDay", "freeDays", "sourceVersion", "validUntil"],
+      "filterFields": ["port"], "pageSize": 25, "actions": ["create", "update"] },
+    { "id": "terminal-plans", "type": "EntityList", "title": "整柜码头方案", "entity": "TerminalPlan",
+      "columns": ["planNo", "inquiry", "tariff", "carrier", "containerType", "oceanFreight", "terminalCost", "totalCost", "recommended", "chosen"],
+      "filterFields": ["carrier", "containerType", "recommended"], "pageSize": 25, "actions": ["create", "update"] },
+    { "id": "orders", "type": "EntityList", "title": "正式订单", "entity": "SalesOrder",
+      "columns": ["orderNo", "customer", "quote", "orderState", "confirmedOn", "totalAmount"],
+      "filterFields": ["orderState"], "pageSize": 25, "actions": ["create", "update"],
+      "metrics": [
+        { "id": "o-count", "label": "订单数", "entity": "SalesOrder", "aggregate": "count" },
+        { "id": "o-amount", "label": "订单金额合计", "entity": "SalesOrder", "field": "totalAmount", "aggregate": "sum" }
+      ] },
+    { "id": "customs", "type": "EntityList", "title": "清关与提柜", "entity": "CustomsResult",
+      "columns": ["declarationNo", "shipment", "channel", "taxAmount", "clearedOn", "blockingRecord", "pickupState"],
+      "filterFields": ["channel", "pickupState", "blockingRecord"], "pageSize": 25, "actions": ["create", "update"] },
+    { "id": "deliveries", "type": "EntityList", "title": "配送结果", "entity": "DeliveryResult",
+      "columns": ["deliveryNo", "customs", "warehouse", "address", "receivedQuantity", "damagedQuantity", "shortQuantity", "deliveryState", "signedOn"],
+      "filterFields": ["deliveryState"], "pageSize": 25, "actions": ["create", "update"] },
+    { "id": "payments", "type": "EntityList", "title": "收付款", "entity": "PaymentRecord",
+      "columns": ["paymentNo", "order", "direction", "category", "amount", "payerName", "payerMismatch", "paidOn", "dueOn"],
+      "filterFields": ["direction", "category", "payerMismatch"], "pageSize": 25, "actions": ["create", "update"],
+      "metrics": [
+        { "id": "p-in", "label": "收款合计", "entity": "PaymentRecord", "field": "amount", "aggregate": "sum" },
+        { "id": "p-count", "label": "收付笔数", "entity": "PaymentRecord", "aggregate": "count" }
+      ] },
+    { "id": "tasks", "type": "KanbanBoard", "title": "任务与异常", "entity": "TaskItem",
+      "stateField": "taskState",
+      "columns": ["taskNo", "title", "customer", "assignee", "kind", "priority", "taskState", "dueOn"],
+      "filterFields": ["kind", "priority", "taskState"], "actions": ["create", "update"] }
+  ],
+  "navigation": [
+    { "view": "business", "label": "客户与业务单", "group": "业务" },
+    { "view": "customers", "label": "客户", "group": "业务" },
+    { "view": "packing-lists", "label": "清单版本", "group": "业务" },
+    { "view": "products", "label": "商品与 NCM", "group": "产品" },
+    { "view": "ncm", "label": "NCM 编码库", "group": "产品" },
+    { "view": "certifications", "label": "认证与监管", "group": "产品" },
+    { "view": "quotes", "label": "报价与码头方案", "group": "报价" },
+    { "view": "terminal-plans", "label": "整柜码头方案", "group": "报价" },
+    { "view": "tariffs", "label": "港口与码头费率", "group": "报价" },
+    { "view": "approvals", "label": "审批工作台", "group": "报价" },
+    { "view": "orders", "label": "正式订单", "group": "执行" },
+    { "view": "logistics", "label": "物流与货柜", "group": "执行" },
+    { "view": "customs", "label": "清关与提柜", "group": "执行" },
+    { "view": "deliveries", "label": "配送结果", "group": "执行" },
+    { "view": "payments", "label": "收付款", "group": "财务" },
+    { "view": "finance", "label": "财务与结算", "group": "财务" },
+    { "view": "communications", "label": "沟通与任务", "group": "协同" },
+    { "view": "tasks", "label": "任务与异常", "group": "协同" },
+    { "view": "admin", "label": "系统与文件", "group": "系统" }
+  ],
+  "roleLandingViews": {
+    "superAdmin": "admin",
+    "owner": "approvals",
+    "sales": "business",
+    "service": "communications",
+    "productAnalyst": "products",
+    "quoter": "quotes",
+    "logistics": "logistics",
+    "finance": "finance"
+  },
+  "evalAccess": {
+    "passcode": "EvalOnly!2026",
+    "accounts": [
+      { "identifier": "eval.admin@ptcomex.example.test", "role": "superAdmin" },
+      { "identifier": "eval.owner@ptcomex.example.test", "role": "owner" },
+      { "identifier": "eval.sales@ptcomex.example.test", "role": "sales" },
+      { "identifier": "eval.service@ptcomex.example.test", "role": "service" },
+      { "identifier": "eval.product@ptcomex.example.test", "role": "productAnalyst" },
+      { "identifier": "eval.quote@ptcomex.example.test", "role": "quoter" },
+      { "identifier": "eval.logistics@ptcomex.example.test", "role": "logistics" },
+      { "identifier": "eval.finance@ptcomex.example.test", "role": "finance" }
+    ]
+  },
+  "visualSystem": {
+    "colorTokens": [
+      { "token": "canvas", "value": "#f4f6f8" },
+      { "token": "surface", "value": "#ffffff" },
+      { "token": "text", "value": "#16202c" },
+      { "token": "accent", "value": "#00694e" },
+      { "token": "border", "value": "#d8e0e6" }
+    ],
+    "typography": [
+      { "role": "display", "family": "Inter Tight, Helvetica Neue, sans-serif" },
+      { "role": "body", "family": "Inter, Segoe UI, sans-serif" },
+      { "role": "utility", "family": "Inter, Segoe UI, sans-serif" }
+    ],
+    "density": "compact",
+    "radius": "small"
+  }
+}

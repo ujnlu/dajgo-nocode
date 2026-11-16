@@ -1,0 +1,2125 @@
+{
+  "name": "auroque · Plataforma multi-tenant de pecuária conectada",
+  "subtitle": "Coleiras LoRaWAN, mapa em tempo real, telemetria fiel ao ChirpStack, cadastros, sanidade e financeiro — com isolamento por produtor",
+  "audience": "tob",
+  "locale": "pt-BR",
+  "currency": "BRL",
+  "entities": [
+    {
+      "name": "Produtor",
+      "label": "Produtor (tenant)",
+      "primaryField": "name",
+      "stateField": "status",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Fazenda / produtor",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "cnpj",
+          "label": "CNPJ",
+          "type": "text",
+          "required": true,
+          "validation": {
+            "pattern": "^[0-9]{2}\\.[0-9]{3}\\.[0-9]{3}/0001-[0-9]{2}$"
+          }
+        },
+        {
+          "name": "city",
+          "label": "Município",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "state",
+          "label": "UF",
+          "type": "status",
+          "required": true,
+          "options": [
+            {
+              "value": "MS",
+              "category": "info"
+            },
+            {
+              "value": "MT",
+              "category": "info"
+            },
+            {
+              "value": "GO",
+              "category": "info"
+            },
+            {
+              "value": "MG",
+              "category": "info"
+            },
+            {
+              "value": "RS",
+              "category": "info"
+            },
+            {
+              "value": "PR",
+              "category": "info"
+            }
+          ]
+        },
+        {
+          "name": "status",
+          "label": "Situação",
+          "type": "status",
+          "required": true,
+          "options": [
+            {
+              "value": "em implantação",
+              "category": "pending"
+            },
+            {
+              "value": "ativo",
+              "category": "positive"
+            },
+            {
+              "value": "suspenso",
+              "category": "negative"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "em implantação",
+              "to": "ativo",
+              "label": "Ativar produtor",
+              "allowedRoles": [
+                "superadmin"
+              ]
+            },
+            {
+              "from": "ativo",
+              "to": "suspenso",
+              "label": "Suspender",
+              "allowedRoles": [
+                "superadmin"
+              ],
+              "requireFields": [
+                "suspensionReason"
+              ]
+            },
+            {
+              "from": "suspenso",
+              "to": "ativo",
+              "label": "Reativar",
+              "allowedRoles": [
+                "superadmin"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "contactPhone",
+          "label": "Telefone",
+          "type": "text"
+        },
+        {
+          "name": "suspensionReason",
+          "label": "Motivo da suspensão",
+          "type": "longText"
+        },
+        {
+          "name": "chirpstackApp",
+          "label": "Aplicação ChirpStack",
+          "type": "text"
+        },
+        {
+          "name": "deviceCount",
+          "label": "Coleiras",
+          "type": "number",
+          "rollup": {
+            "entity": "Dispositivo",
+            "via": "tenant",
+            "aggregate": "count"
+          }
+        },
+        {
+          "name": "animalCount",
+          "label": "Animais",
+          "type": "number",
+          "rollup": {
+            "entity": "Animal",
+            "via": "tenant",
+            "aggregate": "count"
+          }
+        }
+      ],
+      "requestTerm": "租户"
+    },
+    {
+      "name": "Membro",
+      "label": "Usuário da fazenda",
+      "primaryField": "name",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Nome",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "tenant",
+          "label": "Produtor",
+          "type": "relation",
+          "relationEntity": "Produtor",
+          "required": true
+        },
+        {
+          "name": "role",
+          "label": "Perfil",
+          "type": "status",
+          "required": true,
+          "options": [
+            {
+              "value": "produtor",
+              "category": "positive"
+            },
+            {
+              "value": "master",
+              "category": "info"
+            },
+            {
+              "value": "operador",
+              "category": "neutral"
+            }
+          ]
+        },
+        {
+          "name": "whatsappAlertas",
+          "label": "WhatsApp para alertas (whatsapp_alertas)",
+          "type": "text",
+          "validation": {
+            "pattern": "^\\+55 [0-9]{2} 9[0-9]{4}-[0-9]{4}$"
+          }
+        },
+        {
+          "name": "loginEmail",
+          "label": "E-mail de acesso",
+          "type": "text"
+        },
+        {
+          "name": "area",
+          "label": "Área",
+          "type": "status",
+          "options": [
+            {
+              "value": "financeiro",
+              "category": "info"
+            },
+            {
+              "value": "dispositivos",
+              "category": "info"
+            },
+            {
+              "value": "manejo",
+              "category": "neutral"
+            },
+            {
+              "value": "gestão",
+              "category": "positive"
+            }
+          ]
+        },
+        {
+          "name": "active",
+          "label": "Ativo",
+          "type": "boolean"
+        }
+      ],
+      "requestTerm": "主账号用户"
+    },
+    {
+      "name": "Dispositivo",
+      "label": "Coleira LoRaWAN",
+      "primaryField": "devEui",
+      "stateField": "status",
+      "fields": [
+        {
+          "name": "devEui",
+          "label": "DevEUI",
+          "type": "text",
+          "required": true,
+          "validation": {
+            "pattern": "^[0-9A-F]{16}$"
+          }
+        },
+        {
+          "name": "tenant",
+          "label": "Produtor",
+          "type": "relation",
+          "relationEntity": "Produtor",
+          "required": true
+        },
+        {
+          "name": "animal",
+          "label": "Animal",
+          "type": "relation",
+          "relationEntity": "Animal"
+        },
+        {
+          "name": "firmwareVersion",
+          "label": "Versão do firmware",
+          "type": "status",
+          "required": true,
+          "options": [
+            {
+              "value": "V1",
+              "category": "neutral"
+            },
+            {
+              "value": "V3",
+              "category": "positive"
+            }
+          ]
+        },
+        {
+          "name": "status",
+          "label": "Estado",
+          "type": "status",
+          "required": true,
+          "options": [
+            {
+              "value": "online",
+              "category": "positive"
+            },
+            {
+              "value": "offline",
+              "category": "negative"
+            },
+            {
+              "value": "em manutenção",
+              "category": "pending"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "online",
+              "to": "em manutenção",
+              "label": "Enviar para manutenção"
+            },
+            {
+              "from": "offline",
+              "to": "em manutenção",
+              "label": "Enviar para manutenção"
+            },
+            {
+              "from": "em manutenção",
+              "to": "online",
+              "label": "Devolver ao campo"
+            },
+            {
+              "from": "online",
+              "to": "offline",
+              "label": "Marcar offline"
+            },
+            {
+              "from": "offline",
+              "to": "online",
+              "label": "Marcar online"
+            }
+          ]
+        },
+        {
+          "name": "batteryPct",
+          "label": "Bateria (%)",
+          "type": "number",
+          "validation": {
+            "min": 0,
+            "max": 100
+          }
+        },
+        {
+          "name": "lastSeenAt",
+          "label": "Último pacote",
+          "type": "datetime"
+        },
+        {
+          "name": "lastLat",
+          "label": "Última latitude",
+          "type": "number"
+        },
+        {
+          "name": "lastLong",
+          "label": "Última longitude",
+          "type": "number"
+        },
+        {
+          "name": "position",
+          "label": "Posição (GeoJSON)",
+          "type": "text",
+          "valueTemplate": "{\"type\":\"Point\",\"coordinates\":[{{ $record.lastLong }},{{ $record.lastLat }}]}"
+        },
+        {
+          "name": "txInterval",
+          "label": "Intervalo de transmissão (s)",
+          "type": "number",
+          "validation": {
+            "min": 30,
+            "max": 3600
+          }
+        },
+        {
+          "name": "telemetryCount",
+          "label": "Pacotes recebidos",
+          "type": "number",
+          "rollup": {
+            "entity": "Telemetria",
+            "via": "device",
+            "aggregate": "count"
+          }
+        }
+      ],
+      "requestTerm": "设备"
+    },
+    {
+      "name": "Telemetria",
+      "label": "Telemetria",
+      "primaryField": "code",
+      "fields": [
+        {
+          "name": "code",
+          "label": "Pacote",
+          "type": "autonumber",
+          "autonumberFormat": {
+            "prefix": "TL",
+            "date": "YYYYMMDD",
+            "padding": 4,
+            "separator": "-"
+          }
+        },
+        {
+          "name": "device",
+          "label": "Coleira",
+          "type": "relation",
+          "relationEntity": "Dispositivo",
+          "required": true
+        },
+        {
+          "name": "tenant",
+          "label": "Produtor",
+          "type": "relation",
+          "relationEntity": "Produtor",
+          "required": true
+        },
+        {
+          "name": "receivedAt",
+          "label": "Recebido em",
+          "type": "datetime"
+        },
+        {
+          "name": "source",
+          "label": "Origem",
+          "type": "status",
+          "options": [
+            {
+              "value": "ChirpStack",
+              "category": "info"
+            },
+            {
+              "value": "EMQX",
+              "category": "info"
+            }
+          ]
+        },
+        {
+          "name": "lat",
+          "label": "lat",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": -33.8,
+            "max": 5.3
+          }
+        },
+        {
+          "name": "long",
+          "label": "long",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": -73.9,
+            "max": -34.8
+          }
+        },
+        {
+          "name": "geometry",
+          "label": "Posição (GeoJSON)",
+          "type": "text",
+          "valueTemplate": "{\"type\":\"Point\",\"coordinates\":[{{ $record.long }},{{ $record.lat }}]}"
+        },
+        {
+          "name": "idFence",
+          "label": "id_fence",
+          "type": "relation",
+          "relationEntity": "Cerca"
+        },
+        {
+          "name": "temp",
+          "label": "temp (°C)",
+          "type": "number",
+          "validation": {
+            "min": -10,
+            "max": 60
+          }
+        },
+        {
+          "name": "bat",
+          "label": "bat (V)",
+          "type": "number",
+          "validation": {
+            "min": 2.5,
+            "max": 4.3
+          }
+        },
+        {
+          "name": "roll",
+          "label": "roll",
+          "type": "number"
+        },
+        {
+          "name": "pitch",
+          "label": "pitch",
+          "type": "number"
+        },
+        {
+          "name": "yaw",
+          "label": "yaw",
+          "type": "number"
+        },
+        {
+          "name": "pulsed",
+          "label": "pulsed",
+          "type": "number",
+          "validation": {
+            "min": 0,
+            "max": 20
+          }
+        },
+        {
+          "name": "buzzed",
+          "label": "buzzed",
+          "type": "number",
+          "validation": {
+            "min": 0,
+            "max": 50
+          }
+        },
+        {
+          "name": "romp",
+          "label": "romp",
+          "type": "number",
+          "validation": {
+            "min": 0,
+            "max": 10
+          }
+        },
+        {
+          "name": "fenceOn",
+          "label": "ence_on",
+          "type": "boolean"
+        },
+        {
+          "name": "dist",
+          "label": "dist (m)",
+          "type": "number",
+          "validation": {
+            "min": 0,
+            "max": 5000
+          }
+        },
+        {
+          "name": "rmsAvg",
+          "label": "rms_avg",
+          "type": "number"
+        },
+        {
+          "name": "rmsMax",
+          "label": "rms_max",
+          "type": "number"
+        },
+        {
+          "name": "gyroRmsAvg",
+          "label": "gyro_rms_avg",
+          "type": "number"
+        },
+        {
+          "name": "gyroMax",
+          "label": "gyro_max",
+          "type": "number"
+        },
+        {
+          "name": "steps",
+          "label": "steps",
+          "type": "number",
+          "validation": {
+            "min": 0,
+            "max": 20000
+          }
+        },
+        {
+          "name": "txInterval",
+          "label": "tx_interval (s)",
+          "type": "number",
+          "validation": {
+            "min": 30,
+            "max": 3600
+          }
+        },
+        {
+          "name": "deviceOn",
+          "label": "device_on",
+          "type": "boolean"
+        },
+        {
+          "name": "rawPayload",
+          "label": "Payload bruto (hex)",
+          "type": "text"
+        }
+      ],
+      "requestTerm": "设备遥测数据"
+    },
+    {
+      "name": "Cerca",
+      "label": "Cerca virtual",
+      "primaryField": "name",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Cerca",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "tenant",
+          "label": "Produtor",
+          "type": "relation",
+          "relationEntity": "Produtor",
+          "required": true
+        },
+        {
+          "name": "boundary",
+          "label": "Perímetro (GeoJSON)",
+          "type": "longText",
+          "required": true
+        },
+        {
+          "name": "areaHa",
+          "label": "Área (ha)",
+          "type": "number",
+          "validation": {
+            "min": 1,
+            "max": 5000
+          }
+        },
+        {
+          "name": "active",
+          "label": "Ativa",
+          "type": "boolean"
+        }
+      ],
+      "requestTerm": "id_fence"
+    },
+    {
+      "name": "Raca",
+      "label": "Raça",
+      "primaryField": "name",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Raça",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "species",
+          "label": "Espécie",
+          "type": "status",
+          "required": true,
+          "options": [
+            {
+              "value": "bovino",
+              "category": "info"
+            },
+            {
+              "value": "ovino",
+              "category": "info"
+            },
+            {
+              "value": "caprino",
+              "category": "info"
+            },
+            {
+              "value": "equino",
+              "category": "info"
+            }
+          ]
+        },
+        {
+          "name": "origin",
+          "label": "Origem",
+          "type": "text"
+        },
+        {
+          "name": "active",
+          "label": "Ativa no cadastro",
+          "type": "boolean"
+        }
+      ],
+      "requestTerm": "品种"
+    },
+    {
+      "name": "Animal",
+      "label": "Animal",
+      "primaryField": "tag",
+      "stateField": "status",
+      "fields": [
+        {
+          "name": "tag",
+          "label": "Brinco",
+          "type": "text",
+          "required": true,
+          "validation": {
+            "pattern": "^BR-[0-9]{4}$"
+          }
+        },
+        {
+          "name": "name",
+          "label": "Nome",
+          "type": "text"
+        },
+        {
+          "name": "tenant",
+          "label": "Produtor",
+          "type": "relation",
+          "relationEntity": "Produtor",
+          "required": true
+        },
+        {
+          "name": "breed",
+          "label": "Raça",
+          "type": "relation",
+          "relationEntity": "Raca",
+          "required": true
+        },
+        {
+          "name": "sex",
+          "label": "Sexo",
+          "type": "status",
+          "required": true,
+          "options": [
+            {
+              "value": "fêmea",
+              "category": "info"
+            },
+            {
+              "value": "macho",
+              "category": "info"
+            }
+          ]
+        },
+        {
+          "name": "birthDate",
+          "label": "Nascimento",
+          "type": "date"
+        },
+        {
+          "name": "sire",
+          "label": "Pai (árvore genealógica)",
+          "type": "relation",
+          "relationEntity": "Animal"
+        },
+        {
+          "name": "dam",
+          "label": "Mãe (árvore genealógica)",
+          "type": "relation",
+          "relationEntity": "Animal"
+        },
+        {
+          "name": "weightKg",
+          "label": "Peso (kg)",
+          "type": "number",
+          "validation": {
+            "min": 20,
+            "max": 1200
+          }
+        },
+        {
+          "name": "photo",
+          "label": "Foto",
+          "type": "image"
+        },
+        {
+          "name": "status",
+          "label": "Situação",
+          "type": "status",
+          "required": true,
+          "options": [
+            {
+              "value": "ativo",
+              "category": "positive"
+            },
+            {
+              "value": "em tratamento",
+              "category": "pending"
+            },
+            {
+              "value": "fugido",
+              "category": "negative"
+            },
+            {
+              "value": "vendido",
+              "category": "neutral"
+            },
+            {
+              "value": "óbito",
+              "category": "negative"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "ativo",
+              "to": "em tratamento",
+              "label": "Iniciar tratamento"
+            },
+            {
+              "from": "em tratamento",
+              "to": "ativo",
+              "label": "Alta sanitária"
+            },
+            {
+              "from": "ativo",
+              "to": "fugido",
+              "label": "Registrar fuga"
+            },
+            {
+              "from": "fugido",
+              "to": "ativo",
+              "label": "Recuperado"
+            },
+            {
+              "from": "ativo",
+              "to": "vendido",
+              "label": "Registrar venda",
+              "requireFields": [
+                "saleNotes"
+              ]
+            },
+            {
+              "from": "ativo",
+              "to": "óbito",
+              "label": "Registrar óbito",
+              "requireFields": [
+                "saleNotes"
+              ]
+            },
+            {
+              "from": "em tratamento",
+              "to": "óbito",
+              "label": "Registrar óbito",
+              "requireFields": [
+                "saleNotes"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "saleNotes",
+          "label": "Observações de baixa",
+          "type": "longText"
+        },
+        {
+          "name": "healthEvents",
+          "label": "Eventos sanitários",
+          "type": "number",
+          "rollup": {
+            "entity": "EventoSanitario",
+            "via": "animal",
+            "aggregate": "count"
+          }
+        }
+      ],
+      "requestTerm": "动物"
+    },
+    {
+      "name": "RegistroGenetico",
+      "label": "Registro genético",
+      "primaryField": "code",
+      "fields": [
+        {
+          "name": "code",
+          "label": "Registro",
+          "type": "autonumber",
+          "autonumberFormat": {
+            "prefix": "GEN",
+            "date": "YYYY",
+            "padding": 4,
+            "separator": "-"
+          }
+        },
+        {
+          "name": "animal",
+          "label": "Animal",
+          "type": "relation",
+          "relationEntity": "Animal",
+          "required": true
+        },
+        {
+          "name": "tenant",
+          "label": "Produtor",
+          "type": "relation",
+          "relationEntity": "Produtor",
+          "required": true
+        },
+        {
+          "name": "marker",
+          "label": "Marcador / painel",
+          "type": "status",
+          "required": true,
+          "options": [
+            {
+              "value": "Painel 50K",
+              "category": "info"
+            },
+            {
+              "value": "Painel 100K",
+              "category": "info"
+            },
+            {
+              "value": "Paternidade DNA",
+              "category": "positive"
+            },
+            {
+              "value": "Genótipo leptina",
+              "category": "neutral"
+            }
+          ]
+        },
+        {
+          "name": "result",
+          "label": "Resultado",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "lab",
+          "label": "Laboratório",
+          "type": "text"
+        },
+        {
+          "name": "collectedAt",
+          "label": "Coleta",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "notes",
+          "label": "Observações",
+          "type": "longText"
+        }
+      ],
+      "requestTerm": "遗传数据"
+    },
+    {
+      "name": "EventoSanitario",
+      "label": "Evento sanitário",
+      "primaryField": "title",
+      "fields": [
+        {
+          "name": "title",
+          "label": "Evento",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "animal",
+          "label": "Animal",
+          "type": "relation",
+          "relationEntity": "Animal",
+          "required": true
+        },
+        {
+          "name": "tenant",
+          "label": "Produtor",
+          "type": "relation",
+          "relationEntity": "Produtor",
+          "required": true
+        },
+        {
+          "name": "kind",
+          "label": "Tipo",
+          "type": "status",
+          "required": true,
+          "options": [
+            {
+              "value": "vacinação",
+              "category": "positive"
+            },
+            {
+              "value": "vermifugação",
+              "category": "info"
+            },
+            {
+              "value": "tratamento",
+              "category": "pending"
+            },
+            {
+              "value": "exame",
+              "category": "neutral"
+            }
+          ]
+        },
+        {
+          "name": "occurredOn",
+          "label": "Data",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "product",
+          "label": "Produto / vacina",
+          "type": "text"
+        },
+        {
+          "name": "dose",
+          "label": "Dose",
+          "type": "text"
+        },
+        {
+          "name": "veterinarian",
+          "label": "Responsável técnico",
+          "type": "text"
+        },
+        {
+          "name": "nextDueOn",
+          "label": "Próxima aplicação",
+          "type": "date"
+        },
+        {
+          "name": "notes",
+          "label": "Observações",
+          "type": "longText"
+        }
+      ],
+      "requestTerm": "sanidade"
+    },
+    {
+      "name": "LancamentoFinanceiro",
+      "label": "Lançamento financeiro",
+      "primaryField": "description",
+      "stateField": "status",
+      "fields": [
+        {
+          "name": "description",
+          "label": "Descrição",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "tenant",
+          "label": "Produtor",
+          "type": "relation",
+          "relationEntity": "Produtor",
+          "required": true
+        },
+        {
+          "name": "kind",
+          "label": "Natureza",
+          "type": "status",
+          "required": true,
+          "options": [
+            {
+              "value": "receita",
+              "category": "positive"
+            },
+            {
+              "value": "despesa",
+              "category": "negative"
+            }
+          ]
+        },
+        {
+          "name": "category",
+          "label": "Categoria",
+          "type": "status",
+          "required": true,
+          "options": [
+            {
+              "value": "venda de animais",
+              "category": "positive"
+            },
+            {
+              "value": "ração e suplementos",
+              "category": "info"
+            },
+            {
+              "value": "sanidade",
+              "category": "info"
+            },
+            {
+              "value": "coleiras e conectividade",
+              "category": "neutral"
+            },
+            {
+              "value": "mão de obra",
+              "category": "neutral"
+            },
+            {
+              "value": "assinatura auroque",
+              "category": "pending"
+            }
+          ]
+        },
+        {
+          "name": "amount",
+          "label": "Valor (R$)",
+          "type": "currency",
+          "required": true,
+          "validation": {
+            "min": 1,
+            "max": 500000
+          }
+        },
+        {
+          "name": "dueOn",
+          "label": "Vencimento",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "status",
+          "label": "Situação",
+          "type": "status",
+          "required": true,
+          "options": [
+            {
+              "value": "pendente",
+              "category": "pending"
+            },
+            {
+              "value": "pago",
+              "category": "positive"
+            },
+            {
+              "value": "cancelado",
+              "category": "neutral"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "pendente",
+              "to": "pago",
+              "label": "Baixar como pago",
+              "sideEffects": {
+                "paidOn": "{{ $now }}"
+              }
+            },
+            {
+              "from": "pendente",
+              "to": "cancelado",
+              "label": "Cancelar lançamento"
+            }
+          ]
+        },
+        {
+          "name": "paidOn",
+          "label": "Pago em",
+          "type": "datetime",
+          "filledBy": "transition"
+        },
+        {
+          "name": "animal",
+          "label": "Animal",
+          "type": "relation",
+          "relationEntity": "Animal"
+        }
+      ],
+      "requestTerm": "Financeiro"
+    },
+    {
+      "name": "Alerta",
+      "label": "Alerta",
+      "primaryField": "title",
+      "stateField": "status",
+      "fields": [
+        {
+          "name": "title",
+          "label": "Alerta",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "tenant",
+          "label": "Produtor",
+          "type": "relation",
+          "relationEntity": "Produtor",
+          "required": true
+        },
+        {
+          "name": "device",
+          "label": "Coleira",
+          "type": "relation",
+          "relationEntity": "Dispositivo"
+        },
+        {
+          "name": "animal",
+          "label": "Animal",
+          "type": "relation",
+          "relationEntity": "Animal"
+        },
+        {
+          "name": "kind",
+          "label": "Tipo",
+          "type": "status",
+          "required": true,
+          "options": [
+            {
+              "value": "fuga (pulsed)",
+              "category": "negative"
+            },
+            {
+              "value": "bateria baixa",
+              "category": "pending"
+            },
+            {
+              "value": "temperatura",
+              "category": "pending"
+            },
+            {
+              "value": "sem sinal",
+              "category": "neutral"
+            }
+          ]
+        },
+        {
+          "name": "severity",
+          "label": "Gravidade",
+          "type": "status",
+          "required": true,
+          "options": [
+            {
+              "value": "crítica",
+              "category": "negative"
+            },
+            {
+              "value": "alta",
+              "category": "pending"
+            },
+            {
+              "value": "média",
+              "category": "info"
+            }
+          ]
+        },
+        {
+          "name": "occurredAt",
+          "label": "Ocorrido em",
+          "type": "datetime",
+          "required": true
+        },
+        {
+          "name": "notifiedPhone",
+          "label": "WhatsApp notificado",
+          "type": "text"
+        },
+        {
+          "name": "status",
+          "label": "Situação",
+          "type": "status",
+          "required": true,
+          "options": [
+            {
+              "value": "aberto",
+              "category": "negative"
+            },
+            {
+              "value": "notificado",
+              "category": "pending"
+            },
+            {
+              "value": "resolvido",
+              "category": "positive"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "aberto",
+              "to": "notificado",
+              "label": "Marcar como notificado",
+              "sideEffects": {
+                "notifiedAt": "{{ $now }}"
+              }
+            },
+            {
+              "from": "notificado",
+              "to": "resolvido",
+              "label": "Resolver"
+            },
+            {
+              "from": "aberto",
+              "to": "resolvido",
+              "label": "Resolver"
+            }
+          ]
+        },
+        {
+          "name": "notifiedAt",
+          "label": "Notificado em",
+          "type": "datetime",
+          "filledBy": "transition"
+        },
+        {
+          "name": "details",
+          "label": "Detalhes",
+          "type": "longText"
+        }
+      ],
+      "requestTerm": "警报"
+    },
+    {
+      "name": "AuditoriaExecucao",
+      "label": "Execução de auditoria",
+      "primaryField": "code",
+      "stateField": "status",
+      "fields": [
+        {
+          "name": "code",
+          "label": "Execução",
+          "type": "autonumber",
+          "autonumberFormat": {
+            "prefix": "AUD",
+            "date": "YYYYMMDD",
+            "padding": 3,
+            "separator": "-"
+          }
+        },
+        {
+          "name": "ranAt",
+          "label": "Executada em",
+          "type": "datetime"
+        },
+        {
+          "name": "trigger",
+          "label": "Gatilho",
+          "type": "status",
+          "required": true,
+          "options": [
+            {
+              "value": "após alteração",
+              "category": "info"
+            },
+            {
+              "value": "agendada",
+              "category": "neutral"
+            },
+            {
+              "value": "manual",
+              "category": "pending"
+            }
+          ]
+        },
+        {
+          "name": "checks",
+          "label": "Verificações",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": 1,
+            "max": 500
+          }
+        },
+        {
+          "name": "passed",
+          "label": "Aprovadas",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": 0,
+            "max": 500
+          }
+        },
+        {
+          "name": "isolationRisks",
+          "label": "Riscos de isolamento de tenant",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": 0,
+            "max": 100
+          }
+        },
+        {
+          "name": "status",
+          "label": "Resultado",
+          "type": "status",
+          "required": true,
+          "options": [
+            {
+              "value": "em execução",
+              "category": "pending"
+            },
+            {
+              "value": "aprovada",
+              "category": "positive"
+            },
+            {
+              "value": "reprovada",
+              "category": "negative"
+            }
+          ],
+          "transitions": [
+            {
+              "from": "em execução",
+              "to": "aprovada",
+              "label": "Aprovar"
+            },
+            {
+              "from": "em execução",
+              "to": "reprovada",
+              "label": "Reprovar",
+              "requireFields": [
+                "report"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "report",
+          "label": "Relatório de arquitetura / achados",
+          "type": "longText"
+        },
+        {
+          "name": "backupPath",
+          "label": "Backup prévio",
+          "type": "text",
+          "validation": {
+            "pattern": "^/home/temp/backup-[0-9]{8}-[0-9]{4}\\.sql\\.gz$"
+          }
+        }
+      ],
+      "requestTerm": "审计agent"
+    }
+  ],
+  "roles": {
+    "defaultRole": "operador",
+    "roles": {
+      "superadmin": {
+        "label": "Superadmin",
+        "access": "*"
+      },
+      "produtor": {
+        "label": "Administrador do produtor",
+        "subject": {
+          "entity": "Membro",
+          "roleField": "role",
+          "tenantField": "tenant"
+        },
+        "entities": {
+          "Produtor": {
+            "read": true,
+            "update": true
+          },
+          "Membro": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "delete": true
+          },
+          "Dispositivo": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "transitions": true
+          },
+          "Telemetria": {
+            "read": true
+          },
+          "Cerca": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "delete": true
+          },
+          "Raca": {
+            "read": true
+          },
+          "Animal": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "delete": true,
+            "transitions": true
+          },
+          "RegistroGenetico": {
+            "read": true,
+            "create": true,
+            "update": true
+          },
+          "EventoSanitario": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "delete": true
+          },
+          "LancamentoFinanceiro": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "delete": true,
+            "transitions": true
+          },
+          "Alerta": {
+            "read": true,
+            "update": true,
+            "transitions": true
+          },
+          "AuditoriaExecucao": {
+            "read": true
+          }
+        }
+      },
+      "master": {
+        "label": "Usuário master",
+        "subject": {
+          "entity": "Membro",
+          "roleField": "role",
+          "tenantField": "tenant"
+        },
+        "entities": {
+          "Produtor": {
+            "read": true
+          },
+          "Membro": {
+            "read": true
+          },
+          "Dispositivo": {
+            "read": true
+          },
+          "Telemetria": {
+            "read": true
+          },
+          "Cerca": {
+            "read": true
+          },
+          "Animal": {
+            "read": true,
+            "transitions": true
+          },
+          "Alerta": {
+            "read": true,
+            "transitions": true
+          },
+          "EventoSanitario": {
+            "read": true
+          }
+        }
+      },
+      "operador": {
+        "label": "Operador",
+        "subject": {
+          "entity": "Membro",
+          "roleField": "role",
+          "tenantField": "tenant"
+        },
+        "entities": {
+          "Produtor": {
+            "read": true
+          },
+          "Dispositivo": {
+            "read": true,
+            "update": true,
+            "transitions": true
+          },
+          "Telemetria": {
+            "read": true,
+            "create": true
+          },
+          "Cerca": {
+            "read": true
+          },
+          "Raca": {
+            "read": true
+          },
+          "Animal": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "transitions": true
+          },
+          "RegistroGenetico": {
+            "read": true,
+            "create": true
+          },
+          "EventoSanitario": {
+            "read": true,
+            "create": true,
+            "update": true
+          },
+          "LancamentoFinanceiro": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "transitions": true
+          },
+          "Alerta": {
+            "read": true,
+            "transitions": true
+          }
+        }
+      }
+    }
+  },
+  "views": [
+    {
+      "id": "dashboard",
+      "title": "Painel",
+      "type": "Dashboard",
+      "entities": [
+        "Dispositivo",
+        "Alerta",
+        "Animal",
+        "LancamentoFinanceiro"
+      ]
+    },
+    {
+      "id": "mapa",
+      "title": "Mapa em tempo real",
+      "type": "Map",
+      "entities": [
+        "Dispositivo"
+      ],
+      "map": {
+        "geometryField": "position",
+        "labelField": "devEui",
+        "statusField": "status",
+        "categoryField": "firmwareVersion",
+        "filterFields": [
+          "tenant",
+          "status",
+          "firmwareVersion"
+        ],
+        "clusterThreshold": 200,
+        "overlay": {
+          "entity": "Cerca",
+          "geometryField": "boundary",
+          "labelField": "name",
+          "color": "#1d4ed8"
+        },
+        "styleUrl": "https://demotiles.maplibre.org/style.json"
+      }
+    },
+    {
+      "id": "telemetria",
+      "title": "Telemetria (ChirpStack)",
+      "type": "EntityList",
+      "entity": "Telemetria",
+      "columns": [
+        "code",
+        "device",
+        "tenant",
+        "receivedAt",
+        "source",
+        "lat",
+        "long",
+        "idFence",
+        "temp",
+        "bat",
+        "pulsed",
+        "buzzed",
+        "romp",
+        "fenceOn",
+        "dist",
+        "steps",
+        "txInterval",
+        "deviceOn"
+      ]
+    },
+    {
+      "id": "telemetria-detalhe",
+      "title": "Pacote de telemetria",
+      "type": "EntityDetail",
+      "entity": "Telemetria",
+      "route": "/pacote"
+    },
+    {
+      "id": "dispositivos",
+      "title": "Coleiras",
+      "type": "EntityList",
+      "entity": "Dispositivo",
+      "columns": [
+        "devEui",
+        "tenant",
+        "animal",
+        "firmwareVersion",
+        "status",
+        "batteryPct",
+        "lastSeenAt",
+        "txInterval",
+        "telemetryCount"
+      ]
+    },
+    {
+      "id": "alertas",
+      "title": "Alertas",
+      "type": "KanbanBoard",
+      "entity": "Alerta",
+      "stateField": "status",
+      "cardFields": [
+        "kind",
+        "severity",
+        "animal",
+        "device",
+        "occurredAt",
+        "notifiedPhone"
+      ]
+    },
+    {
+      "id": "animais",
+      "title": "Animais (Cadastros)",
+      "type": "EntityList",
+      "entity": "Animal",
+      "columns": [
+        "tag",
+        "photo",
+        "name",
+        "tenant",
+        "breed",
+        "sex",
+        "birthDate",
+        "sire",
+        "dam",
+        "weightKg",
+        "status",
+        "healthEvents"
+      ]
+    },
+    {
+      "id": "racas",
+      "title": "Cadastro de raças",
+      "type": "EntityList",
+      "entity": "Raca",
+      "columns": [
+        "name",
+        "species",
+        "origin",
+        "active"
+      ]
+    },
+    {
+      "id": "genetica",
+      "title": "Dados genéticos",
+      "type": "EntityList",
+      "entity": "RegistroGenetico",
+      "columns": [
+        "code",
+        "animal",
+        "tenant",
+        "marker",
+        "result",
+        "lab",
+        "collectedAt"
+      ]
+    },
+    {
+      "id": "sanidade",
+      "title": "Sanidade",
+      "type": "EntityList",
+      "entity": "EventoSanitario",
+      "columns": [
+        "title",
+        "animal",
+        "tenant",
+        "kind",
+        "occurredOn",
+        "product",
+        "dose",
+        "veterinarian",
+        "nextDueOn"
+      ]
+    },
+    {
+      "id": "sanidade-calendario",
+      "title": "Calendário sanitário",
+      "type": "CalendarView",
+      "entity": "EventoSanitario",
+      "dateField": "nextDueOn"
+    },
+    {
+      "id": "financeiro",
+      "title": "Financeiro",
+      "type": "EntityList",
+      "entity": "LancamentoFinanceiro",
+      "columns": [
+        "description",
+        "tenant",
+        "kind",
+        "category",
+        "amount",
+        "dueOn",
+        "status",
+        "paidOn",
+        "animal"
+      ]
+    },
+    {
+      "id": "financeiro-graficos",
+      "title": "Financeiro · gráficos",
+      "type": "ChartView",
+      "entity": "LancamentoFinanceiro",
+      "charts": [
+        {
+          "id": "por-categoria",
+          "label": "Valor por categoria",
+          "entity": "LancamentoFinanceiro",
+          "field": "amount",
+          "aggregate": "sum",
+          "dimension": "category"
+        },
+        {
+          "id": "por-mes",
+          "label": "Valor por mês de vencimento",
+          "entity": "LancamentoFinanceiro",
+          "field": "amount",
+          "aggregate": "sum",
+          "dimension": "dueOn"
+        }
+      ]
+    },
+    {
+      "id": "cercas",
+      "title": "Cercas virtuais",
+      "type": "EntityList",
+      "entity": "Cerca",
+      "columns": [
+        "name",
+        "tenant",
+        "areaHa",
+        "active"
+      ]
+    },
+    {
+      "id": "produtores",
+      "title": "Produtores (tenants)",
+      "type": "EntityList",
+      "entity": "Produtor",
+      "columns": [
+        "name",
+        "cnpj",
+        "city",
+        "state",
+        "status",
+        "contactPhone",
+        "deviceCount",
+        "animalCount"
+      ]
+    },
+    {
+      "id": "usuarios",
+      "title": "Usuários master e operadores",
+      "type": "EntityList",
+      "entity": "Membro",
+      "columns": [
+        "name",
+        "tenant",
+        "role",
+        "whatsappAlertas",
+        "loginEmail",
+        "area",
+        "active"
+      ]
+    },
+    {
+      "id": "auditoria",
+      "title": "Auditoria automática",
+      "type": "EntityList",
+      "entity": "AuditoriaExecucao",
+      "columns": [
+        "code",
+        "ranAt",
+        "trigger",
+        "checks",
+        "passed",
+        "isolationRisks",
+        "status",
+        "backupPath",
+        "report"
+      ]
+    }
+  ],
+  "navigation": [
+    {
+      "view": "dashboard",
+      "label": "Painel"
+    },
+    {
+      "view": "mapa",
+      "label": "Mapa",
+      "group": "Monitoramento"
+    },
+    {
+      "view": "telemetria",
+      "label": "Telemetria",
+      "group": "Monitoramento"
+    },
+    {
+      "view": "dispositivos",
+      "label": "Coleiras",
+      "group": "Monitoramento"
+    },
+    {
+      "view": "alertas",
+      "label": "Alertas",
+      "group": "Monitoramento"
+    },
+    {
+      "view": "cercas",
+      "label": "Cercas virtuais",
+      "group": "Monitoramento"
+    },
+    {
+      "view": "animais",
+      "label": "Animais",
+      "group": "Cadastros"
+    },
+    {
+      "view": "racas",
+      "label": "Cadastro de raças",
+      "group": "Cadastros"
+    },
+    {
+      "view": "genetica",
+      "label": "Dados genéticos",
+      "group": "Cadastros"
+    },
+    {
+      "view": "sanidade",
+      "label": "Sanidade",
+      "group": "Sanidade"
+    },
+    {
+      "view": "sanidade-calendario",
+      "label": "Calendário sanitário",
+      "group": "Sanidade"
+    },
+    {
+      "view": "financeiro",
+      "label": "Lançamentos",
+      "group": "Financeiro"
+    },
+    {
+      "view": "financeiro-graficos",
+      "label": "Gráficos",
+      "group": "Financeiro"
+    },
+    {
+      "view": "produtores",
+      "label": "Produtores",
+      "group": "Administração"
+    },
+    {
+      "view": "usuarios",
+      "label": "Usuários",
+      "group": "Administração"
+    },
+    {
+      "view": "auditoria",
+      "label": "Auditoria",
+      "group": "Administração"
+    }
+  ],
+  "actions": [
+    {
+      "id": "executar-auditoria",
+      "label": "Executar auditoria de isolamento",
+      "entity": "Produtor",
+      "type": "run_workflow",
+      "workflowId": "executar-auditoria",
+      "allowedRoles": [
+        "superadmin"
+      ]
+    },
+    {
+      "id": "simular-pacote",
+      "label": "Simular pacote ChirpStack",
+      "entity": "Dispositivo",
+      "type": "run_workflow",
+      "workflowId": "simular-pacote",
+      "allowedRoles": [
+        "superadmin",
+        "produtor",
+        "operador"
+      ]
+    }
+  ],
+  "workflows": [
+    {
+      "id": "executar-auditoria",
+      "label": "Executar auditoria de isolamento",
+      "enabled": true,
+      "trigger": {
+        "type": "record_command",
+        "entity": "Produtor",
+        "actionId": "executar-auditoria",
+        "label": "Executar auditoria de isolamento"
+      },
+      "steps": [
+        {
+          "id": "run",
+          "type": "create_record",
+          "entity": "AuditoriaExecucao",
+          "values": {
+            "trigger": "manual",
+            "checks": 1,
+            "passed": 0,
+            "isolationRisks": 0,
+            "status": "em execução"
+          }
+        }
+      ]
+    },
+    {
+      "id": "simular-pacote",
+      "label": "Simular pacote ChirpStack",
+      "enabled": true,
+      "trigger": {
+        "type": "record_command",
+        "entity": "Dispositivo",
+        "actionId": "simular-pacote",
+        "label": "Simular pacote ChirpStack"
+      },
+      "steps": [
+        {
+          "id": "pkt",
+          "type": "create_record",
+          "entity": "Telemetria",
+          "values": {
+            "device": "$record.id",
+            "tenant": "$record.tenant",
+            "source": "ChirpStack",
+            "lat": "$record.lastLat",
+            "long": "$record.lastLong",
+            "txInterval": "$record.txInterval"
+          }
+        }
+      ]
+    },
+    {
+      "id": "alerta-whatsapp",
+      "label": "Alerta por WhatsApp ao usuário master",
+      "enabled": true,
+      "trigger": {
+        "type": "record_created",
+        "entity": "Alerta",
+        "phase": "after_save"
+      },
+      "steps": [
+        {
+          "id": "wa",
+          "type": "notify",
+          "integration": "whatsapp",
+          "title": "auroque · {{kind}} — {{title}}",
+          "body": "{{details}} · {{occurredAt}} · destinatário {{notifiedPhone}}"
+        },
+        {
+          "id": "inapp",
+          "type": "notify",
+          "integration": "inapp",
+          "title": "{{kind}}: {{title}}",
+          "body": "{{details}}"
+        }
+      ]
+    }
+  ],
+  "integrations": [
+    {
+      "id": "inapp",
+      "type": "in_app",
+      "label": "Notificações na plataforma"
+    },
+    {
+      "id": "whatsapp",
+      "kind": "webhook",
+      "provider": "whatsapp",
+      "name": "WhatsApp Business (alertas)",
+      "label": "WhatsApp Business (alertas)",
+      "config": {
+        "urlEnv": "WHATSAPP_WEBHOOK_URL"
+      }
+    }
+  ],
+  "reminders": [
+    {
+      "id": "sanidade-proxima",
+      "entity": "EventoSanitario",
+      "dateField": "nextDueOn",
+      "offsetDays": -3,
+      "recipientRoles": [
+        "produtor",
+        "operador"
+      ],
+      "title": "Sanidade: {{title}} vence em 3 dias",
+      "body": "Animal {{animal}} · {{kind}} · {{product}}"
+    },
+    {
+      "id": "financeiro-vencimento",
+      "entity": "LancamentoFinanceiro",
+      "dateField": "dueOn",
+      "offsetDays": -2,
+      "unless": {
+        "field": "status",
+        "values": [
+          "pago",
+          "cancelado"
+        ]
+      },
+      "recipientRoles": [
+        "produtor"
+      ],
+      "title": "Lançamento a vencer: {{description}}",
+      "body": "{{kind}} · R$ {{amount}} · vence em {{dueOn}}"
+    }
+  ],
+  "roleLandingViews": {
+    "superadmin": "dashboard",
+    "produtor": "dashboard",
+    "master": "dashboard",
+    "operador": "dashboard"
+  },
+  "evalAccess": {
+    "passcode": "EvalOnly!2026",
+    "accounts": [
+      {
+        "identifier": "eval.role1@example.test",
+        "role": "superadmin"
+      },
+      {
+        "identifier": "eval.role2@example.test",
+        "role": "produtor",
+        "subject": {
+          "entity": "Membro",
+          "id": "Carlos Mendes"
+        }
+      },
+      {
+        "identifier": "eval.role3@example.test",
+        "role": "master",
+        "subject": {
+          "entity": "Membro",
+          "id": "Ana Souza"
+        }
+      },
+      {
+        "identifier": "eval.role4@example.test",
+        "role": "operador",
+        "subject": {
+          "entity": "Membro",
+          "id": "João Lima"
+        }
+      }
+    ]
+  }
+}

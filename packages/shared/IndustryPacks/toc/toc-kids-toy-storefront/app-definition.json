@@ -1,0 +1,505 @@
+{
+  "name": "Speelgoed-keurkaart",
+  "description": "Nederlandse gids voor volwassen speelgoedvragen en private productcontrole",
+  "category": "toc-consumer",
+  "archetype": "toc-storefront",
+  "requiredKeywords": [
+    "toy store",
+    "kids toy storefront",
+    "speelgoed",
+    "cadeau",
+    "veilig spelen"
+  ],
+  "keywords": [
+    "leeftijd",
+    "veiligheid",
+    "materiaal",
+    "interesse",
+    "cadeauvraag"
+  ],
+  "prioritySignals": [
+    "kids toy store",
+    "toy ecommerce",
+    "speelgoed cadeau"
+  ],
+  "negativeKeywords": [
+    "schoolbeheer",
+    "kinderopvang",
+    "lesrooster"
+  ],
+  "primaryGoals": [
+    "Adult gift orientation",
+    "Private verification request",
+    "Safe product boundaries"
+  ],
+  "conversionActions": [
+    "Open controlekaart",
+    "Bekijk mijn vragen"
+  ],
+  "modulePacks": [
+    "consumer",
+    "safety",
+    "service"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "toc-kids-toy-storefront",
+  "audience": "toc",
+  "app": {
+    "id": "toc_kids_toy_storefront",
+    "name": "SPEELKEUR",
+    "subtitle": "Utrecht speelkaart",
+    "locale": "nl-NL",
+    "currency": "EUR",
+    "timeZone": "Europe/Amsterdam",
+    "layout": "top-nav",
+    "theme": "default",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": false
+    },
+    "entities": [
+      {
+        "name": "ToyGiftRequest",
+        "label": "Speelgoedcontrolevraag",
+        "fields": [
+          {
+            "name": "contactName",
+            "label": "Naam volwassene",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "email",
+            "label": "E-mailadres",
+            "type": "email",
+            "required": true
+          },
+          {
+            "name": "ageBand",
+            "label": "Brede leeftijdsgroep",
+            "type": "select",
+            "required": true,
+            "options": [
+              "0–2 jaar",
+              "3–5 jaar",
+              "6–8 jaar",
+              "9–12 jaar"
+            ]
+          },
+          {
+            "name": "interest",
+            "label": "Speelrichting",
+            "type": "select",
+            "required": true,
+            "options": [
+              "Bouwen",
+              "Ontdekken",
+              "Maken",
+              "Verhalen",
+              "Buiten spelen",
+              "Nog niet bepaald"
+            ]
+          },
+          {
+            "name": "budget",
+            "label": "Richtbudget (EUR)",
+            "type": "currency"
+          },
+          {
+            "name": "note",
+            "label": "Gebruik, toezicht en controlepunten",
+            "type": "richText"
+          },
+          {
+            "name": "ownerId",
+            "label": "Eigenaar",
+            "type": "user",
+            "readOnly": true
+          },
+          {
+            "name": "status",
+            "label": "Status",
+            "type": "status",
+            "options": [
+              {
+                "value": "Ontvangen",
+                "label": "Ontvangen",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Controle gestart",
+                "label": "Controle gestart",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 55
+              },
+              {
+                "value": "Notitie afgerond",
+                "label": "Notitie afgerond",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Ingetrokken",
+                "label": "Ingetrokken",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Ontvangen",
+                "to": "Controle gestart",
+                "label": "Start controle"
+              },
+              {
+                "from": "Controle gestart",
+                "to": "Notitie afgerond",
+                "label": "Rond notitie af",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Ontvangen",
+                "to": "Ingetrokken",
+                "label": "Trek vraag in",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Controle gestart",
+                "to": "Ingetrokken",
+                "label": "Trek vraag in",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "submittedAt",
+            "label": "Ingediend",
+            "type": "createdTime"
+          }
+        ],
+        "primaryField": "contactName",
+        "stateField": "status"
+      }
+    ],
+    "relationships": [],
+    "actions": [],
+    "queries": [],
+    "roles": {
+      "defaultRole": "visitor",
+      "roles": {
+        "visitor": {
+          "label": "Bezoeker",
+          "entities": {
+            "ToyGiftRequest": {
+              "read": false,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "member": {
+          "label": "Volwassene",
+          "entities": {
+            "ToyGiftRequest": {
+              "read": "record.ownerId == user.id",
+              "create": true,
+              "update": "record.ownerId == user.id",
+              "delete": false,
+              "transitions": [
+                "Trek vraag in"
+              ],
+              "fields": {
+                "ownerId": "readonly",
+                "status": "readonly",
+                "submittedAt": "readonly"
+              },
+              "scope": "own",
+              "ownerField": "ownerId"
+            }
+          }
+        },
+        "content_manager": {
+          "label": "Controlebalie",
+          "entities": {
+            "ToyGiftRequest": {
+              "read": true,
+              "create": false,
+              "update": true,
+              "delete": false,
+              "transitions": [
+                "Start controle",
+                "Rond notitie af",
+                "Trek vraag in"
+              ]
+            }
+          }
+        },
+        "admin": {
+          "label": "Beheerder",
+          "entities": {
+            "ToyGiftRequest": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false,
+              "transitions": [
+                "Start controle",
+                "Rond notitie af",
+                "Trek vraag in"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "ToyGiftRequest_member_submission": {
+          "type": "sharing",
+          "entity": "ToyGiftRequest",
+          "roles": [
+            "member"
+          ],
+          "actions": [
+            "create"
+          ],
+          "condition": "true"
+        },
+        "ToyGiftRequest_member_owner_scope": {
+          "type": "sharing",
+          "entity": "ToyGiftRequest",
+          "roles": [
+            "member"
+          ],
+          "actions": [
+            "read",
+            "update"
+          ],
+          "condition": "record.ownerId == user.id"
+        }
+      },
+      "assignment": {
+        "ToyGiftRequest_assign_current_user": {
+          "type": "assignment",
+          "label": "Eigenaar toewijzen",
+          "entity": "ToyGiftRequest",
+          "roles": [
+            "member"
+          ],
+          "effect": {
+            "set": {
+              "ownerId": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {},
+      "approval": {},
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_ToyGiftRequest_assign_current_user",
+        "label": "Eigenaar toewijzen",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "ToyGiftRequest",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "ownerId": "$user.id"
+            }
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "play-check-card",
+        "type": "PageSection",
+        "title": "Speelkeurkaart",
+        "sections": [
+          {
+            "type": "hero",
+            "badge": "UTRECHT / SPEELKEUR / 18",
+            "title": "Eerst de speelvraag. Dan het product.",
+            "subtitle": "SPEELKEUR is een fictieve identiteit. Geen speelgoed, leeftijdsadvies, materiaal, keurmerk, veiligheidsclaim, voorraad, prijs, winkel, beoordeling, levering, retour, bestelling of betaling is geverifieerd.",
+            "actions": [
+              {
+                "label": "Open private controlekaart",
+                "targetView": "toy-check-request"
+              }
+            ],
+            "style": "light"
+          },
+          {
+            "type": "features",
+            "title": "Vier vensters voor volwassen controle",
+            "columns": 4,
+            "items": [
+              {
+                "title": "Leeftijd",
+                "description": "Controleer echte productleeftijd, kleine onderdelen en toezicht afzonderlijk."
+              },
+              {
+                "title": "Gebruik",
+                "description": "Beschrijf bouwen, ontdekken, maken, verhalen of buiten spelen zonder leereffect te beloven."
+              },
+              {
+                "title": "Materiaal",
+                "description": "Vraag naar echte samenstelling, coating, keurmerk en terugroepinformatie."
+              },
+              {
+                "title": "Omgeving",
+                "description": "Noteer ruimte, delen, opruimen en volwassen begeleiding zonder kindgegevens."
+              }
+            ]
+          },
+          {
+            "type": "steps",
+            "title": "Een controlevraag is geen bestelling",
+            "items": [
+              {
+                "title": "Vraag",
+                "description": "Een volwassene deelt brede leeftijdsgroep en speelrichting."
+              },
+              {
+                "title": "Controle",
+                "description": "De balie kan een controle starten zonder product of antwoordtijd te beloven."
+              },
+              {
+                "title": "Notitie",
+                "description": "Een notitie kan afronden; prijs, voorraad, levering en betaling blijven apart."
+              }
+            ]
+          },
+          {
+            "type": "cta",
+            "title": "Welk controlepunt komt eerst?",
+            "subtitle": "Log in om een eigenaarsgebonden vraag te sturen. Deel geen naam, geboortedatum of andere persoonsgegevens van een kind.",
+            "actions": [
+              {
+                "label": "Open controlekaart",
+                "targetView": "toy-check-request"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "toy-check-request",
+        "type": "EntityForm",
+        "title": "Open private speelgoedcontrole",
+        "description": "Alleen gegevens van de volwassene, een brede leeftijdsgroep en controlepunten worden opgeslagen.",
+        "entity": "ToyGiftRequest",
+        "mode": "create",
+        "fields": [
+          "contactName",
+          "email",
+          "ageBand",
+          "interest",
+          "budget",
+          "note"
+        ],
+        "actions": [
+          "create"
+        ],
+        "roles": [
+          "member"
+        ]
+      },
+      {
+        "id": "my-toy-checks",
+        "type": "EntityList",
+        "variant": "cards",
+        "title": "Mijn controlevragen",
+        "authRequired": true,
+        "entity": "ToyGiftRequest",
+        "columns": [
+          "contactName",
+          "ageBand",
+          "interest",
+          "budget",
+          "status",
+          "submittedAt"
+        ],
+        "where": "record.ownerId == user.id",
+        "actions": []
+      },
+      {
+        "id": "toy-check-desk",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "Controlebalie",
+        "authRequired": true,
+        "entity": "ToyGiftRequest",
+        "columns": [
+          "contactName",
+          "email",
+          "ageBand",
+          "interest",
+          "budget",
+          "status",
+          "submittedAt"
+        ],
+        "actions": []
+      }
+    ],
+    "navigation": [
+      {
+        "label": "Speelkeurkaart",
+        "view": "play-check-card",
+        "roles": [
+          "visitor",
+          "member",
+          "content_manager",
+          "admin"
+        ]
+      },
+      {
+        "label": "Nieuwe controlevraag",
+        "view": "toy-check-request",
+        "roles": [
+          "member",
+          "content_manager",
+          "admin"
+        ]
+      },
+      {
+        "label": "Mijn vragen",
+        "view": "my-toy-checks",
+        "roles": [
+          "member"
+        ]
+      },
+      {
+        "label": "Controlebalie",
+        "view": "toy-check-desk",
+        "roles": [
+          "content_manager",
+          "admin"
+        ]
+      }
+    ]
+  }
+}

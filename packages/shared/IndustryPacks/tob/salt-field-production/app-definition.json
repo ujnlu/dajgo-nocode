@@ -1,0 +1,1712 @@
+{
+  "name": "盐场晒盐生产",
+  "description": "面向海盐盐场、盐业生产基地和品控团队的卤水池、蒸发批次、结晶池、收盐作业、质量样本、库存批次和天气读数工作台",
+  "category": "custom",
+  "archetype": "tob-dashboard",
+  "requiredKeywords": [
+    "盐场",
+    "晒盐",
+    "卤水",
+    "结晶",
+    "收盐",
+    "品控",
+    "salt field",
+    "solar salt",
+    "brine",
+    "crystallizer"
+  ],
+  "keywords": [
+    "蒸发池",
+    "结晶池",
+    "盐度",
+    "波美度",
+    "扒盐",
+    "堆坨",
+    "天气",
+    "降雨",
+    "evaporation pond",
+    "salinity",
+    "harvest",
+    "quality sample",
+    "卤水池地图与蒸发气象窗并置的盐晶收获盘"
+  ],
+  "prioritySignals": [
+    "盐场晒盐",
+    "卤水结晶",
+    "收盐品控",
+    "salt field production",
+    "solar salt harvest"
+  ],
+  "negativeKeywords": [
+    "社区食堂",
+    "啤酒厂",
+    "垃圾焚烧",
+    "充电桩",
+    "马术"
+  ],
+  "primaryGoals": [
+    "monitor brine ponds, evaporation batches, crystallizers, harvest runs, quality samples, inventory lots, and weather readings",
+    "coordinate solar salt production around weather, salinity, and quality gates"
+  ],
+  "conversionActions": [
+    "review brine batch",
+    "schedule harvest run",
+    "release salt lot"
+  ],
+  "modulePacks": [
+    "proof"
+  ],
+  "minHits": 2,
+  "schemaVersion": 1,
+  "sourceName": "salt-field-production",
+  "audience": "tob",
+  "app": {
+    "id": "salt_field_production",
+    "name": "盐场晒盐生产",
+    "layout": "top-nav",
+    "theme": "minimal",
+    "primaryColor": "#0369a1",
+    "auth": {
+      "enabled": true,
+      "providers": [
+        "email"
+      ],
+      "loginRequired": true
+    },
+    "entities": [
+      {
+        "name": "SaltField",
+        "label": "盐区",
+        "fields": [
+          {
+            "name": "name",
+            "label": "盐区名称",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "fieldCode",
+            "label": "盐区编码",
+            "type": "text"
+          },
+          {
+            "name": "manager",
+            "label": "负责人",
+            "type": "user"
+          },
+          {
+            "name": "tenant",
+            "label": "盐业公司",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "name"
+      },
+      {
+        "name": "BrinePond",
+        "label": "卤水池",
+        "fields": [
+          {
+            "name": "pondNo",
+            "label": "池号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "saltField",
+            "label": "盐区",
+            "type": "relation",
+            "relationEntity": "SaltField"
+          },
+          {
+            "name": "pondType",
+            "label": "池型",
+            "type": "select",
+            "options": [
+              "Reservoir",
+              "Evaporation",
+              "Crystallizer",
+              "Storage"
+            ]
+          },
+          {
+            "name": "salinityBe",
+            "label": "波美度",
+            "type": "number"
+          },
+          {
+            "name": "latitude",
+            "label": "纬度",
+            "type": "number"
+          },
+          {
+            "name": "longitude",
+            "label": "经度",
+            "type": "number"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              "Filling",
+              "Evaporating",
+              "Ready",
+              "Harvesting",
+              "Maintenance"
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "盐业公司",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "pondNo",
+        "stateField": "status"
+      },
+      {
+        "name": "EvaporationBatch",
+        "label": "蒸发批次",
+        "fields": [
+          {
+            "name": "batchNo",
+            "label": "批次号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "pond",
+            "label": "卤水池",
+            "type": "relation",
+            "relationEntity": "BrinePond"
+          },
+          {
+            "name": "startDate",
+            "label": "开始日期",
+            "type": "date"
+          },
+          {
+            "name": "targetBe",
+            "label": "目标波美度",
+            "type": "number"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Pumped",
+                "label": "Pumped",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Evaporating",
+                "label": "Evaporating",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Crystallizing",
+                "label": "Crystallizing",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 36
+              },
+              {
+                "value": "Harvesting",
+                "label": "Harvesting",
+                "color": "purple",
+                "category": "active",
+                "doneRatio": 54
+              },
+              {
+                "value": "Closed",
+                "label": "Closed",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Halted",
+                "label": "Halted",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Pumped",
+                "to": "Evaporating",
+                "label": "开始蒸发"
+              },
+              {
+                "from": "Evaporating",
+                "to": "Crystallizing",
+                "label": "进入结晶"
+              },
+              {
+                "from": "Crystallizing",
+                "to": "Harvesting",
+                "label": "安排收盐"
+              },
+              {
+                "from": "Harvesting",
+                "to": "Closed",
+                "label": "关闭批次",
+                "terminalType": "completed"
+              },
+              {
+                "from": "Pumped",
+                "to": "Halted",
+                "label": "天气中止",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Evaporating",
+                "to": "Halted",
+                "label": "天气中止",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Crystallizing",
+                "to": "Halted",
+                "label": "天气中止",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Harvesting",
+                "to": "Halted",
+                "label": "取消",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "盐业公司",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "batchNo",
+        "stateField": "status"
+      },
+      {
+        "name": "WeatherReading",
+        "label": "天气读数",
+        "fields": [
+          {
+            "name": "readingNo",
+            "label": "读数号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "saltField",
+            "label": "盐区",
+            "type": "relation",
+            "relationEntity": "SaltField"
+          },
+          {
+            "name": "readingDate",
+            "label": "读数日期",
+            "type": "date"
+          },
+          {
+            "name": "temperatureC",
+            "label": "温度 C",
+            "type": "number"
+          },
+          {
+            "name": "humidity",
+            "label": "湿度",
+            "type": "number"
+          },
+          {
+            "name": "rainfallMm",
+            "label": "降雨 mm",
+            "type": "number"
+          },
+          {
+            "name": "tenant",
+            "label": "盐业公司",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "readingNo"
+      },
+      {
+        "name": "HarvestRun",
+        "label": "收盐作业",
+        "fields": [
+          {
+            "name": "runNo",
+            "label": "作业号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "batch",
+            "label": "蒸发批次",
+            "type": "relation",
+            "relationEntity": "EvaporationBatch"
+          },
+          {
+            "name": "runDate",
+            "label": "作业日期",
+            "type": "date"
+          },
+          {
+            "name": "crew",
+            "label": "作业队",
+            "type": "text"
+          },
+          {
+            "name": "estimatedTon",
+            "label": "预计吨数",
+            "type": "number"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              {
+                "value": "Planned",
+                "label": "Planned",
+                "color": "gray",
+                "category": "open",
+                "doneRatio": 0
+              },
+              {
+                "value": "Raking",
+                "label": "Raking",
+                "color": "blue",
+                "category": "active",
+                "doneRatio": 25
+              },
+              {
+                "value": "Collecting",
+                "label": "Collecting",
+                "color": "yellow",
+                "category": "active",
+                "doneRatio": 36
+              },
+              {
+                "value": "QC hold",
+                "label": "QC hold",
+                "color": "purple",
+                "category": "active",
+                "doneRatio": 54
+              },
+              {
+                "value": "Stored",
+                "label": "Stored",
+                "color": "green",
+                "category": "done",
+                "isClosed": true,
+                "doneRatio": 100
+              },
+              {
+                "value": "Rejected",
+                "label": "Rejected",
+                "color": "red",
+                "category": "cancelled",
+                "isClosed": true,
+                "doneRatio": 0
+              }
+            ],
+            "transitions": [
+              {
+                "from": "Planned",
+                "to": "Raking",
+                "label": "开始扒盐"
+              },
+              {
+                "from": "Raking",
+                "to": "Collecting",
+                "label": "集堆装运"
+              },
+              {
+                "from": "Collecting",
+                "to": "QC hold",
+                "label": "等待品控"
+              },
+              {
+                "from": "QC hold",
+                "to": "Stored",
+                "label": "入库堆坨",
+                "terminalType": "completed"
+              },
+              {
+                "from": "QC hold",
+                "to": "Rejected",
+                "label": "品控拒收",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Planned",
+                "to": "Rejected",
+                "label": "拒绝",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Raking",
+                "to": "Rejected",
+                "label": "拒绝",
+                "terminalType": "terminated"
+              },
+              {
+                "from": "Collecting",
+                "to": "Rejected",
+                "label": "拒绝",
+                "terminalType": "terminated"
+              }
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "盐业公司",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "runNo",
+        "stateField": "status"
+      },
+      {
+        "name": "QualitySample",
+        "label": "质量样本",
+        "fields": [
+          {
+            "name": "sampleNo",
+            "label": "样本号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "harvestRun",
+            "label": "收盐作业",
+            "type": "relation",
+            "relationEntity": "HarvestRun"
+          },
+          {
+            "name": "sampleDate",
+            "label": "取样日期",
+            "type": "date"
+          },
+          {
+            "name": "naclPercent",
+            "label": "氯化钠含量",
+            "type": "number"
+          },
+          {
+            "name": "moisturePercent",
+            "label": "水分",
+            "type": "number"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              "Pending",
+              "Pass",
+              "Fail"
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "盐业公司",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "sampleNo",
+        "stateField": "status"
+      },
+      {
+        "name": "InventoryLot",
+        "label": "库存批次",
+        "fields": [
+          {
+            "name": "lotNo",
+            "label": "库存批号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "harvestRun",
+            "label": "收盐作业",
+            "type": "relation",
+            "relationEntity": "HarvestRun"
+          },
+          {
+            "name": "warehouse",
+            "label": "仓位",
+            "type": "text"
+          },
+          {
+            "name": "weightTon",
+            "label": "重量吨",
+            "type": "number"
+          },
+          {
+            "name": "status",
+            "label": "状态",
+            "type": "status",
+            "options": [
+              "Stored",
+              "Reserved",
+              "Shipped",
+              "Blocked"
+            ]
+          },
+          {
+            "name": "tenant",
+            "label": "盐业公司",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "primaryField": "lotNo",
+        "stateField": "status"
+      },
+      {
+        "name": "AuditLog",
+        "label": "审计日志",
+        "fields": [
+          {
+            "name": "message",
+            "label": "事件",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "level",
+            "label": "级别",
+            "type": "status",
+            "options": [
+              "info",
+              "warn",
+              "error"
+            ]
+          },
+          {
+            "name": "actor",
+            "label": "操作者",
+            "type": "user"
+          },
+          {
+            "name": "source",
+            "label": "来源",
+            "type": "select",
+            "options": [
+              "brine",
+              "weather",
+              "harvest",
+              "quality",
+              "inventory"
+            ]
+          },
+          {
+            "name": "detail",
+            "label": "详情",
+            "type": "richText"
+          },
+          {
+            "name": "tenant",
+            "label": "盐业公司",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "createdAt",
+            "label": "发生时间",
+            "type": "createdTime"
+          }
+        ],
+        "primaryField": "message",
+        "stateField": "level"
+      }
+    ],
+    "relationships": [
+      {
+        "sourceEntity": "BrinePond",
+        "sourceField": "saltField",
+        "targetEntity": "SaltField",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "EvaporationBatch",
+        "sourceField": "pond",
+        "targetEntity": "BrinePond",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "WeatherReading",
+        "sourceField": "saltField",
+        "targetEntity": "SaltField",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "HarvestRun",
+        "sourceField": "batch",
+        "targetEntity": "EvaporationBatch",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "QualitySample",
+        "sourceField": "harvestRun",
+        "targetEntity": "HarvestRun",
+        "type": "relation"
+      },
+      {
+        "sourceEntity": "InventoryLot",
+        "sourceField": "harvestRun",
+        "targetEntity": "HarvestRun",
+        "type": "relation"
+      }
+    ],
+    "actions": [],
+    "queries": [],
+    "roles": {
+      "defaultRole": "operator",
+      "roles": {
+        "admin": {
+          "label": "管理员",
+          "access": "*"
+        },
+        "manager": {
+          "label": "经理",
+          "entities": {
+            "SaltField": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "BrinePond": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "EvaporationBatch": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "WeatherReading": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "HarvestRun": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "QualitySample": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "InventoryLot": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "operator": {
+          "label": "业务人员",
+          "entities": {
+            "SaltField": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "BrinePond": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "EvaporationBatch": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "WeatherReading": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "HarvestRun": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "QualitySample": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "InventoryLot": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            },
+            "AuditLog": {
+              "read": "record.tenant == user.tenantId",
+              "create": true,
+              "update": "record.tenant == user.tenantId",
+              "delete": false
+            }
+          }
+        },
+        "auditor": {
+          "label": "审计员",
+          "entities": {
+            "SaltField": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "BrinePond": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "EvaporationBatch": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "WeatherReading": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "HarvestRun": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "QualitySample": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "InventoryLot": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": false,
+              "update": false,
+              "delete": false
+            }
+          }
+        },
+        "tenant_admin": {
+          "label": "租户管理员",
+          "entities": {
+            "SaltField": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "BrinePond": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "EvaporationBatch": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "WeatherReading": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "HarvestRun": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "QualitySample": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "InventoryLot": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            },
+            "AuditLog": {
+              "read": true,
+              "create": true,
+              "update": true,
+              "delete": false
+            }
+          }
+        },
+        "super_admin": {
+          "label": "超级管理员",
+          "access": "*"
+        }
+      }
+    },
+    "rules": {
+      "validation": {},
+      "sharing": {
+        "SaltField_tenant_scope": {
+          "type": "sharing",
+          "entity": "SaltField",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "BrinePond_tenant_scope": {
+          "type": "sharing",
+          "entity": "BrinePond",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "EvaporationBatch_tenant_scope": {
+          "type": "sharing",
+          "entity": "EvaporationBatch",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "WeatherReading_tenant_scope": {
+          "type": "sharing",
+          "entity": "WeatherReading",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "HarvestRun_tenant_scope": {
+          "type": "sharing",
+          "entity": "HarvestRun",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "QualitySample_tenant_scope": {
+          "type": "sharing",
+          "entity": "QualitySample",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "InventoryLot_tenant_scope": {
+          "type": "sharing",
+          "entity": "InventoryLot",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        },
+        "AuditLog_tenant_scope": {
+          "type": "sharing",
+          "entity": "AuditLog",
+          "roles": [
+            "operator",
+            "manager",
+            "auditor"
+          ],
+          "actions": [
+            "read",
+            "update",
+            "export"
+          ],
+          "condition": "record.tenant == user.tenantId"
+        }
+      },
+      "assignment": {
+        "SaltField_assign_current_user": {
+          "type": "assignment",
+          "label": "盐区 owner assignment",
+          "entity": "SaltField",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "manager": "$user.id"
+            }
+          }
+        },
+        "AuditLog_assign_current_user": {
+          "type": "assignment",
+          "label": "审计日志 owner assignment",
+          "entity": "AuditLog",
+          "roles": [
+            "operator"
+          ],
+          "effect": {
+            "set": {
+              "actor": "$user.id"
+            }
+          }
+        }
+      },
+      "visibility": {
+        "salt-audit-log_admin_visibility": {
+          "type": "visibility",
+          "label": "审计日志 visibility",
+          "roles": [
+            "admin"
+          ],
+          "condition": "user.role == \"admin\"",
+          "effect": {
+            "view": "salt-audit-log",
+            "visible": true
+          }
+        }
+      },
+      "approval": {},
+      "automation": {}
+    },
+    "stateMachines": [],
+    "workflows": [
+      {
+        "id": "rule_SaltField_assign_current_user",
+        "label": "盐区 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "SaltField",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "manager": "$user.id"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rule_AuditLog_assign_current_user",
+        "label": "审计日志 owner assignment",
+        "enabled": true,
+        "enrollmentPolicy": "once",
+        "trigger": {
+          "type": "record_created",
+          "entity": "AuditLog",
+          "phase": "after_save"
+        },
+        "steps": [
+          {
+            "id": "apply_assignment",
+            "type": "update_record",
+            "values": {
+              "actor": "$user.id"
+            }
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "salt-command-center",
+        "type": "CompositeView",
+        "title": "盐场生产中心",
+        "children": [
+          {
+            "inline": {
+              "id": "salt-kpi",
+              "type": "StatsGridView",
+              "title": "晒盐生产指标",
+              "entity": "EvaporationBatch",
+              "columns": 3,
+              "stats": [
+                {
+                  "label": "蒸发批次",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "waves"
+                },
+                {
+                  "label": "收盐作业",
+                  "entity": "HarvestRun",
+                  "aggregation": "count",
+                  "format": "number",
+                  "icon": "shovel"
+                },
+                {
+                  "label": "库存吨数",
+                  "entity": "InventoryLot",
+                  "field": "weightTon",
+                  "aggregation": "sum",
+                  "format": "number",
+                  "icon": "warehouse"
+                }
+              ]
+            }
+          },
+          {
+            "inline": {
+              "id": "salt-sla-monitor",
+              "type": "SLAMonitorView",
+              "title": "蒸发批次 SLA",
+              "entity": "EvaporationBatch",
+              "summaryFields": [
+                "pond",
+                "tenant"
+              ],
+              "dateField": "startDate",
+              "valueField": "targetBe",
+              "sourceField": "pond",
+              "subjectField": "batchNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "salt-anomaly-detection",
+              "type": "AnomalyDetectionView",
+              "title": "天气盐度异常",
+              "entity": "WeatherReading",
+              "summaryFields": [
+                "temperatureC",
+                "tenant"
+              ],
+              "dateField": "readingDate",
+              "scoreField": "humidity",
+              "metricField": "rainfallMm",
+              "sourceField": "saltField",
+              "subjectField": "readingNo"
+            }
+          },
+          {
+            "inline": {
+              "id": "salt-release-tracker",
+              "type": "ReleaseTrackerView",
+              "title": "采收库存追踪",
+              "entity": "HarvestRun",
+              "summaryFields": [
+                "batch",
+                "tenant"
+              ],
+              "dateField": "runDate",
+              "categoryField": "crew",
+              "valueField": "estimatedTon",
+              "sourceField": "batch",
+              "subjectField": "runNo",
+              "statusField": "status"
+            }
+          },
+          {
+            "inline": {
+              "id": "salt-tabs",
+              "type": "TabContainerView",
+              "title": "盐场对象",
+              "tabs": [
+                {
+                  "label": "卤水池",
+                  "icon": "map",
+                  "inline": {
+                    "id": "brine-pond-list",
+                    "type": "EntityList",
+                    "title": "卤水池",
+                    "entity": "BrinePond",
+                    "columns": [
+                      "pondNo",
+                      "saltField",
+                      "pondType",
+                      "salinityBe",
+                      "status"
+                    ],
+                    "filters": [
+                      "pondType",
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "批次",
+                  "icon": "waves",
+                  "inline": {
+                    "id": "evaporation-batch-list",
+                    "type": "EntityList",
+                    "title": "蒸发批次",
+                    "entity": "EvaporationBatch",
+                    "columns": [
+                      "batchNo",
+                      "pond",
+                      "startDate",
+                      "targetBe",
+                      "status"
+                    ],
+                    "filters": [
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "收盐",
+                  "icon": "shovel",
+                  "inline": {
+                    "id": "harvest-run-list",
+                    "type": "EntityList",
+                    "title": "收盐作业",
+                    "entity": "HarvestRun",
+                    "columns": [
+                      "runNo",
+                      "batch",
+                      "runDate",
+                      "crew",
+                      "estimatedTon",
+                      "status"
+                    ],
+                    "filters": [
+                      "status",
+                      "crew"
+                    ],
+                    "actions": [
+                      "create",
+                      "update"
+                    ]
+                  }
+                },
+                {
+                  "label": "品控",
+                  "icon": "flask-conical",
+                  "inline": {
+                    "id": "quality-sample-list",
+                    "type": "EntityList",
+                    "title": "质量样本",
+                    "entity": "QualitySample",
+                    "columns": [
+                      "sampleNo",
+                      "harvestRun",
+                      "sampleDate",
+                      "naclPercent",
+                      "moisturePercent",
+                      "status"
+                    ],
+                    "filters": [
+                      "status"
+                    ],
+                    "actions": [
+                      "create",
+                      "update",
+                      "export"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "spacing": "normal"
+      },
+      {
+        "id": "brine-pond-map",
+        "type": "MapView",
+        "title": "卤水池地图",
+        "entity": "BrinePond",
+        "titleField": "pondNo",
+        "descriptionField": "status",
+        "latField": "latitude",
+        "lngField": "longitude"
+      },
+      {
+        "id": "evaporation-dashboard",
+        "type": "ChartView",
+        "title": "卤水蒸发分析",
+        "charts": [
+          {
+            "id": "pond-salinity",
+            "chartType": "bar",
+            "title": "池区波美度",
+            "entity": "BrinePond",
+            "xField": "pondNo",
+            "yField": "salinityBe",
+            "aggregate": "average"
+          },
+          {
+            "id": "weather-rainfall",
+            "chartType": "line",
+            "title": "降雨趋势",
+            "entity": "WeatherReading",
+            "xField": "readingDate",
+            "yField": "rainfallMm",
+            "aggregate": "sum"
+          }
+        ]
+      },
+      {
+        "id": "harvest-calendar",
+        "type": "CalendarView",
+        "title": "收盐作业日历",
+        "entity": "HarvestRun",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "titleField": "runNo",
+        "dateField": "runDate",
+        "colorField": "status"
+      },
+      {
+        "id": "harvest-board",
+        "type": "KanbanBoard",
+        "title": "收盐作业看板",
+        "entity": "HarvestRun",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "batch",
+          "crew",
+          "estimatedTon"
+        ]
+      },
+      {
+        "id": "quality-board",
+        "type": "KanbanBoard",
+        "title": "品控样本看板",
+        "entity": "QualitySample",
+        "actions": [
+          "create",
+          "update"
+        ],
+        "stateField": "status",
+        "cardFields": [
+          "harvestRun",
+          "naclPercent",
+          "moisturePercent"
+        ]
+      },
+      {
+        "id": "inventory-lot-list",
+        "type": "EntityList",
+        "title": "库存批次",
+        "entity": "InventoryLot",
+        "columns": [
+          "lotNo",
+          "harvestRun",
+          "warehouse",
+          "weightTon",
+          "status"
+        ],
+        "filters": [
+          "status",
+          "warehouse"
+        ],
+        "actions": [
+          "export",
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "salt-audit-log",
+        "type": "LogView",
+        "title": "审计日志",
+        "entity": "AuditLog",
+        "timestampField": "createdAt",
+        "messageField": "message",
+        "levelField": "level",
+        "sourceField": "source",
+        "userField": "actor",
+        "detailField": "detail"
+      },
+      {
+        "id": "salt-agent",
+        "type": "AgentPanel",
+        "title": "盐场生产助手",
+        "suggestions": [
+          {
+            "id": "brine-weather",
+            "title": "研判卤水蒸发",
+            "description": "结合波美度、湿度和降雨识别结晶窗口",
+            "actionLabel": "查看蒸发"
+          },
+          {
+            "id": "harvest-plan",
+            "title": "安排收盐作业",
+            "description": "按结晶状态、天气和作业队生成收盐排程",
+            "actionLabel": "查看收盐"
+          },
+          {
+            "id": "quality-release",
+            "title": "检查品控放行",
+            "description": "汇总氯化钠含量、水分和库存批次状态",
+            "actionLabel": "查看品控"
+          }
+        ]
+      },
+      {
+        "id": "salt-field-production--enterprise--record-highlights",
+        "type": "RecordHighlightsView",
+        "title": "Record highlights",
+        "entity": "SaltField",
+        "summaryFields": [
+          "name",
+          "fieldCode",
+          "manager",
+          "tenant"
+        ]
+      },
+      {
+        "id": "salt-field-production--enterprise--global-search",
+        "type": "GlobalSearchView",
+        "title": "Global search",
+        "entity": "SaltField",
+        "summaryFields": [
+          "name",
+          "fieldCode",
+          "manager",
+          "tenant"
+        ]
+      },
+      {
+        "id": "salt-field-production--enterprise--quick-action-bar",
+        "type": "QuickActionBarView",
+        "title": "Quick actions",
+        "entity": "SaltField",
+        "summaryFields": [
+          "name",
+          "fieldCode",
+          "manager",
+          "tenant"
+        ]
+      },
+      {
+        "id": "salt-field-production--enterprise--airecord-summary",
+        "type": "AIRecordSummaryView",
+        "title": "AI record summary",
+        "entity": "SaltField",
+        "summaryFields": [
+          "name",
+          "fieldCode",
+          "manager",
+          "tenant"
+        ]
+      },
+      {
+        "id": "salt-field-production--enterprise--approval-panel",
+        "type": "ApprovalPanelView",
+        "title": "Approval panel",
+        "entity": "SaltField",
+        "summaryFields": [
+          "name",
+          "fieldCode",
+          "manager",
+          "tenant"
+        ]
+      },
+      {
+        "id": "salt-field-production--enterprise--bulk-edit",
+        "type": "BulkEditView",
+        "title": "Bulk edit",
+        "entity": "SaltField",
+        "summaryFields": [
+          "name",
+          "fieldCode",
+          "manager",
+          "tenant"
+        ]
+      },
+      {
+        "id": "salt-field-production--enterprise--import-wizard",
+        "type": "ImportWizardView",
+        "title": "Import wizard",
+        "entity": "SaltField",
+        "summaryFields": [
+          "name",
+          "fieldCode",
+          "manager",
+          "tenant"
+        ]
+      },
+      {
+        "id": "salt-field-production--enterprise--process-timeline",
+        "type": "ProcessTimelineView",
+        "title": "Process timeline",
+        "entity": "SaltField",
+        "summaryFields": [
+          "name",
+          "fieldCode",
+          "manager",
+          "tenant"
+        ]
+      },
+      {
+        "id": "salt-field-production--enterprise--data-quality",
+        "type": "DataQualityView",
+        "title": "Data quality",
+        "entity": "SaltField",
+        "summaryFields": [
+          "name",
+          "fieldCode",
+          "manager",
+          "tenant"
+        ]
+      },
+      {
+        "id": "salt-field-production--enterprise--quick-actions",
+        "type": "QuickActionsView",
+        "title": "Quick actions",
+        "entity": "SaltField",
+        "summaryFields": [
+          "name",
+          "fieldCode",
+          "manager",
+          "tenant"
+        ]
+      },
+      {
+        "id": "salt-field-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "盐区管理",
+        "entity": "SaltField",
+        "columns": [
+          "name",
+          "fieldCode",
+          "manager",
+          "tenant"
+        ],
+        "search": [
+          "name",
+          "fieldCode",
+          "tenant"
+        ],
+        "filters": [],
+        "actions": [
+          "create",
+          "update"
+        ]
+      },
+      {
+        "id": "weather-reading-management",
+        "type": "EntityList",
+        "variant": "table",
+        "title": "天气读数管理",
+        "entity": "WeatherReading",
+        "columns": [
+          "readingNo",
+          "saltField",
+          "readingDate",
+          "temperatureC",
+          "humidity",
+          "rainfallMm"
+        ],
+        "search": [
+          "readingNo",
+          "tenant"
+        ],
+        "filters": [],
+        "actions": [
+          "create",
+          "update"
+        ]
+      }
+    ],
+    "navigation": [
+      {
+        "label": "盐场生产中心",
+        "view": "salt-command-center",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "卤水池地图",
+        "view": "brine-pond-map",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "卤水蒸发分析",
+        "view": "evaporation-dashboard",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "收盐作业日历",
+        "view": "harvest-calendar",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "收盐作业看板",
+        "view": "harvest-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "品控样本看板",
+        "view": "quality-board",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "库存批次",
+        "view": "inventory-lot-list",
+        "roles": [
+          "admin",
+          "manager",
+          "operator",
+          "tenant_admin"
+        ]
+      },
+      {
+        "label": "审计日志",
+        "view": "salt-audit-log",
+        "roles": [
+          "admin",
+          "tenant_admin"
+        ]
+      }
+    ]
+  }
+}
