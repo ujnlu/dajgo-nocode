@@ -1,6 +1,8 @@
 # dajgo-nocode
 
-**用于快速生成复杂业务应用的 Codex Skill。** `dajgo-nocode` 面向多角色、多实体和多阶段流程。把业务规则写进同一份契约，即可生成界面、API 和持久化运行时，并用验收结果核对规则是否落地。
+**用于快速生成复杂业务应用的 Agent Skill。** `dajgo-nocode` 面向多角色、多实体和多阶段流程。把业务规则写进同一份契约，即可生成界面、API 和持久化运行时，并用验收结果核对规则是否落地。
+
+在支持 Skill 的环境中，可加载 [SKILL.md](packages/nocode/SKILL.md) 调用生成流程。项目预置了 Codex、Claude Code、Verdent 和 Dajgo 的安装路径，也可直接通过 Node.js 命令行运行 `nocode.mjs`。
 
 ## 内置的复杂业务能力
 
