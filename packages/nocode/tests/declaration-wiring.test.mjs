@@ -23,11 +23,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { readFileSync, existsSync } from 'node:fs';
-import vm from 'node:vm';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { forgeFile, sharedFile, scratchDir, tsxRuntimeTypeScript } from './paths.mjs';
+import { forgeFile, sharedFile, scratchDir, templateFile, tsxRuntimeRequire } from './paths.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DOMAIN = ['ProviderAdapters', 'local-sqlite', 'server', 'manus-domain'];
@@ -324,70 +322,49 @@ test('端到端：白名单吞掉的第 4 个投影 compactFields 仍然在（R1
 // 声明用的是汇率表那个形状（一张两行的参照表 + 一列引用 + 一句 `金额 × 汇率`），全部由
 // 契约声明，实现里没有一个业务词。
 
-// 和其它 behaviour 套件同一个运行时发现法：这些是 `.ts`，仓库不 vendor 转译器。
-const ts = tsxRuntimeTypeScript();
-const sqlite = process.getBuiltinModule?.('node:sqlite');
-const needsRuntime = ts && sqlite
+const runtime = tsxRuntimeRequire();
+const build = runtime?.('esbuild').build;
+const needsRuntime = build && process.getBuiltinModule?.('node:sqlite')
   ? {}
   : { skip: '仓库行为未验证：把 NOCODE_TSX_RUNTIME 指到一个装好的 app（需要 typescript 与 node:sqlite）。' };
 
-// 一趟真的读。`repository.ts` 连着十几个同目录模块，所以按需从源码加载，只替掉不在
-// 测试范围里的两处外部依赖。
-async function repository(dataDir) {
+async function repository(dir) {
   const base = path.dirname(await sharedFile(...DOMAIN, 'repository.ts'));
-  // `../../shared/…` 在生成的 app 里是同一棵树上的邻居，在仓库里是模板那一侧。
-  const shared = path.dirname(await forgeFile('templates', 'web-db-user', 'shared', 'const.ts'));
-  const modules = new Map();
-  const context = vm.createContext({
-    console, Intl, Date, Math, JSON, process, Buffer, URL, URLSearchParams,
-    TextEncoder, TextDecoder, performance, fetch, AbortController, structuredClone,
-    setTimeout, clearTimeout, setInterval, clearInterval, queueMicrotask,
-  });
-  function require_(request, fromDir) {
-    if (!request.startsWith('.')) return createRequireExternal(request);
-    const marker = request.indexOf('shared/');
-    const stem = marker >= 0 && request.startsWith('../')
-      ? path.join(shared, request.slice(marker + 'shared/'.length))
-      : path.resolve(fromDir, request);
-    const filename = ['', '.ts', '.tsx', '/index.ts'].map(ext => stem + ext).find(existsSync);
-    assert.ok(filename, `读不到 ${request}（从 ${fromDir}）`);
-    if (modules.has(filename)) return modules.get(filename);
-    const result = ts.transpileModule(readFileSync(filename, 'utf8'), {
-      fileName: filename,
-      compilerOptions: {
-        target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS,
-        // `import path from 'node:path'` 在 CJS 下要靠 interop 才拿到 default。
-        esModuleInterop: true,
+  const recurrence = await templateFile('shared', 'recurrence.ts');
+  const outfile = path.join(dir, 'repository-fixture.mjs');
+  await build({
+    stdin: {
+      contents: `
+        export { domainPlan as plan } from './plan';
+        export { domainRepository as repo } from './repository';
+        export { domainDatabase as db } from './database';
+      `,
+      resolveDir: base,
+    },
+    bundle: true,
+    platform: 'node',
+    format: 'esm',
+    define: {
+      'process.env.APP_DATA_DIR': JSON.stringify(path.join(dir, 'data')),
+      'process.env.DATABASE_PROVIDER': JSON.stringify('local-sqlite'),
+      'process.env.VITEST': 'undefined',
+      'process.env.MANUS_INITIAL_DATA': JSON.stringify('0'),
+    },
+    outfile,
+    plugins: [{
+      name: 'generated-recurrence',
+      setup(bundler) {
+        bundler.onResolve({ filter: /\/shared\/recurrence$/ }, () => ({ path: recurrence }));
       },
-    });
-    const module = { exports: {} };
-    modules.set(filename, module.exports);
-    vm.runInContext(`(function(require,module,exports,__dirname){${result.outputText}\n})`, context,
-      { filename })(
-      request_ => require_(request_, path.dirname(filename)), module, module.exports,
-      path.dirname(filename));
-    modules.set(filename, module.exports);
-    return module.exports;
-  }
-  function createRequireExternal(request) {
-    // node 自带模块直接放过去 —— 这一段测的是仓库的行为，不是它的 I/O。
-    const builtin = process.getBuiltinModule?.(request.startsWith('node:') ? request : `node:${request}`);
-    assert.ok(builtin, `未替换的外部依赖：${request}`);
-    return builtin;
-  }
-  process.env.APP_DATA_DIR = dataDir;
-  process.env.MANUS_INITIAL_DATA = '0';
-  return {
-    plan: require_('./plan', base).domainPlan,
-    repo: require_('./repository', base).domainRepository,
-    db: require_('./database', base).domainDatabase,
-  };
+    }],
+  });
+  return import(pathToFileURL(outfile));
 }
 
 test('(A)(B) 真跑：查来的值到达客户端、能当算式操作数，且一趟里只有一个「现在」',
   needsRuntime, async () => {
     const dir = await scratchDir('declaration-wiring-');
-    const { plan, repo, db } = await repository(path.join(dir, 'data'));
+    const { plan, repo, db } = await repository(dir);
 
     // 一张参照表、一列指向它的引用、一句用查来的值做的算术。都是声明。
     plan.entities.push({

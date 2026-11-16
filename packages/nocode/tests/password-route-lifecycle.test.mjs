@@ -23,7 +23,7 @@ const replacement = 'SyntheticRouteReplacement!';
 let sequence = 0;
 async function fixture({ pin = false, database, entityAccount = false } = {}) {
   const dir = await scratchDir('password-route-');
-  database ??= path.join(dir, 'auth.sqlite');
+  database ??= path.join(dir, 'app.sqlite');
   const accounts = ['alpha', 'beta', 'gamma', 'delta'].map((name, i) => ({ identifier: `${name}@example.test`, role: `role${i < 2 ? 1 : i}` }));
   const plan = { evalAccess: { accounts, passcode: original, idleMs: 1000, ...(pin ? { pinHash: (await import(pathToFileURL(path.join(base, 'account-sign-in.ts')))).hashAccountPasscode('2468'), credentialAdminRoles: ['role1'] } : {}) }, policies: [1, 2, 3].map(n => ({ kind: 'role', id: `role${n}`, definition: {} })), entities: [], authorization: { defaultRole: 'role3', localDemoRole: 'role3' }, documents: [] };
   const rows = entityAccount ? [{id:'entity-a',email:accounts[0].identifier,password:'EntityDifferentSecret!',version:1},{id:'entity-b',email:'entity-only@example.test',password:'EntityDifferentSecret!',version:1}] : [];
@@ -32,7 +32,6 @@ async function fixture({ pin = false, database, entityAccount = false } = {}) {
     plan.entities=[{name:'Member',fields:[{name:'email',sourceType:'email'},{name:'password',sourceType:'text'}]}];
   }
   const stubs = {
-    './database': `import {DatabaseSync} from 'node:sqlite'; export const domainDatabase=new DatabaseSync(${JSON.stringify(database)});`,
     './plan': `export const domainPlan=${JSON.stringify(plan)};`,
     '../_core/trpc': `import {initTRPC} from '@trpc/server'; const t=initTRPC.create(); export const publicProcedure=t.procedure; export const router=t.router;`,
     './repository': `export const domainRepository={rows:()=>${JSON.stringify(rows)},subject:()=>null,permissions:()=>({canRead:false}),migrateAccountPasscode:()=>{}};`,
@@ -46,7 +45,11 @@ async function fixture({ pin = false, database, entityAccount = false } = {}) {
     './field-translation': 'export const translateFieldText=()=>{};',
   };
   const output = path.join(dir, 'fixture.mjs');
-  await build({ stdin: { contents: `export {manusDomainRouter} from './router'; export * from './eval-session'; export {domainDatabase} from './database'; export {CredentialStore} from './credential-store'; export {hashAccountPasscode,verifyAccountPasscode} from './account-sign-in';`, resolveDir: base, loader: 'ts' }, bundle: true, platform: 'node', format: 'esm', outfile: output, nodePaths: [path.join(tsxRuntimeRoot(), 'node_modules')], plugins: [{ name: 'isolate-business-io', setup(b) { b.onResolve({filter: /.*/}, args => stubs[args.path] ? {path: args.path, namespace: 'fixture'} : undefined); b.onLoad({filter: /.*/, namespace: 'fixture'}, args => ({contents: stubs[args.path], loader:'ts', resolveDir:base})); } }] });
+  await build({ stdin: { contents: `export {manusDomainRouter} from './router'; export * from './eval-session'; export {domainDatabase} from './database'; export {CredentialStore} from './credential-store'; export {hashAccountPasscode,verifyAccountPasscode} from './account-sign-in';`, resolveDir: base, loader: 'ts' }, bundle: true, platform: 'node', format: 'esm', define: {
+    'process.env.APP_DATA_DIR': JSON.stringify(path.dirname(database)),
+    'process.env.DATABASE_PROVIDER': JSON.stringify('local-sqlite'),
+    'process.env.VITEST': 'undefined',
+  }, outfile: output, nodePaths: [path.join(tsxRuntimeRoot(), 'node_modules')], plugins: [{ name: 'isolate-business-io', setup(b) { b.onResolve({filter: /.*/}, args => stubs[args.path] ? {path: args.path, namespace: 'fixture'} : undefined); b.onLoad({filter: /.*/, namespace: 'fixture'}, args => ({contents: stubs[args.path], loader:'ts', resolveDir:base})); } }] });
   const mod = await import(pathToFileURL(output));
   function caller(session, address = `fixture-${++sequence}`, user = null) {
     const headers = {};

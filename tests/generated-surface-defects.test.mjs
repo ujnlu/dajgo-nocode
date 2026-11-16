@@ -15,7 +15,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { pageAuthorshipGate, ownMarkup, typedAxes } from '../packages/forge/scripts/page-authorship.mjs';
-import { styleIntegrityGate, classTokens, definedClasses } from '../packages/forge/scripts/style-integrity.mjs';
+import { styleIntegrityGate, classTokens, definedClasses, uaStyledControls } from '../packages/forge/scripts/style-integrity.mjs';
 import { fixtureIntegrityGate } from '../packages/forge/scripts/fixture-integrity.mjs';
 import { TEMPLATE_REMOTE_ASSET_HOSTS, remoteAssetFailure, stateValueFromMarkers, stateValueSelector } from '../packages/shared/scripts/browser-qa-collector.mjs';
 import { browserQaProblemRepairs } from '../packages/shared/scripts/manus-app-workflow.mjs';
@@ -140,6 +140,22 @@ test('class tokens come from class position, not from the comparison that chose 
     .map(entry => entry.token);
   assert.deepEqual(tokens, ['ops-open', 'ops-closed']);
   assert.deepEqual([...definedClasses('.w-\\[32px\\]{}.hover\\:bg-x:hover{}')], ['w-[32px]', 'hover:bg-x']);
+});
+
+test('the style gate ignores comments and reads container variants as complete classes', () => {
+  const source = [
+    '// Quota uses a themed div instead of `<progress>`.',
+    '<div className={cn(',
+    '  // The `kanban-board.tsx` column owns the container, including { this example.',
+    "  'bg-primary', /* `top`, `bottom`, `panelClassName` */",
+    "  '@md:[&>*:last-child]:ms-auto',",
+    ')} />',
+    '{/* <meter /> is excluded from the themed markup. */}',
+    '<progress value={5} max={10} />',
+  ].join('\n');
+  assert.deepEqual(classTokens(source).map(({ token }) => token),
+    ['bg-primary', '@md:[&>*:last-child]:ms-auto']);
+  assert.deepEqual(uaStyledControls(source), [{ tag: 'progress', line: 8 }]);
 });
 
 // 5. Where a photograph comes from.

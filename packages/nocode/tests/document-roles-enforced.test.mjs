@@ -28,7 +28,7 @@ let sequence = 0;
 // stubbed, so it says what the endpoint answers rather than what the source contains.
 async function fixture() {
   const dir = await scratchDir('document-roles-');
-  const database = path.join(dir, 'auth.sqlite');
+  const database = path.join(dir, 'app.sqlite');
   const accounts = [['arzt', 'arzt'], ['patient', 'patient']].map(([name, role]) => ({ identifier: `${name}@example.test`, role }));
   const plan = {
     evalAccess: { accounts, passcode: original, idleMs: 1000 },
@@ -41,7 +41,6 @@ async function fixture() {
     ],
   };
   const stubs = {
-    './database': `import {DatabaseSync} from 'node:sqlite'; export const domainDatabase=new DatabaseSync(${JSON.stringify(database)});`,
     './plan': `export const domainPlan=${JSON.stringify(plan)};`,
     '../_core/trpc': `import {initTRPC} from '@trpc/server'; const t=initTRPC.create(); export const publicProcedure=t.procedure; export const router=t.router;`,
     './repository': `export const domainRepository={rows:()=>[],subject:()=>null,permissions:()=>({canRead:true}),get:(entity,id)=>({id,version:1}),list:()=>[],migrateAccountPasscode:()=>{}};`,
@@ -55,7 +54,11 @@ async function fixture() {
     './field-translation': 'export const translateFieldText=()=>{};',
   };
   const output = path.join(dir, 'fixture.mjs');
-  await build({ stdin: { contents: `export {manusDomainRouter} from './router'; export * from './eval-session'; export {domainDatabase} from './database'; export {CredentialStore} from './credential-store'; export {hashAccountPasscode,verifyAccountPasscode} from './account-sign-in';`, resolveDir: base, loader: 'ts' }, bundle: true, platform: 'node', format: 'esm', outfile: output, nodePaths: [path.join(tsxRuntimeRoot(), 'node_modules')], plugins: [{ name: 'isolate-business-io', setup(b) { b.onResolve({filter: /.*/}, args => stubs[args.path] ? {path: args.path, namespace: 'fixture'} : undefined); b.onLoad({filter: /.*/, namespace: 'fixture'}, args => ({contents: stubs[args.path], loader:'ts', resolveDir:base})); } }] });
+  await build({ stdin: { contents: `export {manusDomainRouter} from './router'; export * from './eval-session'; export {domainDatabase} from './database'; export {CredentialStore} from './credential-store'; export {hashAccountPasscode,verifyAccountPasscode} from './account-sign-in';`, resolveDir: base, loader: 'ts' }, bundle: true, platform: 'node', format: 'esm', define: {
+    'process.env.APP_DATA_DIR': JSON.stringify(path.dirname(database)),
+    'process.env.DATABASE_PROVIDER': JSON.stringify('local-sqlite'),
+    'process.env.VITEST': 'undefined',
+  }, outfile: output, nodePaths: [path.join(tsxRuntimeRoot(), 'node_modules')], plugins: [{ name: 'isolate-business-io', setup(b) { b.onResolve({filter: /.*/}, args => stubs[args.path] ? {path: args.path, namespace: 'fixture'} : undefined); b.onLoad({filter: /.*/, namespace: 'fixture'}, args => ({contents: stubs[args.path], loader:'ts', resolveDir:base})); } }] });
   const mod = await import(pathToFileURL(output));
   function caller(session, address = `fixture-${++sequence}`, user = null) {
     const headers = {};

@@ -96,3 +96,44 @@ test('the pack capability showcases never reach the contract', async () => {
   assert.ok(!projected.views.some(view => /Import wizard|导入向导/u.test(view.title ?? '')),
     'the import wizard is not a surface this product has');
 });
+
+test('only the shipped system settings component owns the utility route', async t => {
+  const { mkdtemp, mkdir, writeFile, rm } = await import('node:fs/promises');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const { routeReachability } = await import('../scripts/route-reachability.mjs');
+  const root = await mkdtemp(join(tmpdir(), 'forge-system-route-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await mkdir(join(root, 'client/src/pages/views'), { recursive: true });
+  await mkdir(join(root, 'industry'), { recursive: true });
+  await writeFile(join(root, 'industry/final-app-definition.json'), JSON.stringify({ app: { views: [] } }));
+  const shell = join(root, 'client/src/App.tsx');
+  const route = '<Route path="/system-settings" component={AdminSettingsPage} />';
+  await writeFile(shell, "import { AdminSettingsPage } from '@/components/structures/admin-settings';\n" + route);
+  assert.equal((await routeReachability(root)).status, 'pass');
+  await writeFile(shell, "import { AdminSettingsPage } from './untracked-page';\n" + route);
+  assert.equal((await routeReachability(root)).status, 'fail');
+  await writeFile(shell, "import { AdminSettingsPage } from '@/components/structures/admin-settings';\n"
+    + '<Route path="/system-settings" component={OtherPage} />');
+  assert.equal((await routeReachability(root)).status, 'fail');
+});
+
+test('the route gate counts destinations added by the compiled navigation', async t => {
+  const { mkdtemp, mkdir, writeFile, rm } = await import('node:fs/promises');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const { routeReachability } = await import('../scripts/route-reachability.mjs');
+  const root = await mkdtemp(join(tmpdir(), 'forge-compiled-nav-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await mkdir(join(root, 'client/src/pages/views'), { recursive: true });
+  await mkdir(join(root, 'industry'), { recursive: true });
+  await writeFile(join(root, 'industry/final-app-definition.json'),
+    JSON.stringify({ app: { views: [{ id: 'orders' }] } }));
+  await writeFile(join(root, 'client/src/pages/views/orders.tsx'), 'export default function Orders() {}');
+  await writeFile(join(root, 'client/src/App.tsx'),
+    '<><ViewNav entries={CONTRACT.navigation} /><Route path="/orders" component={Orders} /></>');
+  const compiled = { navigation: [{ view: 'orders' }] };
+  await writeFile(join(root, 'client/src/contract.ts'),
+    'export const CONTRACT: AppContract = ' + JSON.stringify(compiled, null, 2) + ' as const;\n');
+  assert.equal((await routeReachability(root)).status, 'pass');
+});

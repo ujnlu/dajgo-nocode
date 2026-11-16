@@ -34,8 +34,8 @@
 // so every value on it is necessarily invented — which is exactly what shipped, and
 // exactly what seventeen static gates and a browser pass had nothing to say about.
 //
-// Two exemptions, and only two, because this direction can be wrong in a way the first
-// cannot. `/` is the scaffolded redirect to the first View. A parameterised path
+// The generated settings page belongs to the application shell. The root route usually
+// redirects to the first View. A parameterised path
 // (`/orders/:id`) or a path under a declared View's own (`/orders/archive`) is a detail
 // or sub-surface opened from a list, which is legitimate and common and belongs to the
 // page that owns it. Everything else answering a static pathname is a destination this
@@ -85,14 +85,14 @@ const PARAMETERISED = /[:*?]/u;
 // Surfaces the product answers for and the contract has never heard of. Read from the
 // shell's own routes and from the page files on disk, because those are the two places a
 // page can exist without anything declaring it.
-export function undeclaredSurfaces({ views, routed, files }) {
+export function undeclaredSurfaces({ views, routed, files, utilityRoutes }) {
   const declaredPaths = [...new Set((views ?? []).map(view => view.path ?? `/${view.id}`))];
   const declaredIds = new Set((views ?? []).map(view => view.id));
   const owned = routePath => declaredPaths.some(declared =>
     declared !== '/' && routePath.startsWith(`${declared}/`));
   const problems = [];
   for (const routePath of routed ?? []) {
-    if (routePath === '/' || PARAMETERISED.test(routePath)) continue;
+    if (routePath === '/' || PARAMETERISED.test(routePath) || utilityRoutes?.has(routePath)) continue;
     if (declaredPaths.includes(routePath) || owned(routePath)) continue;
     problems.push({
       route: routePath,
@@ -114,7 +114,7 @@ export function undeclaredSurfaces({ views, routed, files }) {
   return problems;
 }
 
-export function reachabilityProblems({ views, navigation, routed, files, linked = null }) {
+export function reachabilityProblems({ views, navigation, routed, files, linked = null, utilityRoutes }) {
   const navigated = new Set((navigation ?? []).map(entry => entry.view ?? entry.viewId).filter(Boolean));
   const problems = [];
   for (const view of views ?? []) {
@@ -150,8 +150,28 @@ export function reachabilityProblems({ views, navigation, routed, files, linked 
       });
     }
   }
-  problems.push(...undeclaredSurfaces({ views, routed, files }));
+  problems.push(...undeclaredSurfaces({ views, routed, files, utilityRoutes }));
   return problems;
+}
+
+// The No-Code shell installs this utility independently of the app's business Views.
+function generatedUtilityRoutes(shell) {
+  const settingsImport = /(?:^|\n)import\s*\{\s*AdminSettingsPage\s*\}\s*from\s*['"]@\/components\/structures\/admin-settings['"]/u;
+  const settingsRoute = /<Route\s+path=(['"])\/system-settings\1\s+component=\{AdminSettingsPage\}\s*\/>/u;
+  return settingsImport.test(shell) && settingsRoute.test(shell) ? new Set(['/system-settings']) : new Set();
+}
+
+async function compiledNavigation(root, shell) {
+  if (!/\bCONTRACT\.navigation\b/u.test(shell)) return null;
+  const source = await readFile(path.join(root, 'client/src/contract.ts'), 'utf8').catch(() => '');
+  const literal = /AppContract\s*=\s*(\{[\s\S]*?\n\})\s*as const;/u.exec(source)?.[1];
+  if (!literal) return null;
+  try {
+    const { navigation } = JSON.parse(literal);
+    return Array.isArray(navigation) ? navigation : null;
+  } catch {
+    return null;
+  }
 }
 
 export async function routeReachability(appRoot) {
@@ -179,8 +199,9 @@ export async function routeReachability(appRoot) {
   const { paths: resolvedPaths } = viewRoutePaths(declaredViews);
   const problems = reachabilityProblems({
     views: declaredViews.map(view => ({ id: view.id, path: resolvedPaths.get(view.id) ?? view.path })),
-    navigation: contract.app?.navigation ?? [],
+    navigation: (await compiledNavigation(root, shell)) ?? contract.app?.navigation ?? [],
     routed: routedPaths(shell),
+    utilityRoutes: generatedUtilityRoutes(shell),
     files,
     linked: linkedViewIds([shell, ...authored]),
   });

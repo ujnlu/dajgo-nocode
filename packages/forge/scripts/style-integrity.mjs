@@ -79,13 +79,22 @@ export function definedClasses(css) {
 // A class token is what survives being spelled in a class position. Anything with a
 // character a CSS class cannot carry is not one -- which is what keeps a Chinese status
 // value out of the list when a page picks its class with a ternary on one.
-const CLASS_TOKEN = /^[A-Za-z0-9_:/.[\]()%!&<>+*-]+$/u;
+const CLASS_TOKEN = /^[A-Za-z0-9_@:/.[\]()%!&<>+*-]+$/u;
+
+// Keep line offsets and leave comment-like text inside strings untouched.
+function maskTrivia(source, { includeStrings = false } = {}) {
+  return source.replace(
+    /("(?:\\.|[^"\\\r\n])*"|'(?:\\.|[^'\\\r\n])*'|`(?:\\.|[^`\\])*`)|\/\*[\s\S]*?\*\/|\/\/[^\r\n]*/gu,
+    (match, literal) => literal && !includeStrings ? match : match.replace(/[^\r\n]/gu, ' '),
+  );
+}
 
 // String literals in class position. `className="a b"`, `className={'a b'}`, the static
 // halves of a template literal, and the arms of a ternary or a `cn(...)` call all name
 // classes; the operand of the comparison that chose between them does not, and taking it
 // is how `variant === 'primary'` reports a missing `.primary`.
 export function classTokens(source) {
+  source = maskTrivia(source);
   const found = [];
   const lineOf = index => source.slice(0, index).split('\n').length;
   for (const match of source.matchAll(/className\s*=\s*(?:"([^"]*)"|'([^']*)'|\{)/gu)) {
@@ -116,7 +125,7 @@ export function classTokens(source) {
 }
 
 export function uaStyledControls(source) {
-  return [...source.matchAll(/<(meter|progress)\b/gu)]
+  return [...maskTrivia(source, { includeStrings: true }).matchAll(/<(meter|progress)\b/gu)]
     .map(match => ({ tag: match[1], line: source.slice(0, match.index).split('\n').length }));
 }
 
