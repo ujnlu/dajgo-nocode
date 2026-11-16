@@ -20,12 +20,13 @@ const needsRuntime = build ? {} : {
 const base = path.dirname(await sharedFile('ProviderAdapters/local-sqlite/server/manus-domain/router.ts'));
 const original = 'SyntheticRouteOriginal!';
 const replacement = 'SyntheticRouteReplacement!';
+const idleMs = 60_000;
 let sequence = 0;
 async function fixture({ pin = false, database, entityAccount = false } = {}) {
   const dir = await scratchDir('password-route-');
   database ??= path.join(dir, 'app.sqlite');
   const accounts = ['alpha', 'beta', 'gamma', 'delta'].map((name, i) => ({ identifier: `${name}@example.test`, role: `role${i < 2 ? 1 : i}` }));
-  const plan = { evalAccess: { accounts, passcode: original, idleMs: 1000, ...(pin ? { pinHash: (await import(pathToFileURL(path.join(base, 'account-sign-in.ts')))).hashAccountPasscode('2468'), credentialAdminRoles: ['role1'] } : {}) }, policies: [1, 2, 3].map(n => ({ kind: 'role', id: `role${n}`, definition: {} })), entities: [], authorization: { defaultRole: 'role3', localDemoRole: 'role3' }, documents: [] };
+  const plan = { evalAccess: { accounts, passcode: original, idleMs, ...(pin ? { pinHash: (await import(pathToFileURL(path.join(base, 'account-sign-in.ts')))).hashAccountPasscode('2468'), credentialAdminRoles: ['role1'] } : {}) }, policies: [1, 2, 3].map(n => ({ kind: 'role', id: `role${n}`, definition: {} })), entities: [], authorization: { defaultRole: 'role3', localDemoRole: 'role3' }, documents: [] };
   const rows = entityAccount ? [{id:'entity-a',email:accounts[0].identifier,password:'EntityDifferentSecret!',version:1},{id:'entity-b',email:'entity-only@example.test',password:'EntityDifferentSecret!',version:1}] : [];
   if(entityAccount) {
     plan.policies[0].definition.subject={entity:'Member'};
@@ -95,7 +96,7 @@ test('no-PIN idle never locks; stale versions expire on actor/touch/unlock; PIN 
       assert.equal(actor.id,pin?'eval:alpha@example.test':'persona-role1');
       const credential=f.resolveEvalCredential(session);
       assert.ok(credential);
-      const idle=f.mintEvalSession(actor,{now:Date.now()-2000,credential});
+      const idle=f.mintEvalSession(actor,{now:Date.now() - 2 * idleMs,credential});
       const status=await f.caller(idle).api.actor();
       assert.equal(status.security.pinRequired,pin);
       assert.equal(status.security.pinLocked,pin);
@@ -104,8 +105,8 @@ test('no-PIN idle never locks; stale versions expire on actor/touch/unlock; PIN 
         const unlocked=await f.caller(idle).api.evalUnlock({pin:'2468'});
         assert.deepEqual(f.resolveEvalCredential(unlocked.session),credential);
       } else await f.caller(idle).api.evalTouch();
-      const stale=f.mintEvalSession(actor,{now:Date.now()-2000,credential});
-      const staleUnlock=f.mintEvalSession(actor,{now:Date.now()-2000,credential});
+      const stale=f.mintEvalSession(actor,{now:Date.now() - 2 * idleMs,credential});
+      const staleUnlock=f.mintEvalSession(actor,{now:Date.now() - 2 * idleMs,credential});
       f.domainDatabase.prepare('UPDATE manus_credentials SET credential_version=credential_version+1 WHERE identifier=?').run(credential.identifier);
       assert.equal((await f.caller(stale).api.actor()).authentication.state,'expired');
       await assert.rejects(f.caller(session).api.evalTouch());
