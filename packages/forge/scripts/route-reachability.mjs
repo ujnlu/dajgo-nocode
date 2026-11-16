@@ -43,6 +43,7 @@
 
 import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
+import { assetPaths } from './lib/assets.mjs';
 import { viewRoutePaths } from './lib/contract-commands.mjs';
 
 const ROUTE = /path=\{?["'`]([^"'`}]+)["'`]\}?/gu;
@@ -161,19 +162,6 @@ function generatedUtilityRoutes(shell) {
   return settingsImport.test(shell) && settingsRoute.test(shell) ? new Set(['/system-settings']) : new Set();
 }
 
-async function compiledNavigation(root, shell) {
-  if (!/\bCONTRACT\.navigation\b/u.test(shell)) return null;
-  const source = await readFile(path.join(root, 'client/src/contract.ts'), 'utf8').catch(() => '');
-  const literal = /AppContract\s*=\s*(\{[\s\S]*?\n\})\s*as const;/u.exec(source)?.[1];
-  if (!literal) return null;
-  try {
-    const { navigation } = JSON.parse(literal);
-    return Array.isArray(navigation) ? navigation : null;
-  } catch {
-    return null;
-  }
-}
-
 export async function routeReachability(appRoot) {
   const root = path.resolve(appRoot);
   const contract = await readFile(path.join(root, 'industry/final-app-definition.json'), 'utf8')
@@ -197,9 +185,14 @@ export async function routeReachability(appRoot) {
   // at), so reading `view.path` here reconciled the shell against paths nothing uses.
   const declaredViews = contract.app?.views ?? [];
   const { paths: resolvedPaths } = viewRoutePaths(declaredViews);
+  const shared = /\bCONTRACT\.navigation\b/u.test(shell) ? await assetPaths().catch(() => null) : null;
+  const navigation = shared
+    ? await import(path.join(shared.scripts, 'contract-runtime.mjs'))
+      .then(module => module.readCompiledNavigation(root, shell))
+    : null;
   const problems = reachabilityProblems({
     views: declaredViews.map(view => ({ id: view.id, path: resolvedPaths.get(view.id) ?? view.path })),
-    navigation: (await compiledNavigation(root, shell)) ?? contract.app?.navigation ?? [],
+    navigation: navigation ?? contract.app?.navigation ?? [],
     routed: routedPaths(shell),
     utilityRoutes: generatedUtilityRoutes(shell),
     files,

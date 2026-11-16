@@ -21,7 +21,7 @@ import {
   sliceContractExpectations,
 } from './browser-qa-incremental.mjs';
 import { browserRuntimePreflight } from './browser-runtime.mjs';
-import { contractRequiresRoleSwitcher } from './contract-runtime.mjs';
+import { contractRequiresRoleSwitcher, readCompiledNavigation } from './contract-runtime.mjs';
 import { declaredScopeFields, recordScopeValue } from './compile-contract-app.mjs';
 
 export { browserRuntimePreflight } from './browser-runtime.mjs';
@@ -1586,7 +1586,17 @@ export async function loadContractExpectations(appRoot) {
       .map(record => recordScopeValue(record, scopeFields))
       .find(value => typeof value === 'string' && value.trim()));
     const strictNavigation = contract?.audience !== 'toc';
-    const navigationViewIdSet = new Set((app.navigation ?? [])
+    // The compiler adds destinations for Views that do not have an explicit menu entry.
+    // Preserve the original per-entry role bounds when auditing those already declared.
+    const declaredNavigation = app.navigation ?? [];
+    const navigationViewIds = new Set(declaredNavigation.map(item => item.view ?? item.viewId));
+    const compiledNavigation = await readCompiledNavigation(appRoot);
+    const synthesized = (compiledNavigation ?? []).filter(item => {
+      const id = item?.view ?? item?.viewId;
+      return viewsById.has(id) && !navigationViewIds.has(id);
+    });
+    const navigationEntries = [...declaredNavigation, ...synthesized];
+    const navigationViewIdSet = new Set(navigationEntries
       .map(item => item.view ?? item.viewId)
       .filter(Boolean));
     const referencesViewId = (value, targetViewId) => {
@@ -1601,7 +1611,7 @@ export async function loadContractExpectations(appRoot) {
       if (['CalendarView', 'TreeView'].includes(value.type)) return true;
       return Object.values(value).some(containsInteractionView);
     };
-    const navigation = (app.navigation ?? []).map(item => {
+    const navigation = navigationEntries.map(item => {
       const viewId = item.view ?? item.viewId ?? '';
       const view = viewsById.get(viewId);
       const entity = entitiesByName.get(firstViewEntity(view));
@@ -1735,7 +1745,7 @@ export async function loadContractExpectations(appRoot) {
           }]
         : []),
       persistentProvider: typeof providerManifest?.provider === 'string',
-      stateTransitionViews: (app.navigation ?? []).flatMap(item => {
+      stateTransitionViews: navigationEntries.flatMap(item => {
         const viewId = item.view ?? item.viewId;
         const view = viewsById.get(viewId);
         const entity = entitiesByName.get(firstViewEntity(view));
@@ -1747,7 +1757,7 @@ export async function loadContractExpectations(appRoot) {
           ? [{ viewId, entity: entity.name, stateField, transitions }]
           : [];
       }),
-      mutationViews: (app.navigation ?? []).flatMap(item => {
+      mutationViews: navigationEntries.flatMap(item => {
         const viewId = item.view ?? item.viewId;
         const view = viewsById.get(viewId);
         const entity = entitiesByName.get(firstViewEntity(view));
@@ -1820,7 +1830,7 @@ export async function loadContractExpectations(appRoot) {
       // never appeared there and this check needs it to. Most Views have nothing to name
       // here (every role reads them), so this stays small on a typical product; it grows
       // exactly where a real restriction was declared.
-      readRestrictedViews: (app.navigation ?? []).flatMap(item => {
+      readRestrictedViews: navigationEntries.flatMap(item => {
         const viewId = item.view ?? item.viewId;
         const view = viewsById.get(viewId);
         const entity = entitiesByName.get(firstViewEntity(view));

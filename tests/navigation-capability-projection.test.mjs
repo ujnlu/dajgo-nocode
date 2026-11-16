@@ -174,3 +174,35 @@ test('a view no role can read is still audited, as the role that reaches it', as
   assert.deepEqual(byId['booking-form'].roles, ['visitor']);
   assert.deepEqual(byId['booking-form'].auditRoles, ['visitor']);
 });
+
+test('browser QA includes synthesized destinations without overriding declared role bounds', async t => {
+  const { rm } = await import('node:fs/promises');
+  const root = await mkdtemp(path.join(tmpdir(), 'browser-compiled-nav-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await mkdir(path.join(root, 'industry'), { recursive: true });
+  await mkdir(path.join(root, 'client/src'), { recursive: true });
+  const navigation = [{ view: 'staff-desk', roles: ['shopkeeper'] }];
+  await writeFile(path.join(root, 'industry/final-app-definition.json'), JSON.stringify({
+    app: {
+      entities: [{ name: 'Tasting', fields: [{ name: 'guestName', type: 'text' }] }],
+      roles: ROLE_CONTRACT,
+      views: [
+        { id: 'staff-desk', type: 'EntityList', entity: 'Tasting' },
+        { id: 'booking-form', type: 'EntityForm', entity: 'Tasting' },
+      ],
+      navigation,
+    },
+  }));
+  await writeFile(path.join(root, 'client/src/App.tsx'), '<ViewNav entries={CONTRACT.navigation} />');
+  const compiled = { navigation: [
+    { view: 'staff-desk', roles: [] },
+    { view: 'booking-form', roles: ['visitor'] },
+    { view: 'undeclared-page', roles: [] },
+  ] };
+  await writeFile(path.join(root, 'client/src/contract.ts'),
+    'export const CONTRACT: AppContract = ' + JSON.stringify(compiled, null, 2) + ' as const;\n');
+  const expectations = await loadContractExpectations(root);
+  assert.deepEqual(expectations.navigationByRole.visitor, ['booking-form']);
+  assert.deepEqual(expectations.navigationByRole.shopkeeper, ['staff-desk']);
+  assert.deepEqual(expectations.navigation.map(item => item.viewId), ['staff-desk', 'booking-form']);
+});

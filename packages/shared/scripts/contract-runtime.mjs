@@ -1,3 +1,6 @@
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+
 // Thirteen spellings of one question, across seven files: `appDefinition?.audience`,
 // `appDefinition.app.audience`, `app.audience`, `contract?.audience`. Two of those read
 // different places, so a contract that carries its audience on `app` answered one check
@@ -50,4 +53,18 @@ export function contractRequiresRoleSwitcher(app) {
     return roles.length === 0 || roleIds.every(roleId => roles.includes(roleId));
   });
   return !(navigationIsUniversal && viewsAreUniversal);
+}
+
+export async function readCompiledNavigation(root, shell) {
+  shell ??= await readFile(path.join(root, 'client/src/App.tsx'), 'utf8').catch(() => '');
+  if (!/\bCONTRACT\.navigation\b/u.test(shell)) return null;
+  const source = await readFile(path.join(root, 'client/src/contract.ts'), 'utf8').catch(() => '');
+  const literal = /AppContract\s*=\s*(\{[\s\S]*?\n\})\s*as const;/u.exec(source)?.[1];
+  if (!literal) return null;
+  try {
+    const { navigation } = JSON.parse(literal);
+    return Array.isArray(navigation) ? navigation : null;
+  } catch {
+    return null;
+  }
 }
