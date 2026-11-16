@@ -33,7 +33,9 @@ flowchart LR
 
 ### 准备安装包
 
-使用已有的 `dajgo-nocode.zip`，或在本仓库执行下方的构建步骤，然后取用 `packages/nocode/dist/dajgo-nocode.zip`。解压后保留整个 `dajgo-nocode/` 目录，其中包含 Skill 定义、CLI、Forge 和运行所需的共享资源。
+从 GitHub Releases 下载 [dajgo-nocode.zip](https://github.com/ujnlu/dajgo-nocode/releases/latest/download/dajgo-nocode.zip) 和 [SHA-256 校验文件](https://github.com/ujnlu/dajgo-nocode/releases/latest/download/dajgo-nocode.zip.sha256)。使用有仓库访问权限的 GitHub 账号登录后下载。
+
+把两个文件放在同一目录，在解压前运行 `shasum -a 256 -c dajgo-nocode.zip.sha256` 校验。也可以按下方步骤从源码构建。解压后保留整个 `dajgo-nocode/` 目录，其中包含 Skill 定义、CLI、Forge 和运行所需的共享资源。
 
 ### 在 Codex、Claude Code 或 Verdent 中使用
 
@@ -55,6 +57,10 @@ node "$install_parent/dajgo-nocode/nocode.mjs" doctor
 ```
 
 Codex 使用 `~/.agents/skills/` 时，请在调用提示中同时指定 `SKILL_ROOT=$HOME/.agents/skills/dajgo-nocode`，让当前安装包定位到自己的 CLI。通过终端启动 Codex 时，也可执行 `SKILL_ROOT="$HOME/.agents/skills/dajgo-nocode" codex`。当前安装包会自动检查 `~/.codex/skills/dajgo-nocode/`，已有可用安装可以继续沿用该目录。
+
+选中 Skill 后，用一句话说明需求即可开始。
+
+> 使用 dajgo-nocode 帮我生成一个餐饮系统。
 
 平台细节见 [Codex Skills 指南](https://learn.chatgpt.com/docs/build-skills)、[Claude Code Skills 指南](https://code.claude.com/docs/en/skills)和 [Verdent Skills 指南](https://www.verdent.ai/docs/verdent-manager/core-features/skills)。
 
