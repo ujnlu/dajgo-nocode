@@ -2,7 +2,7 @@
 
 **用于快速生成复杂业务应用的 Agent Skill。** `dajgo-nocode` 面向多角色、多实体和多阶段流程。把业务规则写进同一份契约，即可生成界面、API 和持久化运行时，并用验收结果核对规则是否落地。
 
-在支持 Skill 的环境中，可加载 [SKILL.md](packages/nocode/SKILL.md) 调用生成流程。项目预置了 Codex、Claude Code、Verdent 和 Dajgo 的安装路径，也可直接通过 Node.js 命令行运行 `nocode.mjs`。
+同一份安装包可在 Codex、Claude Code 和 Verdent 中作为 Skill 使用，也可通过 Node.js 独立运行。
 
 ## 内置的复杂业务能力
 
@@ -29,6 +29,62 @@ flowchart LR
 
 复杂度主要体现在业务契约中。新增实体、角色或状态时，表单、鉴权和数据读写沿用既有实现。模型集中处理业务建模，Forge 与通用渲染器复用已实现的运行时和组件，因此复杂流程也能快速生成，并沿同一份契约追查问题。
 
+## 安装与调用
+
+### 准备安装包
+
+使用已有的 `dajgo-nocode.zip`，或在本仓库执行下方的构建步骤，然后取用 `packages/nocode/dist/dajgo-nocode.zip`。解压后保留整个 `dajgo-nocode/` 目录，其中包含 Skill 定义、CLI、Forge 和运行所需的共享资源。
+
+### 在 Codex、Claude Code 或 Verdent 中使用
+
+| 环境 | 用户级安装目录 | 调用方式 |
+| --- | --- | --- |
+| Codex | `~/.agents/skills/` | 在输入框中用 `$` 选择 `dajgo-nocode`，或者在 Codex CLI 运行 `/skills` 后选中它，再输入需求。 |
+| Claude Code | `~/.claude/skills/` | 在本地会话输入 `/dajgo-nocode`，后面可接需求。 |
+| Verdent | `~/.verdent/skills/` | 在对话中输入 `@dajgo-nocode`，后面接需求。也可打开「Settings → Skills → Import Skill」导入整个目录或 ZIP。 |
+
+安装时选择一行对应的目录，然后将完整安装包解压进去。下面的安装命令默认使用 Codex 的目录。请把 `archive` 改成实际的 ZIP 路径。升级时，先将旧版目录移出 Skill 搜索路径作为备份，再解压新版。
+
+```sh
+archive="/path/to/dajgo-nocode.zip"
+install_parent="$HOME/.agents/skills"
+
+mkdir -p "$install_parent"
+unzip -q "$archive" -d "$install_parent"
+node "$install_parent/dajgo-nocode/nocode.mjs" doctor
+```
+
+Codex 使用 `~/.agents/skills/` 时，请在调用提示中同时指定 `SKILL_ROOT=$HOME/.agents/skills/dajgo-nocode`，让当前安装包定位到自己的 CLI。通过终端启动 Codex 时，也可执行 `SKILL_ROOT="$HOME/.agents/skills/dajgo-nocode" codex`。当前安装包会自动检查 `~/.codex/skills/dajgo-nocode/`，已有可用安装可以继续沿用该目录。
+
+平台细节见 [Codex Skills 指南](https://learn.chatgpt.com/docs/build-skills)、[Claude Code Skills 指南](https://code.claude.com/docs/en/skills)和 [Verdent Skills 指南](https://www.verdent.ai/docs/verdent-manager/core-features/skills)。
+
+### 独立命令行
+
+将 ZIP 解压到自选目录，通过 Node.js 调用。例如将工具安装到 `~/.local/share/dajgo/`，然后运行自检并查看命令列表。
+
+```sh
+archive="/path/to/dajgo-nocode.zip"
+install_parent="$HOME/.local/share/dajgo"
+
+mkdir -p "$install_parent"
+unzip -q "$archive" -d "$install_parent"
+NOCODE="$install_parent/dajgo-nocode/nocode.mjs"
+node "$NOCODE" doctor
+node "$NOCODE" --help
+```
+
+将需求写入文件，指定输出目录，再运行 `brief` 和 `delivery`。
+
+```sh
+APP="$PWD/generated-run"
+REQUEST="$PWD/requirements.md"
+
+node "$NOCODE" brief "$APP" --prompt-stdin < "$REQUEST"
+node "$NOCODE" delivery "$APP" --accept-draft
+```
+
+上面的 `--accept-draft` 适用于默认服务端交付。需要自主确认交付方式时，先运行 `delivery "$APP"` 获取草稿，再用 `delivery "$APP" --file decision.json` 保存声明。行业包覆盖不足时，通过 `payload derive` 查看契约格式，再运行 `node "$NOCODE" derive "$APP" --stdin < domain.json`。生成交付流程依次使用 `scaffold`、`fixtures --apply`、`preview`、`verify`、`smoke --url` 和 `handover`。命令参数可通过 `node "$NOCODE" <命令> --help` 查看。完整步骤见 [SKILL.md](packages/nocode/SKILL.md)。
+
 ## 仓库结构
 
 | 目录 | 职责 |
@@ -37,8 +93,6 @@ flowchart LR
 | [packages/forge](packages/forge) | 业务契约编译、应用脚手架和应用模板 |
 | [packages/shared](packages/shared) | 行业包、组件、数据库适配器和生成脚本 |
 | [tests](tests) 和 [bench](bench) | 跨模块回归测试和评测 |
-
-源码来自 `dajgo-app-template` 的 `use-no-code` 分支，基准提交为 `a11facddf1b49bfd966b5635b140049157a2066e`。
 
 ## 开发和打包
 
